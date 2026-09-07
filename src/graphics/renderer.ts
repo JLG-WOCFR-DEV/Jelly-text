@@ -42,7 +42,7 @@ export async function createRenderer(
   host.appendChild(renderer.domElement);
 
   const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, 0.02, 8);
-  camera.position.set(0.16, 0.19, 0.34);
+  camera.position.set(0.03, 0.145, 0.4);
   camera.lookAt(0, 0.03, 0);
   camera.layers.enable(0);
   camera.layers.enable(1);

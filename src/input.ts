@@ -36,9 +36,9 @@ export class PlayInput {
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = CAMERA.minDistance;
     this.controls.maxDistance = CAMERA.maxDistance;
-    this.controls.minPolarAngle = 0.35;
-    this.controls.maxPolarAngle = 1.25;
-    this.controls.target.set(0, 0.03, 0);
+    this.controls.minPolarAngle = 0.55;
+    this.controls.maxPolarAngle = 1.38;
+    this.controls.target.set(0, 0.034, 0);
     this.controls.saveState();
 
     canvas.addEventListener("pointerdown", this.onPointerDown, true);

@@ -15,9 +15,9 @@ export function pairDistance(a: BodySample, b: BodySample): number {
 
 export function taffyRadius(a: BodySample, b: BodySample, rest: number): number {
   const dist = pairDistance(a, b);
-  const r0 = Math.min(a.radius, b.radius) * 0.45;
+  const r0 = Math.min(a.radius, b.radius) * 0.62;
   const stretch = dist / Math.max(rest, 1e-4);
-  return clamp(r0 / stretch ** 1.25, 0.002, r0);
+  return clamp(r0 / stretch ** 0.72, 0.0036, r0);
 }
 
 export function neckSdf(
