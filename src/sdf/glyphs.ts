@@ -28,7 +28,7 @@ export type BlobDef = {
 
 export type GlyphDef = LetterDef | BlobDef;
 
-const R = 0.078;
+const R = 0.064;
 
 function cap(ax: number, ay: number, bx: number, by: number, r = R): Capsule {
   return { ax, ay, bx, by, r };
@@ -118,10 +118,10 @@ const LETTERS: Record<string, LetterDef> = {
     cap(0.08, 0.9, 0.28, 0.9),
     cap(0.08, 0.1, 0.28, 0.1),
   ]),
-  J: letter("J", 0.56, [
-    cap(0.44, 0.16, 0.44, 0.9),
-    cap(0.22, 0.9, 0.52, 0.9),
-    ...arc(0.28, 0.22, 0.16, 0.16, 8, 175, R, 8),
+  J: letter("J", 0.6, [
+    cap(0.48, 0.28, 0.48, 0.92),
+    cap(0.2, 0.92, 0.54, 0.92),
+    ...arc(0.3, 0.3, 0.18, 0.2, 8, 188, R, 9),
   ]),
   K: letter("K", 0.72, [
     cap(0.14, 0.1, 0.14, 0.9),

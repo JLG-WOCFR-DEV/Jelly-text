@@ -24,7 +24,9 @@ assert(Math.abs(sdCapsule3(0, 0, 0, -1, 0, 0, 1, 0, 0, 0.1) + 0.1) < 1e-6, "poin
 
 const glyph = getGlyph("J");
 assert(glyph.kind === "letter", "J is a letter");
-assert(glyphSdfUnit(0.15, 0.2, 0, glyph) < 0, "J stem is solid");
+assert(glyphSdfUnit(0.18, 0.25, 0, glyph) < 0, "J stem is solid");
+assert(glyphSdfUnit(-0.24, 0.2, 0, glyph) > 0, "J left of the stem stays open");
+assert(glyphSdfUnit(-0.12, -0.28, 0, glyph) < 0, "J hook is solid");
 assert(glyphSdfUnit(1.5, 0, 0, glyph) > 0, "far from J is empty");
 
 const blob = getGlyph("blob");

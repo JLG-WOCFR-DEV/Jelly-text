@@ -1,4 +1,4 @@
-import { SMOOTH } from "../constants.ts";
+import { MESH, SMOOTH } from "../constants.ts";
 import { evalField, type BodySample, type Tether, NO_TETHERS } from "./field.ts";
 import { clamp } from "./ops.ts";
 
@@ -15,9 +15,10 @@ export function pairDistance(a: BodySample, b: BodySample): number {
 
 export function taffyRadius(a: BodySample, b: BodySample, rest: number): number {
   const dist = pairDistance(a, b);
-  const r0 = Math.min(a.radius, b.radius) * 0.62;
+  const r0 = Math.min(a.radius, b.radius) * 0.74;
   const stretch = dist / Math.max(rest, 1e-4);
-  return clamp(r0 / stretch ** 0.72, 0.0036, r0);
+  const floor = MESH.cell * 1.65;
+  return clamp(r0 / stretch ** 0.48, floor, r0);
 }
 
 export function neckSdf(

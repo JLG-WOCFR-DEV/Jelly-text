@@ -58,6 +58,15 @@ export class JellySurface {
       maxY = Math.max(maxY, body.py + r);
       maxZ = Math.max(maxZ, body.pz + r);
     }
+    for (const tether of tethers) {
+      const r = tether.radius + MESH.pad * 0.55;
+      minX = Math.min(minX, tether.ax - r, tether.bx - r);
+      minY = Math.min(minY, tether.ay - r, tether.by - r);
+      minZ = Math.min(minZ, tether.az - r, tether.bz - r);
+      maxX = Math.max(maxX, tether.ax + r, tether.bx + r);
+      maxY = Math.max(maxY, tether.ay + r, tether.by + r);
+      maxZ = Math.max(maxZ, tether.az + r, tether.bz + r);
+    }
     if (!Number.isFinite(minX)) {
       this.geometry.setDrawRange(0, 0);
       this.mesh.visible = false;

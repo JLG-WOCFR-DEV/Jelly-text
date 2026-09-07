@@ -19,7 +19,7 @@ export class CausticField {
 
     const half = 0.5;
     this.camera = new THREE.OrthographicCamera(-half, half, half, -half, 0.02, 0.8);
-    this.camera.position.set(0.08, 0.42, 0.05);
+    this.camera.position.set(0.02, 0.48, 0.01);
     this.camera.up.set(0, 0, -1);
     this.camera.lookAt(0, 0, 0);
     this.camera.layers.set(1);

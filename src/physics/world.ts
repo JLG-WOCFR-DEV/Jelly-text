@@ -451,7 +451,7 @@ export class JellyWorld {
       const dz = b.pz - a.pz;
       const dist = Math.hypot(dx, dy, dz) || 1e-8;
       const stretch = dist - link.rest;
-      const k = 16;
+      const k = 8.5;
       const impulse = (stretch * k * dt) / (a.mass + b.mass);
       const nx = dx / dist;
       const ny = dy / dist;

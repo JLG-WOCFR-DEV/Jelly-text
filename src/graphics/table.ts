@@ -10,24 +10,33 @@ export function createTable(causticMap: THREE.Texture): {
 
   const material = new THREE.MeshPhysicalNodeMaterial();
   material.metalness = 0;
-  material.roughness = 0.46;
-  material.clearcoat = 0.12;
-  material.clearcoatRoughness = 0.62;
+  material.roughness = 0.52;
+  material.clearcoat = 0.08;
+  material.clearcoatRoughness = 0.7;
 
   const wood = Fn(() => {
     const p = positionWorld;
-    const boards = float(6.0);
+    const boards = float(5.2);
     const plank = fract(p.z.mul(boards));
     const edge = min(plank, float(1.0).sub(plank));
-    const seam = float(1.0).sub(smoothstep(float(0.014), float(0.045), edge));
+    const seam = float(1.0).sub(smoothstep(float(0.01), float(0.038), edge));
     const plankId = floor(p.z.mul(boards));
-    const along = p.x.mul(16.0).add(sin(p.x.mul(2.1)).mul(0.55)).add(plankId.mul(1.8));
-    const grain = sin(along).mul(0.2).add(sin(along.mul(4.8)).mul(0.07));
-    const light = vec3(0.78, 0.6, 0.4);
-    const dark = vec3(0.5, 0.32, 0.18);
-    const board = mix(dark, light, grain.add(0.56));
-    const seamCol = vec3(0.3, 0.18, 0.1);
-    return mix(board, seamCol, seam);
+    const along = p.x
+      .mul(13.5)
+      .add(sin(p.x.mul(1.7)).mul(0.7))
+      .add(sin(p.z.mul(0.9)).mul(0.35))
+      .add(plankId.mul(2.4));
+    const grain = sin(along)
+      .mul(0.28)
+      .add(sin(along.mul(3.6)).mul(0.1))
+      .add(sin(along.mul(11.0).add(plankId)).mul(0.04));
+    const knot = smoothstep(float(0.82), float(0.96), sin(p.x.mul(3.1).add(plankId.mul(1.7))).mul(sin(p.z.mul(8.4))));
+    const light = vec3(0.58, 0.38, 0.21);
+    const dark = vec3(0.26, 0.15, 0.08);
+    const board = mix(dark, light, grain.add(0.52));
+    const seamCol = vec3(0.2, 0.11, 0.06);
+    const knotted = mix(board, vec3(0.28, 0.16, 0.08), knot.mul(0.55));
+    return mix(knotted, seamCol, seam);
   })();
 
   const causticUv = Fn(() => {

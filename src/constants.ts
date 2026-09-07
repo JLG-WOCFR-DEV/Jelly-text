@@ -27,15 +27,15 @@ export const SMOOTH = {
   kMax: 0.03,
   mergeStart: 1.05,
   mergeLock: 0.72,
-  breakDistance: 1.55,
-  neckBreak: -0.0032,
-  neckHoldSteps: 10,
+  breakDistance: 2.2,
+  neckBreak: -0.0014,
+  neckHoldSteps: 16,
 } as const;
 
 export const MESH = {
-  cell: 0.0072,
-  maxAxis: 88,
-  pad: 0.034,
+  cell: 0.0054,
+  maxAxis: 96,
+  pad: 0.038,
 } as const;
 
 export const OPTICAL = {
