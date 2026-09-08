@@ -44,6 +44,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .shell-panel { pointer-events: auto; }
 
 .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.toolbar .chrome-button[aria-pressed="true"] { background: #dfcfb5; }
 .hint { margin: 0 8px 0 0; flex: 1 1 140px; min-width: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .type-capture { width: 64px; min-width: 56px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #f9f2e7; font-size: 16px; }
 .flavors { display: flex; gap: 0; }

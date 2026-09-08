@@ -11,11 +11,17 @@ export class MiniEvent {
   propagationStopped = false;
   key?: string;
   button: number;
-  constructor(type: string, init: { bubbles?: boolean; key?: string; button?: number } = {}) {
+  metaKey: boolean;
+  ctrlKey: boolean;
+  isComposing: boolean;
+  constructor(type: string, init: { bubbles?: boolean; key?: string; button?: number; metaKey?: boolean; ctrlKey?: boolean; isComposing?: boolean } = {}) {
     this.type = type;
     this.bubbles = init.bubbles ?? false;
     this.key = init.key;
     this.button = init.button ?? 0;
+    this.metaKey = init.metaKey ?? false;
+    this.ctrlKey = init.ctrlKey ?? false;
+    this.isComposing = init.isComposing ?? false;
   }
   stopPropagation(): void { this.propagationStopped = true; }
   preventDefault(): void { this.defaultPrevented = true; }
@@ -82,6 +88,13 @@ export class MiniNode {
         target[name] = String(value);
         const attr = `data-${name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
         this.attributes.set(attr, String(value));
+        return true;
+      },
+      deleteProperty: (target, key) => {
+        const name = String(key);
+        delete target[name];
+        const attr = `data-${name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
+        this.attributes.delete(attr);
         return true;
       },
     });

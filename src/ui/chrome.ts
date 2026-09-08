@@ -1,15 +1,15 @@
 import {
-  COLOR_OPTIONS, LIGHT_PRESETS, RECIPES, SceneLibrary, LibraryError, COMPARISON_SCENARIOS,
+  LIGHT_PRESETS, RECIPES, SceneLibrary, LibraryError, COMPARISON_SCENARIOS,
   parseText, type AppCommand, type AppState, type CommandResult, type EngineCapabilities,
   type JellyApp, type ParameterDefinition, type SceneDocument, type TransactionId,
 } from "../app/index.ts";
-import { consumeTextInput } from "./text-input.ts";
 import { sceneForUI, UI_SCENES } from "./fixtures.ts";
 import { updateControlAvailability } from "./control-state.ts";
 import { allocatedMemory, comparisonView, milliseconds } from "./comparison-view.ts";
 import { animationExportResult } from "./animation-result.ts";
 import { createButton, el, labeled, section, select } from "./controls.ts";
 import { mountShell, type ReportOcclusion } from "./shell.ts";
+import { mountToolbar } from "./toolbar.ts";
 
 export type ChromeOptions = {
   onGpuCheck?: () => Promise<unknown>;
@@ -77,40 +77,11 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     }
   }
 
-  const toolbar = el("div", "toolbar");
-  toolbar.setAttribute("role", "toolbar"); toolbar.setAttribute("aria-label", "Jelly Text");
-  const hint = el("p", "hint", "Tape, attrape, rapproche."); hint.dataset.testid = "hint";
-  const capture = el("input", "type-capture");
-  capture.type = "text"; capture.autocomplete = "off"; capture.spellcheck = false; capture.placeholder = "Aa";
-  capture.setAttribute("aria-label", "Ajouter du texte en gelée"); capture.dataset.testid = "type-capture";
-  cleanups.push(consumeTextInput(capture, (text) => {
-    void run({ type: "addText", text }).then((result) => {
-      capture.setAttribute("aria-invalid", String(!result.ok));
-      if (!result.ok && !capture.value) capture.value = text;
-    });
-  }));
-  gates.push({ control: capture, command: "addText" });
-  const flavors = el("div", "flavors"); flavors.setAttribute("role", "radiogroup"); flavors.setAttribute("aria-label", "Couleur");
-  const colorButtons = COLOR_OPTIONS.map((color) => {
-    const control = button("", () => run({ type: "setColor", flavor: color.id }), "setColor");
-    control.className = "flavor"; control.setAttribute("role", "radio"); control.setAttribute("aria-label", color.label); control.title = color.label;
-    control.style.setProperty("--flavor", color.swatch); control.dataset.testid = `flavor-${color.id}`;
-    flavors.append(control); return control;
-  });
-  flavors.addEventListener("keydown", (event) => {
-    const index = colorButtons.indexOf(document.activeElement as HTMLButtonElement);
-    if (index < 0 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const next = event.key === "Home" ? 0 : event.key === "End" ? colorButtons.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + colorButtons.length) % colorButtons.length;
-    colorButtons[next]!.focus(); colorButtons[next]!.click();
-  });
-  const pause = button("Pause", () => run({ type: "setPaused", paused: !app.getState().simulation.paused }), "setPaused"); pause.dataset.testid = "pause";
-  const frame = button("Tout cadrer", () => run({ type: "frameAll" }), "frameAll"); frame.dataset.testid = "frame-all";
-  const undo = button("Annuler", () => run({ type: "undo" })); gates.push({ control: undo, available: (state) => state.history.canUndo }); undo.dataset.testid = "undo";
-  const settings = button("Réglages", () => run({ type: "openPanel", panel: app.getState().presentation.panel ? null : "material" }));
-  settings.setAttribute("aria-controls", "jelly-settings"); settings.dataset.testid = "settings";
-  const reset = button("Réinitialiser", () => run({ type: "reset" }), "reset"); reset.dataset.testid = "reset";
-  toolbar.append(hint, capture, flavors, pause, frame, undo, settings, reset);
+  const toolbarUi = mountToolbar(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  const toolbar = toolbarUi.element;
+  const capture = toolbarUi.capture;
+  const settings = toolbarUi.settings;
+  cleanups.push(() => toolbarUi.dispose());
 
   const material = el("div", "panel-content");
   const lightPanel = el("div", "panel-content");
@@ -407,18 +378,10 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     duplicateSelection.title = selected.length ? "Dupliquer les objets sélectionnés." : "Sélectionner au moins un objet à dupliquer.";
     deleteSelection.title = selected.length ? "Supprimer les objets sélectionnés." : "Supprimer la dernière lettre.";
     recenter.title = selected.length ? "Recentrer les objets sélectionnés." : "Recentrer toute la scène.";
-    hint.dataset.bodyCount = String(state.document.objects.length);
     target.textContent = selected.length ? `${selected.length} objet${selected.length > 1 ? "s" : ""} sélectionné${selected.length > 1 ? "s" : ""}` : "Réglages des prochains objets";
-    flavors.setAttribute("aria-label", selected.length ? "Couleur des objets sélectionnés" : "Couleur des prochains objets");
-    const flavor = selected.length ? selected.every((object) => object.flavor === selected[0]!.flavor) ? selected[0]!.flavor : null : state.document.defaults.flavor;
-    colorButtons.forEach((control, index) => { const active = COLOR_OPTIONS[index]!.id === flavor; control.setAttribute("aria-checked", String(active)); control.classList.toggle("is-active", active); control.tabIndex = active || flavor === null && index === 0 ? 0 : -1; });
     const isPlayback = state.presentation.operation === "playRecording";
-    pause.textContent = isPlayback ? state.simulation.paused ? "Reprendre la lecture" : "Pause lecture" : state.simulation.paused ? "Reprendre" : "Pause";
-    pause.setAttribute("aria-pressed", String(state.simulation.paused));
     playRecording.textContent = isPlayback ? "Lecture en cours" : "Lire depuis le début";
-    reset.title = isPlayback ? "Arrêter la lecture avant de réinitialiser la composition." : "Rétablir la composition initiale ; cette action est annulable dans le moteur hybride.";
     rewindRecording.title = isPlayback ? "Arrêter la lecture avant de revenir au début." : "Revenir au début de l’enregistrement.";
-    undo.title = state.history.undoLabel ? `Annuler : ${state.history.undoLabel}` : "Rien à annuler";
     const recipeId = selected.length ? selected.every((object) => object.recipeId === selected[0]!.recipeId) ? selected[0]!.recipeId : "custom" : state.document.defaults.recipeId;
     recipeSelect.value = recipeDraft ?? recipeId;
     applyRecipe.textContent = state.document.engine === "volumetric" ? "Repartir avec cette recette" : "Rétablir la recette";
@@ -437,9 +400,8 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       decisions.set(gate.control, (decisions.get(gate.control) ?? true) && !!available);
     }
     for (const [control, enabled] of decisions) updateControlAvailability(control, enabled);
-    // Local facade commands are independent of renderer capability declarations.
-    undo.disabled = !state.history.canUndo || state.simulation.status === "busy";
     redo.disabled = !state.history.canRedo || state.simulation.status === "busy";
+    toolbarUi.render(state);
   }
 
   const shell = mountShell(root, {
@@ -480,6 +442,6 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     },
     setDiagnostics(report: string) { if (!disposed) diagnosticText.textContent = report; },
     setProgress(text: string) { message(text, "info"); },
-    focusCapture() { if (!capture.disabled) capture.focus({ preventScroll: true }); },
+    focusCapture() { toolbarUi.focusCapture(); },
   };
 }

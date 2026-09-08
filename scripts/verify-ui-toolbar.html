@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jelly Text — G02 barre principale</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      #viewport {
+        background:
+          radial-gradient(circle at 42% 58%, #f4e7d3 0 18%, transparent 19%),
+          #e8d9c4;
+      }
+      #viewport[data-hit="1"] { outline: 2px dashed #7b3a20; outline-offset: -6px; }
+    </style>
+  </head>
+  <body>
+    <div id="viewport" data-testid="viewport"></div>
+    <div id="chrome"></div>
+    <script type="module">
+      import { createMockApp } from "/src/app/index.ts";
+      import { mountChrome } from "/src/ui/chrome.ts";
+
+      const viewport = document.querySelector("#viewport");
+      const chromeRoot = document.querySelector("#chrome");
+      if (!viewport || !chromeRoot) throw new Error("Toolbar HTML incomplet.");
+      viewport.addEventListener("pointerdown", () => {
+        viewport.dataset.hit = "1";
+        window.setTimeout(() => { delete viewport.dataset.hit; }, 400);
+      });
+
+      const { app } = createMockApp();
+      const ui = mountChrome(chromeRoot, app, {
+        reportOcclusion(rects) {
+          window.__jellyG02 = { ...window.__jellyG02, occlusion: rects };
+        },
+      });
+      window.__jellyG02 = { app, ui };
+    </script>
+  </body>
+</html>
