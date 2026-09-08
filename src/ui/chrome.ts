@@ -1,7 +1,7 @@
 import {
   LIGHT_PRESETS, RECIPES, SceneLibrary, LibraryError, COMPARISON_SCENARIOS,
   parseText, type AppCommand, type AppState, type CommandResult, type EngineCapabilities,
-  type JellyApp, type ParameterDefinition, type SceneDocument, type TransactionId,
+  type JellyApp, type SceneDocument, type TransactionId,
 } from "../app/index.ts";
 import { sceneForUI, UI_SCENES } from "./fixtures.ts";
 import { updateControlAvailability } from "./control-state.ts";
@@ -10,6 +10,7 @@ import { animationExportResult } from "./animation-result.ts";
 import { createButton, el, labeled, section, select } from "./controls.ts";
 import { mountShell, type ReportOcclusion } from "./shell.ts";
 import { mountToolbar } from "./toolbar.ts";
+import { mountMaterialPanel } from "./material-panel.ts";
 
 export type ChromeOptions = {
   onGpuCheck?: () => Promise<unknown>;
@@ -88,7 +89,6 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const scenePanel = el("div", "panel-content");
   const studio = el("div", "panel-content");
   const diagnostics = el("div", "panel-content");
-  const target = el("p", "control-hint"); material.append(target);
   const recipeSelect = select([{ value: "custom", label: "Personnalisé / plusieurs matières" }, ...RECIPES.map((recipe) => ({ value: recipe.id, label: `${recipe.label} — ${recipe.description}` }))]);
   recipeSelect.options[0]!.disabled = true;
   recipeSelect.addEventListener("change", () => {
@@ -101,56 +101,15 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     const result = await run({ type: "applyRecipe", recipeId: recipeSelect.value as typeof RECIPES[number]["id"], restart: true });
     if (result.ok) recipeDraft = null;
   }, "applyRecipe"); material.append(applyRecipe);
-  const fusion = select([{ value: "off", label: "Désactivée" }, { value: "contact", label: "Au contact" }, { value: "slow", label: "Lente" }]);
-  fusion.addEventListener("change", () => { void run({ type: "setFusionMode", mode: fusion.value as SceneDocument["fusionMode"] }); });
-  gates.push({ control: fusion, command: "setFusionMode" }); material.append(labeled("Fusion", fusion, "La collision reste active lorsque la fusion est désactivée."));
-  const advanced = el("details", "advanced-controls"); advanced.append(el("summary", undefined, "Forme et réglages avancés"));
+  const materialUi = mountMaterialPanel(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  material.append(materialUi.element);
+  cleanups.push(() => materialUi.dispose());
 
   const endSlider = async (cancel = false) => {
     const transaction = activeSlider; activeSlider = null;
     if (!transaction) return;
     try { if (cancel) await app.cancelTransaction(transaction); else await app.commitTransaction(transaction); } catch (error) { reportError(error); }
   };
-  function parameterControl(definition: ParameterDefinition) {
-    const row = el("div", "parameter-row");
-    const control = el("input"); control.type = "range"; control.min = String(definition.min); control.max = String(definition.max); control.step = String(definition.step);
-    const output = el("output", "parameter-value");
-    const begin = () => {
-      if (activeSlider || control.disabled || definition.application === "restart") return;
-      try { activeSlider = app.beginTransaction(`Modifier ${definition.label.toLowerCase()}`); } catch (error) { reportError(error); }
-    };
-    control.addEventListener("pointerdown", begin);
-    control.addEventListener("keydown", (event) => { if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) begin(); });
-    control.addEventListener("input", () => {
-      output.value = `${Number(control.value).toFixed(definition.id === "spacing" ? 3 : 2)}${definition.unit ? ` ${definition.unit}` : ""}`;
-      if (definition.application === "restart") return;
-      void run({ type: "setParameter", id: definition.id, value: Number(control.value) });
-    });
-    control.addEventListener("change", () => { if (definition.application !== "restart") void endSlider(); });
-    control.addEventListener("pointercancel", () => { void endSlider(true); });
-    control.addEventListener("blur", () => { if (definition.application !== "restart") void endSlider(); });
-    row.append(labeled(definition.label, control, definition.description), output);
-    if (definition.application === "restart") {
-      // Structural controls preview their numeric value; reconstruction has an explicit action.
-      control.removeEventListener("pointerdown", begin);
-      const apply = button("Appliquer la forme", async () => {
-        await run({ type: "setParameter", id: definition.id, value: Number(control.value), restart: true });
-        await endSlider();
-      }, "setParameter");
-      row.append(apply);
-      gates.push({ control: apply, available: (_state, capabilities) => capabilities.parameterIds.includes(definition.id) });
-    }
-    gates.push({ control, command: "setParameter", available: (_state, capabilities) => capabilities.parameterIds.includes(definition.id) && definition.engines.includes(current.document.engine) });
-    updates.push(() => {
-      const objects = current.document.objects.filter((object) => current.presentation.selection.includes(object.id));
-      const source = objects[0] ?? current.document.defaults;
-      const value = definition.id in source.parameters ? source.parameters[definition.id as keyof typeof source.parameters] : source.geometry[definition.id as keyof typeof source.geometry];
-      if (document.activeElement !== control) { control.value = String(value); output.value = `${value.toFixed(definition.id === "spacing" ? 3 : 2)}${definition.unit ? ` ${definition.unit}` : ""}`; }
-    });
-    return row;
-  }
-  for (const definition of app.getParameterDefinitions()) (definition.id === "softness" || definition.id === "adhesion" || definition.id === "melt" ? material : advanced).append(parameterControl(definition));
-  material.append(advanced);
 
   const lightPreset = select(Object.entries(LIGHT_PRESETS).map(([value]) => ({ value, label: value === "soft" ? "Studio doux" : value === "side" ? "Lumière latérale" : "Contre-jour" })).concat([{ value: "custom", label: "Personnalisé" }]));
   lightPreset.addEventListener("change", () => { void run({ type: "setLight", value: { preset: lightPreset.value as SceneDocument["light"]["preset"] } }); });
@@ -378,7 +337,6 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     duplicateSelection.title = selected.length ? "Dupliquer les objets sélectionnés." : "Sélectionner au moins un objet à dupliquer.";
     deleteSelection.title = selected.length ? "Supprimer les objets sélectionnés." : "Supprimer la dernière lettre.";
     recenter.title = selected.length ? "Recentrer les objets sélectionnés." : "Recentrer toute la scène.";
-    target.textContent = selected.length ? `${selected.length} objet${selected.length > 1 ? "s" : ""} sélectionné${selected.length > 1 ? "s" : ""}` : "Réglages des prochains objets";
     const isPlayback = state.presentation.operation === "playRecording";
     playRecording.textContent = isPlayback ? "Lecture en cours" : "Lire depuis le début";
     rewindRecording.title = isPlayback ? "Arrêter la lecture avant de revenir au début." : "Revenir au début de l’enregistrement.";
@@ -386,7 +344,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     recipeSelect.value = recipeDraft ?? recipeId;
     applyRecipe.textContent = state.document.engine === "volumetric" ? "Repartir avec cette recette" : "Rétablir la recette";
     for (const option of recipeSelect.options) if (option.value !== "custom") option.disabled = !RECIPES.find((recipe) => recipe.id === option.value)?.engines.includes(state.document.engine);
-    fusion.value = state.document.fusionMode; lightPreset.value = state.document.light.preset; floor.value = state.document.floor; quality.value = state.document.quality;
+    lightPreset.value = state.document.light.preset; floor.value = state.document.floor; quality.value = state.document.quality;
     engine.value = engineDraft ?? state.document.engine;
     profile.value = profileDraft ?? state.document.labProfile;
     for (const option of engine.options) option.disabled = !capabilities.availableEngines.includes(option.value as SceneDocument["engine"]);
@@ -402,6 +360,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     for (const [control, enabled] of decisions) updateControlAvailability(control, enabled);
     redo.disabled = !state.history.canRedo || state.simulation.status === "busy";
     toolbarUi.render(state);
+    materialUi.render(state);
   }
 
   const shell = mountShell(root, {
@@ -418,6 +377,11 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       { id: "diagnostics", label: "Mesures", content: diagnostics },
     ],
     onEscape(event) {
+      if (materialUi.cancelActive()) {
+        event.preventDefault();
+        event.stopPropagation();
+        return true;
+      }
       if (!activeSlider) return false;
       event.preventDefault();
       event.stopPropagation();

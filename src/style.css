@@ -84,7 +84,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .parameter-row { position: relative; padding-right: 0; }
 .parameter-row .control-label { padding-right: 56px; }
 .parameter-value { display: block; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
-.parameter-row > .parameter-value { position: absolute; top: 4px; right: 0; }
+.parameter-row.is-mixed .parameter-value { font-style: italic; }
 .advanced-controls { padding-top: 6px; }
 .advanced-controls summary { font-size: 13px; min-height: 44px; display: list-item; padding-block: 12px; cursor: pointer; }
 .scene-choice { text-align: left; border-color: var(--line); background: #fbf5e9; }
