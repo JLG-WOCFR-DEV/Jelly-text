@@ -1,6 +1,7 @@
 import { LETTER, BLOB_RADIUS, SMOOTH, OPTICAL } from "../constants.ts";
 import {
   sminBlend,
+  smin,
   sdCapsule2,
   sdCapsule3,
   sdCircle,
@@ -12,6 +13,7 @@ import {
 import { getGlyph, type GlyphDef, type LetterDef } from "./glyphs.ts";
 import type { FlavorName } from "../flavors.ts";
 import { JELLY_FLAVORS, attenuationRgb } from "../flavors.ts";
+import { inverseCage, type CageSample } from "../physics/cage.ts";
 
 export type BodySample = {
   id: number;
@@ -32,6 +34,10 @@ export type BodySample = {
   grabDispZ: number;
   fusion: number;
   radius: number;
+  cage?: CageSample;
+  geometry?: { size: number; thickness: number; roundness: number };
+  /** Explicit smoothing width in metres; zero gives hard union (fusion off). */
+  shapeBlend?: number;
 };
 
 export type Tether = {
@@ -46,6 +52,9 @@ export type Tether = {
   radius: number;
   flavorA: FlavorName;
   flavorB: FlavorName;
+  /** Physical neck is independent of the display radius. */
+  physicalRadius?: number;
+  blend?: number;
 };
 
 export const NO_TETHERS: readonly Tether[] = [];
@@ -80,12 +89,12 @@ function letter2d(px: number, py: number, glyph: LetterDef): number {
   return d;
 }
 
-export function glyphSdfUnit(x: number, y: number, z: number, glyph: GlyphDef): number {
+export function glyphSdfUnit(x: number, y: number, z: number, glyph: GlyphDef, thickness = 1, roundness = 1): number {
   if (glyph.kind === "blob") {
     return sdSphere(x, y, z, BLOB_RADIUS / LETTER.height);
   }
   const d2 = letter2d(x, y, glyph);
-  return opExtrudeRound(d2, z, UNIT_HALF_Z, UNIT_ROUND);
+  return opExtrudeRound(d2, z, UNIT_HALF_Z * thickness, UNIT_ROUND * roundness);
 }
 
 function bodyLocal(
@@ -94,7 +103,7 @@ function bodyLocal(
   z: number,
   body: BodySample,
 ): { lx: number; ly: number; lz: number; h: number } {
-  const h = LETTER.height * Math.max(0.04, body.scale * (1 - body.slurp * 0.88));
+  const h = LETTER.height * (body.geometry?.size ?? 1) * Math.max(0.04, body.scale * (1 - body.slurp * 0.88));
   let lx = x - body.px;
   let ly = y - body.py;
   let lz = z - body.pz;
@@ -103,7 +112,9 @@ function bodyLocal(
   ly /= sy;
   lx *= sxz;
   lz *= sxz;
-  if (body.grabbing) {
+  if (body.cage) {
+    [lx, ly, lz] = inverseCage(body.cage, lx, ly, lz);
+  } else if (body.grabbing) {
     const dx = lx - body.grabLocalX;
     const dy = ly - body.grabLocalY;
     const dz = lz - body.grabLocalZ;
@@ -119,22 +130,45 @@ function bodyLocal(
 export function bodySdf(x: number, y: number, z: number, body: BodySample): number {
   const glyph = getGlyph(body.char);
   const { lx, ly, lz, h } = bodyLocal(x, y, z, body);
-  return glyphSdfUnit(lx, ly, lz, glyph) * h;
+  return glyphSdfUnit(lx, ly, lz, glyph, body.geometry?.thickness ?? 1, body.geometry?.roundness ?? 1) * h;
 }
 
-export function bodyHalfHeight(body: BodySample): number {
-  const h = LETTER.height * Math.max(0.04, body.scale * (1 - body.slurp * 0.88));
-  const sy = Math.max(0.42, body.squash);
-  if (body.char === "blob") {
-    return BLOB_RADIUS * body.scale * (1 - body.slurp * 0.88) * sy;
+const verticalBoundsCache=new Map<string,readonly [number,number]>();
+/** Unrounded local glyph outline extents, including accents and descenders. */
+export function glyphVerticalBounds(char:string):readonly [number,number] {
+  const cached=verticalBoundsCache.get(char);if(cached)return cached;
+  const glyph=getGlyph(char);let bounds:readonly [number,number];
+  if(glyph.kind==='blob')bounds=[-BLOB_RADIUS/LETTER.height,BLOB_RADIUS/LETTER.height];
+  else{
+    let lo=Infinity,hi=-Infinity;
+    for(const cap of glyph.capsules){lo=Math.min(lo,cap.ay-cap.r,cap.by-cap.r);hi=Math.max(hi,cap.ay+cap.r,cap.by+cap.r);}
+    for(const dot of glyph.dots){lo=Math.min(lo,dot.y-dot.r);hi=Math.max(hi,dot.y+dot.r);}
+    bounds=[lo-.5,hi-.5];
   }
-  return 0.52 * h * sy;
+  verticalBoundsCache.set(char,bounds);return bounds;
+}
+/** Signed centre-to-bottom distance, not a symmetric bounding radius. */
+export function bodyHalfHeight(body: BodySample): number {
+  const h=LETTER.height*(body.geometry?.size??1)*Math.max(.04,body.scale*(1-body.slurp*.88));
+  const sy=Math.max(.42,body.squash);
+  let bottom=glyphVerticalBounds(body.char)[0]*h;
+  if(body.char!=='blob')bottom-=UNIT_ROUND*(body.geometry?.roundness??1)*h;
+  if(body.cage){let down=0;for(let i=0;i<8;i++)down=Math.min(down,body.cage.displacements[i*3+1]!);bottom+=down;}
+  return -bottom*sy;
+}
+
+export function srgbChannelToLinear(value: number): number {
+  return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
 }
 
 function hexToRgb(hex: string): [number, number, number] {
   const n = Number.parseInt(hex.slice(1), 16);
-  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  return [srgbChannelToLinear(((n >> 16) & 255) / 255), srgbChannelToLinear(((n >> 8) & 255) / 255), srgbChannelToLinear((n & 255) / 255)];
 }
+
+export const FLAVOR_OPTICS = Object.fromEntries(Object.entries(JELLY_FLAVORS).map(([name, flavor]) => [name, {
+  color: hexToRgb(flavor.surface), absorption: attenuationRgb(flavor.absorption, OPTICAL.attenuationDistance),
+}])) as Record<FlavorName, {color: [number, number, number]; absorption: [number, number, number]}>;
 
 const emptyHit = (): FieldHit => ({
   d: 1e9,
@@ -174,10 +208,10 @@ export function evalField(
       continue;
     }
     const d = bodySdf(x, y, z, body);
-    const flavor = JELLY_FLAVORS[body.flavor];
-    const [cr, cg, cb] = hexToRgb(flavor.surface);
-    const [ar, ag, ab] = attenuationRgb(flavor.absorption, OPTICAL.attenuationDistance);
-    const k = mix(SMOOTH.kMin, SMOOTH.kMax, body.fusion);
+    const optics = FLAVOR_OPTICS[body.flavor];
+    const [cr, cg, cb] = optics.color;
+    const [ar, ag, ab] = optics.absorption;
+    const k = body.shapeBlend ?? mix(SMOOTH.kMin, SMOOTH.kMax, body.fusion);
     absorb(hit, d, body.id, cr, cg, cb, ar, ag, ab, k);
   }
 
@@ -208,16 +242,17 @@ export function evalField(
       tether.bz,
       tether.radius,
     );
-    const fa = JELLY_FLAVORS[tether.flavorA];
-    const fb = JELLY_FLAVORS[tether.flavorB];
-    const [ar, ag, ab] = hexToRgb(fa.surface);
-    const [br, bg, bb] = hexToRgb(fb.surface);
-    const [aa, abn, ac] = attenuationRgb(fa.absorption, OPTICAL.attenuationDistance);
-    const [ba, bbn, bc] = attenuationRgb(fb.absorption, OPTICAL.attenuationDistance);
+    const fa = FLAVOR_OPTICS[tether.flavorA];
+    const fb = FLAVOR_OPTICS[tether.flavorB];
+    const [ar, ag, ab] = fa.color;
+    const [br, bg, bb] = fb.color;
+    const [aa, abn, ac] = fa.absorption;
+    const [ba, bbn, bc] = fb.absorption;
     const da = Math.hypot(x - tether.ax, y - tether.ay, z - tether.az);
     const db = Math.hypot(x - tether.bx, y - tether.by, z - tether.bz);
     const nearer = da <= db ? tether.a : tether.b;
-    const t = da / Math.max(1e-6, da + db);
+    const tx=tether.bx-tether.ax,ty=tether.by-tether.ay,tz=tether.bz-tether.az;
+    const t=Math.max(0,Math.min(1,((x-tether.ax)*tx+(y-tether.ay)*ty+(z-tether.az)*tz)/Math.max(1e-8,tx*tx+ty*ty+tz*tz)));
     absorb(
       hit,
       d,
@@ -228,7 +263,7 @@ export function evalField(
       mix(aa, ba, t),
       mix(abn, bbn, t),
       mix(ac, bc, t),
-      tether.radius * 1.8 + SMOOTH.kMin,
+      tether.blend ?? (tether.radius * 1.8 + SMOOTH.kMin),
     );
   }
 
@@ -262,16 +297,32 @@ function absorb(
     return;
   }
   const blend = sminBlend(hit.d, d, k);
-  hit.colorR = mix(hit.colorR, cr, blend.t);
-  hit.colorG = mix(hit.colorG, cg, blend.t);
-  hit.colorB = mix(hit.colorB, cb, blend.t);
-  hit.attenR = mix(hit.attenR, ar, blend.t);
-  hit.attenG = mix(hit.attenG, ag, blend.t);
-  hit.attenB = mix(hit.attenB, ab, blend.t);
+  // Analytic smooth-min derivative weights, identical to the GPU optical field.
+  const weight=k>=.000001?Math.max(0,Math.min(1,.5+.5*(hit.d-d)/k)):(d<=hit.d?1:0);
+  hit.colorR = mix(hit.colorR, cr, weight);
+  hit.colorG = mix(hit.colorG, cg, weight);
+  hit.colorB = mix(hit.colorB, cb, weight);
+  hit.attenR = mix(hit.attenR, ar, weight);
+  hit.attenG = mix(hit.attenG, ag, weight);
+  hit.attenB = mix(hit.attenB, ab, weight);
   if (d < hit.d) {
     hit.nearest = id;
   }
   hit.d = blend.d;
+}
+
+/** Distance-only reference for normals, contact and scalar field sampling. */
+export function evalDistance(x: number, y: number, z: number, bodies: readonly BodySample[], tethers: readonly Tether[] = NO_TETHERS): number {
+  let d = 1e9;
+  for (const body of bodies) {
+    if (body.slurp >= .98) continue;
+    const next = bodySdf(x,y,z,body);
+    d = smin(d,next,body.shapeBlend ?? mix(SMOOTH.kMin,SMOOTH.kMax,body.fusion));
+  }
+  for (const tether of tethers) {
+    d = smin(d,sdCapsule3(x,y,z,tether.ax,tether.ay,tether.az,tether.bx,tether.by,tether.bz,tether.radius),tether.blend ?? (tether.radius*1.8+SMOOTH.kMin));
+  }
+  return d;
 }
 
 export function sdfGradient(
@@ -282,9 +333,9 @@ export function sdfGradient(
   tethers: readonly Tether[] = NO_TETHERS,
   eps = 0.0018,
 ): [number, number, number] {
-  const dx = evalField(x + eps, y, z, bodies, tethers).d - evalField(x - eps, y, z, bodies, tethers).d;
-  const dy = evalField(x, y + eps, z, bodies, tethers).d - evalField(x, y - eps, z, bodies, tethers).d;
-  const dz = evalField(x, y, z + eps, bodies, tethers).d - evalField(x, y, z - eps, bodies, tethers).d;
+  const dx = evalDistance(x + eps, y, z, bodies, tethers) - evalDistance(x - eps, y, z, bodies, tethers);
+  const dy = evalDistance(x, y + eps, z, bodies, tethers) - evalDistance(x, y - eps, z, bodies, tethers);
+  const dz = evalDistance(x, y, z + eps, bodies, tethers) - evalDistance(x, y, z - eps, bodies, tethers);
   const len = Math.hypot(dx, dy, dz) || 1;
   return [dx / len, dy / len, dz / len];
 }

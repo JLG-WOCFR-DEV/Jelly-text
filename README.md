@@ -1,0 +1,41 @@
+# Jelly Text
+
+Playground WebGPU de caractères en gelée. TypeScript, Vite et Three.js r185, sans framework UI.
+
+## Lancer et vérifier
+
+Utiliser Portly conformément à `AGENTS.md`. Commencer par `portly status`, réutiliser un serveur sain, sinon créer un serveur géré. Pour une prévisualisation temporaire :
+
+```sh
+portly temp 'npm run dev -- --port 5274' --name jelly-preview --path /Volumes/Dev/Code/Jelly-text --port 5274 --timeout 180m
+```
+
+Vérification complète bornée :
+
+```sh
+job_id="$(portly temp 'npm run check' --path /Volumes/Dev/Code/Jelly-text --timeout 30m)"
+portly wait "$job_id"
+```
+
+`check` exécute les tests de SDF, topologie, briques, physique, saisie, contrats, services, laboratoire, capture, états UI, intégration physique et cycle de vie des ressources Three.js, puis TypeScript et le build de production. Les tests CPU ne remplacent pas la qualification GPU accessible dans **Réglages → Mesures → Vérifier le calcul GPU**.
+
+## Utilisation
+
+- Saisir au clavier ou dans le champ Aa ; les répétitions, collages et compositions sont traités par un propriétaire unique.
+- Cliquer une lettre pour la sélectionner ; glisser pour l’attraper ; Maj-clic pour une sélection multiple. Cliquer le fond désélectionne.
+- La couleur et les réglages visent la sélection ; sans sélection, ils règlent les prochains objets.
+- Échap annule un geste ou ferme le panneau. Retour arrière supprime une sélection, sinon la dernière lettre ; dans un champ, il reste une édition normale.
+- Les commandes de Studio éditent un brouillon, sauvegardent localement et exportent la composition ou une image PNG.
+- Le laboratoire se choisit explicitement dans Lumière → Moteur. Trois objets maximum, recettes Gelée/Sirop, domaine borné ; les recettes personnalisées doivent être remplacées explicitement avant le lancement.
+- L’enregistrement repart de la composition initiale. La lecture et la capture utilisent les gestes horodatés. Le premier format d’animation est une archive de PNG et son manifeste, limitée à 256 Mio. Aucun encodeur vidéo ou fond transparent n’est annoncé.
+
+## Architecture et transmission
+
+- [Contrat public et exemples](docs/contracts.md)
+- [Lots UI bornés pour Grok](docs/grok/README.md)
+- [Mécanique hybride et limites](docs/hybrid-physics.md)
+- [Mesures, comparaison et capture](docs/diagnostics.md)
+- [Laboratoire volumétrique](docs/laboratory.md)
+- [État de livraison et qualification](docs/implementation.md)
+
+L’interface passe par `src/app/index.ts`. Le runtime et les moteurs conservent la propriété de la physique, des shaders, des ressources GPU et des transactions. L’interface de référence permet de vérifier ces services ; les lots de finition Grok restent séparés.

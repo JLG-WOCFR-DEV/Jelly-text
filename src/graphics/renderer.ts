@@ -1,5 +1,6 @@
 import * as THREE from "three/webgpu";
 import { CAMERA } from "../constants.ts";
+import { renderPixelRatio } from "../services/quality.ts";
 
 export async function createRenderer(
   host: HTMLElement,
@@ -8,6 +9,8 @@ export async function createRenderer(
   renderer: THREE.WebGPURenderer;
   camera: THREE.PerspectiveCamera;
   resize: () => void;
+  setPixelBudget: (pixels: number) => void;
+  suspendResize: (suspended:boolean) => void;
   dispose: () => void;
 }> {
   if (!window.isSecureContext) {
@@ -22,9 +25,11 @@ export async function createRenderer(
     powerPreference: "high-performance",
     alpha: false,
   });
+  renderer.shadowMap.enabled = true;
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.onDeviceLost = (info) => { onFatal(new Error(`Le périphérique WebGPU a été perdu : ${info.message || info.reason}. Relance la scène pour le restaurer.`)); };
   await renderer.init();
 
   const backend = renderer.backend as unknown as { isWebGPUBackend?: boolean };
@@ -47,11 +52,13 @@ export async function createRenderer(
   camera.layers.enable(0);
   camera.layers.enable(1);
 
+  let pixelBudget = 2_000_000;
+  let resizeSuspended=false;
   const resize = (): void => {
+    if(resizeSuspended)return;
     const width = Math.max(1, host.clientWidth);
     const height = Math.max(1, host.clientHeight);
-    const pixelCap = 4_000_000;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.7, Math.sqrt(pixelCap / (width * height)));
+    const dpr = renderPixelRatio(width,height,window.devicePixelRatio || 1,pixelBudget);
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -66,17 +73,15 @@ export async function createRenderer(
   });
   observer.observe(host);
 
-  renderer.domElement.addEventListener("webgpucontextlost", () => {
-    onFatal(new Error("Le périphérique WebGPU a été perdu."));
-  });
-
   return {
     renderer,
     camera,
     resize,
+    suspendResize: (suspended) => {resizeSuspended=suspended;if(!suspended)resize();},
+    setPixelBudget: (pixels) => {pixelBudget = pixels;resize();},
     dispose: () => {
       observer.disconnect();
-      renderer.dispose();
+      renderer.dispose();renderer.domElement.remove();
     },
   };
 }

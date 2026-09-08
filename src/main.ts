@@ -1,51 +1,46 @@
 import { startGame } from "./runtime.ts";
+import type { SceneDocument } from "./app/types.ts";
 
 const status = document.querySelector<HTMLElement>("#status");
 const viewport = document.querySelector<HTMLElement>("#viewport");
 const chrome = document.querySelector<HTMLElement>("#chrome");
+if (!viewport || !chrome) throw new Error("Shell HTML incomplet.");
+let stop: (() => void) | undefined;
+let cancelled = false;
+let generation = 0;
 
 function showStatus(message: string, fatal = false): void {
-  if (!status) {
-    return;
-  }
-  if (!message) {
-    status.hidden = true;
-    status.textContent = "";
-    return;
-  }
-  status.hidden = false;
+  if (!status) return;
+  status.hidden = !message;
   status.dataset.testid = fatal ? "error" : "loading";
   status.textContent = message;
   status.classList.toggle("is-fatal", fatal);
 }
 
-function fatal(error: Error): void {
-  const detail = [
-    error.message,
-    `viewport ${window.innerWidth}×${window.innerHeight}`,
-    `dpr ${window.devicePixelRatio}`,
-    navigator.userAgent,
-  ].join("\n");
-  showStatus(detail, true);
+function fatal(error: Error, document?: SceneDocument): void {
+  showStatus(error.message, true);
+  if (!status) return;
+  const recover = window.document.createElement("button");
+  recover.type = "button";
+  recover.textContent = "Relancer depuis la composition";
+  recover.addEventListener("click", () => {recover.disabled=true;void launch(document);}, {once:true});
+  status.append(window.document.createElement("br"), recover);
 }
 
-if (!viewport || !chrome) {
-  throw new Error("Shell HTML incomplet.");
+async function launch(document?: SceneDocument): Promise<void> {
+  const current = ++generation;
+  stop?.();stop=undefined;
+  showStatus("Préparation de la gelée…");
+  try {
+    const dispose = await startGame(viewport!, chrome!, message => {
+      if (!cancelled && current === generation) showStatus(message);
+    }, (error, scene) => {
+      if (!cancelled && current === generation) fatal(error, scene);
+    }, document);
+    if (cancelled || current !== generation) dispose(); else stop=dispose;
+  } catch (error) {
+    if (!cancelled && current === generation) fatal(error instanceof Error ? error : new Error(String(error)), document);
+  }
 }
-
-showStatus("Préparation du jello…");
-
-let stop: (() => void) | undefined;
-void startGame(viewport, chrome, (message) => showStatus(message), fatal)
-  .then((dispose) => {
-    stop = dispose;
-  })
-  .catch((error: unknown) => {
-    fatal(error instanceof Error ? error : new Error(String(error)));
-  });
-
-if (import.meta.hot) {
-  import.meta.hot.dispose(() => {
-    stop?.();
-  });
-}
+void launch();
+if (import.meta.hot) import.meta.hot.dispose(() => {cancelled=true;++generation;stop?.();});

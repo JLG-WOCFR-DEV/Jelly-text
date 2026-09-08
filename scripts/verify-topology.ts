@@ -1,5 +1,5 @@
 import { MESH, SMOOTH } from "../src/constants.ts";
-import type { BodySample } from "../src/sdf/field.ts";
+import { srgbChannelToLinear, FLAVOR_OPTICS, type BodySample } from "../src/sdf/field.ts";
 import { shouldBreak, shouldMerge, pairDistance, neckSdf, taffyRadius } from "../src/sdf/topology.ts";
 import { DEFAULT_FLAVOR } from "../src/flavors.ts";
 
@@ -51,8 +51,19 @@ const melted = [closeA, closeB];
 assert(!shouldBreak(closeA, closeB, melted), "still-overlapping pair does not split");
 
 const tethered = taffyRadius(farA, farB, 0.04);
+const realTether = {
+  a: farA.id, b: farB.id,
+  ax: farA.px, ay: farA.py, az: farA.pz,
+  bx: farB.px, by: farB.py, bz: farB.pz,
+  radius: tethered, flavorA: farA.flavor, flavorB: farB.flavor,
+};
+assert(shouldBreak(farA, farB, neckBodies, [realTether]), "stretched pair breaks with its actual visible tether present");
 assert(tethered >= MESH.cell && tethered < Math.min(farA.radius, farB.radius), "taffy stays thicker than one mesh cell");
 const midPull = taffyRadius(body(1, 0), body(2, 0.09), 0.05);
 assert(midPull > MESH.cell * 1.4, "a moderate stretch still has a tessellatable neck");
 
+assert(srgbChannelToLinear(0) === 0 && srgbChannelToLinear(1) === 1, "sRGB black and white endpoints");
+assert(Math.abs(srgbChannelToLinear(.5) - .21404114048223255) < 1e-12, "sRGB middle gray linearizes to known reference");
+assert(Math.abs(srgbChannelToLinear(.04045) - .0031308049535603713) < 1e-12, "sRGB linear toe boundary");
+assert(FLAVOR_OPTICS.lime.color[0] < 234 / 255 && FLAVOR_OPTICS.lime.color[1] === 1, "cached material colour uses linear RGB");
 console.log("verify-topology: ok");

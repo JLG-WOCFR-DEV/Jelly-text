@@ -1,10 +1,14 @@
 import * as THREE from "three/webgpu";
-import { Fn, float, floor, fract, min, mix, positionWorld, sin, smoothstep, texture, vec2, vec3 } from "three/tsl";
+import { Fn, float, floor, fract, min, mix, positionWorld, sin, smoothstep, texture, uniform, vec2, vec3 } from "three/tsl";
 
-export function createTable(causticMap: THREE.Texture): {
+import type { CausticField } from "./caustics.ts";
+
+export function createTable(caustics: CausticField): {
   mesh: THREE.Mesh;
   dispose: () => void;
+  setKind: (kind: "plain" | "ceramic" | "wood") => void;
 } {
+  const floorKind = uniform(1);
   const geometry = new THREE.PlaneGeometry(4, 4, 1, 1);
   geometry.rotateX(-Math.PI / 2);
 
@@ -39,16 +43,13 @@ export function createTable(causticMap: THREE.Texture): {
     return mix(knotted, seamCol, seam);
   })();
 
-  const causticUv = Fn(() => {
-    const p = positionWorld;
-    const u = p.x.div(1.0).add(0.5);
-    const v = p.z.div(1.0).add(0.5);
-    return vec2(u, v);
-  })();
-
-  const caustic = texture(causticMap, causticUv);
-  material.colorNode = wood.add(caustic.rgb.mul(1.45)).mul(vec3(1.0).sub(caustic.r.add(caustic.g).add(caustic.b).mul(0.05)));
-  material.emissiveNode = caustic.rgb.mul(0.32);
+  const bounds = caustics.bounds;
+  const causticUv = vec2(positionWorld.x.sub(bounds.x).div(bounds.z), float(1).sub(positionWorld.z.sub(bounds.y).div(bounds.w)));
+  const inBounds = causticUv.x.greaterThanEqual(0).and(causticUv.x.lessThanEqual(1)).and(causticUv.y.greaterThanEqual(0)).and(causticUv.y.lessThanEqual(1));
+  const caustic = texture(caustics.texture, causticUv).rgb.mul(inBounds.select(1,0));
+  const ceramic = vec3(.72,.69,.63).mul(sin(positionWorld.x.mul(1200)).mul(sin(positionWorld.z.mul(1100))).mul(.008).add(1));
+  material.colorNode = floorKind.equal(2).select(wood, floorKind.equal(1).select(ceramic,vec3(.76,.74,.70)));
+  material.emissiveNode = caustic;
 
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.y = -0.0004;
@@ -59,6 +60,7 @@ export function createTable(causticMap: THREE.Texture): {
 
   return {
     mesh,
+    setKind: (kind) => {floorKind.value = kind === "wood" ? 2 : kind === "ceramic" ? 1 : 0;},
     dispose: () => {
       geometry.dispose();
       material.dispose();

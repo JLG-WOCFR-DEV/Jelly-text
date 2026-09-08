@@ -1,0 +1,61 @@
+import * as THREE from "three/webgpu";
+import { JellyWorld, type WorldSnapshot, type GrabState } from "../physics/world.ts";
+import { JellySurface } from "../sdf/mesher.ts";
+import { bodyBounds, type Bounds } from "../sdf/bricks.ts";
+import type { SceneDocument, SceneObject } from "../app/types.ts";
+import { PHYS } from "../constants.ts";
+
+export type HybridCheckpoint={world:WorldSnapshot;ids:[string,number][];accumulator:number};
+/** Owns physical IDs and Three resources; never imported by UI. */
+export class HybridEngine {
+  readonly world=new JellyWorld();
+  readonly surface:JellySurface;
+  private ids=new Map<string,number>();
+  private accumulator=0;
+  private readonly reduced:()=>boolean;
+  constructor(material:THREE.Material,reduced:()=>boolean){this.reduced=reduced;this.surface=new JellySurface(material);}
+  get mesh(){return this.surface.mesh;}
+  get metrics(){return this.surface.metrics;}
+  async prepare(renderer:THREE.WebGPURenderer,document:Readonly<SceneDocument>):Promise<void>{await this.surface.attachRenderer(renderer);this.load(document);}
+  load(doc:Readonly<SceneDocument>):void{
+    this.world.reset(true);this.world.removeBodies(this.world.bodies.map(b=>b.id));this.ids.clear();this.accumulator=0;
+    this.world.configureDefaults({...doc.defaults.parameters,...doc.defaults.geometry,fusionMode:doc.fusionMode});
+    for(const object of doc.objects)this.add(object,doc.fusionMode);
+    this.world.cursorX=doc.cursorX;this.surface.invalidate();this.refresh();
+  }
+  private add(object:SceneObject,mode:SceneDocument["fusionMode"]):void{
+    const b=this.world.spawn(object.char,object.flavor,true);if(!b)throw new Error(`Caractère non pris en charge : ${object.char}`);
+    this.ids.set(object.id,b.id);this.world.configure({...object.parameters,...object.geometry,fusionMode:mode},[b.id]);
+    [b.px,b.py,b.pz]=object.position;b.scale=1;b.vx=b.vy=b.vz=0;
+  }
+  applyDocument(next:Readonly<SceneDocument>,previous:Readonly<SceneDocument>):void{
+    const live=new Set(next.objects.map(o=>o.id));
+    const removed=[...this.ids].filter(([id])=>!live.has(id));this.world.removeBodies(removed.map(([,id])=>id));removed.forEach(([id])=>this.ids.delete(id));
+    this.world.configureDefaults({...next.defaults.parameters,...next.defaults.geometry,fusionMode:next.fusionMode});
+    for(const object of next.objects){
+      const old=previous.objects.find(o=>o.id===object.id),id=this.ids.get(object.id);
+      if(id===undefined){this.add(object,next.fusionMode);continue;}
+      const b=this.world.bodies.find(b=>b.id===id);if(!b)throw new Error("Objet physique manquant.");
+      if(old?.char!==object.char){this.world.removeBodies([id]);this.ids.delete(object.id);this.add(object,next.fusionMode);continue;}
+      if(old.flavor!==object.flavor)this.world.setFlavor([id],object.flavor);
+      if(JSON.stringify([old.parameters,old.geometry,previous.fusionMode])!==JSON.stringify([object.parameters,object.geometry,next.fusionMode]))this.world.configure({...object.parameters,...object.geometry,fusionMode:next.fusionMode},[id]);
+      if(JSON.stringify(old.position)!==JSON.stringify(object.position)&&Math.hypot(b.px-object.position[0],b.py-object.position[1],b.pz-object.position[2])>1e-8){[b.px,b.py,b.pz]=object.position;b.vx=b.vy=b.vz=0;b.asleep=false;}
+    }
+    this.world.cursorX=next.cursorX;this.refresh();
+  }
+  step(seconds:number,grab:GrabState|null):void{
+    this.accumulator+=seconds;
+    while(this.accumulator>=PHYS.step-1e-10){this.world.step(grab,this.reduced());this.accumulator-=PHYS.step;}
+  }
+  refresh():boolean{return this.surface.update(this.world.samples(),this.world.tethers());}
+  objectId(physicalId:number):string|null{return [...this.ids].find(([,id])=>id===physicalId)?.[0]??null;}
+  physicalId(id:string):number|null{return this.ids.get(id)??null;}
+  positions():{id:string;position:[number,number,number]}[]{return this.world.bodies.flatMap(b=>{const id=this.objectId(b.id);return id?[{id,position:[b.px,b.py,b.pz] as [number,number,number]}]:[];});}
+  bounds():Bounds{
+    const samples=this.world.samples();if(!samples.length)return {min:[-.1,0,-.1],max:[.1,.1,.1]};
+    const boxes=samples.map(bodyBounds);return {min:[0,1,2].map(k=>Math.min(...boxes.map(b=>b.min[k]!))) as Bounds["min"],max:[0,1,2].map(k=>Math.max(...boxes.map(b=>b.max[k]!))) as Bounds["max"]};
+  }
+  capture():HybridCheckpoint{return {world:this.world.snapshot(),ids:[...this.ids],accumulator:this.accumulator};}
+  restore(checkpoint:HybridCheckpoint):void{this.world.restore(checkpoint.world);this.ids=new Map(checkpoint.ids);this.accumulator=checkpoint.accumulator;this.surface.invalidate();this.refresh();}
+  dispose():void{this.surface.dispose();}
+}

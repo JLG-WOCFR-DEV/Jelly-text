@@ -121,7 +121,7 @@ const LETTERS: Record<string, LetterDef> = {
   J: letter("J", 0.6, [
     cap(0.48, 0.28, 0.48, 0.92),
     cap(0.2, 0.92, 0.54, 0.92),
-    ...arc(0.3, 0.3, 0.18, 0.2, 8, 188, R, 9),
+    ...arc(0.3, 0.3, 0.18, 0.2, 180, 360, R, 9),
   ]),
   K: letter("K", 0.72, [
     cap(0.14, 0.1, 0.14, 0.9),
@@ -248,7 +248,28 @@ const LETTERS: Record<string, LetterDef> = {
 
 export const BLOB_GLYPH: BlobDef = { kind: "blob", id: "blob", width: 1 };
 
+// The supported French alphabet is explicit; arbitrary font outlines are a separate feature.
+for (const [id, base, accent] of [
+  ["À","A","grave"],["Â","A","circumflex"],["Ç","C","cedilla"],
+  ["É","E","acute"],["È","E","grave"],["Ê","E","circumflex"],["Ë","E","diaeresis"],
+  ["Î","I","circumflex"],["Ï","I","diaeresis"],["Ô","O","circumflex"],
+  ["Ù","U","grave"],["Û","U","circumflex"],["Ü","U","diaeresis"],["Ÿ","Y","diaeresis"],
+] as const) {
+  const source=LETTERS[base]!;const x=source.width/2;
+  const accents=accent==="acute"?[cap(x-.06,1.08,x+.07,1.19,.035)]
+    :accent==="grave"?[cap(x+.06,1.08,x-.07,1.19,.035)]
+    :accent==="circumflex"?[cap(x-.12,1.08,x,1.19,.03),cap(x,1.19,x+.12,1.08,.03)]
+    :accent==="cedilla"?[cap(x,.04,x+.06,-.05,.03),cap(x+.06,-.05,x-.04,-.1,.03)]:[];
+  LETTERS[id]=letter(id,source.width,[...source.capsules,...accents],[...source.dots,...(accent==="diaeresis"?[dot(x-.1,1.12,.042),dot(x+.1,1.12,.042)]:[])]);
+}
+for(const [id,a,b,shift] of [["Œ","O","E",.62],["Æ","A","E",.6]] as const){
+  const left=LETTERS[a]!,right=LETTERS[b]!;
+  LETTERS[id]=letter(id,shift+right.width,[...left.capsules,...right.capsules.map(c=>({...c,ax:c.ax+shift,bx:c.bx+shift}))]);
+}
+export const SUPPORTED_CHARACTERS=Object.freeze(Object.keys(LETTERS));
+
 export function normalizeChar(raw: string): string | null {
+  if (raw === "’") return "'";
   if (raw === " ") {
     return " ";
   }

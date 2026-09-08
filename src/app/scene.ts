@@ -1,0 +1,153 @@
+import { DEFAULT_FLAVOR, FLAVOR_ORDER } from "../flavors.ts";
+import type { FlavorName } from "../flavors.ts";
+import { glyphAdvance, normalizeChar } from "../sdf/glyphs.ts";
+import { DEFAULT_GEOMETRY, DEFAULT_MATERIAL, LIGHT_PRESETS, PARAMETERS, RECIPES } from "./registry.ts";
+import type { GeometryParameters, MaterialParameters, RecipeId, SceneDocument, SceneObject, Vec3 } from "./types.ts";
+
+export const MAX_SCENE_OBJECTS = 128;
+export const MAX_TEXT_LENGTH = 4096;
+export const MAX_SCENE_BYTES = 2_000_000;
+
+export function clone<T>(value: T): T { return structuredClone(value); }
+
+/** Protect subscribers from changing state without a command. */
+export function freeze<T>(value: T): T {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const nested of Object.values(value)) freeze(nested);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+export function createDefaultDocument(): SceneDocument {
+  return {
+    format: "jelly-text", version: 1, name: "Sans titre", text: "", nextObjectId: 1, cursorX: 0.05,
+    engine: "hybrid", quality: "auto", fusionMode: "contact",
+    defaults: { flavor: DEFAULT_FLAVOR, recipeId: "jelly", geometry: { ...DEFAULT_GEOMETRY }, parameters: { ...DEFAULT_MATERIAL } },
+    objects: [{ id: "initial-blob", char: "blob", flavor: DEFAULT_FLAVOR, recipeId: "jelly", position: [-0.046, 0.18, 0], geometry: { ...DEFAULT_GEOMETRY }, parameters: { ...DEFAULT_MATERIAL } }],
+    light: { ...LIGHT_PRESETS.soft }, floor: "ceramic",
+    camera: { position: [0.19, 0.24, 0.34], target: [0, 0.04, 0] }, labProfile: "standard",
+  };
+}
+
+export function parseText(raw: unknown): { text: string; unsupported: string[] } {
+  if (typeof raw !== "string" || raw.length > MAX_TEXT_LENGTH) throw new Error(`Le texte doit contenir au maximum ${MAX_TEXT_LENGTH} caractères.`);
+  const unsupported: string[] = [];
+  let text = "";
+  for (const char of raw.normalize("NFC")) {
+    const normalized = normalizeChar(char);
+    if (normalized === null) unsupported.push(char);
+    else text += normalized;
+  }
+  return { text, unsupported: [...new Set(unsupported)] };
+}
+
+export function allocateObjectId(document: SceneDocument): string {
+  let id: string;
+  do { id = `jelly-${document.nextObjectId++}`; } while (document.objects.some((object) => object.id === id));
+  return id;
+}
+
+/** No clock/debounce: each accepted character receives its own object. */
+export function appendText(document: SceneDocument, text: string): string[] {
+  const ids: string[] = [];
+  const geometry = document.defaults.geometry;
+  for (const char of text) {
+    if (char === " ") {
+      document.cursorX += 0.084 * geometry.size * 0.42;
+      continue;
+    }
+    const width = glyphAdvance(char) * 0.084 * geometry.size;
+    const id = allocateObjectId(document);
+    document.objects.push({ id, char, flavor: document.defaults.flavor, recipeId: document.defaults.recipeId,
+      position: [document.cursorX + width / 2, 0.18, 0], geometry: clone(geometry), parameters: clone(document.defaults.parameters) });
+    document.cursorX += width + geometry.spacing;
+    ids.push(id);
+  }
+  document.text += text;
+  return ids;
+}
+
+function record(value: unknown, label: string): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label} : objet attendu.`);
+  return value as Record<string, unknown>;
+}
+function string(value: unknown, label: string, max = 128, empty = false): string {
+  if (typeof value !== "string" || value.length > max || (!empty && value.trim().length === 0)) throw new Error(`${label} invalide.`);
+  return value;
+}
+function number(value: unknown, label: string, min: number, max: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) throw new Error(`${label} doit être compris entre ${min} et ${max}.`);
+  return value;
+}
+function choice<T extends string>(value: unknown, values: readonly T[], label: string): T {
+  if (typeof value !== "string" || !values.includes(value as T)) throw new Error(`${label} inconnu.`);
+  return value as T;
+}
+function vector(value: unknown, label: string): Vec3 {
+  if (!Array.isArray(value) || value.length !== 3) throw new Error(`${label} : trois coordonnées requises.`);
+  return value.map((item) => number(item, label, -1000, 1000)) as Vec3;
+}
+function parameters(value: unknown): MaterialParameters {
+  const input = record(value, "Matière");
+  return { softness: number(input.softness, "Souplesse", 0, 1), adhesion: number(input.adhesion, "Adhérence", 0, 1), melt: number(input.melt, "Fonte", 0, 1), preserveLetters: number(input.preserveLetters, "Préserver les lettres", 0, 1) };
+}
+function geometry(value: unknown): GeometryParameters {
+  const input = record(value, "Géométrie");
+  return { size: number(input.size, "Taille", 0.25, 3), spacing: number(input.spacing, "Espacement", 0, 0.08), thickness: number(input.thickness, "Épaisseur", 0.3, 3), roundness: number(input.roundness, "Rondeur", 0.2, 2) };
+}
+const recipeIds = ["custom", ...RECIPES.map((recipe) => recipe.id)] as const;
+
+/** Constructs fresh, whitelisted data; validates fully before a live adapter is called. */
+export function validateScene(input: unknown): SceneDocument {
+  const raw = record(input, "Scène");
+  if (raw.format !== "jelly-text") throw new Error("Ce fichier n’est pas une scène Jelly Text.");
+  if (raw.version !== 1) throw new Error("Version de scène incompatible. Cette application lit la version 1.");
+  if (!Array.isArray(raw.objects) || raw.objects.length > MAX_SCENE_OBJECTS) throw new Error(`La scène accepte au maximum ${MAX_SCENE_OBJECTS} objets.`);
+  const ids = new Set<string>();
+  const objects = raw.objects.map((item): SceneObject => {
+    const object = record(item, "Objet");
+    const id = string(object.id, "Identifiant");
+    if (ids.has(id)) throw new Error(`Identifiant dupliqué : ${id}.`);
+    ids.add(id);
+    const char = string(object.char, "Caractère", 8);
+    if (char !== "blob" && (normalizeChar(char) !== char || char === " ")) throw new Error(`Caractère non pris en charge : ${char}.`);
+    return { id, char, flavor: choice(object.flavor, FLAVOR_ORDER, "Couleur"), recipeId: choice(object.recipeId, recipeIds, "Recette"),
+      position: vector(object.position, "Position"), geometry: geometry(object.geometry), parameters: parameters(object.parameters) };
+  });
+  const defaults = record(raw.defaults, "Réglages par défaut");
+  const light = record(raw.light, "Lumière");
+  const camera = record(raw.camera, "Caméra");
+  const position = vector(camera.position, "Position caméra");
+  const target = vector(camera.target, "Cible caméra");
+  if (Math.hypot(...position.map((item, index) => item - target[index]!)) < 0.001) throw new Error("La caméra doit être distincte de sa cible.");
+  const text = string(raw.text, "Texte", MAX_TEXT_LENGTH, true);
+  const parsed = parseText(text);
+  if (parsed.unsupported.length || parsed.text !== text) throw new Error("Le texte source doit contenir les caractères pris en charge, en capitales.");
+  if (text.replaceAll(" ", "") !== objects.filter((object) => object.char !== "blob").map((object) => object.char).join("")) throw new Error("Le texte source ne correspond pas aux caractères de la scène.");
+  const nextObjectId = number(raw.nextObjectId, "Prochain identifiant", 1, Number.MAX_SAFE_INTEGER - MAX_SCENE_OBJECTS);
+  if (!Number.isInteger(nextObjectId)) throw new Error("Prochain identifiant invalide.");
+  return {
+    format: "jelly-text", version: 1, name: string(raw.name, "Nom", 120).trim(), text, objects, nextObjectId,
+    cursorX: number(raw.cursorX, "Curseur", -1000, 1000), engine: choice(raw.engine, ["hybrid", "volumetric"], "Moteur"),
+    quality: choice(raw.quality, ["auto", "eco", "balanced", "high"], "Qualité"), fusionMode: choice(raw.fusionMode, ["off", "contact", "slow"], "Fusion"),
+    defaults: { flavor: choice(defaults.flavor, FLAVOR_ORDER, "Couleur"), recipeId: choice(defaults.recipeId, recipeIds, "Recette"), geometry: geometry(defaults.geometry), parameters: parameters(defaults.parameters) },
+    light: { preset: choice(light.preset, ["soft", "side", "back", "custom"], "Éclairage"), azimuth: number(light.azimuth, "Azimut", -180, 180), elevation: number(light.elevation, "Hauteur lumière", 5, 89), intensity: number(light.intensity, "Intensité", 0, 5) },
+    floor: choice(raw.floor, ["plain", "ceramic", "wood"], "Sol"), camera: { position, target }, labProfile: choice(raw.labProfile, ["light", "standard", "extended"], "Profil laboratoire"),
+  };
+}
+
+export function encodeScene(document: SceneDocument): string {
+  return JSON.stringify(validateScene(document), null, 2);
+}
+
+export function decodeScene(json: string): SceneDocument {
+  if (typeof json !== "string" || new TextEncoder().encode(json).byteLength > MAX_SCENE_BYTES) throw new Error("Fichier trop volumineux (2 Mo maximum).");
+  let value: unknown;
+  try { value = JSON.parse(json); } catch { throw new Error("Le fichier ne contient pas un JSON valide."); }
+  return validateScene(value);
+}
+
+export function isFlavor(value: unknown): value is FlavorName { return FLAVOR_ORDER.includes(value as FlavorName); }
+export function getRecipe(id: RecipeId) { return RECIPES.find((recipe) => recipe.id === id); }
+export function getParameter(id: string) { return PARAMETERS.find((parameter) => parameter.id === id); }

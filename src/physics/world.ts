@@ -1,20 +1,40 @@
 import { BLOB_RADIUS, LETTER, PHYS, SMOOTH } from "../constants.ts";
 import type { FlavorName } from "../flavors.ts";
 import { DEFAULT_FLAVOR } from "../flavors.ts";
-import { glyphAdvance } from "../sdf/glyphs.ts";
+import { glyphAdvance, normalizeChar } from "../sdf/glyphs.ts";
 import {
   bodyHalfHeight,
+  glyphVerticalBounds,
   type BodySample,
   type Tether,
 } from "../sdf/field.ts";
 import {
   pairDistance,
   shouldBreak,
-  shouldMerge,
-  taffyRadius,
+  physicalNeckRadius,
+  localAnchor,
+  worldAnchor,
+  surfaceContact,
+  type SurfaceContact,
   type Link,
 } from "../sdf/topology.ts";
 import { clamp, mix } from "../sdf/ops.ts";
+import { createCage, stepCage, settleCage, cageEnergy, type CageState } from "./cage.ts";
+
+export type WorldConfig = {
+  fusionMode: "off" | "contact" | "slow";
+  softness: number; adhesion: number; melt: number; preserveLetters: number;
+  size: number; spacing: number; thickness: number; roundness: number;
+};
+export const DEFAULT_WORLD_CONFIG: Readonly<WorldConfig> = Object.freeze({
+  fusionMode: "contact", softness: .45, adhesion: .55, melt: .25, preserveLetters: .85,
+  size: 1, spacing: LETTER.cursorGap, thickness: 1, roundness: 1,
+});
+export type BodySnapshot = Omit<JellyBody, "makeCage" | "toSample">;
+export type WorldSnapshot = {
+  version: 1; bodies: BodySnapshot[]; links: Link[]; cursorX: number; time: number; nextId: number;
+  config: WorldConfig; cooldowns: [string,number][]; contactAges: [string,number][]; topologyTime: number;
+};
 
 let nextId = 1;
 
@@ -46,6 +66,8 @@ export class JellyBody {
   sleepTimer = 0;
   asleep = false;
   mass: number;
+  cage: CageState;
+  config: WorldConfig = {...DEFAULT_WORLD_CONFIG};
 
   constructor(char: string, flavor: FlavorName, x: number, y: number, z: number, reduced: boolean) {
     this.id = nextId++;
@@ -58,6 +80,14 @@ export class JellyBody {
     this.radius = char === "blob" ? BLOB_RADIUS * 1.15 : LETTER.height * Math.max(0.34, glyphAdvance(char) * 0.52);
     const volume = (4 / 3) * Math.PI * this.radius ** 3;
     this.mass = Math.max(0.012, volume * PHYS.density);
+    this.cage = this.makeCage();
+  }
+
+  makeCage(): CageState {
+    const size = this.config.size;
+    return this.char === "blob"
+      ? createCage(BLOB_RADIUS * size, BLOB_RADIUS * size, BLOB_RADIUS * size)
+      : createCage(LETTER.height * glyphAdvance(this.char) * .58 * size, LETTER.height * Math.max(.58,...glyphVerticalBounds(this.char).map(Math.abs)) * size + LETTER.round * this.config.roundness * size, LETTER.thick * .6 * this.config.thickness * size);
   }
 
   toSample(): BodySample {
@@ -79,7 +109,10 @@ export class JellyBody {
       grabDispY: this.grabDispY,
       grabDispZ: this.grabDispZ,
       fusion: this.fusion,
-      radius: this.radius * this.scale * (1 - this.slurp * 0.7),
+      radius: this.radius * this.config.size * this.scale * (1 - this.slurp * 0.7),
+      cage: this.cage,
+      geometry: { size: this.config.size, thickness: this.config.thickness, roundness: this.config.roundness },
+      shapeBlend: this.config.fusionMode === "off" ? 0 : .0005 + this.fusion * this.config.melt * (1-this.config.preserveLetters) * .035,
     };
   }
 }
@@ -99,8 +132,11 @@ export class JellyWorld {
   links: Link[] = [];
   cursorX = 0.08;
   private time = 0;
-  private lastSpawnAt = 0;
-  private lastSpawnChar = "";
+  config: WorldConfig = {...DEFAULT_WORLD_CONFIG};
+  private cooldowns = new Map<string,number>();
+  private contactAges = new Map<string,number>();
+  private topologyTime = 0;
+  private contactCache = new Map<string,{ signature: string; contact: SurfaceContact }>();
 
   samples(): BodySample[] {
     return this.bodies.map((b) => b.toSample());
@@ -135,26 +171,29 @@ export class JellyWorld {
       this.cursorX += LETTER.height * 0.42;
       return undefined;
     }
-    const now = performance.now();
-    if (char === this.lastSpawnChar && now - this.lastSpawnAt < 90) {
-      return undefined;
+    if (char !== "blob") {
+      const normalized = normalizeChar(char);
+      if (!normalized) return undefined;
+      char = normalized;
     }
-    this.lastSpawnChar = char;
-    this.lastSpawnAt = now;
-    const width = char === "blob" ? BLOB_RADIUS * 2 : glyphAdvance(char) * LETTER.height;
+    const width = (char === "blob" ? BLOB_RADIUS * 2 : glyphAdvance(char) * LETTER.height) * this.config.size;
     const x = this.cursorX + width * 0.5;
     const body = new JellyBody(char, flavor, x, LETTER.spawnY, 0, reduced);
+    body.config = {...this.config};
+    body.cage = body.makeCage();
     if (reduced) {
       body.py = bodyHalfHeight(body.toSample()) + 0.002;
     }
     this.bodies.push(body);
-    this.cursorX += width + LETTER.cursorGap;
+    this.cursorX += width + this.config.spacing;
     this.wake(body);
     return body;
   }
 
   spawnBlob(flavor: FlavorName = DEFAULT_FLAVOR, reduced = false): JellyBody {
     const body = new JellyBody("blob", flavor, -0.046, reduced ? BLOB_RADIUS : LETTER.spawnY, 0, reduced);
+    body.config = {...this.config};
+    body.cage = body.makeCage();
     this.bodies.push(body);
     this.cursorX = body.px + body.radius + LETTER.cursorGap + LETTER.height * 0.28;
     return body;
@@ -179,6 +218,10 @@ export class JellyWorld {
     this.links = [];
     this.cursorX = 0.08;
     this.time = 0;
+    this.topologyTime = 0;
+    this.cooldowns.clear();
+    this.contactAges.clear();
+    this.contactCache.clear();
     nextId = 1;
     this.spawnBlob(DEFAULT_FLAVOR, reduced);
   }
@@ -190,11 +233,10 @@ export class JellyWorld {
     }
     this.wake(body);
     body.grabbing = true;
-    const sy = Math.max(0.42, body.squash);
-    const sxz = Math.sqrt(sy);
-    body.grabLocalX = (hitX - body.px) * sxz;
-    body.grabLocalY = (hitY - body.py) / sy;
-    body.grabLocalZ = (hitZ - body.pz) * sxz;
+    const anchor = localAnchor(body.toSample(), [hitX,hitY,hitZ]);
+    body.grabLocalX = anchor[0];
+    body.grabLocalY = anchor[1];
+    body.grabLocalZ = anchor[2];
     body.grabDispX = 0;
     body.grabDispY = 0;
     body.grabDispZ = 0;
@@ -233,7 +275,11 @@ export class JellyWorld {
     this.time += dt;
     const samples = this.samples();
 
-    this.updateLinks(samples, reduced);
+    this.topologyTime += dt;
+    if (this.topologyTime >= 1/60 - 1e-9) {
+      this.updateLinks(samples, reduced, this.topologyTime);
+      this.topologyTime = 0;
+    }
     this.applyLinkSprings(dt);
     this.updateFusion();
 
@@ -244,7 +290,6 @@ export class JellyWorld {
         continue;
       }
       if (body.asleep && !(grab && grab.bodyId === body.id)) {
-        this.idleSquash(body, reduced);
         continue;
       }
 
@@ -264,6 +309,10 @@ export class JellyWorld {
       this.floorContact(body, dt);
       this.integrateSquash(body, dt, reduced);
       this.integrateScale(body, dt, reduced);
+      stepCage(body.cage, dt, body.config, body.grabbing ? {
+        point: [body.grabLocalX,body.grabLocalY,body.grabLocalZ],
+        displacement: [body.grabDispX,body.grabDispY,body.grabDispZ],
+      } : undefined);
       this.sleepCheck(body, grab);
     }
 
@@ -282,7 +331,7 @@ export class JellyWorld {
     const dy = desiredY - body.py;
     const dz = desiredZ - body.pz;
     const dist = Math.hypot(dx, dy, dz);
-    const maxLeap = Math.max(0.06, (PHYS.maxGrabForce / body.mass) * dt);
+    const maxLeap = Math.min(.015, Math.max(.001, (PHYS.maxGrabForce / body.mass) * dt * dt));
     const leap = dist > maxLeap && dist > 1e-8 ? maxLeap / dist : 1;
     body.px += dx * leap;
     body.py += dy * leap;
@@ -291,9 +340,10 @@ export class JellyWorld {
     body.vy = grab.velY;
     body.vz = grab.velZ;
     const stretch = 1 - leap * 0.84;
-    body.grabDispX = dx * stretch + grab.velX * dt * 1.6;
-    body.grabDispY = dy * stretch + grab.velY * dt * 1.6;
-    body.grabDispZ = dz * stretch + grab.velZ * dt * 1.6;
+    const deformation = .15 + body.config.softness * .65;
+    body.grabDispX = clamp((dx * stretch + grab.velX * dt * 1.6)*deformation,-.08,.08);
+    body.grabDispY = clamp((dy * stretch + grab.velY * dt * 1.6)*deformation,-.08,.08);
+    body.grabDispZ = clamp((dz * stretch + grab.velZ * dt * 1.6)*deformation,-.08,.08);
     body.asleep = false;
   }
 
@@ -303,8 +353,8 @@ export class JellyWorld {
     if (bottom < PHYS.floor) {
       body.py = PHYS.floor + half;
       if (body.vy < 0) {
-        body.squashV += -body.vy * 4.2;
-        body.vy *= -PHYS.restitution;
+        if (body.vy < -.035) body.squashV += -body.vy * 4.2;
+        body.vy = Math.abs(body.vy) < .035 ? 0 : body.vy * -mix(.3,.035,body.config.melt);
         const grip = Math.exp(-PHYS.friction * 18 * dt);
         body.vx *= grip;
         body.vz *= grip;
@@ -319,18 +369,10 @@ export class JellyWorld {
       return;
     }
     const target = 1;
-    body.squashV += (target - body.squash) * 140 * dt;
-    body.squashV *= Math.exp(-7.2 * dt);
+    body.squashV += (target - body.squash) * mix(240,75,body.config.softness) * dt;
+    body.squashV *= Math.exp(-(mix(11,7,body.config.softness)+body.config.melt*8) * dt);
     body.squash += body.squashV * dt;
     body.squash = clamp(body.squash, 0.52, 1.55);
-  }
-
-  private idleSquash(body: JellyBody, reduced: boolean): void {
-    if (reduced) {
-      body.squash = 1;
-      return;
-    }
-    body.squash = 1 + 0.016 * Math.sin(this.time * 2.3 + body.id * 0.7);
   }
 
   private integrateScale(body: JellyBody, dt: number, reduced: boolean): void {
@@ -352,13 +394,19 @@ export class JellyWorld {
     }
     const speed = Math.hypot(body.vx, body.vy, body.vz);
     const grounded = body.py - bodyHalfHeight(body.toSample()) <= PHYS.floor + 0.003;
-    if (grounded && speed < PHYS.sleepSpeed && Math.abs(body.squashV) < 0.4) {
+    if (grounded && speed < PHYS.sleepSpeed && Math.abs(body.squashV) < .04 && Math.abs(body.scaleV) < .04 && cageEnergy(body.cage) < .0001) {
       body.sleepTimer += PHYS.step;
       if (body.sleepTimer > PHYS.sleepTime) {
         body.asleep = true;
         body.vx = 0;
         body.vy = 0;
         body.vz = 0;
+        body.squash = 1;
+        body.squashV = 0;
+        body.scale = 1;
+        body.scaleV = 0;
+        settleCage(body.cage);
+        body.py = bodyHalfHeight(body.toSample()) + PHYS.floor;
       }
     } else {
       body.sleepTimer = 0;
@@ -371,152 +419,153 @@ export class JellyWorld {
     body.sleepTimer = 0;
   }
 
-  private updateLinks(samples: BodySample[], reduced: boolean): void {
-    const byId = new Map(this.bodies.map((b) => [b.id, b]));
-    const sampleOf = (id: number) => samples.find((s) => s.id === id);
+  /** Immutable JSON-safe checkpoint; no references to mutable live arrays. */
+  snapshot(): WorldSnapshot {
+    return structuredClone({version:1 as const,bodies:this.bodies,links:this.links,cursorX:this.cursorX,time:this.time,nextId,
+      config:this.config,cooldowns:[...this.cooldowns],contactAges:[...this.contactAges],topologyTime:this.topologyTime});
+  }
 
-    for (let i = 0; i < samples.length; i++) {
-      for (let j = i + 1; j < samples.length; j++) {
-        const a = samples[i]!;
-        const b = samples[j]!;
-        if (a.slurp > 0.5 || b.slurp > 0.5) {
-          continue;
-        }
-        const linked = this.links.some(
-          (l) => (l.a === a.id && l.b === b.id) || (l.a === b.id && l.b === a.id),
-        );
-        if (!linked && shouldMerge(a, b)) {
-          this.links.push({
-            a: a.id,
-            b: b.id,
-            rest: pairDistance(a, b) * 0.9,
-            neckSteps: 0,
-          });
-          byId.get(a.id)!.squashV += reduced ? 0.2 : 0.9;
-          byId.get(b.id)!.squashV += reduced ? 0.2 : 0.9;
-          this.wake(byId.get(a.id)!);
-          this.wake(byId.get(b.id)!);
-        }
-      }
+  captureSnapshot(): WorldSnapshot { return this.snapshot(); }
+  restoreSnapshot(snapshot: WorldSnapshot): void { this.restore(snapshot); }
+
+  restore(snapshot: WorldSnapshot): void {
+    if(snapshot.version!==1) throw new Error("Unsupported world snapshot version");
+    const copy=structuredClone(snapshot);
+    this.bodies=copy.bodies.map(data=>Object.assign(Object.create(JellyBody.prototype) as JellyBody,data));
+    this.links=copy.links;this.cursorX=copy.cursorX;this.time=copy.time;nextId=copy.nextId;
+    this.contactCache.clear();
+    this.config=copy.config;this.cooldowns=new Map(copy.cooldowns);this.contactAges=new Map(copy.contactAges);this.topologyTime=copy.topologyTime;
+  }
+
+  private normalizeConfig(patch: Partial<WorldConfig>): Partial<WorldConfig> {
+    const normalized={...patch};
+    for(const key of ["softness","adhesion","melt","preserveLetters"] as const)if(normalized[key]!==undefined) normalized[key]=clamp(Number.isFinite(normalized[key])?normalized[key]:this.config[key],0,1);
+    for(const [key,lo,hi] of [["size",.25,3],["spacing",0,.08],["thickness",.3,3],["roundness",.2,2]] as const)if(normalized[key]!==undefined)normalized[key]=clamp(Number.isFinite(normalized[key])?normalized[key]:this.config[key],lo,hi);
+    if(normalized.fusionMode&&!['off','contact','slow'].includes(normalized.fusionMode))throw new Error("Invalid fusion mode");
+    return normalized;
+  }
+  configureDefaults(patch: Partial<WorldConfig>): void { this.config={...this.config,...this.normalizeConfig(patch)}; }
+  configure(patch: Partial<WorldConfig>, ids?: readonly number[]): void {
+    const normalized=this.normalizeConfig(patch);
+    if(!ids)this.config={...this.config,...normalized};
+    for(const body of this.bodies){if(ids&&!ids.includes(body.id))continue;
+      const geometryChanged=(["size","thickness","roundness"] as const).some(key=>normalized[key]!==undefined&&normalized[key]!==body.config[key]);
+      body.config={...body.config,...normalized};
+      if(geometryChanged){body.cage=body.makeCage();this.dropLinks(body.id);}
+      if(body.config.fusionMode==='off')this.dropLinks(body.id);
+      this.wake(body);
     }
+  }
+  setFlavor(ids:readonly number[],flavor:FlavorName):void {for(const body of this.bodies)if(ids.includes(body.id))body.flavor=flavor;}
+  removeBodies(ids:readonly number[]):void {this.bodies=this.bodies.filter(body=>!ids.includes(body.id));for(const id of ids)this.dropLinks(id);}
+  cancelGrab(grab:GrabState|null):void {if(!grab)return;const body=this.bodies.find(b=>b.id===grab.bodyId);if(body){body.grabbing=false;body.grabDispX=body.grabDispY=body.grabDispZ=0;body.vx=body.vy=body.vz=0;this.wake(body);}}
 
-    const tethers = this.tethersFrom(samples);
-    const keep: Link[] = [];
-    for (const link of this.links) {
-      const a = sampleOf(link.a);
-      const b = sampleOf(link.b);
-      const bodyA = byId.get(link.a);
-      const bodyB = byId.get(link.b);
-      if (!a || !b || !bodyA || !bodyB) {
-        continue;
+  private pairKey(a:number,b:number):string {return a<b?`${a}:${b}`:`${b}:${a}`;}
+  private updateLinks(samples: BodySample[], reduced: boolean, dt:number): void {
+    const byId=new Map(this.bodies.map(b=>[b.id,b])), sampleById=new Map(samples.map(b=>[b.id,b]));
+    for(const [key,time] of this.cooldowns){if(time<=dt)this.cooldowns.delete(key);else this.cooldowns.set(key,time-dt);}
+    // Spatial hash broad phase; cell size bounds every body's diameter.
+    const reach=(s:BodySample)=>Math.max(s.radius,bodyHalfHeight(s)+.008);
+    const cell=Math.max(.05,...samples.map(s=>reach(s)*2.6));
+    const buckets=new Map<string,BodySample[]>();const currentContact=new Set<string>();
+    for(const a of samples){
+      const gx=Math.floor(a.px/cell),gy=Math.floor(a.py/cell),gz=Math.floor(a.pz/cell);
+      for(let x=gx-1;x<=gx+1;x++)for(let y=gy-1;y<=gy+1;y++)for(let z=gz-1;z<=gz+1;z++)for(const b of buckets.get(`${x},${y},${z}`)??[]){
+        if(a.slurp>.5||b.slurp>.5||pairDistance(a,b)>reach(a)+reach(b)+.012)continue;
+        const bodyA=byId.get(a.id)!,bodyB=byId.get(b.id)!,key=this.pairKey(a.id,b.id);
+        const linked=this.links.some(l=>this.pairKey(l.a,l.b)===key);
+        const signatureOf=(s:BodySample)=>[s.px,s.py,s.pz,s.scale,s.squash,s.slurp,s.geometry?.size,s.geometry?.thickness,s.geometry?.roundness,...(s.cage?.displacements??[])].join(',');
+        const signature=signatureOf(a)+'|'+signatureOf(b),cached=this.contactCache.get(key);
+        const contact=cached?.signature===signature?cached.contact:surfaceContact(a,b);
+        if(cached?.signature!==signature)this.contactCache.set(key,{signature,contact});
+        const enabled=bodyA.config.fusionMode!=='off'&&bodyB.config.fusionMode!=='off';
+        const melting=Math.min(bodyA.config.melt*(1-bodyA.config.preserveLetters),bodyB.config.melt*(1-bodyB.config.preserveLetters));
+        this.resolveContact(bodyA,bodyB,contact,enabled&&linked?melting*.012:0);
+        if(contact.gap>.003)continue;
+        currentContact.add(key);
+        if(linked||!enabled||this.cooldowns.has(key))continue;
+        const age=(this.contactAges.get(key)??0)+dt;this.contactAges.set(key,age);
+        const slow=bodyA.config.fusionMode==='slow'||bodyB.config.fusionMode==='slow';
+        if(age<(slow?.4:.025))continue;
+        this.links.push({a:a.id,b:b.id,rest:Math.max(.008,pairDistance(a,b)),neckSteps:0,
+          anchorA:localAnchor(a,contact.anchorA),anchorB:localAnchor(b,contact.anchorB),age:0,growth:0,damage:0,state:'adhesion'});
+        this.wake(bodyA);this.wake(bodyB);
       }
-      if (shouldBreak(a, b, samples, tethers)) {
-        link.neckSteps += 1;
-        const hold = reduced ? 3 : SMOOTH.neckHoldSteps;
-        if (link.neckSteps >= hold) {
-          const dist = pairDistance(a, b) || 1;
-          const ix = ((b.px - a.px) / dist) * 0.22;
-          const iy = ((b.py - a.py) / dist) * 0.08;
-          const iz = ((b.pz - a.pz) / dist) * 0.22;
-          bodyA.vx -= ix;
-          bodyA.vy -= iy;
-          bodyA.vz -= iz;
-          bodyB.vx += ix;
-          bodyB.vy += iy;
-          bodyB.vz += iz;
-          bodyA.squashV += reduced ? 0.15 : 1.35;
-          bodyB.squashV += reduced ? 0.15 : 1.35;
-          this.wake(bodyA);
-          this.wake(bodyB);
-          continue;
-        }
-      } else {
-        link.neckSteps = 0;
+      const key=`${gx},${gy},${gz}`;const bucket=buckets.get(key)??[];bucket.push(a);buckets.set(key,bucket);
+    }
+    for(const key of this.contactAges.keys())if(!currentContact.has(key))this.contactAges.delete(key);
+    const tethers=this.tethersFrom(samples),keep:Link[]=[];
+    for(const link of this.links){
+      const a=sampleById.get(link.a),b=sampleById.get(link.b),bodyA=byId.get(link.a),bodyB=byId.get(link.b);if(!a||!b||!bodyA||!bodyB)continue;
+      if(bodyA.config.fusionMode==='off'||bodyB.config.fusionMode==='off')continue;
+      link.age=(link.age??0)+dt;
+      const slow=bodyA.config.fusionMode==='slow'||bodyB.config.fusionMode==='slow';
+      link.growth=clamp(link.age/(slow?.85:.22),0,1);
+      const stretch=pairDistance(a,b)/Math.max(.008,link.rest);
+      const adhesion=(bodyA.config.adhesion+bodyB.config.adhesion)*.5;
+      const threshold=1.55+adhesion*1.4;
+      const neckThin=physicalNeckRadius(a,b,link.rest)<.0014;
+      const strained=stretch>threshold||(neckThin&&stretch>1.4)||shouldBreak(a,b,samples,tethers);
+      link.damage=clamp((link.damage??0)+(strained?dt/(.055+adhesion*.09):-dt/.2),0,1);
+      link.neckSteps=Math.round(link.damage*(SMOOTH.neckHoldSteps));
+      link.state=strained?'stretched':link.growth<1?'growing':'adhesion';
+      if(link.damage>=1){
+        this.cooldowns.set(this.pairKey(a.id,b.id),.45+adhesion*.35);this.contactAges.delete(this.pairKey(a.id,b.id));
+        const dist=pairDistance(a,b)||1;const impulse=reduced?.035:.09;
+        bodyA.vx-=(b.px-a.px)/dist*impulse;bodyA.vy-=(b.py-a.py)/dist*impulse;bodyA.vz-=(b.pz-a.pz)/dist*impulse;
+        bodyB.vx+=(b.px-a.px)/dist*impulse;bodyB.vy+=(b.py-a.py)/dist*impulse;bodyB.vz+=(b.pz-a.pz)/dist*impulse;
+        this.wake(bodyA);this.wake(bodyB);continue;
       }
       keep.push(link);
     }
-    this.links = keep;
+    this.links=keep;
   }
-
-  private applyLinkSprings(dt: number): void {
-    const byId = new Map(this.bodies.map((b) => [b.id, b]));
-    for (const link of this.links) {
-      const a = byId.get(link.a);
-      const b = byId.get(link.b);
-      if (!a || !b) {
-        continue;
-      }
-      const dx = b.px - a.px;
-      const dy = b.py - a.py;
-      const dz = b.pz - a.pz;
-      const dist = Math.hypot(dx, dy, dz) || 1e-8;
-      const stretch = dist - link.rest;
-      const k = 8.5;
-      const impulse = (stretch * k * dt) / (a.mass + b.mass);
-      const nx = dx / dist;
-      const ny = dy / dist;
-      const nz = dz / dist;
-      a.vx += nx * impulse * b.mass;
-      a.vy += ny * impulse * b.mass;
-      a.vz += nz * impulse * b.mass;
-      b.vx -= nx * impulse * a.mass;
-      b.vy -= ny * impulse * a.mass;
-      b.vz -= nz * impulse * a.mass;
+  private resolveContact(a:JellyBody,b:JellyBody,contact:SurfaceContact,allowed:number):void {
+    const depth=Math.min(.006,contact.penetration-allowed);if(depth<.0004)return;
+    const dx=b.px-a.px,dy=b.py-a.py,dz=b.pz-a.pz,len=Math.hypot(dx,dy,dz)||1;
+    const wa=a.grabbing?0:1/a.mass,wb=b.grabbing?0:1/b.mass,total=wa+wb;if(total===0)return;
+    a.px-=dx/len*depth*wa/total;a.py-=dy/len*depth*wa/total;a.pz-=dz/len*depth*wa/total;
+    b.px+=dx/len*depth*wb/total;b.py+=dy/len*depth*wb/total;b.pz+=dz/len*depth*wb/total;
+    const speed=((b.vx-a.vx)*dx+(b.vy-a.vy)*dy+(b.vz-a.vz)*dz)/len;
+    if(speed<0){const j=-speed/total; a.vx-=dx/len*j*wa;a.vy-=dy/len*j*wa;a.vz-=dz/len*j*wa;b.vx+=dx/len*j*wb;b.vy+=dy/len*j*wb;b.vz+=dz/len*j*wb;}
+    this.wake(a);this.wake(b);
+  }
+  private applyLinkSprings(dt:number):void {
+    const byId=new Map(this.bodies.map(b=>[b.id,b]));
+    for(const link of this.links){const a=byId.get(link.a),b=byId.get(link.b);if(!a||!b||(a.asleep&&b.asleep))continue;
+      const dx=b.px-a.px,dy=b.py-a.py,dz=b.pz-a.pz,dist=Math.hypot(dx,dy,dz)||1e-8;
+      const stretch=Math.max(0,dist-link.rest),strength=(link.growth??1)*(1-(link.damage??0));
+      const impulse=Math.min(.02,stretch*(2+4*(a.config.adhesion+b.config.adhesion))*dt*strength/(a.mass+b.mass));
+      if(!a.grabbing){a.vx+=dx/dist*impulse*b.mass;a.vy+=dy/dist*impulse*b.mass;a.vz+=dz/dist*impulse*b.mass;}
+      if(!b.grabbing){b.vx-=dx/dist*impulse*a.mass;b.vy-=dy/dist*impulse*a.mass;b.vz-=dz/dist*impulse*a.mass;}
     }
   }
-
-  private updateFusion(): void {
-    for (const body of this.bodies) {
-      body.fusion = 0;
-    }
-    const samples = this.samples();
-    const byId = new Map(this.bodies.map((b) => [b.id, b]));
-    for (let i = 0; i < samples.length; i++) {
-      for (let j = i + 1; j < samples.length; j++) {
-        const a = samples[i]!;
-        const b = samples[j]!;
-        const dist = pairDistance(a, b);
-        const reach = a.radius + b.radius;
-        const linked = this.links.some(
-          (l) => (l.a === a.id && l.b === b.id) || (l.a === b.id && l.b === a.id),
-        );
-        const pull = clamp(dist / Math.max(1e-6, reach * SMOOTH.breakDistance), 0, 1);
-        const local = linked ? mix(1, 0.32, pull) : 1 - pull;
-        const bodyA = byId.get(a.id)!;
-        const bodyB = byId.get(b.id)!;
-        bodyA.fusion = Math.max(bodyA.fusion, local);
-        bodyB.fusion = Math.max(bodyB.fusion, local);
-      }
+  private updateFusion():void {
+    for(const body of this.bodies)body.fusion=0;
+    const byId=new Map(this.bodies.map(b=>[b.id,b]));
+    for(const link of this.links){const a=byId.get(link.a),b=byId.get(link.b);if(!a||!b)continue;
+      const amount=(link.growth??1)*(1-(link.damage??0));a.fusion=Math.max(a.fusion,amount);b.fusion=Math.max(b.fusion,amount);
     }
   }
-
-  private tethersFrom(samples: readonly BodySample[]): Tether[] {
-    const byId = new Map(samples.map((s) => [s.id, s]));
-    const out: Tether[] = [];
-    for (const link of this.links) {
-      const a = byId.get(link.a);
-      const b = byId.get(link.b);
-      if (!a || !b || a.slurp > 0.5 || b.slurp > 0.5) {
-        continue;
-      }
-      out.push({
-        a: a.id,
-        b: b.id,
-        ax: a.px,
-        ay: a.py,
-        az: a.pz,
-        bx: b.px,
-        by: b.py,
-        bz: b.pz,
-        radius: taffyRadius(a, b, link.rest),
-        flavorA: a.flavor,
-        flavorB: b.flavor,
-      });
+  private tethersFrom(samples:readonly BodySample[]):Tether[]{
+    const byId=new Map(samples.map(s=>[s.id,s])),bodies=new Map(this.bodies.map(b=>[b.id,b])),out:Tether[]=[];
+    for(const link of this.links){const a=byId.get(link.a),b=byId.get(link.b);if(!a||!b||a.slurp>.5||b.slurp>.5)continue;
+      const ca=bodies.get(a.id)!.config,cb=bodies.get(b.id)!.config;
+      const preserve=Math.max(ca.preserveLetters,cb.preserveLetters);
+      const aa=worldAnchor(a,link.anchorA??[0,0,0]),bb=worldAnchor(b,link.anchorB??[0,0,0]);
+      const growth=Math.sqrt(link.growth??1),damage=link.damage??0;
+      const base=Math.min(a.radius,b.radius)*mix(.17,.52,1-preserve);
+      const stretch=Math.max(1,pairDistance(a,b)/Math.max(link.rest,1e-4));
+      const physical=physicalNeckRadius(a,b,link.rest)*growth*(1-damage);
+      const radius=base*growth/Math.sqrt(stretch)*Math.sqrt(1-damage);
+      if(radius<.00015)continue;
+      out.push({a:a.id,b:b.id,ax:aa[0],ay:aa[1],az:aa[2],bx:bb[0],by:bb[1],bz:bb[2],radius,physicalRadius:physical,
+        blend:.0005+radius*(1-preserve)*.8,flavorA:a.flavor,flavorB:b.flavor});
     }
     return out;
   }
-
-  private dropLinks(id: number): void {
-    this.links = this.links.filter((l) => l.a !== id && l.b !== id);
+  private dropLinks(id:number):void {
+    this.links=this.links.filter(l=>l.a!==id&&l.b!==id);
+    for(const map of [this.contactCache,this.contactAges,this.cooldowns])for(const key of map.keys())if(key.split(':').includes(String(id)))map.delete(key);
   }
 }

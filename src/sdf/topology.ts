@@ -1,63 +1,87 @@
-import { MESH, SMOOTH } from "../constants.ts";
-import { evalField, type BodySample, type Tether, NO_TETHERS } from "./field.ts";
+import { LETTER, MESH, SMOOTH } from "../constants.ts";
+import { bodySdf, evalDistance, type BodySample, type Tether, NO_TETHERS } from "./field.ts";
+import { getGlyph } from "./glyphs.ts";
+import { cageDisplacement, inverseCage } from "../physics/cage.ts";
 import { clamp } from "./ops.ts";
 
+export type Point3 = [number, number, number];
 export type Link = {
-  a: number;
-  b: number;
-  rest: number;
-  neckSteps: number;
+  a: number; b: number; rest: number; neckSteps: number;
+  anchorA?: Point3; anchorB?: Point3;
+  age?: number; growth?: number; damage?: number;
+  state?: "adhesion" | "growing" | "stretched";
 };
-
-export function pairDistance(a: BodySample, b: BodySample): number {
-  return Math.hypot(a.px - b.px, a.py - b.py, a.pz - b.pz);
+export type SurfaceContact = { anchorA: Point3; anchorB: Point3; gap: number; penetration: number };
+export function pairDistance(a: BodySample,b: BodySample):number {return Math.hypot(a.px-b.px,a.py-b.py,a.pz-b.pz);}
+export function physicalNeckRadius(a:BodySample,b:BodySample,rest:number):number {
+  const stretch=Math.max(1,pairDistance(a,b)/Math.max(rest,1e-4));
+  return Math.min(a.radius,b.radius)*.2 / (stretch*stretch);
 }
-
-export function taffyRadius(a: BodySample, b: BodySample, rest: number): number {
-  const dist = pairDistance(a, b);
-  const r0 = Math.min(a.radius, b.radius) * 0.74;
-  const stretch = dist / Math.max(rest, 1e-4);
-  const floor = MESH.cell * 1.65;
-  return clamp(r0 / stretch ** 0.48, floor, r0);
+/** Display floor only; rupture never reads this visual radius. */
+export function taffyRadius(a:BodySample,b:BodySample,rest:number):number {
+  const r0=Math.min(a.radius,b.radius)*.74;
+  return clamp(r0/Math.max(1,pairDistance(a,b)/Math.max(rest,1e-4))**.48,MESH.cell*1.65,r0);
 }
-
-export function neckSdf(
-  a: BodySample,
-  b: BodySample,
-  bodies: readonly BodySample[],
-  tethers: readonly Tether[] = NO_TETHERS,
-): number {
-  let worst = -1e9;
-  for (let i = 1; i <= 7; i++) {
-    const t = i / 8;
-    const x = a.px + (b.px - a.px) * t;
-    const y = a.py + (b.py - a.py) * t;
-    const z = a.pz + (b.pz - a.pz) * t;
-    worst = Math.max(worst, evalField(x, y, z, bodies, tethers).d);
-  }
+export function neckSdf(a:BodySample,b:BodySample,bodies:readonly BodySample[],tethers:readonly Tether[]=NO_TETHERS):number {
+  let worst=-1e9;
+  for(let i=1;i<=7;i++){const t=i/8;worst=Math.max(worst,evalDistance(a.px+(b.px-a.px)*t,a.py+(b.py-a.py)*t,a.pz+(b.pz-a.pz)*t,bodies,tethers));}
   return worst;
 }
-
-export function shouldMerge(a: BodySample, b: BodySample): boolean {
-  const dist = pairDistance(a, b);
-  return dist < (a.radius + b.radius) * SMOOTH.mergeLock;
+export function shouldMerge(a:BodySample,b:BodySample):boolean {return pairDistance(a,b)<(a.radius+b.radius)*SMOOTH.mergeLock;}
+export function shouldBreak(a:BodySample,b:BodySample,bodies:readonly BodySample[],tethers:readonly Tether[]=NO_TETHERS):boolean {
+  if(pairDistance(a,b)<(a.radius+b.radius)*SMOOTH.breakDistance*.92)return false;
+  // Exclude only this pair's bridge: it cannot prove its own physical integrity.
+  const others=tethers.filter(t=>!((t.a===a.id&&t.b===b.id)||(t.a===b.id&&t.b===a.id)));
+  return neckSdf(a,b,bodies,others)>SMOOTH.neckBreak;
 }
-
-export function shouldBreak(
-  a: BodySample,
-  b: BodySample,
-  bodies: readonly BodySample[],
-  tethers: readonly Tether[] = NO_TETHERS,
-): boolean {
-  const dist = pairDistance(a, b);
-  if (dist < (a.radius + b.radius) * SMOOTH.breakDistance * 0.92) {
-    return false;
+export function mergeImpulse(a:BodySample,b:BodySample):number{return Math.max(0,a.radius+b.radius-pairDistance(a,b));}
+export function localAnchor(body:BodySample,p:Point3):Point3 {
+  const sy=Math.max(.42,body.squash),sxz=Math.sqrt(sy);
+  const local:Point3=[(p[0]-body.px)*sxz,(p[1]-body.py)/sy,(p[2]-body.pz)*sxz];
+  return body.cage?inverseCage(body.cage,...local):local;
+}
+export function worldAnchor(body:BodySample,p:Point3):Point3 {
+  const sy=Math.max(.42,body.squash),sxz=Math.sqrt(sy),d=body.cage?cageDisplacement(body.cage,...p):[0,0,0];
+  return [body.px+(p[0]+d[0]!)/sxz,body.py+(p[1]+d[1]!)*sy,body.pz+(p[2]+d[2]!)/sxz];
+}
+const sampleCache=new Map<string,Point3[]>();
+function unitSeeds(char:string):Point3[]{
+  const existing=sampleCache.get(char);if(existing)return existing;
+  const glyph=getGlyph(char),seeds:Point3[]=[];
+  if(glyph.kind==='blob') {
+    for(let i=0;i<64;i++){const y=1-2*(i+.5)/64,theta=i*2.399963229728653,r=Math.sqrt(1-y*y);seeds.push([r*Math.cos(theta)*.405,y*.405,r*Math.sin(theta)*.405]);}
+  }else{
+    for(const cap of glyph.capsules)for(const t of [.15,.5,.85])for(let j=0;j<8;j++){
+      const angle=j*Math.PI/4;seeds.push([cap.ax+(cap.bx-cap.ax)*t-glyph.width/2+Math.cos(angle)*(cap.r+.052),cap.ay+(cap.by-cap.ay)*t-.5+Math.sin(angle)*(cap.r+.052),0]);
+    }
+    for(const dot of glyph.dots)for(let j=0;j<16;j++){const angle=j*Math.PI/8;seeds.push([dot.x-glyph.width/2+Math.cos(angle)*(dot.r+.052),dot.y-.5+Math.sin(angle)*(dot.r+.052),0]);}
   }
-  return neckSdf(a, b, bodies, tethers) > SMOOTH.neckBreak;
+  // Uniformly bounded reference samples, refined against the actual deformed SDF.
+  const samples=seeds.length<=80?seeds:Array.from({length:80},(_,i)=>seeds[Math.floor(i*seeds.length/80)]!);
+  sampleCache.set(char,samples);return samples;
 }
-
-export function mergeImpulse(a: BodySample, b: BodySample): number {
-  const dist = pairDistance(a, b);
-  const reach = a.radius + b.radius;
-  return Math.max(0, reach - dist);
+function project(body:BodySample,p:Point3):Point3 {
+  const out:Point3=[...p];const eps=.0003;
+  for(let i=0;i<3;i++){
+    const d=bodySdf(...out,body);if(Math.abs(d)<.0001)break;
+    const g=[bodySdf(out[0]+eps,out[1],out[2],body)-bodySdf(out[0]-eps,out[1],out[2],body),bodySdf(out[0],out[1]+eps,out[2],body)-bodySdf(out[0],out[1]-eps,out[2],body),bodySdf(out[0],out[1],out[2]+eps,body)-bodySdf(out[0],out[1],out[2]-eps,body)];
+    const len=Math.hypot(...g);if(len<1e-9)break;for(let k=0;k<3;k++)out[k]!-=g[k]!*clamp(d,-.03,.03)/len;
+  }
+  return out;
+}
+/** Bounded approximate closest-surface query, never an anchor at a glyph's centre. */
+export function surfaceContact(a:BodySample,b:BodySample):SurfaceContact {
+  const sample=(body:BodySample)=>unitSeeds(body.char).map(p=>{
+    const h=LETTER.height*(body.geometry?.size??1)*Math.max(.04,body.scale*(1-body.slurp*.88));
+    return worldAnchor(body,[p[0]*h,p[1]*h,p[2]*h]);
+  });
+  const pa=sample(a),pb=sample(b);let best=Infinity,anchorA:Point3=pa[0]!,anchorB:Point3=pb[0]!;
+  for(const x of pa)for(const y of pb){const d=(x[0]-y[0])**2+(x[1]-y[1])**2+(x[2]-y[2])**2;if(d<best){best=d;anchorA=x;anchorB=y;}}
+  anchorA=project(a,anchorA);anchorB=project(b,anchorB);
+  for(let i=0;i<4;i++){anchorA=project(a,anchorB);anchorB=project(b,anchorA);}
+  let penetration=0;
+  for(const p of pa)penetration=Math.max(penetration,-bodySdf(...p,b));
+  for(const p of pb)penetration=Math.max(penetration,-bodySdf(...p,a));
+  const gap=Math.hypot(anchorA[0]-anchorB[0],anchorA[1]-anchorB[1],anchorA[2]-anchorB[2]);
+  return {anchorA,anchorB,gap:penetration>0?-penetration:gap,penetration};
 }

@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --strictPort",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types scripts/verify-sdf.ts && node --experimental-strip-types scripts/verify-topology.ts"
+    "test": "node --experimental-strip-types scripts/verify-sdf.ts && node --experimental-strip-types scripts/verify-topology.ts && node --experimental-strip-types scripts/verify-bricks.ts && node --experimental-strip-types scripts/verify-physics.ts && node --experimental-strip-types scripts/verify-input.ts && node --experimental-strip-types scripts/verify-app.ts && node --experimental-strip-types scripts/verify-services.ts && node --experimental-strip-types scripts/verify-lab.ts && node --experimental-strip-types scripts/verify-capture.ts && node --experimental-strip-types scripts/verify-ui-state.ts && node --experimental-strip-types scripts/verify-ui-shell.ts && node --experimental-strip-types scripts/verify-engine.ts && node --experimental-strip-types scripts/verify-gpu-lifecycle.ts && node --experimental-strip-types scripts/verify-replay-commands.ts",
+    "check": "npm run test && npm run build"
   },
   "dependencies": {
     "three": "^0.185.0"

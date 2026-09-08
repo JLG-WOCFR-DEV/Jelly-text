@@ -12,8 +12,12 @@ export function createComposite(
 } {
   const pipeline = new THREE.RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
+  // Exports can render multiple different camera/size states between browser RAFs.
+  // FRAME caching would reuse an old wide image and stretch it into a square PNG.
+  scenePass.updateBeforeType=THREE.NodeUpdateType.RENDER;
   const color = scenePass.getTextureNode("output");
-  const bloomPass = bloom(color, 0.18, 1.6, 0.075);
+  const bloomPass = bloom(color, 0.065, 0.6, 1.0);
+  bloomPass.updateBeforeType=THREE.NodeUpdateType.RENDER;
   pipeline.outputNode = color.add(bloomPass);
 
   return {
@@ -21,7 +25,7 @@ export function createComposite(
       pipeline.render();
     },
     dispose: () => {
-      pipeline.dispose();
+      pipeline.dispose();scenePass.dispose();bloomPass.dispose();
     },
   };
 }

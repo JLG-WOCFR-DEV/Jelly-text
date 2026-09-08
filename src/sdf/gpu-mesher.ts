@@ -1,310 +1,174 @@
 import * as THREE from "three/webgpu";
-import { edgeTable, triTable } from "three/addons/objects/MarchingCubes.js";
-import type { McMesh } from "./marching-cubes.ts";
+import { triTable } from "three/addons/objects/MarchingCubes.js";
+import { GpuStageTimer, type GpuTimingSample } from "../graphics/gpu-timing.ts";
+import { ThreeGpuAdapter } from "../graphics/gpu-adapter.ts";
+import { BRICK_CELLS, BRICK_SAMPLES, MAX_BRICKS, VERTICES_PER_BRICK, BrickPlanner } from "./bricks.ts";
+import { FIELD_WGSL, GPU_MAX_BODIES, GPU_MAX_LINKS, SCENE_FLOATS, packGpuScene } from "./gpu-field.ts";
+import type { BodySample, Tether } from "./field.ts";
 
-/**
- * GPU marching cubes over a dense SDF field. The first completed readback
- * is returned synchronously on later frames (one-frame delay). CPU meshing
- * covers the current frame until a GPU result exists.
- */
+const FIELD_PER_BRICK=BRICK_SAMPLES**3;
+export type SurfaceMetrics={bricks:number;dirtyBricks:number;vertices:number|null;overflow:boolean;allocatedBufferBytes:number;revision:number};
+/** Native compute on Three's own storage attributes. No vertex readback or CPU meshing fallback. */
 export class GpuMesher {
-  private device: GPUDevice | null = null;
-  private pipeline: GPUComputePipeline | null = null;
-  private bindLayout: GPUBindGroupLayout | null = null;
-  private edgeBuffer: GPUBuffer | null = null;
-  private triBuffer: GPUBuffer | null = null;
-  private last: McMesh | null = null;
-  private lastKey = "";
-  private pendingKey = "";
-  private busy = false;
-  private maxVerts = 80_000;
-
-  async init(renderer: THREE.WebGPURenderer): Promise<void> {
-    const backend = renderer.backend as unknown as { device?: GPUDevice };
-    const device = backend.device;
-    if (!device) {
-      return;
-    }
-    this.device = device;
-    this.edgeBuffer = device.createBuffer({
-      size: edgeTable.byteLength,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    });
-    this.triBuffer = device.createBuffer({
-      size: triTable.byteLength,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    });
-    device.queue.writeBuffer(this.edgeBuffer, 0, edgeTable);
-    device.queue.writeBuffer(this.triBuffer, 0, triTable);
-
-    const code = GPU_MC_WGSL;
-    const module = device.createShaderModule({ code });
-    this.bindLayout = device.createBindGroupLayout({
-      entries: [
-        { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "read-only-storage" } },
-        { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: "read-only-storage" } },
-        { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: "read-only-storage" } },
-        { binding: 3, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
-        { binding: 4, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
-        { binding: 5, visibility: GPUShaderStage.COMPUTE, buffer: { type: "uniform" } },
-      ],
-    });
-    this.pipeline = device.createComputePipeline({
-      layout: device.createPipelineLayout({ bindGroupLayouts: [this.bindLayout] }),
-      compute: { module, entryPoint: "main" },
-    });
+  readonly geometry=new THREE.BufferGeometry();
+  readonly metrics:SurfaceMetrics={bricks:0,dirtyBricks:0,vertices:null,overflow:false,allocatedBufferBytes:0,revision:0};
+  private readonly positions=new THREE.StorageBufferAttribute(MAX_BRICKS*VERTICES_PER_BRICK,4);
+  private readonly normals=new THREE.StorageBufferAttribute(MAX_BRICKS*VERTICES_PER_BRICK,4);
+  private readonly colors=new THREE.StorageBufferAttribute(MAX_BRICKS*VERTICES_PER_BRICK,4);
+  private readonly attens=new THREE.StorageBufferAttribute(MAX_BRICKS*VERTICES_PER_BRICK,4);
+  private readonly draws=new THREE.IndirectStorageBufferAttribute(new Uint32Array(MAX_BRICKS*8),8);
+  private readonly planner=new BrickPlanner();
+  private readonly staging=new Float32Array(SCENE_FLOATS);
+  private device:GPUDevice|null=null;
+  private adapter:ThreeGpuAdapter|null=null;
+  private resources:GPUBuffer[]=[];
+  private sceneBuffer:GPUBuffer|null=null;
+  private paramsBuffer:GPUBuffer|null=null;
+  private indirectBuffer:GPUBuffer|null=null;
+  private readback:GPUBuffer|null=null;
+  private bindGroup:unknown;
+  private pipelines:GPUComputePipeline[]=[];
+  private reading=false;
+  private disposed=false;
+  private lastDiagnostics=0;
+  private timer:GpuStageTimer|null=null;
+  async flushTimings():Promise<void>{await this.timer?.read();}
+  onGpuTiming:((sample:GpuTimingSample)=>void)|null=null;
+  beginTiming(timestamp:number):void{this.timer?.beginFrame(timestamp);}
+  constructor(){
+    this.geometry.setAttribute("position",this.positions);
+    this.geometry.setAttribute("normal",this.normals);
+    this.geometry.setAttribute("jellyColor",this.colors);
+    this.geometry.setAttribute("jellyAtten",this.attens);
+    this.geometry.setIndirect(this.draws,[]);
+    this.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(),100);
   }
-
-  tryPolygonize(
-    field: Float32Array,
-    nx: number,
-    ny: number,
-    nz: number,
-    originX: number,
-    originY: number,
-    originZ: number,
-    cell: number,
-    key: string,
-  ): McMesh | null {
-    if (key !== this.lastKey) {
-      this.last = null;
-    }
-    this.pendingKey = key;
-    if (!this.device || !this.pipeline || !this.bindLayout || this.busy) {
-      return this.lastKey === key ? this.last : null;
-    }
-    this.kick(field, nx, ny, nz, originX, originY, originZ, cell, key);
-    return this.lastKey === key ? this.last : null;
+  async init(renderer:THREE.WebGPURenderer):Promise<void>{
+    if(this.device||this.disposed)throw new Error("Le maillage a déjà été initialisé ou détruit.");
+    const adapter=new ThreeGpuAdapter(renderer),device=adapter.device;this.adapter=adapter;this.device=device;
+    const make=(size:number,usage:number,label:string):GPUBuffer=>{
+      if(size>device.limits.maxBufferSize||((usage&GPUBufferUsage.STORAGE)!==0&&size>device.limits.maxStorageBufferBindingSize))throw new Error(`Budget GPU insuffisant : ${label}.`);
+      const b=device.createBuffer({size,usage,label});this.resources.push(b);this.metrics.allocatedBufferBytes+=size;return b;
+    };
+    try {
+      if(device.limits.maxStorageBuffersPerShaderStage<8)throw new Error("Huit buffers de stockage par passe sont requis.");
+      this.timer=new GpuStageTimer(device,sample=>this.onGpuTiming?.(sample));
+      this.sceneBuffer=make(this.staging.byteLength,GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST,"jelly scene");
+      const field=make(MAX_BRICKS*FIELD_PER_BRICK*4,GPUBufferUsage.STORAGE,"jelly brick field");
+      const triangles=make(triTable.byteLength,GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST,"marching cubes table");
+      device.queue.writeBuffer(triangles,0,triTable);
+      const attrs=[this.positions,this.normals,this.colors,this.attens].map(a=>adapter.storage(a));
+      this.indirectBuffer=adapter.indirect(this.draws);
+      this.metrics.allocatedBufferBytes+=MAX_BRICKS*VERTICES_PER_BRICK*64+MAX_BRICKS*32;
+      this.paramsBuffer=make(48,GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST,"jelly field parameters");
+      this.readback=make(MAX_BRICKS*32,GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ,"jelly counters diagnostic");
+      const buffers=[this.sceneBuffer,field,triangles,...attrs,this.indirectBuffer,this.paramsBuffer];
+      const layout=device.createBindGroupLayout({entries:buffers.map((_,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type:binding===8?"uniform":binding===0||binding===2?"read-only-storage":"storage"}}))});
+      this.bindGroup=device.createBindGroup({layout,entries:buffers.map((buffer,binding)=>({binding,resource:{buffer}}))});
+      const module=device.createShaderModule({code:FIELD_WGSL+MESH_WGSL,label:"jelly resident surface"});
+      const info=await module.getCompilationInfo();
+      const errors=info.messages.filter(m=>m.type==="error");
+      if(errors.length)throw new Error(errors.map(m=>`WGSL ${m.lineNum}: ${m.message}`).join("\n"));
+      const pipelineLayout=device.createPipelineLayout({bindGroupLayouts:[layout]});
+      this.pipelines=await Promise.all(["reset","sampleField","polygonize","finalize"].map(entryPoint=>device.createComputePipelineAsync({layout:pipelineLayout,compute:{module,entryPoint}})));
+    }catch(error){this.dispose();throw error;}
   }
-
-  private kick(
-    field: Float32Array,
-    nx: number,
-    ny: number,
-    nz: number,
-    originX: number,
-    originY: number,
-    originZ: number,
-    cell: number,
-    jobKey: string,
-  ): void {
-    const device = this.device;
-    const pipeline = this.pipeline;
-    const layout = this.bindLayout;
-    const edgeBuffer = this.edgeBuffer;
-    const triBuffer = this.triBuffer;
-    if (!device || !pipeline || !layout || !edgeBuffer || !triBuffer) {
-      return;
+  update(bodies:readonly BodySample[],links:readonly Tether[]):boolean {
+    const device=this.device;if(!device||this.disposed||!this.sceneBuffer||!this.paramsBuffer||!this.indirectBuffer)return false;
+    if(bodies.length>GPU_MAX_BODIES||links.length>GPU_MAX_LINKS)throw new Error("Budget de corps ou ponts dépassé.");
+    const plan=this.planner.update(bodies,links);
+    this.metrics.bricks=plan.active.length;this.metrics.dirtyBricks=plan.dirty.length;
+    if(plan.dirty.length===0&&plan.removed.length===0)return false;
+    this.metrics.revision++;
+    packGpuScene(this.staging,bodies,links,plan.active,plan.dirty);
+    device.queue.writeBuffer(this.sceneBuffer,0,this.staging);
+    const param=new ArrayBuffer(48),u=new Uint32Array(param),f=new Float32Array(param);
+    u.set([bodies.length,links.length,plan.dirty.length,this.metrics.revision]);f[4]=this.planner.cell;
+    device.queue.writeBuffer(this.paramsBuffer,0,param);
+    const encoder=device.createCommandEncoder();
+    for(const slot of plan.removed)encoder.clearBuffer(this.indirectBuffer,slot*32,32);
+    if(plan.dirty.length){
+      const counts=[1,Math.ceil(FIELD_PER_BRICK/64),Math.ceil(BRICK_CELLS**3/64),1];
+      this.pipelines.forEach((pipeline,i)=>{const pass=this.timer?.beginPass(encoder,i===1?"field":"meshing")??encoder.beginComputePass();pass.setPipeline(pipeline);pass.setBindGroup(0,this.bindGroup);pass.dispatchWorkgroups(counts[i]!,plan.dirty.length);pass.end();});
     }
-    this.busy = true;
-
-    const params = new Float32Array(64);
-    params.set([nx, ny, nz, originX, originY, originZ, cell, this.maxVerts]);
-    const paramBuffer = device.createBuffer({
-      size: params.byteLength,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    });
-    device.queue.writeBuffer(paramBuffer, 0, params);
-
-    const fieldBuffer = device.createBuffer({
-      size: field.byteLength,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    });
-    device.queue.writeBuffer(fieldBuffer, 0, field);
-
-    const vertFloats = this.maxVerts * 13;
-    const vertBuffer = device.createBuffer({
-      size: vertFloats * 4,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
-    });
-    const counterBuffer = device.createBuffer({
-      size: 4,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
-    });
-    device.queue.writeBuffer(counterBuffer, 0, new Uint32Array([0]));
-
-    const bindGroup = device.createBindGroup({
-      layout,
-      entries: [
-        { binding: 0, resource: { buffer: fieldBuffer } },
-        { binding: 1, resource: { buffer: edgeBuffer } },
-        { binding: 2, resource: { buffer: triBuffer } },
-        { binding: 3, resource: { buffer: vertBuffer } },
-        { binding: 4, resource: { buffer: counterBuffer } },
-        { binding: 5, resource: { buffer: paramBuffer } },
-      ],
-    });
-
-    const encoder = device.createCommandEncoder();
-    const pass = encoder.beginComputePass();
-    pass.setPipeline(pipeline);
-    pass.setBindGroup(0, bindGroup);
-    pass.dispatchWorkgroups(Math.ceil((nx - 1) / 4), Math.ceil((ny - 1) / 4), Math.ceil((nz - 1) / 4));
-    pass.end();
-
-    const counterRead = device.createBuffer({
-      size: 4,
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
-    });
-    const vertRead = device.createBuffer({
-      size: vertFloats * 4,
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
-    });
-    encoder.copyBufferToBuffer(counterBuffer, 0, counterRead, 0, 4);
-    encoder.copyBufferToBuffer(vertBuffer, 0, vertRead, 0, vertFloats * 4);
+    const timed=this.timer?.resolve(encoder);
     device.queue.submit([encoder.finish()]);
-
-    void Promise.all([counterRead.mapAsync(GPUMapMode.READ), vertRead.mapAsync(GPUMapMode.READ)])
-      .then(() => {
-        const count = new Uint32Array(counterRead.getMappedRange().slice(0))[0] ?? 0;
-        const src = new Float32Array(vertRead.getMappedRange().slice(0));
-        const vertexCount = Math.min(this.maxVerts, count);
-        const positions = new Float32Array(vertexCount * 3);
-        const normals = new Float32Array(vertexCount * 3);
-        const colors = new Float32Array(vertexCount * 3);
-        const attens = new Float32Array(vertexCount * 3);
-        const thickness = new Float32Array(vertexCount);
-        for (let i = 0; i < vertexCount; i++) {
-          const o = i * 13;
-          positions[i * 3] = src[o]!;
-          positions[i * 3 + 1] = src[o + 1]!;
-          positions[i * 3 + 2] = src[o + 2]!;
-          normals[i * 3] = src[o + 3]!;
-          normals[i * 3 + 1] = src[o + 4]!;
-          normals[i * 3 + 2] = src[o + 5]!;
-          colors[i * 3] = src[o + 6]!;
-          colors[i * 3 + 1] = src[o + 7]!;
-          colors[i * 3 + 2] = src[o + 8]!;
-          attens[i * 3] = src[o + 9]!;
-          attens[i * 3 + 1] = src[o + 10]!;
-          attens[i * 3 + 2] = src[o + 11]!;
-          thickness[i] = src[o + 12]!;
-        }
-        if (jobKey === this.pendingKey) {
-          this.last = { positions, normals, colors, attens, thickness, vertexCount };
-          this.lastKey = jobKey;
-        }
-        counterRead.unmap();
-        vertRead.unmap();
-        fieldBuffer.destroy();
-        vertBuffer.destroy();
-        counterBuffer.destroy();
-        paramBuffer.destroy();
-        counterRead.destroy();
-        vertRead.destroy();
-        this.busy = false;
-      })
-      .catch(() => {
-        this.busy = false;
-      });
+    if(timed)void this.timer?.read();
+    this.geometry.setIndirect(this.draws,plan.active.map(b=>b.slot*32));
+    return true;
   }
-
-  dispose(): void {
-    this.edgeBuffer?.destroy();
-    this.triBuffer?.destroy();
-    this.device = null;
+  /** 12 KiB at most, asynchronous and at 1 Hz; never needed to draw a frame. */
+  sampleDiagnostics(nowMs:number):void {
+    const device=this.device,readback=this.readback,source=this.indirectBuffer;
+    if(!device||!readback||!source||this.reading||this.disposed||nowMs-this.lastDiagnostics<1000)return;
+    this.lastDiagnostics=nowMs;this.reading=true;const revision=this.metrics.revision;
+    const encoder=device.createCommandEncoder();encoder.copyBufferToBuffer(source,0,readback,0,MAX_BRICKS*32);device.queue.submit([encoder.finish()]);
+    void readback.mapAsync(GPUMapMode.READ).then(()=>{
+      const counters=new Uint32Array(readback.getMappedRange());let vertices=0,overflow=false;
+      for(let i=0;i<MAX_BRICKS;i++){vertices+=counters[i*8]!;overflow||=counters[i*8+4]!==0;}
+      if(!this.disposed&&revision===this.metrics.revision){this.metrics.vertices=vertices;this.metrics.overflow=overflow;}
+    }).catch(()=>{/* Device loss is reported by the renderer, not converted to a success. */}).finally(()=>{try{readback.unmap();}finally{this.reading=false;}});
   }
+  invalidate():void {this.planner.clear();if(this.device&&this.indirectBuffer){const e=this.device.createCommandEncoder();e.clearBuffer(this.indirectBuffer);this.device.queue.submit([e.finish()]);}this.geometry.setIndirect(this.draws,[]);this.metrics.revision++;}
+  dispose():void {if(this.disposed)return;this.disposed=true;this.timer?.dispose();this.timer=null;this.onGpuTiming=null;this.resources.forEach(b=>b.destroy());this.resources=[];this.geometry.dispose();this.adapter?.dispose();this.adapter=null;this.device=null;this.metrics.allocatedBufferBytes=0;}
 }
 
-const GPU_MC_WGSL = /* wgsl */ `
-struct Params {
-  nx: f32,
-  ny: f32,
-  nz: f32,
-  originX: f32,
-  originY: f32,
-  originZ: f32,
-  cell: f32,
-  maxVerts: f32,
-};
-
-@group(0) @binding(0) var<storage, read> field: array<f32>;
-@group(0) @binding(1) var<storage, read> edgeTable: array<i32>;
-@group(0) @binding(2) var<storage, read> triTable: array<i32>;
-@group(0) @binding(3) var<storage, read_write> verts: array<f32>;
-@group(0) @binding(4) var<storage, read_write> counter: array<atomic<u32>>;
-@group(0) @binding(5) var<uniform> params: Params;
-
-fn idx(i: i32, j: i32, k: i32) -> i32 {
-  return i + i32(params.nx) * (j + i32(params.ny) * k);
+const MESH_WGSL=/* wgsl */`
+const SIDE:u32=${BRICK_SAMPLES}u;
+const FIELD_SIZE:u32=${FIELD_PER_BRICK}u;
+const CAPACITY:u32=${VERTICES_PER_BRICK}u;
+struct Draw { count:atomic<u32>, instances:u32, first:u32, firstInstance:u32, overflow:atomic<u32>, revision:u32, padding:vec2u };
+@group(0) @binding(1) var<storage,read_write> field:array<f32>;
+@group(0) @binding(2) var<storage,read> table:array<i32>;
+@group(0) @binding(3) var<storage,read_write> positions:array<vec4f>;
+@group(0) @binding(4) var<storage,read_write> normals:array<vec4f>;
+@group(0) @binding(5) var<storage,read_write> colors:array<vec4f>;
+@group(0) @binding(6) var<storage,read_write> attens:array<vec4f>;
+@group(0) @binding(7) var<storage,read_write> draws:array<Draw>;
+const CORNERS=array<vec3u,8>(vec3u(0,0,0),vec3u(1,0,0),vec3u(1,0,1),vec3u(0,0,1),vec3u(0,1,0),vec3u(1,1,0),vec3u(1,1,1),vec3u(0,1,1));
+const EDGES=array<vec2u,12>(vec2u(0,1),vec2u(1,2),vec2u(2,3),vec2u(3,0),vec2u(4,5),vec2u(5,6),vec2u(6,7),vec2u(7,4),vec2u(0,4),vec2u(1,5),vec2u(2,6),vec2u(3,7));
+fn at(slot:u32,p:vec3u)->f32 {return field[slot*FIELD_SIZE+p.x+SIDE*(p.y+SIDE*p.z)];}
+fn gradient(slot:u32,p:vec3u)->vec3f {
+  return vec3f(at(slot,p+vec3u(1,0,0))-at(slot,p-vec3u(1,0,0)),at(slot,p+vec3u(0,1,0))-at(slot,p-vec3u(0,1,0)),at(slot,p+vec3u(0,0,1))-at(slot,p-vec3u(0,0,1)));
 }
-
-fn lerpEdge(a: f32, b: f32, ax: f32, ay: f32, az: f32, bx: f32, by: f32, bz: f32) -> vec3f {
-  let d = b - a;
-  var t = 0.5;
-  if (abs(d) > 1e-8) { t = clamp(-a / d, 0.0, 1.0); }
-  return vec3f(ax, ay, az) + (vec3f(bx, by, bz) - vec3f(ax, ay, az)) * t;
+@compute @workgroup_size(1) fn reset(@builtin(workgroup_id) id:vec3u){
+  let s=u32(scene.dirty[id.y]);atomicStore(&draws[s].count,0u);atomicStore(&draws[s].overflow,0u);
+  draws[s].instances=1u;draws[s].first=s*CAPACITY;draws[s].firstInstance=0u;draws[s].revision=params.revision;
 }
-
-@compute @workgroup_size(4, 4, 4)
-fn main(@builtin(global_invocation_id) id: vec3u) {
-  let i = i32(id.x);
-  let j = i32(id.y);
-  let k = i32(id.z);
-  if (i >= i32(params.nx) - 1 || j >= i32(params.ny) - 1 || k >= i32(params.nz) - 1) {
-    return;
-  }
-  let c0 = field[idx(i, j, k)];
-  let c1 = field[idx(i + 1, j, k)];
-  let c2 = field[idx(i + 1, j, k + 1)];
-  let c3 = field[idx(i, j, k + 1)];
-  let c4 = field[idx(i, j + 1, k)];
-  let c5 = field[idx(i + 1, j + 1, k)];
-  let c6 = field[idx(i + 1, j + 1, k + 1)];
-  let c7 = field[idx(i, j + 1, k + 1)];
-  var cubeindex = 0;
-  if (c0 < 0.0) { cubeindex |= 1; }
-  if (c1 < 0.0) { cubeindex |= 2; }
-  if (c2 < 0.0) { cubeindex |= 4; }
-  if (c3 < 0.0) { cubeindex |= 8; }
-  if (c4 < 0.0) { cubeindex |= 16; }
-  if (c5 < 0.0) { cubeindex |= 32; }
-  if (c6 < 0.0) { cubeindex |= 64; }
-  if (c7 < 0.0) { cubeindex |= 128; }
-  let bits = edgeTable[cubeindex];
-  if (bits == 0) { return; }
-  let x0 = params.originX + f32(i) * params.cell;
-  let y0 = params.originY + f32(j) * params.cell;
-  let z0 = params.originZ + f32(k) * params.cell;
-  let cell = params.cell;
-  var vlist: array<vec3f, 12>;
-  if ((bits & 1) != 0) { vlist[0] = lerpEdge(c0, c1, x0, y0, z0, x0 + cell, y0, z0); }
-  if ((bits & 2) != 0) { vlist[1] = lerpEdge(c1, c2, x0 + cell, y0, z0, x0 + cell, y0, z0 + cell); }
-  if ((bits & 4) != 0) { vlist[2] = lerpEdge(c2, c3, x0 + cell, y0, z0 + cell, x0, y0, z0 + cell); }
-  if ((bits & 8) != 0) { vlist[3] = lerpEdge(c3, c0, x0, y0, z0 + cell, x0, y0, z0); }
-  if ((bits & 16) != 0) { vlist[4] = lerpEdge(c4, c5, x0, y0 + cell, z0, x0 + cell, y0 + cell, z0); }
-  if ((bits & 32) != 0) { vlist[5] = lerpEdge(c5, c6, x0 + cell, y0 + cell, z0, x0 + cell, y0 + cell, z0 + cell); }
-  if ((bits & 64) != 0) { vlist[6] = lerpEdge(c6, c7, x0 + cell, y0 + cell, z0 + cell, x0, y0 + cell, z0 + cell); }
-  if ((bits & 128) != 0) { vlist[7] = lerpEdge(c7, c4, x0, y0 + cell, z0 + cell, x0, y0 + cell, z0); }
-  if ((bits & 256) != 0) { vlist[8] = lerpEdge(c0, c4, x0, y0, z0, x0, y0 + cell, z0); }
-  if ((bits & 512) != 0) { vlist[9] = lerpEdge(c1, c5, x0 + cell, y0, z0, x0 + cell, y0 + cell, z0); }
-  if ((bits & 1024) != 0) { vlist[10] = lerpEdge(c2, c6, x0 + cell, y0, z0 + cell, x0 + cell, y0 + cell, z0 + cell); }
-  if ((bits & 2048) != 0) { vlist[11] = lerpEdge(c3, c7, x0, y0, z0 + cell, x0, y0 + cell, z0 + cell); }
-
-  let triOff = cubeindex * 16;
-  for (var t = 0; t < 16; t = t + 3) {
-    let e0 = triTable[triOff + t];
-    if (e0 < 0) { break; }
-    let e1 = triTable[triOff + t + 1];
-    let e2 = triTable[triOff + t + 2];
-    let p0 = vlist[e0];
-    let p1 = vlist[e1];
-    let p2 = vlist[e2];
-    let n = normalize(cross(p1 - p0, p2 - p0));
-    let slot = atomicAdd(&counter[0], 3u);
-    if (f32(slot + 3u) > params.maxVerts) { return; }
-    for (var m = 0; m < 3; m++) {
-      var p: vec3f;
-      if (m == 0) { p = p0; }
-      else if (m == 1) { p = p1; }
-      else { p = p2; }
-      let o = i32(slot + u32(m)) * 13;
-      verts[o] = p.x; verts[o+1] = p.y; verts[o+2] = p.z;
-      verts[o+3] = n.x; verts[o+4] = n.y; verts[o+5] = n.z;
-      verts[o+6] = 0.92; verts[o+7] = 1.0; verts[o+8] = 0.83;
-      verts[o+9] = 0.22; verts[o+10] = 0.9; verts[o+11] = 0.08;
-      verts[o+12] = 0.028;
+@compute @workgroup_size(64) fn sampleField(@builtin(global_invocation_id) id:vec3u){
+  if(id.x>=FIELD_SIZE){return;}let slot=u32(scene.dirty[id.y]);
+  let cell=vec3u(id.x%SIDE,(id.x/SIDE)%SIDE,id.x/(SIDE*SIDE));
+  let p=scene.bricks[slot].xyz+(vec3f(cell)-vec3f(1.0))*params.cell;
+  field[slot*FIELD_SIZE+id.x]=distanceField(p);
+}
+fn writeVertex(slot:u32,index:u32,p:vec3f,n:vec3f){
+  let optics=opticalField(p);
+  // Bounded normal-ray chord approximation. Concavities can terminate on the first exit.
+  var depth=0.001;var q=p-n*depth;
+  for(var i=0u;i<10u;i++){let d=distanceField(q);if(d>0.0&&i>0u){break;}let step=clamp(-d,0.001,0.008);depth+=step;q-=n*step;}
+  let dst=slot*CAPACITY+index;
+  positions[dst]=vec4f(p,1.0);normals[dst]=vec4f(n,clamp(depth,0.001,0.09));
+  colors[dst]=vec4f(optics.color,1.0);attens[dst]=vec4f(optics.atten,clamp(depth,0.001,0.09));
+}
+@compute @workgroup_size(64) fn polygonize(@builtin(global_invocation_id) id:vec3u){
+  if(id.x>=512u){return;}let slot=u32(scene.dirty[id.y]);
+  let base=vec3u(id.x%8u,(id.x/8u)%8u,id.x/64u)+vec3u(1u);
+  var values:array<f32,8>;var cube=0u;
+  for(var i=0u;i<8u;i++){values[i]=at(slot,base+CORNERS[i]);if(values[i]<0.0){cube|=1u<<i;}}
+  if(cube==0u||cube==255u){return;}
+  let origin=scene.bricks[slot].xyz+(vec3f(base)-vec3f(1.0))*params.cell;
+  for(var t=0u;t<15u;t+=3u){if(table[cube*16u+t]<0){break;}
+    let start=atomicAdd(&draws[slot].count,3u);
+    if(start+3u>CAPACITY){atomicStore(&draws[slot].overflow,1u);continue;}
+    for(var v=0u;v<3u;v++){
+      let edge=EDGES[u32(table[cube*16u+t+v])];let a=edge.x;let b=edge.y;
+      let denom=values[b]-values[a];let u=clamp(select(-values[a]/denom,0.5,abs(denom)<0.00000001),0.0,1.0);
+      let p=origin+mix(vec3f(CORNERS[a]),vec3f(CORNERS[b]),u)*params.cell;
+      let raw=mix(gradient(slot,base+CORNERS[a]),gradient(slot,base+CORNERS[b]),u);
+      let n=raw/max(length(raw),0.00000001);
+      writeVertex(slot,start+v,p,n);
     }
   }
 }
+@compute @workgroup_size(1) fn finalize(@builtin(workgroup_id) id:vec3u){let slot=u32(scene.dirty[id.y]);atomicMin(&draws[slot].count,CAPACITY);}
 `;
