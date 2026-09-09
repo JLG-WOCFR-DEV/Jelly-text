@@ -1,7 +1,7 @@
 import {
   SceneLibrary, LibraryError, COMPARISON_SCENARIOS,
   parseText, type AppCommand, type AppState, type CommandResult, type EngineCapabilities,
-  type JellyApp, type SceneDocument,
+  type JellyApp,
 } from "../app/index.ts";
 import { sceneForUI, UI_SCENES } from "./fixtures.ts";
 import { updateControlAvailability } from "./control-state.ts";
@@ -13,6 +13,7 @@ import { mountToolbar } from "./toolbar.ts";
 import { mountMaterialPanel } from "./material-panel.ts";
 import { mountRecipePicker } from "./recipe-picker.ts";
 import { mountLightPanel } from "./light-panel.ts";
+import { mountEnginePanel } from "./engine-panel.ts";
 
 export type ChromeOptions = {
   onGpuCheck?: () => Promise<unknown>;
@@ -21,14 +22,26 @@ export type ChromeOptions = {
 };
 type Gate = { control: HTMLButtonElement | HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement; command?: AppCommand["type"]; available?: (state: Readonly<AppState>, capabilities: Readonly<EngineCapabilities>) => boolean; allowBusy?: boolean | ((state: Readonly<AppState>) => boolean) };
 
+function observedResolutionFromReport(report: string): string | null {
+  try {
+    const data = JSON.parse(report) as { environment?: { viewport?: { width?: unknown; height?: unknown; dpr?: unknown } } };
+    const viewport = data.environment?.viewport;
+    const width = viewport?.width;
+    const height = viewport?.height;
+    const dpr = viewport?.dpr;
+    if (![width, height, dpr].every((value) => typeof value === "number" && Number.isFinite(value) && value > 0)) return null;
+    return `${Math.round(width as number)}×${Math.round(height as number)} · DPR ${dpr}`;
+  } catch {
+    return null;
+  }
+}
+
 export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOptions = {}) {
   let disposed = false;
   let current = app.getState();
   let draftDirty = false;
   let libraryBusy = false;
   let gpuCheckPending = false;
-  let engineDraft: string | null = null;
-  let profileDraft: string | null = null;
   let imagePreviewUrl: string | null = null;
   let lastImageBlob: Blob | null = null;
   let lastImageFilename = "jelly-text.png";
@@ -99,19 +112,9 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const lightUi = mountLightPanel(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
   lightPanel.append(lightUi.element);
   cleanups.push(() => lightUi.dispose());
-  const qualitySection = section("Moteur et qualité", "Changer de moteur repart de la composition initiale. Le laboratoire accepte trois objets au maximum.");
-  const engine = select([{ value: "hybrid", label: "Hybride" }, { value: "volumetric", label: "Volumétrique · laboratoire" }]);
-  engine.addEventListener("change", () => { engineDraft = engine.value; });
-  const switchEngine = button("Repartir avec ce moteur", async () => { const result = await run({ type: "setEngine", engine: engine.value as SceneDocument["engine"], restart: true }); if (result.ok) engineDraft = null; }, "setEngine");
-  gates.push({ control: engine, command: "setEngine" });
-  const quality = select([{ value: "auto", label: "Auto" }, { value: "eco", label: "Éco" }, { value: "balanced", label: "Équilibré" }, { value: "high", label: "Élevé" }]);
-  quality.addEventListener("change", () => { void run({ type: "setQuality", quality: quality.value as SceneDocument["quality"] }); }); gates.push({ control: quality, command: "setQuality" });
-  const profile = select([{ value: "light", label: "Léger · 16 000 particules" }, { value: "standard", label: "Standard · 32 000 particules" }, { value: "extended", label: "Étendu · 64 000 particules" }]);
-  profile.addEventListener("change", () => { profileDraft = profile.value; });
-  const applyProfile = button("Relancer avec ce profil", async () => { const result = await run({ type: "setLabProfile", profile: profile.value as SceneDocument["labProfile"], restart: true }); if (result.ok) profileDraft = null; }, "setLabProfile");
-  gates.push({ control: profile, command: "setLabProfile" });
-  qualitySection.append(labeled("Moteur", engine), switchEngine, labeled("Qualité du rendu", quality), labeled("Profil du laboratoire", profile), applyProfile);
-  lightPanel.append(qualitySection);
+  const engineUi = mountEnginePanel(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  lightPanel.append(engineUi.element);
+  cleanups.push(() => engineUi.dispose());
 
   scenePanel.append(el("p", "control-hint", "Compositions fixes pour observer la lisibilité, la fusion et la lumière."));
   for (const fixture of UI_SCENES) {
@@ -313,10 +316,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     rewindRecording.title = isPlayback ? "Arrêter la lecture avant de revenir au début." : "Revenir au début de l’enregistrement.";
     recipeUi.render(state);
     lightUi.render(state);
-    quality.value = state.document.quality;
-    engine.value = engineDraft ?? state.document.engine;
-    profile.value = profileDraft ?? state.document.labProfile;
-    for (const option of engine.options) option.disabled = !capabilities.availableEngines.includes(option.value as SceneDocument["engine"]);
+    engineUi.render(state);
     if (!draftDirty && document.activeElement !== editor) editor.value = state.document.text;
     if (document.activeElement !== name) name.value = state.document.name;
     const decisions = new Map<Gate["control"], boolean>();
@@ -361,6 +361,11 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
         event.stopPropagation();
         return true;
       }
+      if (engineUi.cancelDraft()) {
+        event.preventDefault();
+        event.stopPropagation();
+        return true;
+      }
       return false;
     },
     onState: render,
@@ -378,7 +383,11 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       for (const url of [...objectUrls, ...thumbnailUrls]) URL.revokeObjectURL(url);
       shell.dispose();
     },
-    setDiagnostics(report: string) { if (!disposed) diagnosticText.textContent = report; },
+    setDiagnostics(report: string) {
+      if (disposed) return;
+      diagnosticText.textContent = report;
+      engineUi.setObservedResolution(observedResolutionFromReport(report));
+    },
     setProgress(text: string) { message(text, "info"); },
     focusCapture() { toolbarUi.focusCapture(); },
   };

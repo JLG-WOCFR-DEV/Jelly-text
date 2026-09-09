@@ -140,6 +140,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .light-presets .chrome-button { min-height: 36px; border: 1px solid var(--line); background: #fbf5e9; }
 .light-presets .chrome-button.is-selected { background: #dfcfb5; border-color: #bfaa8e; }
 .light-panel [data-testid="restore-light"] { align-self: start; }
+.engine-panel { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; margin-top: 10px; border-top: 1px solid var(--line); }
+.engine-panel h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.engine-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.engine-choices .chrome-button { min-height: 36px; border: 1px solid var(--line); background: #fbf5e9; }
+.engine-choices .chrome-button.is-selected { background: #dfcfb5; border-color: #bfaa8e; }
+.engine-panel [data-testid="apply-engine"],
+.engine-panel [data-testid="apply-lab-profile"],
+.engine-panel [data-testid="engine-pause"] { align-self: start; }
 .recipe-picker-head { display: flex; flex-direction: column; gap: 2px; }
 .recipe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .recipe-card {
