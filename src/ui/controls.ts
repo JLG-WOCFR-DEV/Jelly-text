@@ -52,6 +52,27 @@ export function createButton(
   return node;
 }
 
+export function setControlName(control: HTMLElement, name: string): void {
+  control.setAttribute("aria-label", name);
+  control.title = name;
+  const spoken = control.querySelector(".visually-hidden");
+  if (spoken) spoken.textContent = name;
+}
+
+export function createIconButton(
+  name: string,
+  icon: string,
+  action: () => void | Promise<unknown>,
+  onError?: (error: unknown) => void,
+): HTMLButtonElement {
+  const node = createButton("", action, onError);
+  node.classList.add("chrome-icon-button");
+  node.dataset.icon = icon;
+  node.append(el("span", "visually-hidden", name));
+  setControlName(node, name);
+  return node;
+}
+
 /** Keep scene gestures from seeing chrome pointer activity. */
 export function stopSceneGesture(event: Event): void {
   event.stopPropagation();

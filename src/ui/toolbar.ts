@@ -1,5 +1,4 @@
 import {
-  COLOR_OPTIONS,
   type AppCommand,
   type AppState,
   type CommandResult,
@@ -7,8 +6,9 @@ import {
   type JellyApp,
 } from "../app/index.ts";
 import { consumeTextInput } from "./text-input.ts";
-import { bindSceneIsolation, createButton, el } from "./controls.ts";
+import { bindSceneIsolation, createIconButton, el, setControlName } from "./controls.ts";
 import { updateControlAvailability } from "./control-state.ts";
+import { mountColorPicker } from "./color-picker.ts";
 
 export type ToolbarOptions = {
   run: (command: AppCommand) => Promise<CommandResult>;
@@ -45,6 +45,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
 
   const hint = el("p", "hint", "Tape, attrape, rapproche.");
   hint.dataset.testid = "hint";
+  hint.hidden = true;
 
   const capture = el("input", "type-capture");
   capture.type = "text";
@@ -61,31 +62,13 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   }));
   gates.push({ control: capture, command: "addText" });
 
-  const flavors = el("div", "flavors");
-  flavors.setAttribute("role", "radiogroup");
-  flavors.setAttribute("aria-label", "Couleur");
-  const colorButtons = COLOR_OPTIONS.map((color) => {
-    const control = createButton("", () => run({ type: "setColor", flavor: color.id }), onError);
-    control.className = "flavor";
-    control.setAttribute("role", "radio");
-    control.setAttribute("aria-label", color.label);
-    control.title = color.label;
-    control.style.setProperty("--flavor", color.swatch);
-    control.dataset.testid = `flavor-${color.id}`;
-    gates.push({ control, command: "setColor" });
-    flavors.append(control);
-    return control;
-  });
-  flavors.addEventListener("keydown", (event) => {
-    const index = colorButtons.indexOf(document.activeElement as HTMLButtonElement);
-    if (index < 0 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const next = event.key === "Home" ? 0 : event.key === "End" ? colorButtons.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + colorButtons.length) % colorButtons.length;
-    colorButtons[next]!.focus();
-    colorButtons[next]!.click();
-  });
+  const colors = mountColorPicker(app, { run, onError, extraBusy });
+  for (const control of colors.element.querySelectorAll("button")) {
+    gates.push({ control: control as HTMLButtonElement, command: "setColor" });
+  }
+  cleanups.push(() => colors.dispose());
 
-  const pause = createButton("Pause", () => run({ type: "setPaused", paused: !app.getState().simulation.paused }), onError);
+  const pause = createIconButton("Pause", "pause", () => run({ type: "setPaused", paused: !app.getState().simulation.paused }), onError);
   pause.dataset.testid = "pause";
   gates.push({
     control: pause,
@@ -93,38 +76,34 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     allowBusy: (state) => state.presentation.operation === "playRecording",
   });
 
-  const frame = createButton("Tout cadrer", () => run({ type: "frameAll" }), onError);
+  const frame = createIconButton("Tout cadrer", "frame", () => run({ type: "frameAll" }), onError);
   frame.dataset.testid = "frame-all";
   gates.push({ control: frame, command: "frameAll" });
 
-  const undo = createButton("Annuler", () => run({ type: "undo" }), onError);
+  const undo = createIconButton("Annuler", "undo", () => run({ type: "undo" }), onError);
   undo.dataset.testid = "undo";
   gates.push({ control: undo, available: (state) => state.history.canUndo });
 
-  const settings = createButton("Réglages", () => run({ type: "openPanel", panel: app.getState().presentation.panel ? null : "material" }), onError);
+  const settings = createIconButton("Réglages", "settings", () => run({ type: "openPanel", panel: app.getState().presentation.panel ? null : "material" }), onError);
   settings.setAttribute("aria-controls", "jelly-settings");
   settings.dataset.testid = "settings";
 
-  const reset = createButton("Réinitialiser", () => run({ type: "reset" }), onError);
+  const reset = createIconButton("Réinitialiser", "reset", () => run({ type: "reset" }), onError);
   reset.dataset.testid = "reset";
   gates.push({ control: reset, command: "reset" });
 
-  element.append(hint, capture, flavors, pause, frame, undo, settings, reset);
+  element.append(hint, capture, colors.element, pause, frame, undo, settings, reset);
 
   function render(state: Readonly<AppState>): void {
     const capabilities = app.getCapabilities();
-    const selected = state.document.objects.filter((object) => state.presentation.selection.includes(object.id));
     hint.dataset.bodyCount = String(state.document.objects.length);
-    flavors.setAttribute("aria-label", selected.length ? "Couleur des objets sélectionnés" : "Couleur des prochains objets");
-    const flavor = selected.length ? selected.every((object) => object.flavor === selected[0]!.flavor) ? selected[0]!.flavor : null : state.document.defaults.flavor;
-    colorButtons.forEach((control, index) => {
-      const active = COLOR_OPTIONS[index]!.id === flavor;
-      control.setAttribute("aria-checked", String(active));
-      control.classList.toggle("is-active", active);
-      control.tabIndex = active || flavor === null && index === 0 ? 0 : -1;
-    });
+    colors.render(state);
     const isPlayback = state.presentation.operation === "playRecording";
-    pause.textContent = isPlayback ? state.simulation.paused ? "Reprendre la lecture" : "Pause lecture" : state.simulation.paused ? "Reprendre" : "Pause";
+    const pauseName = isPlayback
+      ? state.simulation.paused ? "Reprendre la lecture" : "Pause lecture"
+      : state.simulation.paused ? "Reprendre" : "Pause";
+    setControlName(pause, pauseName);
+    pause.dataset.icon = state.simulation.paused ? "play" : "pause";
     pause.setAttribute("aria-pressed", String(state.simulation.paused));
     reset.title = isPlayback ? "Arrêter la lecture avant de réinitialiser la composition." : "Rétablir la composition initiale ; cette action est annulable dans le moteur hybride.";
     undo.title = state.history.undoLabel ? `Annuler : ${state.history.undoLabel}` : "Rien à annuler";

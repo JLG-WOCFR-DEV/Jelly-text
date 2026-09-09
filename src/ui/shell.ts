@@ -1,5 +1,5 @@
 import type { AppState, CommandResult, JellyApp, SimulationState } from "../app/index.ts";
-import { bindSceneIsolation, createButton, el } from "./controls.ts";
+import { bindSceneIsolation, createButton, createIconButton, el } from "./controls.ts";
 
 export type OcclusionRect = {
   id: string;
@@ -14,6 +14,7 @@ export type ReportOcclusion = (rects: readonly OcclusionRect[]) => void;
 export type ShellPanelDefinition = {
   id: string;
   label: string;
+  icon?: string;
   content: HTMLElement;
 };
 
@@ -131,7 +132,7 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
 
   const panelHead = el("div", "panel-head");
   panelHead.append(el("h2", undefined, options.title ?? "Jelly Text"));
-  const close = createButton("Fermer", async () => {
+  const close = createIconButton("Fermer", "close", async () => {
     const result = await app.dispatch({ type: "openPanel", panel: null });
     if (commandFailed(result)) setLocalMessage(result.message, "error");
     else trigger?.focus({ preventScroll: true });
@@ -144,10 +145,15 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
   const tabs = new Map<string, HTMLButtonElement>();
   const contents = new Map<string, HTMLElement>();
   for (const definition of panels) {
-    const tab = createButton(definition.label, async () => {
-      const result = await app.dispatch({ type: "openPanel", panel: definition.id });
-      if (commandFailed(result)) setLocalMessage(result.message, "error");
-    });
+    const tab = definition.icon
+      ? createIconButton(definition.label, definition.icon, async () => {
+        const result = await app.dispatch({ type: "openPanel", panel: definition.id });
+        if (commandFailed(result)) setLocalMessage(result.message, "error");
+      })
+      : createButton(definition.label, async () => {
+        const result = await app.dispatch({ type: "openPanel", panel: definition.id });
+        if (commandFailed(result)) setLocalMessage(result.message, "error");
+      });
     tab.dataset.testid = `panel-tab-${definition.id}`;
     tab.setAttribute("aria-controls", `jelly-panel-${definition.id}`);
     nav.append(tab);
@@ -219,7 +225,7 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
   function publishCssReserve(): void {
     const style = document.documentElement.style;
     const dockBox = dock.getBoundingClientRect();
-    style.setProperty("--chrome-height", `${Math.ceil(dockBox.height)}px`);
+    style.setProperty("--chrome-height", `${Math.max(0, Math.ceil(window.innerHeight - dockBox.top))}px`);
     const sheet = window.innerWidth <= BOTTOM_SHEET_MAX;
     const panelBox = panel.getBoundingClientRect();
     const open = !panel.hidden;

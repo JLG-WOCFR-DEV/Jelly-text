@@ -1,5 +1,5 @@
 import {
-  LIGHT_PRESETS, RECIPES, SceneLibrary, LibraryError, COMPARISON_SCENARIOS,
+  LIGHT_PRESETS, SceneLibrary, LibraryError, COMPARISON_SCENARIOS,
   parseText, type AppCommand, type AppState, type CommandResult, type EngineCapabilities,
   type JellyApp, type SceneDocument, type TransactionId,
 } from "../app/index.ts";
@@ -11,6 +11,7 @@ import { createButton, el, labeled, section, select } from "./controls.ts";
 import { mountShell, type ReportOcclusion } from "./shell.ts";
 import { mountToolbar } from "./toolbar.ts";
 import { mountMaterialPanel } from "./material-panel.ts";
+import { mountRecipePicker } from "./recipe-picker.ts";
 
 export type ChromeOptions = {
   onGpuCheck?: () => Promise<unknown>;
@@ -26,7 +27,6 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   let activeSlider: TransactionId | null = null;
   let libraryBusy = false;
   let gpuCheckPending = false;
-  let recipeDraft: string | null = null;
   let engineDraft: string | null = null;
   let profileDraft: string | null = null;
   let imagePreviewUrl: string | null = null;
@@ -88,19 +88,11 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const lightPanel = el("div", "panel-content");
   const scenePanel = el("div", "panel-content");
   const studio = el("div", "panel-content");
+  const exportPanel = el("div", "panel-content");
   const diagnostics = el("div", "panel-content");
-  const recipeSelect = select([{ value: "custom", label: "Personnalisé / plusieurs matières" }, ...RECIPES.map((recipe) => ({ value: recipe.id, label: `${recipe.label} — ${recipe.description}` }))]);
-  recipeSelect.options[0]!.disabled = true;
-  recipeSelect.addEventListener("change", () => {
-    recipeDraft = recipeSelect.value;
-    if (app.getState().document.engine !== "volumetric") void run({ type: "applyRecipe", recipeId: recipeSelect.value as typeof RECIPES[number]["id"] }).then((result) => { if (result.ok) recipeDraft = null; });
-  });
-  gates.push({ control: recipeSelect, command: "applyRecipe" }); material.append(labeled("Recette", recipeSelect));
-  const applyRecipe = button("Rétablir la recette", async () => {
-    if (recipeSelect.value === "custom") return;
-    const result = await run({ type: "applyRecipe", recipeId: recipeSelect.value as typeof RECIPES[number]["id"], restart: true });
-    if (result.ok) recipeDraft = null;
-  }, "applyRecipe"); material.append(applyRecipe);
+  const recipeUi = mountRecipePicker(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  material.append(recipeUi.element);
+  cleanups.push(() => recipeUi.dispose());
   const materialUi = mountMaterialPanel(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
   material.append(materialUi.element);
   cleanups.push(() => materialUi.dispose());
@@ -205,14 +197,17 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     } catch (error) { libraryStatus.textContent = error instanceof LibraryError ? error.message : String(error); }
     finally { libraryBusy = false; }
   }
-  storage.append(button("Enregistrer une copie", async () => { await library.save({ name: name.value, document: app.getState().document }); await refreshLibrary(); message("Composition enregistrée dans ce navigateur."); }), button("Afficher mes compositions", refreshLibrary));
+  storage.append(button("Enregistrer une copie", async () => { await library.save({ name: name.value, document: app.getState().document }); await refreshLibrary(); message("Composition enregistrée dans ce navigateur."); }), button("Afficher mes compositions", refreshLibrary), libraryStatus, libraryList); studio.append(storage);
+
+  const files = section("Fichier", "JSON de composition, sans les vitesses instantanées.");
   const importFile = el("input"); importFile.type = "file"; importFile.accept = ".json,application/json"; importFile.hidden = true;
   importFile.addEventListener("change", () => {
     const file = importFile.files?.[0]; importFile.value = ""; if (!file) return;
     if (file.size > 2_000_000) { message("Fichier trop volumineux (2 Mo maximum)."); return; }
     void file.text().then((scene) => run({ type: "loadScene", scene })).then((result) => { if (result.ok) { draftDirty = false; editor.value = app.getState().document.text; } }).catch(reportError);
   });
-  storage.append(button("Importer un fichier", () => importFile.click(), "loadScene"), button("Exporter la composition", async () => downloadResult(await run({ type: "exportScene" }), `${name.value || "jelly-text"}.json`)), importFile, libraryStatus, libraryList); studio.append(storage);
+  files.append(button("Importer un fichier", () => importFile.click(), "loadScene"), button("Exporter la composition", async () => downloadResult(await run({ type: "exportScene" }), `${name.value || "jelly-text"}.json`)), importFile);
+  exportPanel.append(files);
 
   const imageSection = section("Export image", "Fond inclus. Le cadrage est rendu à la taille choisie, sans les commandes.");
   const size = select([{ value: "1080", label: "1080 px" }, { value: "2160", label: "2160 px" }]);
@@ -244,7 +239,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     previewImage.src = url; imagePreview.hidden = false;
     download(blob, lastImageFilename);
   }, "exportImage");
-  imageSection.append(labeled("Grand côté", size), labeled("Cadre", ratio), exportImage, imagePreview); studio.append(imageSection);
+  imageSection.append(labeled("Grand côté", size), labeled("Cadre", ratio), exportImage, imagePreview); exportPanel.append(imageSection);
   const animation = section("Animation", "La lecture repart du début ; Arrêter revient à la scène interactive. Pendant la lecture, Pause et Reprendre restent disponibles.");
   const playRecording = button("Lire depuis le début", () => run({ type: "playRecording" }), "playRecording");
   const rewindRecording = button("Retour au début", () => run({ type: "rewindRecording" }), "rewindRecording");
@@ -267,7 +262,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     download(completed.blob, completed.filename);
   }, "exportAnimation");
   animation.append(button("Enregistrer les gestes", () => run({ type: "startRecording" }), "startRecording"), button("Arrêter et exporter les gestes", async () => downloadResult(await run({ type: "stopRecording" }), "jelly-gestes.json"), "stopRecording"), playRecording, button("Arrêter la lecture", () => run({ type: "stopPlayback" }), "stopPlayback"), rewindRecording, exportAnimation, animationExportStatus, downloadAnimation);
-  studio.append(animation);
+  exportPanel.append(animation);
 
   diagnostics.append(el("p", "control-hint", "Mesures observées. Un temps CPU ne représente pas un temps GPU. Les données indisponibles restent indiquées comme telles."));
   const diagnosticText = el("pre", "diagnostic-report", "Mesures indisponibles.");
@@ -340,10 +335,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     const isPlayback = state.presentation.operation === "playRecording";
     playRecording.textContent = isPlayback ? "Lecture en cours" : "Lire depuis le début";
     rewindRecording.title = isPlayback ? "Arrêter la lecture avant de revenir au début." : "Revenir au début de l’enregistrement.";
-    const recipeId = selected.length ? selected.every((object) => object.recipeId === selected[0]!.recipeId) ? selected[0]!.recipeId : "custom" : state.document.defaults.recipeId;
-    recipeSelect.value = recipeDraft ?? recipeId;
-    applyRecipe.textContent = state.document.engine === "volumetric" ? "Repartir avec cette recette" : "Rétablir la recette";
-    for (const option of recipeSelect.options) if (option.value !== "custom") option.disabled = !RECIPES.find((recipe) => recipe.id === option.value)?.engines.includes(state.document.engine);
+    recipeUi.render(state);
     lightPreset.value = state.document.light.preset; floor.value = state.document.floor; quality.value = state.document.quality;
     engine.value = engineDraft ?? state.document.engine;
     profile.value = profileDraft ?? state.document.labProfile;
@@ -370,13 +362,19 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     reportOcclusion: options.reportOcclusion,
     title: "Jelly Text",
     panels: [
-      { id: "material", label: "Matière", content: material },
-      { id: "light", label: "Lumière", content: lightPanel },
-      { id: "scenes", label: "Scènes", content: scenePanel },
-      { id: "studio", label: "Studio", content: studio },
-      { id: "diagnostics", label: "Mesures", content: diagnostics },
+      { id: "material", label: "Matière", icon: "material", content: material },
+      { id: "light", label: "Lumière", icon: "light", content: lightPanel },
+      { id: "scenes", label: "Scènes", icon: "scenes", content: scenePanel },
+      { id: "studio", label: "Studio", icon: "studio", content: studio },
+      { id: "export", label: "Export", icon: "export", content: exportPanel },
+      { id: "diagnostics", label: "Debug", icon: "debug", content: diagnostics },
     ],
     onEscape(event) {
+      if (recipeUi.cancelDraft()) {
+        event.preventDefault();
+        event.stopPropagation();
+        return true;
+      }
       if (materialUi.cancelActive()) {
         event.preventDefault();
         event.stopPropagation();

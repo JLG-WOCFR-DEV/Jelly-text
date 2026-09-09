@@ -39,20 +39,21 @@ const settings = toolbar.settings;
 const capture = toolbar.capture;
 const capabilities = app.getCapabilities();
 assert(capabilities.commands.includes("setPaused") && capabilities.commands.includes("frameAll") && capabilities.commands.includes("reset"), "pause, frame and reset are advertised");
-assert(pause.textContent === "Pause" && pause.getAttribute("aria-pressed") === "false", "pause starts as Pause");
+assert(pause.getAttribute("aria-label") === "Pause" && pause.getAttribute("aria-pressed") === "false", "pause starts as Pause");
 assert(undo.disabled, "undo starts disabled");
 assert(capture.dataset.jellyTextCapture === "true", "toolbar reuses the existing text capture owner");
-assert(settings.getAttribute("aria-expanded") === "false", "settings starts collapsed");
+assert(toolbar.element.querySelector('[data-testid="color-picker"]'), "toolbar hosts the extracted color picker");
+assert(pause.classList.contains("chrome-icon-button"), "scene actions use icons instead of long labels");
 
 const objectsBefore = app.getState().document.objects.length;
 await clickAndSettle(pause);
 assert(app.getState().simulation.paused, "pause command pauses the simulation");
-assert(pause.textContent === "Reprendre" && pause.getAttribute("aria-pressed") === "true", "label follows simulation.paused");
+assert(pause.getAttribute("aria-label") === "Reprendre" && pause.getAttribute("aria-pressed") === "true", "label follows simulation.paused");
 assert(app.getState().document.objects.length === objectsBefore, "a toolbar click does not insert a letter");
 assert(!commands.includes("addText"), "pause does not dispatch addText");
 
 await clickAndSettle(pause);
-assert(!app.getState().simulation.paused && pause.textContent === "Pause", "resume restores the running label");
+assert(!app.getState().simulation.paused && pause.getAttribute("aria-label") === "Pause", "resume restores the running label");
 
 await clickAndSettle(frame);
 assert(commands.includes("frameAll"), "frame-all uses the public frameAll command");
