@@ -1,7 +1,7 @@
 import {
-  LIGHT_PRESETS, SceneLibrary, LibraryError, COMPARISON_SCENARIOS,
+  SceneLibrary, LibraryError, COMPARISON_SCENARIOS,
   parseText, type AppCommand, type AppState, type CommandResult, type EngineCapabilities,
-  type JellyApp, type SceneDocument, type TransactionId,
+  type JellyApp, type SceneDocument,
 } from "../app/index.ts";
 import { sceneForUI, UI_SCENES } from "./fixtures.ts";
 import { updateControlAvailability } from "./control-state.ts";
@@ -12,6 +12,7 @@ import { mountShell, type ReportOcclusion } from "./shell.ts";
 import { mountToolbar } from "./toolbar.ts";
 import { mountMaterialPanel } from "./material-panel.ts";
 import { mountRecipePicker } from "./recipe-picker.ts";
+import { mountLightPanel } from "./light-panel.ts";
 
 export type ChromeOptions = {
   onGpuCheck?: () => Promise<unknown>;
@@ -24,7 +25,6 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   let disposed = false;
   let current = app.getState();
   let draftDirty = false;
-  let activeSlider: TransactionId | null = null;
   let libraryBusy = false;
   let gpuCheckPending = false;
   let engineDraft: string | null = null;
@@ -35,7 +35,6 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   let lastAnimationBlob: Blob | null = null;
   let lastAnimationFilename = "jelly-animation.zip";
   const gates: Gate[] = [];
-  const updates: (() => void)[] = [];
   const cleanups: (() => void)[] = [];
   const objectUrls = new Set<string>();
   const thumbnailUrls = new Set<string>();
@@ -97,32 +96,9 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   material.append(materialUi.element);
   cleanups.push(() => materialUi.dispose());
 
-  const endSlider = async (cancel = false) => {
-    const transaction = activeSlider; activeSlider = null;
-    if (!transaction) return;
-    try { if (cancel) await app.cancelTransaction(transaction); else await app.commitTransaction(transaction); } catch (error) { reportError(error); }
-  };
-
-  const lightPreset = select(Object.entries(LIGHT_PRESETS).map(([value]) => ({ value, label: value === "soft" ? "Studio doux" : value === "side" ? "Lumière latérale" : "Contre-jour" })).concat([{ value: "custom", label: "Personnalisé" }]));
-  lightPreset.addEventListener("change", () => { void run({ type: "setLight", value: { preset: lightPreset.value as SceneDocument["light"]["preset"] } }); });
-  gates.push({ control: lightPreset, command: "setLight" }); lightPanel.append(labeled("Éclairage", lightPreset));
-  for (const [key, label, min, max, step] of [["azimuth", "Azimut", -180, 180, 1], ["elevation", "Hauteur", 5, 89, 1], ["intensity", "Intensité", 0, 5, 0.05]] as const) {
-    const control = el("input"); control.type = "range"; control.min = String(min); control.max = String(max); control.step = String(step);
-    const value = el("output", "parameter-value");
-    control.addEventListener("pointerdown", () => { try { activeSlider = app.beginTransaction(`Modifier ${label.toLowerCase()}`); } catch (error) { reportError(error); } });
-    control.addEventListener("keydown", (event) => {
-      if (activeSlider || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
-      try { activeSlider = app.beginTransaction(`Modifier ${label.toLowerCase()}`); } catch (error) { reportError(error); }
-    });
-    control.addEventListener("input", () => { value.value = control.value; void run({ type: "setLight", value: { [key]: Number(control.value) } }); });
-    control.addEventListener("change", () => { void endSlider(); }); control.addEventListener("pointercancel", () => { void endSlider(true); });
-    control.addEventListener("blur", () => { void endSlider(); });
-    lightPanel.append(labeled(label, control), value); gates.push({ control, command: "setLight" });
-    updates.push(() => { if (document.activeElement !== control) control.value = String(current.document.light[key]); value.value = control.value; });
-  }
-  const floor = select([{ value: "ceramic", label: "Céramique" }, { value: "wood", label: "Bois" }, { value: "plain", label: "Clair" }]);
-  floor.addEventListener("change", () => { void run({ type: "setFloor", floor: floor.value as SceneDocument["floor"] }); }); gates.push({ control: floor, command: "setFloor" });
-  lightPanel.append(labeled("Sol", floor));
+  const lightUi = mountLightPanel(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  lightPanel.append(lightUi.element);
+  cleanups.push(() => lightUi.dispose());
   const qualitySection = section("Moteur et qualité", "Changer de moteur repart de la composition initiale. Le laboratoire accepte trois objets au maximum.");
   const engine = select([{ value: "hybrid", label: "Hybride" }, { value: "volumetric", label: "Volumétrique · laboratoire" }]);
   engine.addEventListener("change", () => { engineDraft = engine.value; });
@@ -336,13 +312,13 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     playRecording.textContent = isPlayback ? "Lecture en cours" : "Lire depuis le début";
     rewindRecording.title = isPlayback ? "Arrêter la lecture avant de revenir au début." : "Revenir au début de l’enregistrement.";
     recipeUi.render(state);
-    lightPreset.value = state.document.light.preset; floor.value = state.document.floor; quality.value = state.document.quality;
+    lightUi.render(state);
+    quality.value = state.document.quality;
     engine.value = engineDraft ?? state.document.engine;
     profile.value = profileDraft ?? state.document.labProfile;
     for (const option of engine.options) option.disabled = !capabilities.availableEngines.includes(option.value as SceneDocument["engine"]);
     if (!draftDirty && document.activeElement !== editor) editor.value = state.document.text;
     if (document.activeElement !== name) name.value = state.document.name;
-    for (const update of updates) update();
     const decisions = new Map<Gate["control"], boolean>();
     for (const gate of gates) {
       const allowBusy = typeof gate.allowBusy === "function" ? gate.allowBusy(state) : gate.allowBusy;
@@ -380,11 +356,12 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
         event.stopPropagation();
         return true;
       }
-      if (!activeSlider) return false;
-      event.preventDefault();
-      event.stopPropagation();
-      void endSlider(true);
-      return true;
+      if (lightUi.cancelActive()) {
+        event.preventDefault();
+        event.stopPropagation();
+        return true;
+      }
+      return false;
     },
     onState: render,
   });
@@ -395,7 +372,6 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   return {
     dispose() {
       disposed = true; cleanups.forEach((cleanup) => cleanup());
-      if (activeSlider) void app.cancelTransaction(activeSlider).catch(() => undefined);
       previewImage.onload = null; previewImage.onerror = null; previewImage.removeAttribute("src");
       lastImageBlob = null; imagePreviewUrl = null;
       lastAnimationBlob = null;

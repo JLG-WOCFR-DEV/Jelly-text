@@ -135,6 +135,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .parameter-row.is-mixed .parameter-value { font-style: italic; }
 .recipe-picker { display: flex; flex-direction: column; gap: 8px; }
 .recipe-picker [data-testid="restore-recipe"] { align-self: start; }
+.light-panel { display: flex; flex-direction: column; gap: 10px; }
+.light-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.light-presets .chrome-button { min-height: 36px; border: 1px solid var(--line); background: #fbf5e9; }
+.light-presets .chrome-button.is-selected { background: #dfcfb5; border-color: #bfaa8e; }
+.light-panel [data-testid="restore-light"] { align-self: start; }
 .recipe-picker-head { display: flex; flex-direction: column; gap: 2px; }
 .recipe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .recipe-card {

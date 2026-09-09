@@ -1,18 +1,29 @@
 /** Shared range slider: one transaction per gesture, preview on input, commit once. */
 
-import type { ParameterDefinition } from "../app/index.ts";
 import { createButton, el, labeled } from "./controls.ts";
 import { updateControlAvailability } from "./control-state.ts";
 
 const GESTURE_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"];
 
-export function formatParameterValue(definition: ParameterDefinition, value: number): string {
-  const digits = definition.id === "spacing" ? 3 : 2;
+export type SliderSpec = {
+  id: string;
+  label: string;
+  description?: string;
+  min: number;
+  max: number;
+  step: number;
+  unit?: string;
+  application?: "immediate" | "restart";
+  digits?: number;
+};
+
+export function formatParameterValue(definition: SliderSpec, value: number): string {
+  const digits = definition.digits ?? (definition.id === "spacing" ? 3 : 2);
   return `${value.toFixed(digits)}${definition.unit ? ` ${definition.unit}` : ""}`;
 }
 
 export type ParameterSliderOptions = {
-  definition: ParameterDefinition;
+  definition: SliderSpec;
   waitForIdle: () => Promise<void>;
   onBegin: () => Promise<unknown> | void;
   onPreview: (value: number) => Promise<unknown> | void;
@@ -148,7 +159,7 @@ export function createParameterSlider(options: ParameterSliderOptions): Paramete
     },
     render({ value, mixed: nextMixed, enabled, applyEnabled }) {
       mixed = nextMixed && !editing;
-      if (document.activeElement !== control && !editing && !starting) {
+      if (!editing && !starting) {
         control.value = String(value);
         show(value, mixed);
       }
