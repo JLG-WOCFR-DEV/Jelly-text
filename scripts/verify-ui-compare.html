@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jelly Text — G08 comparaison</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      #viewport {
+        background:
+          radial-gradient(circle at 42% 58%, #f4e7d3 0 18%, transparent 19%),
+          #e8d9c4;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="viewport" data-testid="viewport"></div>
+    <div id="chrome"></div>
+    <script type="module">
+      import { createDefaultDocument, createJellyApp, MockJellyRuntime } from "/src/app/index.ts";
+      import { mountChrome } from "/src/ui/chrome.ts";
+
+      const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==";
+      const metrics = { frame: { medianMs: 16.7, p95Ms: 20 }, gpuFrame: { medianMs: null }, peakAllocatedBufferBytes: 2_097_152, peakParticles: 32000 };
+      const run = (mode) => ({ mode, repetition: 1, status: "complete", metrics, capture: { mimeType: "image/png", dataURL: png, atMs: 30005, targetMs: 30000 } });
+      const report = {
+        version: 1, status: "complete", scene: { name: "Harnais G08" },
+        protocol: { viewport: { width: 1280, height: 720, dpr: 1 }, quality: { pixelBudget: 2_000_000, causticSize: 512 }, warmupMs: 5000, measurementMs: 30000, repetitions: 1, adaptiveQuality: false, order: ["hybrid", "volumetric"] },
+        runs: [run("hybrid"), run("volumetric")],
+      };
+
+      class CompareRuntime extends MockJellyRuntime {
+        getCapabilities(engine) {
+          const capabilities = super.getCapabilities(engine);
+          return { ...capabilities, commands: [...capabilities.commands, "compare", "cancelOperation"] };
+        }
+        perform(command) {
+          if (command.type === "compare") return { ok: true, data: report };
+          if (command.type === "cancelOperation") return { ok: true, data: { cancelled: true } };
+          return super.perform(command);
+        }
+      }
+
+      const viewport = document.querySelector("#viewport");
+      const chromeRoot = document.querySelector("#chrome");
+      if (!viewport || !chromeRoot) throw new Error("Compare HTML incomplet.");
+
+      const scene = createDefaultDocument();
+      const adapter = new CompareRuntime(scene, ["hybrid", "volumetric"]);
+      const app = createJellyApp(adapter, scene);
+      await app.dispatch({ type: "addText", text: "AB" });
+      const ui = mountChrome(chromeRoot, app);
+      await app.dispatch({ type: "openPanel", panel: "diagnostics" });
+      window.__jellyG08 = { app, ui };
+    </script>
+  </body>
+</html>

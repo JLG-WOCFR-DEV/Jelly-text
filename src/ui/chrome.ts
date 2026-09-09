@@ -1,11 +1,10 @@
 import {
-  SceneLibrary, LibraryError, COMPARISON_SCENARIOS,
+  SceneLibrary, LibraryError,
   parseText, type AppCommand, type AppState, type CommandResult, type EngineCapabilities,
   type JellyApp,
 } from "../app/index.ts";
 import { sceneForUI, UI_SCENES } from "./fixtures.ts";
 import { updateControlAvailability } from "./control-state.ts";
-import { allocatedMemory, comparisonView, milliseconds } from "./comparison-view.ts";
 import { animationExportResult } from "./animation-result.ts";
 import { createButton, el, labeled, section, select } from "./controls.ts";
 import { mountShell, type ReportOcclusion } from "./shell.ts";
@@ -14,6 +13,7 @@ import { mountMaterialPanel } from "./material-panel.ts";
 import { mountRecipePicker } from "./recipe-picker.ts";
 import { mountLightPanel } from "./light-panel.ts";
 import { mountEnginePanel } from "./engine-panel.ts";
+import { mountComparisonPanel } from "./comparison-panel.ts";
 
 export type ChromeOptions = {
   onGpuCheck?: () => Promise<unknown>;
@@ -256,50 +256,15 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     try { const result = await options.onGpuCheck(); gpuResult.textContent = typeof result === "string" ? result : JSON.stringify(result, null, 2); }
     catch (error) { gpuResult.textContent = error instanceof Error ? error.message : String(error); throw error; }
     finally { gpuCheckPending = false; gpuCheck.disabled = false; render(app.getState()); }
-  }); gpuCheck.disabled = !options.onGpuCheck;
-  const comparisonResult = section("Résultat de la comparaison"); comparisonResult.hidden = true;
-  comparisonResult.dataset.testid = "comparison-result";
-  const comparisonScenario=el("select");
-  for(const definition of COMPARISON_SCENARIOS){const option=el("option",undefined,definition.label);option.value=definition.id;comparisonScenario.append(option);}
-  comparisonScenario.value="stretch";
-  gates.push({control:comparisonScenario,command:"compare"});
-  diagnostics.append(labeled("Scénario de comparaison",comparisonScenario));
-  const compare = button("Comparer les moteurs", async () => {
-    const result = await run({ type: "compare", scenario: comparisonScenario.value });
-    if (disposed) return;
-    comparisonResult.hidden = false; comparisonResult.replaceChildren();
-    if (!result.ok) { comparisonResult.append(el("h3", undefined, "Comparaison non terminée"), el("p", "control-hint", result.message)); return; }
-    const reportData = el("details", "comparison-raw-data");
-    const reportJSON = el("pre", "diagnostic-report", JSON.stringify(result.data, null, 2) ?? "Aucune donnée reçue.");
-    reportJSON.setAttribute("aria-label", "Rapport comparatif JSON"); reportJSON.tabIndex = 0;
-    reportData.append(el("summary", undefined, "Données du rapport"), reportJSON);
-    const view = comparisonView(result.data);
-    if (!view) { comparisonResult.append(el("h3", undefined, "Rapport incompatible"), el("p", "control-hint", "Le résultat reçu ne contient pas de comparaison lisible. Aucune mesure ou capture n’est déduite."), button("Exporter le résultat JSON", () => downloadResult(result, "jelly-comparaison.json")), reportData); return; }
-    comparisonResult.append(el("h3", undefined, view.title), el("p", "control-hint", view.sceneName), el("p", "control-hint", view.protocol));
-    if (view.issues.length) {
-      const issues = el("ul", "comparison-issues"); for (const issue of view.issues) issues.append(el("li", undefined, issue)); comparisonResult.append(issues);
-    }
-    comparisonResult.append(el("p", "control-hint", "Temps présentés par passage, sans classement automatique. Les buffers alloués ne représentent pas la mémoire totale du GPU."));
-    const scroll = el("div", "comparison-table-scroll"); scroll.tabIndex = 0; scroll.setAttribute("role", "region"); scroll.setAttribute("aria-label", "Mesures de chaque passage de comparaison");
-    const table = el("table", "comparison-table"); const header = el("thead"); const headerRow = el("tr");
-    for (const title of ["Passage", "État", "Image médiane", "Image p95", "GPU médian", "Buffers", "Particules"]) { const cell = el("th", undefined, title); cell.scope = "col"; headerRow.append(cell); }
-    header.append(headerRow); table.append(header);
-    const body = el("tbody"); const images = el("div", "comparison-images");
-    for (const row of view.rows) {
-      const label = `${row.engine} · ${row.repetition ?? "?"}`; const tr = el("tr"); const name = el("th", undefined, label); name.scope = "row"; tr.append(name);
-      for (const value of [row.status, milliseconds(row.frameMedianMs), milliseconds(row.frameP95Ms), milliseconds(row.gpuMedianMs), allocatedMemory(row.allocatedBytes), row.particles === null ? "Indisponible" : row.particles.toLocaleString("fr-FR")]) tr.append(el("td", undefined, value));
-      body.append(tr);
-      const figure = el("figure", "comparison-capture"); figure.append(el("figcaption", undefined, label));
-      if (row.capture) {
-        const image = el("img"); image.src = row.capture.dataURL; image.alt = `Capture réelle — ${label}`; image.loading = "lazy";
-        figure.append(image, el("p", "control-hint", `Capturée à ${milliseconds(row.capture.atMs)} ; cible ${milliseconds(row.capture.targetMs)}.`));
-      } else figure.append(el("p", "control-hint", "Capture indisponible."));
-      if (row.error) figure.append(el("p", "control-hint", row.error));
-      images.append(figure);
-    }
-    table.append(body); scroll.append(table); comparisonResult.append(scroll, images, button("Exporter le rapport JSON", () => downloadResult(result, "jelly-comparaison.json")), reportData);
-  }, "compare");
-  diagnostics.append(gpuCheck, gpuResult, compare, comparisonResult, diagnosticText);
+  });   gpuCheck.disabled = !options.onGpuCheck;
+  const comparisonUi = mountComparisonPanel(app, {
+    run,
+    onError: reportError,
+    extraBusy: () => gpuCheckPending,
+    exportResult: downloadResult,
+  });
+  diagnostics.append(gpuCheck, gpuResult, comparisonUi.element, diagnosticText);
+  cleanups.push(() => comparisonUi.dispose());
   const cancelOperation = button("Annuler l’opération", () => run({ type: "cancelOperation" }));
   gates.push({ control: cancelOperation, command: "cancelOperation", allowBusy: true, available: (state) => state.simulation.status === "busy" || gpuCheckPending });
 
@@ -317,6 +282,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     recipeUi.render(state);
     lightUi.render(state);
     engineUi.render(state);
+    comparisonUi.render(state);
     if (!draftDirty && document.activeElement !== editor) editor.value = state.document.text;
     if (document.activeElement !== name) name.value = state.document.name;
     const decisions = new Map<Gate["control"], boolean>();
@@ -388,7 +354,10 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       diagnosticText.textContent = report;
       engineUi.setObservedResolution(observedResolutionFromReport(report));
     },
-    setProgress(text: string) { message(text, "info"); },
+    setProgress(text: string) {
+      message(text, "info");
+      comparisonUi.noteProgress(text);
+    },
     focusCapture() { toolbarUi.focusCapture(); },
   };
 }
