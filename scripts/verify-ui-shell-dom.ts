@@ -202,14 +202,21 @@ export class MiniNode {
     return found;
   }
 
-  addEventListener(type: string, listener: Listener): void {
+  addEventListener(type: string, listener: Listener, _options?: boolean | { capture?: boolean }): void {
     const set = this.listeners.get(type) ?? new Set();
     set.add(listener);
     this.listeners.set(type, set);
   }
-  removeEventListener(type: string, listener: Listener): void { this.listeners.get(type)?.delete(listener); }
+  removeEventListener(type: string, listener: Listener, _options?: boolean | { capture?: boolean }): void {
+    this.listeners.get(type)?.delete(listener);
+  }
   dispatchEvent(event: MiniEvent): boolean {
     event.target ??= this;
+    const view = this.ownerDocument.defaultView;
+    view?.fire(event, true);
+    if (event.propagationStopped) return !event.defaultPrevented;
+    this.ownerDocument.fire(event, true);
+    if (event.propagationStopped) return !event.defaultPrevented;
     let node: MiniNode | null = this;
     while (node) {
       event.currentTarget = node;
@@ -217,9 +224,13 @@ export class MiniNode {
       if (event.propagationStopped || !event.bubbles) break;
       node = node.parentNode;
     }
+    if (!event.propagationStopped) {
+      this.ownerDocument.fire(event, false);
+      view?.fire(event, false);
+    }
     return !event.defaultPrevented;
   }
-  focus(): void { this.ownerDocument.activeElement = this; }
+  focus(_options?: { preventScroll?: boolean }): void { this.ownerDocument.activeElement = this; }
   blur(): void { if (this.ownerDocument.activeElement === this) this.ownerDocument.activeElement = this.ownerDocument.body; }
   click(): void { this.dispatchEvent(new MiniEvent("click", { bubbles: true })); }
   getBoundingClientRect(): { x: number; y: number; left: number; top: number; width: number; height: number; right: number; bottom: number } {
@@ -228,11 +239,24 @@ export class MiniNode {
       if (node.hidden) return emptyRect();
       node = node.parentNode;
     }
-    if (this.classList.contains("shell-dock")) return rect(0, 664, 1280, 56);
-    if (this.classList.contains("shell-panel")) return rect(846, 254, 410, 400);
-    if (this.classList.contains("shell-status")) return rect(0, 640, 1280, 24);
+    const view = this.ownerDocument.defaultView;
+    const width = view?.innerWidth ?? 1280;
+    const height = view?.innerHeight ?? 720;
+    if (this.classList.contains("shell-dock")) {
+      if (width <= 800) return rect(12, height - 68, width - 24, 56);
+      return rect(0, 664, 1280, 56);
+    }
+    if (this.classList.contains("shell-panel")) {
+      if (width <= 800) return rect(0, height - 68 - 360, width, 360);
+      return rect(width - 12 - 380, 12, 380, height - 24);
+    }
+    if (this.classList.contains("shell-status")) return rect(0, height - 80, width, 24);
     return rect(0, 0, 40, 40);
   }
+}
+
+function captureFlag(options?: boolean | { capture?: boolean }): boolean {
+  return options === true || (!!options && typeof options === "object" && !!options.capture);
 }
 
 function emptyRect() { return rect(0, 0, 0, 0); }
@@ -278,6 +302,8 @@ class MiniDocument {
   readonly body: MiniNode;
   activeElement: MiniNode | null;
   hidden = false;
+  defaultView: MiniWindow | null = null;
+  private readonly listeners = new Map<string, { fn: Listener; capture: boolean }[]>();
   constructor() {
     this.documentElement = new MiniNode("html", this);
     this.body = new MiniNode("body", this);
@@ -285,6 +311,89 @@ class MiniDocument {
     this.activeElement = this.body;
   }
   createElement(tag: string): MiniNode { return new MiniNode(tag, this); }
+  querySelector(selector: string): MiniNode | null { return this.documentElement.querySelector(selector); }
+  querySelectorAll(selector: string): MiniNode[] { return this.documentElement.querySelectorAll(selector); }
+  addEventListener(type: string, listener: Listener, options?: boolean | { capture?: boolean }): void {
+    const list = this.listeners.get(type) ?? [];
+    list.push({ fn: listener, capture: captureFlag(options) });
+    this.listeners.set(type, list);
+  }
+  removeEventListener(type: string, listener: Listener, options?: boolean | { capture?: boolean }): void {
+    const capture = captureFlag(options);
+    const list = this.listeners.get(type);
+    if (!list) return;
+    const index = list.findIndex((item) => item.fn === listener && item.capture === capture);
+    if (index >= 0) list.splice(index, 1);
+  }
+  fire(event: MiniEvent, capture: boolean): void {
+    event.currentTarget = this as unknown as MiniNode;
+    for (const item of [...(this.listeners.get(event.type) ?? [])]) {
+      if (item.capture === capture) item.fn(event);
+    }
+  }
+}
+
+class MiniViewport {
+  width = 1280;
+  height = 720;
+  offsetTop = 0;
+  offsetLeft = 0;
+  private readonly listeners = new Map<string, Set<Listener>>();
+  addEventListener(type: string, listener: Listener): void {
+    const set = this.listeners.get(type) ?? new Set();
+    set.add(listener);
+    this.listeners.set(type, set);
+  }
+  removeEventListener(type: string, listener: Listener): void { this.listeners.get(type)?.delete(listener); }
+  dispatchEvent(event: MiniEvent): boolean {
+    event.target ??= this as unknown as MiniNode;
+    for (const listener of [...(this.listeners.get(event.type) ?? [])]) listener(event);
+    return !event.defaultPrevented;
+  }
+}
+
+export class MiniWindow {
+  innerWidth = 1280;
+  innerHeight = 720;
+  readonly visualViewport = new MiniViewport();
+  readonly document: MiniDocument;
+  private readonly listeners = new Map<string, { fn: Listener; capture: boolean }[]>();
+  constructor(document: MiniDocument) {
+    this.document = document;
+    document.defaultView = this;
+  }
+  addEventListener(type: string, listener: Listener, options?: boolean | { capture?: boolean }): void {
+    const list = this.listeners.get(type) ?? [];
+    list.push({ fn: listener, capture: captureFlag(options) });
+    this.listeners.set(type, list);
+  }
+  removeEventListener(type: string, listener: Listener, options?: boolean | { capture?: boolean }): void {
+    const capture = captureFlag(options);
+    const list = this.listeners.get(type);
+    if (!list) return;
+    const index = list.findIndex((item) => item.fn === listener && item.capture === capture);
+    if (index >= 0) list.splice(index, 1);
+  }
+  dispatchEvent(event: MiniEvent): boolean {
+    event.target ??= this as unknown as MiniNode;
+    this.fire(event, true);
+    if (!event.propagationStopped) this.fire(event, false);
+    return !event.defaultPrevented;
+  }
+  fire(event: MiniEvent, capture: boolean): void {
+    event.currentTarget = this as unknown as MiniNode;
+    for (const item of [...(this.listeners.get(event.type) ?? [])]) {
+      if (item.capture === capture) item.fn(event);
+    }
+  }
+  matchMedia(query: string): { matches: boolean; media: string; addEventListener(): void; removeEventListener(): void } {
+    return {
+      matches: query.includes("prefers-reduced-motion: reduce") ? false : false,
+      media: query,
+      addEventListener(): void {},
+      removeEventListener(): void {},
+    };
+  }
 }
 
 class MiniResizeObserver {
@@ -294,13 +403,7 @@ class MiniResizeObserver {
 
 export function installMiniDom(): void {
   const document = new MiniDocument();
-  const windowObject = {
-    innerWidth: 1280,
-    innerHeight: 720,
-    document,
-    addEventListener(): void {},
-    removeEventListener(): void {},
-  };
+  const windowObject = new MiniWindow(document);
   Object.assign(globalThis, {
     document,
     window: windowObject,

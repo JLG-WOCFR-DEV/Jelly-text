@@ -41,6 +41,7 @@ const capabilities = app.getCapabilities();
 assert(capabilities.commands.includes("setPaused") && capabilities.commands.includes("frameAll") && capabilities.commands.includes("reset"), "pause, frame and reset are advertised");
 assert(pause.getAttribute("aria-label") === "Pause" && pause.getAttribute("aria-pressed") === "false", "pause starts as Pause");
 assert(undo.disabled, "undo starts disabled");
+assert(!capture.hasAttribute("autofocus") && capture.autofocus === false, "capture must not autofocus on load");
 assert(capture.dataset.jellyTextCapture === "true", "toolbar reuses the existing text capture owner");
 assert(toolbar.element.querySelector('[data-testid="color-picker"]'), "toolbar hosts the extracted color picker");
 assert(pause.classList.contains("chrome-icon-button"), "scene actions use icons instead of long labels");

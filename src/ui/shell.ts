@@ -1,5 +1,6 @@
 import type { AppState, CommandResult, JellyApp, SimulationState } from "../app/index.ts";
 import { bindSceneIsolation, createButton, createIconButton, el } from "./controls.ts";
+import { mountMenu } from "./menu.ts";
 
 export type OcclusionRect = {
   id: string;
@@ -50,7 +51,7 @@ export type ShellHandle = {
   occlusionRects(): OcclusionRect[];
 };
 
-const BOTTOM_SHEET_MAX = 800;
+export const BOTTOM_SHEET_MAX = 800;
 let occlusionWarningShown = false;
 
 export function presentStatus(
@@ -90,6 +91,16 @@ function commandFailed(result: CommandResult): result is Extract<CommandResult, 
   return !result.ok;
 }
 
+export function isSheetLayout(width = window.innerWidth): boolean {
+  return width <= BOTTOM_SHEET_MAX;
+}
+
+function keyboardInset(): number {
+  const viewport = window.visualViewport;
+  if (!viewport) return 0;
+  return Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
+}
+
 export function mountShell(root: HTMLElement, options: MountShellOptions): ShellHandle {
   const { app, toolbar, panels, reportOcclusion, trigger, onEscape, onState } = options;
   const occlusionCallbackMissing = !reportOcclusion;
@@ -105,6 +116,7 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
   root.dataset.testid = "chrome-shell";
   root.dataset.jellyUi = "true";
   root.dataset.occlusion = reportOcclusion ? "bound" : "missing";
+  root.dataset.layout = isSheetLayout() ? "sheet" : "side";
   root.style.pointerEvents = "none";
 
   const dock = el("div", "shell-dock");
@@ -138,7 +150,6 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
     else trigger?.focus({ preventScroll: true });
   });
   close.dataset.testid = "chrome-close";
-  panelHead.append(close);
 
   const nav = el("nav", "panel-nav");
   nav.setAttribute("aria-label", "Sections des réglages");
@@ -165,6 +176,29 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
     hideFromTabOrder(content, true);
     contents.set(definition.id, content);
   }
+
+  const menuWrap = el("div", "panel-section-menu");
+  menuWrap.dataset.testid = "panel-section-menu";
+  const menu = mountMenu({
+    label: () => {
+      const open = app.getState().presentation.panel;
+      return panels.find((definition) => definition.id === open)?.label ?? "Sections";
+    },
+    items: () =>
+      panels.map((definition) => ({
+        id: definition.id,
+        label: definition.label,
+        current: app.getState().presentation.panel === definition.id,
+        onSelect: async () => {
+          const result = await app.dispatch({ type: "openPanel", panel: definition.id });
+          if (commandFailed(result)) setLocalMessage(result.message, "error");
+        },
+      })),
+    align: "start",
+    onError: (error) => setLocalMessage(error instanceof Error ? error.message : String(error), "error"),
+  });
+  menuWrap.append(menu.trigger);
+  panelHead.append(menuWrap, close);
   panel.append(panelHead, nav, ...contents.values());
   root.append(dock, panel);
 
@@ -196,6 +230,14 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
     panel.setAttribute("aria-busy", String(presented.tone === "busy"));
   }
 
+  function applyLayout(): void {
+    const sheet = isSheetLayout();
+    root.dataset.layout = sheet ? "sheet" : "side";
+    hideFromTabOrder(nav, sheet);
+    hideFromTabOrder(menuWrap, !sheet);
+    if (!sheet) menu.close(false);
+  }
+
   function applyPanel(state: Readonly<AppState>): void {
     const open = state.presentation.panel;
     hideFromTabOrder(panel, !open);
@@ -207,6 +249,9 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
       if (active) tab?.setAttribute("aria-current", "page");
       else tab?.removeAttribute("aria-current");
     }
+    if (!open) menu.close(false);
+    else menu.render();
+    applyLayout();
     if (open && !previousPanel) close.focus({ preventScroll: true });
     previousPanel = open;
   }
@@ -226,15 +271,19 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
     const style = document.documentElement.style;
     const dockBox = dock.getBoundingClientRect();
     style.setProperty("--chrome-height", `${Math.max(0, Math.ceil(window.innerHeight - dockBox.top))}px`);
-    const sheet = window.innerWidth <= BOTTOM_SHEET_MAX;
+    const sheet = isSheetLayout();
+    const keyboard = keyboardInset();
     const panelBox = panel.getBoundingClientRect();
     const open = !panel.hidden;
+    style.setProperty("--keyboard-inset", `${keyboard}px`);
     style.setProperty("--panel-width", open && !sheet ? `${Math.ceil(panelBox.width + 24)}px` : "0px");
-    style.setProperty("--panel-height", open && sheet ? `${Math.ceil(panelBox.height)}px` : "0px");
+    const sheetReserve = (open ? Math.ceil(panelBox.height) : 0) + keyboard;
+    style.setProperty("--panel-height", sheet ? `${sheetReserve}px` : "0px");
   }
 
   function publishOcclusion(): void {
     if (disposed) return;
+    applyLayout();
     publishCssReserve();
     const rects = occlusionRects();
     if (sameRects(rects, lastRects)) return;
@@ -244,6 +293,12 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
 
   const onKey = (event: KeyboardEvent): void => {
     if (event.key !== "Escape") return;
+    if (menu.isOpen()) {
+      event.preventDefault();
+      event.stopPropagation();
+      menu.close(true);
+      return;
+    }
     if (onEscape?.(event)) return;
     if (!app.getState().presentation.panel) return;
     event.preventDefault();
@@ -265,6 +320,14 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
     publishOcclusion();
   };
   window.addEventListener("resize", onWindowResize);
+  const media = window.matchMedia(`(max-width: ${BOTTOM_SHEET_MAX}px)`);
+  if (typeof media.addEventListener === "function") media.addEventListener("change", onWindowResize);
+  const viewport = window.visualViewport;
+  const onViewport = (): void => {
+    publishOcclusion();
+  };
+  viewport?.addEventListener("resize", onViewport);
+  viewport?.addEventListener("scroll", onViewport);
 
   const unsubscribe = app.subscribe((state) => {
     if (disposed) return;
@@ -273,6 +336,9 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
     onState?.(state);
     publishOcclusion();
   });
+
+  applyLayout();
+  publishCssReserve();
 
   return {
     root,
@@ -287,13 +353,18 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
       unsubscribe();
       observer.disconnect();
       window.removeEventListener("resize", onWindowResize);
+      if (typeof media.removeEventListener === "function") media.removeEventListener("change", onWindowResize);
+      viewport?.removeEventListener("resize", onViewport);
+      viewport?.removeEventListener("scroll", onViewport);
       root.removeEventListener("keydown", onKey);
+      menu.dispose();
       isolations.forEach((cleanup) => {
         cleanup();
       });
       document.documentElement.style.removeProperty("--chrome-height");
       document.documentElement.style.removeProperty("--panel-width");
       document.documentElement.style.removeProperty("--panel-height");
+      document.documentElement.style.removeProperty("--keyboard-inset");
       root.replaceChildren();
     },
     setLocalMessage,

@@ -52,6 +52,8 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   capture.autocomplete = "off";
   capture.spellcheck = false;
   capture.placeholder = "Aa";
+  capture.autofocus = false;
+  capture.removeAttribute("autofocus");
   capture.setAttribute("aria-label", "Ajouter du texte en gelée");
   capture.dataset.testid = "type-capture";
   cleanups.push(consumeTextInput(capture, (text) => {
