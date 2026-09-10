@@ -170,6 +170,32 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .recipe-description { font-size: 11px; line-height: 1.35; color: var(--muted); }
 .advanced-controls { padding-top: 6px; }
 .advanced-controls summary { font-size: 13px; min-height: 44px; display: list-item; padding-block: 12px; cursor: pointer; }
+.scene-picker { display: flex; flex-direction: column; gap: 10px; }
+.scene-picker h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.scene-list { display: flex; flex-direction: column; gap: 6px; }
+.scene-card {
+  display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: center;
+  width: 100%; min-height: 64px; padding: 8px 10px; text-align: left;
+  border: 1px solid var(--line); border-radius: 10px; background: #fbf5e9;
+}
+.scene-card:hover:not(:disabled) { background: #f3e9d6; }
+.scene-card.is-selected { background: #dfcfb5; border-color: #bfaa8e; }
+.scene-preview {
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  min-height: 44px; padding: 4px; border-radius: 8px;
+  background: #e8d9c4; border: 1px solid #ac987d;
+}
+.scene-preview-letter, .scene-preview-blob, .scene-preview-more {
+  display: grid; place-items: center; min-width: 14px; height: 22px;
+  font-size: 11px; font-weight: 700; color: #2a2218;
+  border-radius: 4px; border: 1px solid #ac987d80;
+}
+.scene-preview-blob { width: 18px; height: 18px; border-radius: 50%; }
+.scene-preview-more { background: transparent; border: 0; font-weight: 600; color: var(--muted); }
+.scene-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.scene-name { font-size: 13px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.scene-intention { font-size: 12px; font-weight: 600; color: #4a3b2c; }
+.scene-description, .scene-engine { font-size: 11px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
 .scene-choice { text-align: left; border-color: var(--line); background: #fbf5e9; }
 .text-editor { resize: vertical; min-height: 80px; }
 [aria-invalid="true"] { border-color: #9f352b !important; }

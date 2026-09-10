@@ -3,7 +3,7 @@ import {
   parseText, type AppCommand, type AppState, type CommandResult, type EngineCapabilities,
   type JellyApp,
 } from "../app/index.ts";
-import { sceneForUI, UI_SCENES } from "./fixtures.ts";
+import { mountScenePicker } from "./scene-picker.ts";
 import { updateControlAvailability } from "./control-state.ts";
 import { animationExportResult } from "./animation-result.ts";
 import { createButton, el, labeled, section, select } from "./controls.ts";
@@ -116,12 +116,9 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   lightPanel.append(engineUi.element);
   cleanups.push(() => engineUi.dispose());
 
-  scenePanel.append(el("p", "control-hint", "Compositions fixes pour observer la lisibilité, la fusion et la lumière."));
-  for (const fixture of UI_SCENES) {
-    const load = button(fixture.title, async () => { const scene = sceneForUI(fixture.id); if (scene) await run({ type: "loadScene", scene }); }, "loadScene");
-    load.classList.add("scene-choice"); load.title = fixture.description; load.dataset.testid = `scene-${fixture.id}`;
-    scenePanel.append(load);
-  }
+  const sceneUi = mountScenePicker(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  scenePanel.append(sceneUi.element);
+  cleanups.push(() => sceneUi.dispose());
 
   const editor = el("textarea", "text-editor"); editor.rows = 2; editor.value = current.document.text; editor.spellcheck = false;
   const editorHint = el("p", "control-hint", "Appliquer reconstruit les lettres et met la simulation en pause."); editorHint.id = "jelly-editor-hint"; editor.setAttribute("aria-describedby", editorHint.id);
@@ -282,6 +279,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     recipeUi.render(state);
     lightUi.render(state);
     engineUi.render(state);
+    sceneUi.render(state);
     comparisonUi.render(state);
     if (!draftDirty && document.activeElement !== editor) editor.value = state.document.text;
     if (document.activeElement !== name) name.value = state.document.name;
