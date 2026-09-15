@@ -3,21 +3,38 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CAMERA } from "./constants.ts";
 import { normalizeChar } from "./sdf/glyphs.ts";
 import { raycastField, type BodySample, type Tether } from "./sdf/field.ts";
+import { raycastSolid, type SolidBody } from "./physics/solids.ts";
 import type { GrabState } from "./physics/world.ts";
+import type { InteractionMode } from "./app/types.ts";
+import { exploreConsumes, type ExploreInput } from "./explore.ts";
 
 type PointerSample = { t: number; x: number; y: number; z: number };
-type PendingPointer = { id: number; clientX: number; clientY: number; additive: boolean; hit: {x:number;y:number;z:number;nearest:number}|null; controlsEnabled: boolean };
+type PendingPointer = { id: number; clientX: number; clientY: number; additive: boolean; hit: {x:number;y:number;z:number;nearest:number;solidId?:string}|null; controlsEnabled: boolean };
+type GesturePhase = "rest" | "candidate" | "admitting" | "active";
+
+function isThenable<T>(value: unknown): value is PromiseLike<T> {
+  return typeof value === "object" && value !== null && "then" in value && typeof (value as PromiseLike<T>).then === "function";
+}
+
+function emptySceneCaptureShortcut(editor: Element | null, event: KeyboardEvent): boolean {
+  return editor instanceof HTMLInputElement
+    && editor.dataset.jellyTextCapture === "true"
+    && editor.value === ""
+    && (event.key === "Backspace" || event.key === "Escape");
+}
 
 /** All known contexts participate, including composed paths and the focused editor. */
 export function protectedKeyboardContext(event: KeyboardEvent): boolean {
   const candidates: unknown[] = [event.target, document.activeElement, ...(event.composedPath?.() ?? [])];
+  // Empty type-capture Backspace/Escape is a scene shortcut. The capture lives inside
+  // [data-jelly-ui], so that guard must not win over the dedicated owner.
   for (const candidate of candidates) {
     if (!(candidate instanceof Element)) continue;
-    const editor = candidate.closest('input,textarea,select,[contenteditable]');
-    if (editor) {
-      const sceneCapture = editor instanceof HTMLInputElement && editor.dataset.jellyTextCapture === 'true';
-      if (!(sceneCapture && editor.value === '' && (event.key === 'Backspace' || event.key === 'Escape'))) return true;
-    }
+    if (emptySceneCaptureShortcut(candidate.closest("input,textarea,select,[contenteditable]"), event)) return false;
+  }
+  for (const candidate of candidates) {
+    if (!(candidate instanceof Element)) continue;
+    if (candidate.closest("input,textarea,select,[contenteditable]")) return true;
     if (candidate.closest('button,a[href],[role="button"],[role="dialog"],[data-jelly-ui]')) return true;
   }
   return false;
@@ -32,11 +49,16 @@ export class PlayInput {
   onEscape: (() => void) | null = null;
   undo: (() => void) | null = null;
   redo: (() => void) | null = null;
-  onSelect: ((id: number | null, additive: boolean) => void) | null = null;
-  onGrabBegin: ((id: number, x: number, y: number, z: number) => boolean | void) | null = null;
+  onSelect: ((id: number | null, additive: boolean, objectId?: string | null) => void) | null = null;
+  onBounce: (() => void) | null = null;
+  explore: ExploreInput | null = null;
+  onGrabBegin: ((id: number, x: number, y: number, z: number) => boolean | void | Promise<boolean | void>) | null = null;
   onGrabEnd: ((cancelled: boolean) => void) | null = null;
+  onDragMove: ((id: number, delta: readonly [number, number, number]) => void) | null = null;
+  mode: InteractionMode = "move";
 
   grab: GrabState | null = null;
+  hoverNdc: { x: number; y: number } | null = null;
   readonly controls: OrbitControls;
   private readonly canvas: HTMLCanvasElement;
   private readonly camera: THREE.PerspectiveCamera;
@@ -48,8 +70,11 @@ export class PlayInput {
   private readonly dir = new THREE.Vector3();
   private history: PointerSample[] = [];
   private pending: PendingPointer | null = null;
+  private admitToken = 0;
+  private admitting = false;
   private bodies: () => readonly BodySample[] = () => [];
   private tethers: () => readonly Tether[] = () => [];
+  private solids: () => readonly SolidBody[] = () => [];
 
   constructor(camera: THREE.PerspectiveCamera, canvas: HTMLCanvasElement) {
     this.camera = camera;
@@ -69,27 +94,66 @@ export class PlayInput {
     window.addEventListener("pointermove", this.onPointerMove);
     window.addEventListener("pointerup", this.onPointerUp);
     window.addEventListener("pointercancel", this.onPointerCancel);
+    canvas.addEventListener("pointerleave", this.onPointerLeave);
     canvas.addEventListener("lostpointercapture", this.onPointerCancel);
     window.addEventListener("blur", this.onWindowBlur);
     window.addEventListener("keydown", this.onKeyDown, { capture: true });
+    window.addEventListener("keyup", this.onKeyUp, { capture: true });
   }
 
   setFieldSource(
     bodies: () => readonly BodySample[],
     tethers: () => readonly Tether[],
+    solids: () => readonly SolidBody[] = () => [],
   ): void {
     this.bodies = bodies;
     this.tethers = tethers;
+    this.solids = solids;
+  }
+
+  get pickedSolidId(): string | null {
+    return this.pending?.hit?.solidId ?? null;
+  }
+
+  setMode(mode: InteractionMode): void {
+    this.finishPointer(true);
+    this.mode = mode;
+    this.canvas.dataset.tool = mode;
+    this.paintGesture();
+  }
+
+  /** True while this pointer still owns the object, including while admission awaits idle. */
+  ownsPointer(bodyId?: number): boolean {
+    if (!this.pending || !this.grab) return false;
+    return bodyId === undefined || this.grab.bodyId === bodyId;
+  }
+
+  gesturePhase(): GesturePhase {
+    if (this.grab && this.admitting) return "admitting";
+    if (this.grab) return "active";
+    if (this.pending) return "candidate";
+    return "rest";
+  }
+
+  private paintGesture(): void {
+    this.canvas.dataset.gesture = this.gesturePhase();
   }
 
   follow(x: number, y: number, z: number): void {
-    if (this.grab) {
-      return;
-    }
+    if (this.grab) return;
     const target = this.controls.target;
-    target.x += (x - target.x) * 0.05;
-    target.y += (y * 0.4 + 0.018 - target.y) * 0.05;
-    target.z += (z - target.z) * 0.05;
+    const desiredY = Math.max(0.02, y * 0.35 + 0.02);
+    const dx = x - target.x;
+    const dy = desiredY - target.y;
+    const dz = z - target.z;
+    const k = 0.05;
+    target.x += dx * k;
+    target.y += dy * k;
+    target.z += dz * k;
+    this.camera.position.x += dx * k;
+    this.camera.position.y += dy * k;
+    this.camera.position.z += dz * k;
+    if (this.camera.position.y < 0.08) this.camera.position.y = 0.08;
   }
 
   resetView(): void {
@@ -115,9 +179,11 @@ export class PlayInput {
     window.removeEventListener("pointermove", this.onPointerMove);
     window.removeEventListener("pointerup", this.onPointerUp);
     window.removeEventListener("pointercancel", this.onPointerCancel);
+    this.canvas.removeEventListener("pointerleave", this.onPointerLeave);
     this.canvas.removeEventListener("lostpointercapture", this.onPointerCancel);
     window.removeEventListener("blur", this.onWindowBlur);
     window.removeEventListener("keydown", this.onKeyDown, { capture: true });
+    window.removeEventListener("keyup", this.onKeyUp, { capture: true });
     this.controls.dispose();
   }
 
@@ -127,34 +193,96 @@ export class PlayInput {
     this.raycaster.setFromCamera(this.ndc, this.camera);
     this.origin.copy(this.raycaster.ray.origin);
     this.dir.copy(this.raycaster.ray.direction);
-    const hit = raycastField(this.origin.x,this.origin.y,this.origin.z,this.dir.x,this.dir.y,this.dir.z,this.bodies(),this.tethers());
-    this.canvas.dataset.hit = hit ? String(hit.nearest) : 'miss';
-    this.pending = { id:event.pointerId,clientX:event.clientX,clientY:event.clientY,additive:event.shiftKey,hit,controlsEnabled:this.controls.enabled };
-    if (!hit) return;
+    const hit = raycastField(this.origin.x,this.origin.y,this.origin.z,this.dir.x,this.dir.y,this.dir.z,this.bodies(),this.tethers(),this.camera.far);
+    const solid = !hit ? raycastSolid(this.origin.x,this.origin.y,this.origin.z,this.dir.x,this.dir.y,this.dir.z,this.solids(),this.camera.far) : null;
+    const picked = hit ? { ...hit } : solid ? { x: solid.x, y: solid.y, z: solid.z, nearest: -1, solidId: solid.id } : null;
+    this.canvas.dataset.hit = picked ? picked.solidId ?? String(picked.nearest) : 'miss';
+    this.pending = { id:event.pointerId,clientX:event.clientX,clientY:event.clientY,additive:event.shiftKey,hit:picked,controlsEnabled:this.controls.enabled };
+    this.paintGesture();
+    if (!picked || this.mode === "explore") return;
     // Capture runs before OrbitControls' bubble listener. Disabling controls here
     // gives the object ownership without preventing unrelated canvas listeners.
     this.controls.enabled = false;
     event.preventDefault();
     try { this.canvas.setPointerCapture(event.pointerId); } catch { /* no capture on synthetic events */ }
-    this.plane.setFromNormalAndCoplanarPoint(this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(-1).normalize(),new THREE.Vector3(hit.x,hit.y,hit.z));
+    this.plane.setFromNormalAndCoplanarPoint(this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(-1).normalize(),new THREE.Vector3(picked.x,picked.y,picked.z));
   };
 
+  private onPointerLeave = (): void => { this.hoverNdc = null; };
+
+  private trackHover(event: PointerEvent): void {
+    const rect = this.canvas.getBoundingClientRect();
+    const right = rect.left + rect.width;
+    const bottom = rect.top + rect.height;
+    if (event.clientX < rect.left || event.clientX > right || event.clientY < rect.top || event.clientY > bottom) {
+      this.hoverNdc = null;
+      return;
+    }
+    this.setNdc(event);
+    this.hoverNdc = { x: this.ndc.x, y: this.ndc.y };
+  }
+
   private onPointerMove = (event: PointerEvent): void => {
+    this.trackHover(event);
     const pending = this.pending;
     if (!pending || pending.id !== event.pointerId || !pending.hit) return;
     if (!this.grab) {
       if (Math.hypot(event.clientX-pending.clientX,event.clientY-pending.clientY)<3) return;
       const hit=pending.hit;
       this.grab={bodyId:hit.nearest,targetX:hit.x,targetY:hit.y,targetZ:hit.z,velX:0,velY:0,velZ:0};
-      if (this.onGrabBegin?.(hit.nearest,hit.x,hit.y,hit.z) === false) {
+      const token=++this.admitToken;
+      const admitted=this.onGrabBegin?.(hit.nearest,hit.x,hit.y,hit.z);
+      if (admitted === false) {
         this.grab=null;
         this.finishPointer(true);
+        return;
+      }
+      if (isThenable(admitted)) {
+        this.admitting=true;
+        this.paintGesture();
+        void Promise.resolve(admitted).then(
+          (ok)=>this.finishAdmission(token, pending, ok !== false),
+          ()=>this.finishAdmission(token, pending, false),
+        );
         return;
       }
       // Begin the checkpoint before selection queues an application command.
       this.onSelect?.(hit.nearest,pending.additive);
       this.history=[{t:performance.now(),x:hit.x,y:hit.y,z:hit.z}];
+      this.paintGesture();
     }
+    this.trackPointer(event, pending);
+    if (this.admitting) return;
+    this.emitDrag(pending);
+  };
+
+  private onPointerUp = (event: PointerEvent): void => {
+    const pending=this.pending;
+    if(!pending||pending.id!==event.pointerId)return;
+    if(!this.grab&&Math.hypot(event.clientX-pending.clientX,event.clientY-pending.clientY)<3)this.onSelect?.(pending.hit?.solidId?null:pending.hit?.nearest??null,pending.additive,pending.hit?.solidId??null);
+    this.finishPointer(false);
+  };
+  private onPointerCancel = (event: PointerEvent):void => {if(this.pending?.id===event.pointerId)this.finishPointer(true);};
+  private onKeyUp = (event: KeyboardEvent): void => {
+    this.explore?.up(event);
+  };
+
+  private onWindowBlur = ():void => {this.hoverNdc=null;this.explore?.clear();this.finishPointer(true);};
+  private finishAdmission(token:number, pending:PendingPointer, ok:boolean):void {
+    if (this.admitToken !== token || this.pending !== pending || !this.grab) return;
+    this.admitting=false;
+    if (!ok) {
+      this.finishPointer(true);
+      return;
+    }
+    if (pending.hit) this.onSelect?.(pending.hit.solidId?null:pending.hit.nearest, pending.additive, pending.hit.solidId??null);
+    this.history=[{t:performance.now(),x:this.grab.targetX,y:this.grab.targetY,z:this.grab.targetZ}];
+    this.paintGesture();
+    this.emitDrag(pending);
+  }
+
+  private trackPointer(event: PointerEvent, pending: PendingPointer): void {
+    if (!this.grab || !pending.hit) return;
     this.setNdc(event);
     this.raycaster.setFromCamera(this.ndc,this.camera);
     if (!this.raycaster.ray.intersectPlane(this.plane,this.hit)) return;
@@ -162,28 +290,29 @@ export class PlayInput {
     this.grab.targetX=this.hit.x;this.grab.targetY=Math.max(.01,this.hit.y);this.grab.targetZ=this.hit.z;
     this.history.push({t:now,x:this.hit.x,y:this.hit.y,z:this.hit.z});
     if(this.history.length>6)this.history.shift();
-    const first=this.history[0]!,dt=Math.max(.008,(now-first.t)/1000);
+    const first=this.history[0]??{t:now,x:pending.hit.x,y:pending.hit.y,z:pending.hit.z};
+    const dt=Math.max(.008,(now-first.t)/1000);
     const clampVelocity=(v:number)=>Math.max(-1.5,Math.min(1.5,v));
     this.grab.velX=clampVelocity((this.hit.x-first.x)/dt);
     this.grab.velY=clampVelocity((this.hit.y-first.y)/dt);
     this.grab.velZ=clampVelocity((this.hit.z-first.z)/dt);
-  };
+  }
 
-  private onPointerUp = (event: PointerEvent): void => {
-    const pending=this.pending;
-    if(!pending||pending.id!==event.pointerId)return;
-    if(!this.grab&&Math.hypot(event.clientX-pending.clientX,event.clientY-pending.clientY)<3)this.onSelect?.(pending.hit?.nearest??null,pending.additive);
-    this.finishPointer(false);
-  };
-  private onPointerCancel = (event: PointerEvent):void => {if(this.pending?.id===event.pointerId)this.finishPointer(true);};
-  private onWindowBlur = ():void => {this.finishPointer(true);};
+  private emitDrag(pending: PendingPointer): void {
+    if (!this.grab || !pending.hit || this.admitting) return;
+    this.onDragMove?.(this.grab.bodyId, [this.grab.targetX - pending.hit.x, this.grab.targetY - pending.hit.y, this.grab.targetZ - pending.hit.z]);
+  }
+
   private finishPointer(cancelled:boolean):void {
     const pending=this.pending;
-    // Clear identity first: releasing capture can synchronously send lostcapture.
+    // Invalidate first: a late admission must not open a transaction after release.
+    this.admitToken+=1;
+    this.admitting=false;
     this.pending=null;
+    this.paintGesture();
     try { if(this.grab)this.onGrabEnd?.(cancelled); }
     finally {
-      this.grab=null;this.history=[];
+      this.grab=null;this.history=[];this.paintGesture();
       if(pending){this.controls.enabled=pending.controlsEnabled;
         try{if(this.canvas.hasPointerCapture(pending.id))this.canvas.releasePointerCapture(pending.id);}catch{/* already released */}
       }
@@ -191,7 +320,8 @@ export class PlayInput {
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
-    if(event.defaultPrevented||event.isComposing||event.keyCode===229||protectedKeyboardContext(event))return;
+    if(event.defaultPrevented||event.isComposing||event.keyCode===229)return;
+    if(protectedKeyboardContext(event)){this.explore?.clear();return;}
     if(event.key==='Escape'){
       if(this.pending||this.grab||this.onEscape){event.preventDefault();this.escape();}
       return;
@@ -204,12 +334,27 @@ export class PlayInput {
       }
       return;
     }
+    if (this.mode !== "explore" && this.onBounce && (event.key === " " || event.key === "Spacebar") && !event.repeat) {
+      event.preventDefault();
+      this.onBounce();
+      return;
+    }
+    if (this.mode === "explore" && this.explore && exploreConsumes(event)) {
+      if (this.explore.down(event)) { event.preventDefault(); return; }
+    }
     if(event.key==='Backspace'){
       if(this.slurp){event.preventDefault();this.slurp();}
       return;
     }
     const char=normalizeChar(event.key);
-    if(char&&this.typed){event.preventDefault();this.typed(char);}
+    if(char&&this.typed){
+      const active=document.activeElement;
+      if(active instanceof HTMLInputElement&&active.dataset.jellyTextCapture==="true")return;
+      const target=event.target;
+      const fromScene=target===this.canvas||target===document.body||target===document.documentElement||target===window;
+      if(!fromScene)return;
+      event.preventDefault();this.typed(char);
+    }
   };
 
   private setNdc(event: PointerEvent): void {

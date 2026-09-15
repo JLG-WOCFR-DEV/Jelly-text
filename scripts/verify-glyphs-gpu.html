@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Jelly Text · validation des glyphes GPU</title>
+<pre id="report" role="status">Validation des glyphes CPU / GPU…</pre>
+<div id="viewport" style="width: 64px; height: 64px; visibility: hidden"></div>
+<script type="module">
+  import { createRenderer } from "../src/graphics/renderer.ts";
+  import { verifyGpuField } from "../src/diagnostics/gpu-checks.ts";
+  const report = document.querySelector("#report");
+  let handle;
+  try {
+    handle = await createRenderer(document.querySelector("#viewport"), error => {
+      report.textContent = `FAIL: ${error.message}`;
+    });
+    const result = await verifyGpuField(handle.renderer);
+    report.textContent = `${result.passed ? "PASS" : "FAIL"}\n${JSON.stringify(result, null, 2)}`;
+  } catch (error) {
+    report.textContent = `FAIL: ${error.message}`;
+  } finally {
+    handle?.dispose();
+  }
+</script>
+</html>

@@ -41,7 +41,7 @@ export const FLAVOR_ORDER: readonly FlavorName[] = [
   "lemon",
 ];
 
-export const DEFAULT_FLAVOR: FlavorName = "lime";
+export const DEFAULT_FLAVOR: FlavorName = "blueberry";
 
 export function attenuationRgb(
   absorption: readonly [number, number, number],

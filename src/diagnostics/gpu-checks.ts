@@ -29,13 +29,15 @@ function fixtures():{name:string;bodies:BodySample[];links:Tether[]}[]{
   const a=body(1,'O',-.034,{flavor:'strawberry',shapeBlend:.012}),b=body(2,'O',.034,{flavor:'blueberry',shapeBlend:.012});
   const link:Tether={a:1,b:2,ax:-.012,ay:.06,az:0,bx:.02,by:.067,bz:.003,radius:.006,blend:.008,flavorA:a.flavor,flavorB:b.flavor};
   return [
-    ...['blob','O','B','8','J','É','Ç'].map(char=>({name:`glyph-${char}`,bodies:[body(1,char)],links:[]})),
+    ...['blob','O','B','8','J','S','2','?','!','É','Ç'].map(char=>({name:`glyph-${char}`,bodies:[body(1,char)],links:[]})),
     {name:'geometry-and-squash',bodies:[body(1,'B',0,{squash:.72,geometry:{size:1.2,thickness:1.8,roundness:1.5}})],links:[]},
     {name:'cage-inverse',bodies:[body(1,'O',0,{cage})],links:[]},
     {name:'grab-fallback',bodies:[body(1,'J',0,{grabbing:true,grabLocalX:.02,grabLocalY:.025,grabLocalZ:0,grabDispX:.012,grabDispY:.008,grabDispZ:.003})],links:[]},
     {name:'smooth-optical-union',bodies:[a,b],links:[]},
     {name:'tether-optical-projection',bodies:[a,b],links:[link]},
     {name:'brick-shared-boundary',bodies:[body(1,'O',MESH.cell*BRICK_CELLS)],links:[]},
+    {name:'mascot-drop',bodies:[body(1,'blob',0,{mascot:true})],links:[]},
+    {name:'mascot-yaw',bodies:[body(1,'blob',0,{mascot:true,yaw:Math.PI/2})],links:[]},
   ];
 }
 function samplePositions(bodies:BodySample[]):Vec3[]{

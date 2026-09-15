@@ -9,8 +9,9 @@ import { SceneLighting } from "./graphics/lighting.ts";
 import { capturePng, exportDimensions } from "./graphics/capture.ts";
 import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
 import { PlayInput } from "./input.ts";
+import { admitObjectTransaction } from "./gestures.ts";
 import { mountChrome } from "./ui/chrome.ts";
-import { createDefaultDocument, createJellyApp, captureRecordedCommand, createDocumentCommandReplay, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
+import { createWelcomeDocument, createJellyApp, captureRecordedCommand, createDocumentCommandReplay, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
 import { AdaptiveQualityController } from "./services/quality.ts";
 import { DiagnosticsCollector, browserEnvironment, diagnosticsEnabled, measureCPU, type FrameMeasurement, type StageDurations } from "./diagnostics/metrics.ts";
 import { runComparison, checkAbort, type BenchmarkGpuSampleListener } from "./services/comparison.ts";
@@ -21,7 +22,13 @@ import { verifyLaboratoryGPU } from "./lab/verify-gpu.ts";
 import { seedLaboratory } from "./lab/seed.ts";
 import { createComparisonClip } from "./services/app-scenarios.ts";
 import { verifyGpuField } from "./diagnostics/gpu-checks.ts";
+import { CAMERA } from "./constants.ts";
 import type { GrabState } from "./physics/world.ts";
+import { bodyHalfHeight } from "./sdf/field.ts";
+import { MascotFaces } from "./graphics/mascot.ts";
+import { MascotBubbles } from "./graphics/bubbles.ts";
+import { PropMeshes } from "./graphics/props.ts";
+import { ExploreInput, walkVector, applyWalk } from "./explore.ts";
 
 const BASE_COMMANDS=["setEngine","setLabProfile","setColor","applyRecipe","setLight","setFloor","setCamera","setQuality","setPaused","frameAll","reset","loadScene","exportImage","compare","cancelOperation","startRecording","stopRecording","playRecording","stopPlayback","rewindRecording","exportAnimation"] as const;
 const HYBRID_COMMANDS=[...BASE_COMMANDS,"addText","applyText","addBlob","deleteSelection","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
@@ -31,7 +38,7 @@ const pngUrl=(blob:Blob):Promise<string>=>new Promise((resolve,reject)=>{const r
 function nextAnimationFrame(signal:AbortSignal):Promise<number>{return new Promise((resolve,reject)=>{checkAbort(signal);const abort=()=>{cancelAnimationFrame(id);reject(new DOMException("Annulé","AbortError"));};const id=requestAnimationFrame(now=>{signal.removeEventListener("abort",abort);resolve(now);});signal.addEventListener("abort",abort,{once:true});});}
 
 type Checkpoint={engine:EngineCheckpoint;paused:boolean;time:number};
-export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onStage:(message:string)=>void,onFatal:(error:Error,document?:SceneDocument)=>void,initialDocument:SceneDocument=createDefaultDocument()):Promise<()=>void>{
+export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onStage:(message:string)=>void,onFatal:(error:Error,document?:SceneDocument)=>void,initialDocument:SceneDocument=createWelcomeDocument()):Promise<()=>void>{
   let running=true,disposed=false,paused=false,simTime=0,manual=false,hidden=document.hidden;
   let simulationError:string|null=null;
   let fatalHandler=(error:Error)=>onFatal(error);
@@ -41,9 +48,12 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const scene=new THREE.Scene(),env=createEnvironment(renderer,scene),caustics=new CausticField(),table=createTable(caustics),lighting=new SceneLighting(scene,caustics);
   scene.add(table.mesh);
   const material=createJellyMaterial(),composite=createComposite(renderer,scene,camera);
+  const mascotFaces=new MascotFaces();scene.add(mascotFaces.group);
+  const mascotBubbles=new MascotBubbles();scene.add(mascotBubbles.group);
+  const props=new PropMeshes();scene.add(props.group);
   const reducedQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
   const host=new EngineHost(renderer,scene,material,()=>reducedQuery.matches);
-  const input=new PlayInput(camera,renderer.domElement);input.controls.enableDamping=!reducedQuery.matches;input.controls.maxDistance=2;
+  const input=new PlayInput(camera,renderer.domElement);input.controls.enableDamping=!reducedQuery.matches;input.controls.maxDistance=Math.max(CAMERA.maxDistance*1.75,1.22);
   const initial=initialDocument;
   let liveDocument:Readonly<SceneDocument>=initial;
   let operation:AbortController|null=null,recording:GestureRecorder<SceneDocument>|null=null,clip:RecordedClip<SceneDocument>|null=null;
@@ -51,8 +61,21 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let commandReplay:ReturnType<typeof createDocumentCommandReplay>|null=null;
   let playing=false,playClock:ReplayClock|null=null,playTime=0,framePending=false;
   let replayGrab:GrabState|null=null;
+  let replayWalk:{x:number;z:number}|null=null;
+  let replayWalkId:string|null=null;
+  let replayJumpPending=false;
   let replaySimulationPaused=false;
+  let recordedWalkSig="";
+  let recordedWalkId:string|null=null;
   let gesture:TransactionId|null=null,grabObject:string|null=null;
+  let moveOrigin: [number, number, number] | null = null;
+  let pauseBeforeMove = false;
+  let moveLatest: AppCommand | null = null;
+  let moveFlush: Promise<void> = Promise.resolve();
+  let exploreTx: TransactionId | null = null;
+  let exploreStart: { px: number; py: number; pz: number } | null = null;
+  const exploreKeys = new ExploreInput();
+  input.explore = exploreKeys;
   const quality=new AdaptiveQualityController(initial.quality);
   const reportEnvironment=()=>{
     const info=(renderer.backend as unknown as {device:{adapterInfo?:Record<string,string>}}).device.adapterInfo;
@@ -66,17 +89,18 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let measuredTimestamp=0;
   let benchmarkGpuListener:BenchmarkGpuSampleListener|null=null;
   let ui:ReturnType<typeof mountChrome>|null=null;
-  let last=performance.now(),lastPublish=0;
+  let last=0,lastPublish=0,ignoreDt=true,loopOrigin=0;
   const applyPresentation=(doc:Readonly<SceneDocument>,previous?:Readonly<SceneDocument>):void=>{
     if(!previous||JSON.stringify(previous.light)!==JSON.stringify(doc.light))lighting.apply(doc.light);
     if(!previous||previous.floor!==doc.floor)table.setKind(doc.floor);
-    if(!previous||JSON.stringify(previous.camera)!==JSON.stringify(doc.camera)){
+    if(input.mode!=="explore"&&(!previous||JSON.stringify(previous.camera)!==JSON.stringify(doc.camera))){
       camera.position.fromArray(doc.camera.position);input.controls.target.fromArray(doc.camera.target);camera.lookAt(input.controls.target);input.controls.update();
     }
     if(!previous||previous.quality!==doc.quality){const q=quality.setMode(doc.quality);rendererHandle.setPixelBudget(q.pixelBudget);caustics.setSize(q.causticSize);}
+    if(host.hybrid)host.hybrid.world.solids=props.update(doc);
     caustics.invalidate();
   };
-  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;replayGrab=null;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());};
+  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());};
   const beginGpuFrame=(timestamp:number):void=>{
     measuredTimestamp=timestamp;
     const target=collector,listener=benchmarkGpuListener;
@@ -85,13 +109,16 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   };
   const render=(cpu:StageDurations={}):void=>{
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
+    mascotFaces.update(liveDocument,host.samples(),id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc});
+    mascotBubbles.update(liveDocument,host.samples(),id=>host.physicalId(id),reducedQuery.matches);
+    if(host.hybrid)host.hybrid.world.solids=props.update(liveDocument);
     if(changed){caustics.updateBounds(host.bounds());lighting.invalidateShadow();}
     if(host.mesh)measureCPU(cpu,"caustics",()=>caustics.render(renderer,scene,host.mesh!));
     measureCPU(cpu,"composition",()=>composite.render());
   };
   const currentCheckpoint=():Checkpoint=>({engine:host.capture(),paused,time:simTime});
   const restore=async(checkpoint:Checkpoint,document:Readonly<SceneDocument>):Promise<void>=>{
-    input.grab=null;input.controls.enabled=true;replayGrab=null;replaySimulationPaused=false;commandReplay=null;
+    input.grab=null;input.controls.enabled=true;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;
     await host.restore(checkpoint.engine,document);simulationError=null;liveDocument=document;paused=checkpoint.paused;simTime=checkpoint.time;applyPresentation(document);caustics.updateBounds(host.bounds());last=performance.now();
   };
   const runExclusive=async<T>(label:string,fn:(signal:AbortSignal)=>Promise<T>,retainEngine=false):Promise<T>=>{
@@ -101,12 +128,24 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     try{return await fn(controller.signal);}finally{try{if(!disposed){if(retainEngine){liveDocument=document;paused=checkpoint.paused;simTime=checkpoint.time;rendererHandle.resize();caustics.invalidate();}else await restore(checkpoint,document);}}finally{operation=null;manual=false;playing=false;if(!disposed){input.controls.enabled=true;rendererHandle.suspendResize(false);}last=performance.now();if(!disposed)app.reportSimulation({paused,status:paused?"paused":"running"});ui?.setProgress("");}}
   };
   const frameAll=()=>{
-    const b=host.bounds(),center=new THREE.Vector3(...b.min).add(new THREE.Vector3(...b.max)).multiplyScalar(.5);
-    const span=new THREE.Vector3(...b.max).sub(new THREE.Vector3(...b.min));
-    const radius=Math.max(.05,span.length()*.5),angle=THREE.MathUtils.degToRad(camera.fov)*.5;
-    const distance=radius/Math.sin(Math.atan(Math.tan(angle)*Math.min(1,camera.aspect)))*1.1;
-    const direction=camera.position.clone().sub(input.controls.target).normalize();camera.position.copy(center).addScaledVector(direction,distance);input.controls.target.copy(center);input.controls.update();
-    const framedCamera={position:camera.position.toArray(),target:input.controls.target.toArray()};
+    // Body AABBs only. The GPU mesh bbox is the brick volume, which zooms the camera into the fog.
+    const b=host.bounds();
+    const min=new THREE.Vector3(...b.min),max=new THREE.Vector3(...b.max);
+    min.addScalar(-0.018);max.addScalar(0.018);
+    const center=min.clone().add(max).multiplyScalar(.5);
+    const angle=THREE.MathUtils.degToRad(camera.fov)*.5;
+    const direction=camera.position.clone().sub(input.controls.target).normalize();
+    const right=new THREE.Vector3().crossVectors(camera.up,direction).normalize();
+    const up=new THREE.Vector3().crossVectors(direction,right).normalize();
+    const tanY=Math.tan(angle)*.82,tanX=tanY*Math.max(.25,camera.aspect);
+    let fitted=input.controls.minDistance;
+    for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
+      const offset=new THREE.Vector3(x,y,z).sub(center),depth=offset.dot(direction);
+      fitted=Math.max(fitted,depth+Math.abs(offset.dot(right))/tanX,depth+Math.abs(offset.dot(up))/tanY);
+    }
+    const clamped=Math.min(input.controls.maxDistance,Math.max(input.controls.minDistance,fitted));
+    camera.position.copy(center).addScaledVector(direction,clamped);input.controls.target.copy(center);input.controls.update();
+    const framedCamera={position:camera.position.toArray() as [number,number,number],target:input.controls.target.toArray() as [number,number,number]};
     if(recording)record({type:"command",command:{type:"setCamera",...framedCamera},selection:[]});
     return {camera:framedCamera};
   };
@@ -118,6 +157,11 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       try{clip=interrupted.finish(recordingTimeline.elapsedMs);}catch{clip=null;}
       ui?.setProgress(`Enregistrement arrêté : ${error instanceof Error?error.message:String(error)}. ${clip?"Le clip jusqu’à cet arrêt est conservé.":"Aucun clip complet n’est disponible."} La dernière édition reste appliquée.`);
     }
+  };
+  const flushRecordedWalk=():void=>{
+    if(!recording||!recordedWalkId||recordedWalkSig===""||recordedWalkSig==="0,0")return;
+    record({type:"walk",objectId:recordedWalkId,x:0,z:0});
+    recordedWalkSig="0,0";
   };
   const applyIntent=async(intent:RecordedIntent):Promise<void>=>{
     if(intent.type==="command"){
@@ -132,26 +176,45 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       return;
     }
     const id=host.physicalId(intent.objectId);if(id===null)throw new Error(`Objet du geste introuvable : ${intent.objectId}`);
+    if(intent.type==="walk"){replayWalk={x:intent.x,z:intent.z};replayWalkId=intent.objectId;return;}
+    if(intent.type==="jump"){replayJumpPending=true;replayWalkId=intent.objectId;return;}
     if(intent.type==="grab-start"){
+      replayWalk=null;replayJumpPending=false;
       const object=host.samples().find(b=>b.id===id);if(!object)throw new Error("Point d’attache introuvable.");
       host.beginGrab(id,object.px+intent.localPoint[0],object.py+intent.localPoint[1],object.pz+intent.localPoint[2]);
       replayGrab={bodyId:id,targetX:intent.target[0],targetY:intent.target[1],targetZ:intent.target[2],velX:0,velY:0,velZ:0};
     }else if(intent.type==="grab-move"&&replayGrab){[replayGrab.targetX,replayGrab.targetY,replayGrab.targetZ]=intent.target;}
     else if(intent.type==="grab-end"){host.endGrab(replayGrab);replayGrab=null;}
   };
-  const stepReplay=(seconds:number)=>{if(!replaySimulationPaused){host.step(seconds,replayGrab);simTime+=seconds;}};
+  const replayLocomotion=(seconds:number):void=>{
+    if(!host.hybrid||!replayWalkId||(!replayWalk&&!replayJumpPending))return;
+    const id=host.physicalId(replayWalkId);if(id===null)return;
+    const body=host.hybrid.world.bodies.find(item=>item.id===id);if(!body)return;
+    const grounded=host.hybrid.world.grounded(body);
+    applyWalk(body,replayWalk??{x:0,z:0},replayJumpPending,grounded,seconds);
+    replayJumpPending=false;
+  };
+  const stepReplay=(seconds:number)=>{if(!replaySimulationPaused){replayLocomotion(seconds);host.step(seconds,replayGrab);simTime+=seconds;}};
   const newClock=(source:RecordedClip<SceneDocument>)=>new ReplayClock(source,{apply:applyIntent,step:stepReplay});
   const adapter:JellyRuntimeAdapter={
     getCapabilities:capabilities,captureCheckpoint:currentCheckpoint,
     restoreCheckpoint:async(c,d)=>{
-      if(recording){clip=recording.finish(recordingTimeline.elapsedMs);recording=null;ui?.setProgress("Enregistrement conservé et arrêté avant la restauration de l’historique.");}
+      if(recording){flushRecordedWalk();clip=recording.finish(recordingTimeline.elapsedMs);recording=null;ui?.setProgress("Enregistrement conservé et arrêté avant la restauration de l’historique.");}
       const before=manual;manual=true;try{await restore(c as Checkpoint,d);}finally{manual=before;last=performance.now();}
     },
     applyDocument:async(command,next,previous)=>{
       if(manual)return {ok:false,code:"busy",message:"Une mesure ou une capture est en cours."};
-      const recordedCommand=recording&&command.type!=="moveObjects"?captureRecordedCommand(command,{document:previous,selection:app.getState().presentation.selection,nextDocument:next}):null;
+      const recordedCommand=recording?captureRecordedCommand(command,{document:previous,selection:app.getState().presentation.selection,nextDocument:next}):null;
       manual=true;
-      try{await host.apply(command,next,previous);applyPresentation(next,previous);liveDocument=next;}finally{manual=false;last=performance.now();}
+      try{
+        await host.apply(command,next,previous);
+        if(["addText","addBlob","applyText"].includes(command.type)){
+          host.refresh();
+          await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+          host.refresh();
+        }
+        applyPresentation(next,previous);liveDocument=next;
+      }finally{manual=false;last=performance.now();}
       playClock=null;collector=new DiagnosticsCollector(reportEnvironment());
       if(["applyText","loadScene","setEngine","setLabProfile"].includes(command.type)||(command.type==="setParameter"&&command.restart)){paused=true;simTime=0;simulationError=null;}
       if(command.type==="reset"){simTime=0;simulationError=null;}
@@ -163,16 +226,16 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         if(command.type==="cancelOperation"){operation?.abort();return success();}
         if(command.type==="setPaused"){
           if(!command.paused&&host.metrics()?.error)return fail(host.metrics()!.error!);
-          paused=command.paused;if(!paused)simulationError=null;last=performance.now();return success();
+          paused=command.paused;if(paused)exploreKeys.clear();if(!paused)simulationError=null;last=performance.now();return success();
         }
-        if(command.type==="frameAll")return success(frameAll());
+        if(command.type==="frameAll"){host.refresh();return success(frameAll());}
         if(command.type==="exportImage")return success(await runExclusive("Export de l’image…",async signal=>{const {width,height}=exportDimensions(command.size,command.ratio);return {blob:await capturePng(renderer,camera,()=>render(),width,height,signal),filename:`jelly-${command.size}.png`};},true));
         if(command.type==="startRecording"){
           if(recording||playing)return fail("Arrête la lecture ou l’enregistrement en cours.");
-          manual=true;try{await prepare(liveDocument);}finally{manual=false;last=performance.now();}recording=new GestureRecorder(structuredClone(liveDocument));recordingTimeline=new RecordingTimeline();paused=false;ui?.setProgress("Enregistrement · 0 s");return success();
+          manual=true;try{await prepare(liveDocument);}finally{manual=false;last=performance.now();}recording=new GestureRecorder(structuredClone(liveDocument));recordingTimeline=new RecordingTimeline();recordedWalkSig="";recordedWalkId=null;paused=false;ui?.setProgress("Enregistrement · 0 s");return success();
         }
         if(command.type==="stopRecording"){
-          if(!recording)return fail("Aucun enregistrement en cours.");clip=recording.finish(recordingTimeline.elapsedMs);recording=null;ui?.setProgress("");return success({clip});
+          if(!recording)return fail("Aucun enregistrement en cours.");flushRecordedWalk();clip=recording.finish(recordingTimeline.elapsedMs);recording=null;ui?.setProgress("");return success({clip});
         }
         if(command.type==="stopPlayback"){if(playing)operation?.abort();playing=false;return success();}
         if(command.type==="rewindRecording"){
@@ -245,40 +308,210 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       }
     },
   };
-  try{onStage("Préparation de la surface GPU…");await prepare(initial);}catch(error){host.dispose();input.dispose();table.dispose();caustics.dispose();lighting.dispose();material.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
+  try{onStage("Préparation de la surface GPU…");await prepare(initial);}catch(error){host.dispose();input.dispose();table.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();mascotBubbles.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
   const app=createJellyApp(adapter,initial);
   // Local facade edits (name, frame-all) also belong to the document. A temporary
   // replay owns its own document until the interactive checkpoint is restored.
   const unsubscribeDocument=app.subscribe(state=>{if(!manual)liveDocument=state.document;});
-  ui=mountChrome(chromeRoot,app,{onGpuCheck:()=>runExclusive("Validation CPU / GPU…",async()=>{host.dispose();return {field:await verifyGpuField(renderer),laboratoryGelContact:await verifyLaboratoryGPU(renderer,{profile:"light",material:"gel",seconds:.5}),laboratoryViscousContact:await verifyLaboratoryGPU(renderer,{profile:"light",material:"viscous",seconds:.5}),laboratoryGelSettled:await verifyLaboratoryGPU(renderer,{profile:"light",material:"gel",seconds:1})};}),onDiagnosticExport:()=>collector.snapshot()});
-  input.setFieldSource(()=>host.samples(),()=>host.tethers());
+  const mascotBody=()=>{
+    const mascot=liveDocument.objects.find(object=>object.mascot);
+    return mascot?host.hybrid?.world.bodies.find(item=>host.objectId(item.id)===mascot.id)??null:null;
+  };
+  const applyExploreIntent=(dt:number):void=>{
+    const body=mascotBody();
+    if(!body||!exploreKeys.enabled)return;
+    const walk=walkVector(exploreKeys.buttons(),input.controls.target.x-camera.position.x,input.controls.target.z-camera.position.z);
+    const jump=exploreKeys.consumeJump();
+    if(body.asleep&&!walk.x&&!walk.z&&!jump)return;
+    applyWalk(body,walk,jump,host.hybrid!.world.grounded(body),dt);
+    if(recording){
+      const objectId=host.objectId(body.id);
+      if(objectId){
+        if(jump)record({type:"jump",objectId});
+        recordedWalkId=objectId;
+        const sig=`${walk.x},${walk.z}`;
+        if(sig!==recordedWalkSig){
+          if(!(sig==="0,0"&&recordedWalkSig===""))record({type:"walk",objectId,x:walk.x,z:walk.z});
+          recordedWalkSig=sig;
+        }
+      }
+    }
+  };
+  const recoverAndFollow=():void=>{
+    const body=mascotBody();
+    if(!body)return;
+    if(body.py<-0.05||Math.hypot(body.px,body.pz)>0.92){
+      const safe=exploreStart??{px:0,py:.18,pz:0};
+      body.px=safe.px;body.py=Math.max(.18,safe.py);body.pz=safe.pz;body.vx=body.vy=body.vz=0;
+    }
+    input.follow(body.px,Math.max(.02,body.py),body.pz);
+  };
+  const leaveExplore=():void=>{
+    flushRecordedWalk();
+    exploreKeys.enabled=false;exploreKeys.clear();
+    input.controls.enableDamping=!reducedQuery.matches;
+    if(exploreTx){
+      const transaction=exploreTx;exploreTx=null;
+      void (async()=>{
+        if(host.hybrid)await app.dispatch({type:"moveObjects",positions:host.hybrid.positions()});
+        await app.dispatch({type:"setCamera",position:camera.position.toArray() as [number,number,number],target:input.controls.target.toArray() as [number,number,number]});
+        await app.commitTransaction(transaction);
+      })().catch(error=>ui?.setProgress(String(error)));
+    }
+    ui?.setProgress("");
+  };
+  const bounceSelection=async():Promise<void>=>{
+    if(input.mode==="explore"||manual||playing||input.ownsPointer()||gesture)return;
+    if(!host.hybrid){ui?.setProgress("Le rebond utilise le moteur hybride.");return;}
+    const selection=app.getState().presentation.selection;
+    const ids=(selection.length?selection:liveDocument.objects.filter(object=>!object.prop).map(object=>object.id).slice(-1))
+      .map(id=>host.physicalId(id)).filter((id):id is number=>id!==null);
+    if(!ids.length)return;
+    try{
+      await app.whenIdle();
+      const transaction=app.beginTransaction("Faire rebondir");
+      host.hybrid.world.bounce(ids);
+      paused=false;
+      await app.commitTransaction(transaction);
+    }catch(error){ui?.setProgress(String(error));}
+  };
+  let occlusionSignature="";
+  ui=mountChrome(chromeRoot,app,{
+    onModeChange: mode => {
+      if(mode==="explore"){
+        const mascot=app.getState().document.objects.find(object=>object.mascot);
+        if(!mascot){ui?.setProgress("Ajoute une mascotte pour explorer.");ui?.setToolMode("move");input.setMode("move");return;}
+        exploreKeys.enabled=true;exploreKeys.clear();input.setMode("explore");input.controls.enableDamping=false;
+        void app.whenIdle().then(()=>{
+          if(input.mode!=="explore")return;
+          try{if(!exploreTx&&host.hybrid)exploreTx=app.beginTransaction("Explorer");}catch(error){ui?.setProgress(String(error));exploreKeys.enabled=false;ui?.setToolMode("move");input.setMode("move");return;}
+          paused=false;
+          const body=mascotBody();
+          exploreStart=body?{px:body.px,py:body.py,pz:body.pz}:null;
+          ui?.setProgress("Explorer · ZQSD ou flèches pour marcher, Espace pour sauter, Échap pour quitter.");
+        });
+        return;
+      }
+      leaveExplore();
+      input.setMode(mode);
+    },
+    onBounce:()=>{void bounceSelection();},
+    onExploreReturn:()=>{
+      if(!exploreTx||!host.hybrid)return;
+      const id=exploreTx;exploreTx=null;
+      void app.cancelTransaction(id).then(()=>{
+        if(input.mode!=="explore")return;
+        exploreTx=app.beginTransaction("Explorer");
+        const body=mascotBody();
+        exploreStart=body?{px:body.px,py:body.py,pz:body.pz}:null;
+      }).catch(error=>ui?.setProgress(String(error)));
+    },
+    reportOcclusion:(rects)=>{
+      if(disposed)return;
+      rendererHandle.resize();
+      const signature=rects.map(rect=>`${rect.id}:${Math.round(rect.x)}:${Math.round(rect.y)}:${Math.round(rect.width)}:${Math.round(rect.height)}`).join("|");
+      if(signature===occlusionSignature)return;
+      occlusionSignature=signature;
+      if(!ignoreDt&&loopOrigin){host.refresh();frameAll();}
+    },
+    onGpuCheck:()=>runExclusive("Validation CPU / GPU…",async()=>{host.dispose();return {field:await verifyGpuField(renderer),laboratoryGelContact:await verifyLaboratoryGPU(renderer,{profile:"light",material:"gel",seconds:.5}),laboratoryViscousContact:await verifyLaboratoryGPU(renderer,{profile:"light",material:"viscous",seconds:.5}),laboratoryGelSettled:await verifyLaboratoryGPU(renderer,{profile:"light",material:"gel",seconds:1})};}),
+    onDiagnosticExport:()=>collector.snapshot(),
+  });
+  input.setFieldSource(()=>host.samples(),()=>host.tethers(),()=>host.hybrid?.world.solids??[]);
   const dispatch=(command:AppCommand)=>{void app.dispatch(command).then(result=>{if(!result.ok)ui?.setProgress(result.message);});};
-  input.typed=text=>dispatch({type:"addText",text});input.slurp=()=>dispatch({type:"deleteSelection"});input.undo=()=>dispatch({type:"undo"});input.redo=()=>dispatch({type:"redo"});
-  input.onEscape=()=>{const transaction=app.getState().presentation.transaction;if(transaction)void app.cancelTransaction(transaction.id);else dispatch({type:"openPanel",panel:null});};
-  input.onSelect=(id,additive)=>{const selected=id===null?null:host.objectId(id),current=app.getState().presentation.selection;dispatch({type:"select",ids:selected?additive?(current.includes(selected)?current.filter(x=>x!==selected):[...current,selected]):[selected]:[]});};
+  const queueMove=(command:AppCommand)=>{
+    moveLatest=command;
+    moveFlush=moveFlush.then(async()=>{
+      if(!moveLatest)return;
+      const next=moveLatest;moveLatest=null;
+      const result=await app.dispatch(next);
+      if(!result.ok)ui?.setProgress(result.message);
+    });
+  };
+  const settleMoves=()=>moveFlush;
+  input.setMode("move");
+  input.slurp=()=>dispatch({type:"deleteSelection"});input.undo=()=>dispatch({type:"undo"});input.redo=()=>dispatch({type:"redo"});
+  input.onEscape=()=>{
+    if(ui?.closeHelp())return;
+    if(input.mode==="explore"){leaveExplore();ui?.setToolMode("move");input.setMode("move");return;}
+    const transaction=app.getState().presentation.transaction;if(transaction)void app.cancelTransaction(transaction.id);else dispatch({type:"openPanel",panel:null});
+  };
+  input.onBounce=()=>{void bounceSelection();};
+  input.onSelect=(id,additive,objectId)=>{
+    const selected=objectId??(id===null||id<0?null:host.objectId(id));
+    const current=app.getState().presentation.selection;
+    dispatch({type:"select",ids:selected?additive?(current.includes(selected)?current.filter(x=>x!==selected):[...current,selected]):[selected]:[]});
+  };
   input.onGrabBegin=(id,x,y,z)=>{
-    if(manual||playing)return false;
-    try{if(host.hybrid)gesture=app.beginTransaction("Déplacer une lettre");}catch(error){ui?.setProgress(String(error));return false;}
-    grabObject=host.objectId(id);host.beginGrab(id,x,y,z);
-    const b=host.samples().find(b=>b.id===id);if(grabObject&&b)record({type:"grab-start",objectId:grabObject,localPoint:[x-b.px,y-b.py,z-b.pz],target:[x,y,z]});return true;
+    if(manual||playing||input.mode==="explore")return false;
+    const solidId=input.pickedSolidId;
+    if(solidId&&input.mode!=="move")return false;
+    if(input.mode==="move"&&!host.hybrid)return false;
+    return admitObjectTransaction({
+      whenIdle:()=>app.whenIdle(),
+      stillHeld:()=>input.ownsPointer(id),
+      begin:()=>{
+        gesture=app.beginTransaction(input.mode==="move"?"Déplacer un objet":"Malaxer la gelée");
+        return gesture;
+      },
+    }).then(admitted=>{
+      if(!admitted)return false;
+      ui?.setProgress("");
+      void app.dispatch({type:"dismissMessage"});
+      if(solidId){
+        const solid=props.solids(liveDocument).find(item=>item.id===solidId);
+        if(!solid){const transaction=gesture;gesture=null;if(transaction)void app.cancelTransaction(transaction);return false;}
+        grabObject=solidId;moveOrigin=[solid.px,solid.py,solid.pz];pauseBeforeMove=paused;paused=true;
+        return true;
+      }
+      grabObject=host.objectId(id);
+      if(input.mode==="move") {
+        const body=host.samples().find(b=>b.id===id);if(!body){const transaction=gesture;gesture=null;grabObject=null;if(transaction)void app.cancelTransaction(transaction);return false;}
+        moveOrigin=[body.px,body.py,body.pz];pauseBeforeMove=paused;paused=true;
+        return true;
+      }
+      host.beginGrab(id,x,y,z);
+      const b=host.samples().find(b=>b.id===id);if(grabObject&&b)record({type:"grab-start",objectId:grabObject,localPoint:[x-b.px,y-b.py,z-b.pz],target:[x,y,z]});return true;
+    }).catch(error=>{ui?.setProgress(String(error));return false;});
+  };
+  input.onDragMove=(_id,delta)=>{
+    if(!moveOrigin||!grabObject)return;
+    const solid=props.solids(liveDocument).find(item=>item.id===grabObject);
+    if(solid){
+      queueMove({type:"moveObjects",positions:[{id:grabObject,position:[moveOrigin[0]+delta[0],Math.max(solid.hy,moveOrigin[1]+delta[1]),moveOrigin[2]+delta[2]]}]});
+      return;
+    }
+    const body=host.samples().find(b=>host.objectId(b.id)===grabObject);if(!body)return;
+    queueMove({type:"moveObjects",positions:[{id:grabObject,position:[moveOrigin[0]+delta[0],Math.max(bodyHalfHeight(body),moveOrigin[1]+delta[1]),moveOrigin[2]+delta[2]]}]});
   };
   input.onGrabEnd=cancelled=>{
+    const restorePause=moveOrigin?pauseBeforeMove:null;
+    if(moveOrigin){
+      moveOrigin=null;grabObject=null;
+      const transaction=gesture;gesture=null;
+      void settleMoves().then(()=>{
+        if(transaction)return cancelled?app.cancelTransaction(transaction):app.commitTransaction(transaction);
+      }).catch(error=>ui?.setProgress(String(error)));
+      if(restorePause!==null)queueMicrotask(()=>{paused=restorePause;});
+      return;
+    }
     host.endGrab(input.grab,cancelled);if(grabObject)record({type:"grab-end",objectId:grabObject});grabObject=null;
     const transaction=gesture;gesture=null;if(!transaction)return;
     if(cancelled)void app.cancelTransaction(transaction).catch(error=>ui?.setProgress(String(error)));
     else {if(!recording)void app.dispatch({type:"moveObjects",positions:host.hybrid?.positions()??[]});void app.commitTransaction(transaction).catch(error=>ui?.setProgress(String(error)));}
   };
-  const onCameraEnd=()=>{if(!manual&&!playing)dispatch({type:"setCamera",position:camera.position.toArray(),target:input.controls.target.toArray()});};input.controls.addEventListener("end",onCameraEnd);
-  const onVisibility=()=>{hidden=document.hidden;last=performance.now();quality.resetMeasurements();if(hidden)input.escape();};document.addEventListener("visibilitychange",onVisibility);
-  const onReduced=()=>{input.controls.enableDamping=!reducedQuery.matches;};reducedQuery.addEventListener("change",onReduced);
+  const onCameraEnd=()=>{if(!manual&&!playing&&input.mode!=="explore"&&!input.ownsPointer()&&!gesture&&!app.getState().presentation.transaction)dispatch({type:"setCamera",position:camera.position.toArray(),target:input.controls.target.toArray()});};input.controls.addEventListener("end",onCameraEnd);
+  const onVisibility=()=>{hidden=document.hidden;last=performance.now();quality.resetMeasurements();if(hidden){exploreKeys.clear();input.escape();}};document.addEventListener("visibilitychange",onVisibility);
+  const onReduced=()=>{if(input.mode!=="explore")input.controls.enableDamping=!reducedQuery.matches;};reducedQuery.addEventListener("change",onReduced);
   function documentHidden(){return document.hidden;}
   const stop=()=>{
     if(disposed)return;disposed=true;running=false;operation?.abort();renderer.setAnimationLoop(null);document.removeEventListener("visibilitychange",onVisibility);reducedQuery.removeEventListener("change",onReduced);
-    unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();ui?.dispose();host.dispose();table.dispose();lighting.dispose();caustics.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
+    unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();ui?.dispose();host.dispose();table.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();mascotBubbles.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
   };
   fatalHandler=error=>{running=false;renderer.setAnimationLoop(null);paused=true;app.reportSimulation({paused:true,status:"error",error:error.message});onFatal(error,structuredClone(liveDocument));};
   const frame=async(now:number)=>{
     if(!running||framePending)return;
+    if(ignoreDt||last===0){ignoreDt=false;last=now;loopOrigin=now;}
     const frameMs=now-last;last=now;if(hidden||manual)return;
     framePending=true;
     try{
@@ -286,12 +519,17 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       const collectDiagnostics=diagnosticUrl||app.getState().presentation.panel==="diagnostics";
       if(collectDiagnostics&&!wasCollectingDiagnostics)collector=new DiagnosticsCollector(reportEnvironment());
       wasCollectingDiagnostics=collectDiagnostics;
-      if(!paused&&dt>.5){paused=true;ui?.setProgress("Simulation mise en pause après une interruption supérieure à 500 ms. Reprends, choisis un profil moins coûteux ou relance en hybride.");}
+      const bootHitch=loopOrigin!==0&&now-loopOrigin<1500;
+      if(!paused&&dt>.5&&!bootHitch){paused=true;exploreKeys.clear();ui?.setProgress("Simulation mise en pause après une interruption supérieure à 500 ms. Reprends, choisis un profil moins coûteux ou relance en hybride.");}
       if(collectDiagnostics)beginGpuFrame(now);
       if(playing&&playClock&&clip){playTime=Math.min(clip.durationMs,playTime+dt*1000);await playClock.advanceTo(playTime);if(playClock.complete){playing=false;paused=true;}}
-      else if(!paused)measureCPU(cpu,"physics",()=>{host.step(dt,input.grab);simTime+=dt;if(recording)recordingTimeline.advance(dt);});
+      else if(!paused)measureCPU(cpu,"physics",()=>{
+        if(input.mode==="explore")applyExploreIntent(dt);
+        host.step(dt,input.mode==="explore"?null:input.grab);simTime+=dt;if(recording)recordingTimeline.advance(dt);
+        if(input.mode==="explore")recoverAndFollow();
+      });
       if(recording&&grabObject&&input.grab)record({type:"grab-move",objectId:grabObject,target:[input.grab.targetX,input.grab.targetY,input.grab.targetZ]});
-      if(recording&&recordingTimeline.complete){clip=recording.finish(120000);recording=null;ui?.setProgress("Enregistrement arrêté à 120 s.");}
+      if(recording&&recordingTimeline.complete){flushRecordedWalk();clip=recording.finish(120000);recording=null;ui?.setProgress("Enregistrement arrêté à 120 s.");}
       measuredTimestamp=now;input.update();render(cpu);
       const queuedMetrics=host.metrics();
       const measurement:FrameMeasurement={timestampMs:now,frameMs,cpuMs:cpu,phase:paused?"paused":"steady",allocatedBufferBytes:queuedMetrics?.allocatedBufferBytes,vertices:queuedMetrics?.vertices??undefined,bricks:queuedMetrics?.bricks,particles:queuedMetrics?.particles};
@@ -318,5 +556,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   };
   onStage("Compilation du matériau…");
   try{await renderer.compileAsync(scene,camera);render();await (renderer.backend as unknown as {device:GPUDevice}).device.queue.onSubmittedWorkDone();}catch(error){stop();throw error;}
-  last=performance.now();renderer.setAnimationLoop(frame);onStage("");return stop;
+  ignoreDt=true;last=0;loopOrigin=0;
+  onStage("");
+  renderer.setAnimationLoop(frame);
+  requestAnimationFrame(()=>{ if(!disposed){host.refresh();frameAll();} });
+  return stop;
 }

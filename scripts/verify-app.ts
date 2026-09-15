@@ -1,5 +1,5 @@
-import { createDefaultDocument, createJellyApp, createMockApp, decodeScene, encodeScene, IndexedDBLibraryBackend, LibraryError, MemoryLibraryBackend, MockJellyRuntime, parseText, SceneLibrary } from "../src/app/index.ts";
-import type { CommandResult, EngineCapabilities, EngineMode, JellyRuntimeAdapter, SceneDocument, StoredScene } from "../src/app/index.ts";
+import { createDefaultDocument, createWelcomeDocument, createJellyApp, createMockApp, decodeScene, encodeScene, IndexedDBLibraryBackend, LibraryError, MemoryLibraryBackend, MockJellyRuntime, parseText, SceneLibrary } from "../src/app/index.ts";
+import type { AppCommand, CommandResult, EngineCapabilities, EngineMode, JellyRuntimeAdapter, SceneDocument, StoredScene } from "../src/app/index.ts";
 
 let assertions = 0;
 function assert(condition: unknown, message: string): asserts condition { assertions += 1; if (!condition) throw new Error(message); }
@@ -11,14 +11,34 @@ function accepted(result: CommandResult, message: string): void { assert(result.
 function refused(result: CommandResult, code: string, message: string): void { assert(!result.ok && result.code === code, `${message}: ${JSON.stringify(result)}`); }
 function throws(fn: () => unknown, message: string): void { let caught = false; try { fn(); } catch { caught = true; } assert(caught, message); }
 
+equal(createDefaultDocument().labProfile, "light", "laboratory defaults to the recetté Light profile");
+equal(createDefaultDocument().floor, "wood", "new scenes start on wood");
+const ceramicScene = createDefaultDocument();
+ceramicScene.floor = "ceramic";
+equal(decodeScene(encodeScene(ceramicScene)).floor, "ceramic", "saved ceramic floors stay ceramic");
+equal(createWelcomeDocument().text, "JELLY", "the live welcome scene spells JELLY");
+assert(createWelcomeDocument().objects.some((object) => object.char === "blob"), "the welcome scene keeps the drop");
+
 const { app, adapter } = createMockApp();
+accepted(await app.dispatch({ type: "addBlob", prop: "block" }), "block obstacle is accepted");
+equal(app.getState().document.objects.at(-1)?.prop, "block", "block is stored on the object");
+accepted(await app.dispatch({ type: "addBlob", prop: "ramp" }), "ramp obstacle is accepted");
+equal(app.getState().history.undoLabel, "Ajouter une rampe", "ramp history uses a distinct label");
+equal(decodeScene(encodeScene(app.getState().document)).objects.filter((object) => object.prop).map((object) => object.prop), ["block", "ramp"], "obstacles survive encode/load");
+refused(await app.dispatch({ type: "addBlob", mascot: true, prop: "block" }), "invalid-value", "a mascot cannot also be an obstacle");
+await app.dispatch({ type: "undo" });
+await app.dispatch({ type: "undo" });
 let publications = 0;
 const unsubscribe = app.subscribe(() => { publications++; });
 accepted(await app.dispatch({ type: "addText", text: "JELLY" }), "repeated letters accepted");
 equal(app.getState().document.objects.slice(1).map((object) => object.char).join(""), "JELLY", "no repeated-character debounce");
 accepted(await app.dispatch({ type: "addText", text: "AAAA" }), "consecutive equal input accepted");
+const lettersBeforePair = app.getState().document.objects.filter((object) => object.char !== "blob").length;
+accepted(await app.dispatch({ type: "addText", text: "A" }), "first identical singleton");
+accepted(await app.dispatch({ type: "addText", text: "A" }), "second identical singleton in the same frame");
+equal(app.getState().document.objects.filter((object) => object.char !== "blob").length, lettersBeforePair + 2, "two identical letters typed in a row both insert");
 accepted(await app.dispatch({ type: "addText", text: " oo  B8" }), "paste and spaces accepted");
-equal(app.getState().document.text, "JELLYAAAA OO  B8", "text preserves intentional repeats and spaces");
+equal(app.getState().document.text, "JELLYAAAAAA OO  B8", "text preserves intentional repeats and spaces");
 const beforeInvalid = app.getState();
 const appliedBeforeInvalid = adapter.applied.length;
 refused(await app.dispatch({ type: "addText", text: "A🙂B" }), "invalid-value", "unsupported characters are explicit");
@@ -30,11 +50,11 @@ const selection = app.getState().document.objects.slice(1, 3).map((object) => ob
 accepted(await app.dispatch({ type: "select", ids: selection }), "multi selection");
 accepted(await app.dispatch({ type: "setColor", flavor: "strawberry" }), "selected color");
 assert(app.getState().document.objects.filter((object) => selection.includes(object.id)).every((object) => object.flavor === "strawberry"), "all selected objects change color");
-equal(app.getState().document.defaults.flavor, "lime", "selection coloring preserves insertion default");
+equal(app.getState().document.defaults.flavor, "blueberry", "selection coloring preserves insertion default");
 equal(app.getState().presentation.selection, selection, "color preserves selection");
 accepted(await app.dispatch({ type: "select", ids: [] }), "deselect");
-accepted(await app.dispatch({ type: "setColor", flavor: "blueberry" }), "default color");
-equal(app.getState().document.defaults.flavor, "blueberry", "unselected color changes next insertion");
+accepted(await app.dispatch({ type: "setColor", flavor: "lime" }), "default color");
+equal(app.getState().document.defaults.flavor, "lime", "unselected color changes next insertion");
 
 const snapshotBeforeDelete = app.getState().document;
 accepted(await app.dispatch({ type: "deleteSelection" }), "delete fallback");
@@ -72,6 +92,33 @@ await app.dispatch({ type: "undo" });
 equal(adapter.captureCheckpoint(), beforeDrag, "undo restores a physical-only gesture");
 await app.dispatch({ type: "redo" });
 equal(adapter.captureCheckpoint().positions[target], [0.25, 0.15, -0.1], "redo restores physical-only gesture endpoint");
+
+class GatedRuntime extends MockJellyRuntime {
+  private gate: Promise<void> | null = null;
+  private releaseGate: (() => void) | null = null;
+  hold(): void { this.gate = new Promise((resolve) => { this.releaseGate = resolve; }); }
+  release(): void { this.releaseGate?.(); this.gate = null; this.releaseGate = null; }
+  override async applyDocument(command: AppCommand, next: SceneDocument, previous: SceneDocument) {
+    if (this.gate) await this.gate;
+    return super.applyDocument(command, next, previous);
+  }
+}
+const gatedDocument = createDefaultDocument();
+const gatedAdapter = new GatedRuntime(gatedDocument);
+const gatedApp = createJellyApp(gatedAdapter, gatedDocument);
+gatedAdapter.hold();
+const blockedCamera = gatedApp.dispatch({ type: "setCamera", position: [0.2, 0.2, 0.3], target: [0, 0.04, 0] });
+throws(() => gatedApp.beginTransaction("Déplacer un objet"), "a pending camera command still refuses a synchronous transaction");
+let idle = false;
+const waiting = gatedApp.whenIdle().then(() => { idle = true; });
+assert(!idle, "whenIdle stays pending while a command is held");
+gatedAdapter.release();
+await blockedCamera;
+await waiting;
+assert(idle, "whenIdle resolves after the camera command");
+const afterWait = gatedApp.beginTransaction("Déplacer un objet");
+await gatedApp.cancelTransaction(afterWait);
+equal(gatedApp.getState().presentation.transaction, null, "transaction opened after idle can be cancelled");
 
 const documentBeforeFrames = app.getState().document;
 const undoBeforeFrames = app.getState().history.undoLabel;
@@ -154,6 +201,32 @@ equal(framingApp.getState().document.camera.position, [0.1, 0.7, 0.9], "frameAll
 equal(decodeScene(encodeScene(framingApp.getState().document)).camera, framingApp.getState().document.camera, "export preserves framing");
 await framingApp.dispatch({ type: "undo" });
 equal(framingApp.getState().document.camera, beforeFrame, "frameAll makes one undoable camera change");
+
+class AutoFrameRuntime extends MockJellyRuntime {
+  frames = 0;
+  override perform(command: Parameters<JellyRuntimeAdapter["perform"]>[0]): CommandResult | Promise<CommandResult> {
+    if (command.type !== "frameAll") return super.perform(command);
+    this.frames += 1;
+    const camera = { position: [0.2, 0.35, 0.55] as [number, number, number], target: [0, 0.05, 0] as [number, number, number] };
+    return { ok: true, data: { camera } };
+  }
+}
+const autoRuntime = new AutoFrameRuntime();
+const autoApp = createJellyApp(autoRuntime);
+accepted(await autoApp.dispatch({ type: "addText", text: "A" }), "addText is accepted");
+equal(autoRuntime.frames, 1, "addText requests frameAll");
+equal(autoApp.getState().document.camera.position, [0.2, 0.35, 0.55], "addText stores the framed camera");
+accepted(await autoApp.dispatch({ type: "addBlob" }), "addBlob is accepted");
+equal(autoRuntime.frames, 2, "addBlob also frames");
+const loaded = structuredClone(autoApp.getState().document);
+loaded.camera = { position: [0.4, 0.5, 0.6], target: [0.1, 0.02, 0] };
+const framesBeforeLoad = autoRuntime.frames;
+accepted(await autoApp.dispatch({ type: "loadScene", scene: loaded }), "loadScene is accepted");
+equal(autoRuntime.frames, framesBeforeLoad, "loadScene does not auto-frame");
+equal(autoApp.getState().document.camera, loaded.camera, "loadScene keeps the document camera");
+const framesBeforeReset = autoRuntime.frames;
+accepted(await autoApp.dispatch({ type: "reset" }), "reset after loadScene is accepted");
+equal(autoRuntime.frames, framesBeforeReset, "reset does not auto-frame");
 
 let operationStarted!: () => void;
 const operationReady = new Promise<void>((resolve) => { operationStarted = resolve; });

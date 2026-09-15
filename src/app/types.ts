@@ -7,6 +7,8 @@ export type RecipeId = "bonbon" | "jelly" | "slime" | "syrup";
 export type LightPreset = "soft" | "side" | "back" | "custom";
 export type FloorKind = "ceramic" | "wood" | "plain";
 export type ObjectId = string;
+export type InteractionMode = "move" | "deform" | "explore";
+export type PropKind = "block" | "ramp";
 export type TransactionId = string;
 export type Vec3 = [number, number, number];
 export type MaterialParameters = {
@@ -26,6 +28,8 @@ export type ParameterId = keyof MaterialParameters | keyof GeometryParameters;
 export interface SceneObject {
   id: ObjectId;
   char: string;
+  mascot?: true;
+  prop?: PropKind;
   flavor: FlavorName;
   recipeId: RecipeId | "custom";
   position: Vec3;
@@ -110,7 +114,7 @@ export interface RecipeDefinition {
 export type AppCommand =
   | { type: "addText"; text: string }
   | { type: "applyText"; text: string }
-  | { type: "addBlob" }
+  | { type: "addBlob"; mascot?: boolean; prop?: PropKind }
   | { type: "select"; ids: readonly ObjectId[] }
   | { type: "deleteSelection" }
   | { type: "duplicateSelection" }
@@ -176,6 +180,8 @@ export interface JellyApp {
   beginTransaction(label: string): TransactionId;
   commitTransaction(id: TransactionId): Promise<void>;
   cancelTransaction(id: TransactionId): Promise<void>;
+  /** Resolves when no command, transaction or long operation remains. */
+  whenIdle(): Promise<void>;
   getParameterDefinitions(): readonly ParameterDefinition[];
   getCapabilities(): Readonly<EngineCapabilities>;
 }

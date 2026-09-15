@@ -2,11 +2,11 @@ import * as THREE from "three/webgpu";
 import type { SceneDocument } from "../app/types.ts";
 import type { CausticField } from "./caustics.ts";
 export class SceneLighting {
-  readonly light=new THREE.DirectionalLight(0xfff6e7,1);
+  readonly light=new THREE.DirectionalLight(0xfff4ee,1);
   readonly target=new THREE.Object3D();
   constructor(private readonly scene:THREE.Scene,private readonly caustics:CausticField){
     this.light.target=this.target;this.light.castShadow=true;
-    this.light.shadow.mapSize.set(512,512);this.light.shadow.intensity=.22;
+    this.light.shadow.mapSize.set(512,512);this.light.shadow.intensity=.18;
     this.light.shadow.bias=-.0001;this.light.shadow.normalBias=.0002;
     Object.assign(this.light.shadow.camera,{left:-.6,right:.6,top:.6,bottom:-.6,near:.01,far:2});
     this.light.shadow.camera.updateProjectionMatrix();this.light.shadow.autoUpdate=false;

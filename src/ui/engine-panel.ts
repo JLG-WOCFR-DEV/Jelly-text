@@ -37,9 +37,9 @@ const QUALITY_OPTIONS: ReadonlyArray<{ value: QualityMode; label: string }> = [
 ];
 
 const PROFILE_OPTIONS: ReadonlyArray<{ value: SceneDocument["labProfile"]; label: string }> = [
-  { value: "light", label: `Léger · ${LAB_PROFILES.light.maxParticles.toLocaleString("fr-FR")} particules` },
-  { value: "standard", label: `Standard · ${LAB_PROFILES.standard.maxParticles.toLocaleString("fr-FR")} particules` },
-  { value: "extended", label: `Étendu · ${LAB_PROFILES.extended.maxParticles.toLocaleString("fr-FR")} particules` },
+  { value: "light", label: `Léger · ${LAB_PROFILES.light.maxParticles.toLocaleString("fr-FR")} particules · interactif` },
+  { value: "standard", label: `Standard · ${LAB_PROFILES.standard.maxParticles.toLocaleString("fr-FR")} particules · relance, non recetté à 30 fps` },
+  { value: "extended", label: `Étendu · ${LAB_PROFILES.extended.maxParticles.toLocaleString("fr-FR")} particules · relance, coût élevé` },
 ];
 
 function objectCount(state: Readonly<AppState>): number {
@@ -52,7 +52,7 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
   element.dataset.testid = "engine-panel";
   element.append(el("h3", undefined, "Moteur et qualité"));
 
-  const hint = el("p", "control-hint", "Changer de moteur ou de profil de laboratoire repart de la composition initiale. Le laboratoire accepte trois objets au maximum. Auto ne change que le rendu, pas la matière.");
+  const hint = el("p", "control-hint", "Changer de moteur ou de profil de laboratoire repart de la composition initiale. Le laboratoire accepte trois objets au maximum. Léger est le défaut recetté ; Standard et Étendu sont un choix explicite. Auto ne change que le rendu, pas la matière.");
   const count = el("p", "control-hint");
   count.dataset.testid = "engine-count";
   const resolution = el("p", "control-hint");

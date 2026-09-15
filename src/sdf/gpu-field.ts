@@ -1,6 +1,7 @@
 import { BLOB_RADIUS, LETTER, SMOOTH } from "../constants.ts";
 import { getGlyph } from "./glyphs.ts";
 import { FLAVOR_OPTICS, type BodySample, type Tether } from "./field.ts";
+import { MASCOT_DROP } from "./mascot-profile.ts";
 import { MAX_BRICKS, type Brick } from "./bricks.ts";
 
 export const GPU_MAX_BODIES=32, GPU_MAX_LINKS=64, GPU_MAX_STROKES=2048;
@@ -19,12 +20,12 @@ export function packGpuScene(out:Float32Array,bodies:readonly BodySample[],links
     const o=i*BODY_FLOATS,g=getGlyph(b.char),c=b.cage,h=LETTER.height*(b.geometry?.size??1)*Math.max(.04,b.scale*(1-b.slurp*.88));
     out.fill(0,o,o+BODY_FLOATS);
     const optics=FLAVOR_OPTICS[b.flavor];
-    out.set([b.px,b.py,b.pz,h, Math.max(.42,b.squash),b.radius,b.shapeBlend??SMOOTH.kMin+(SMOOTH.kMax-SMOOTH.kMin)*b.fusion,g.kind==="blob"?1:0,
+    out.set([b.px,b.py,b.pz,h, Math.max(.42,b.squash),b.radius,b.shapeBlend??SMOOTH.kMin+(SMOOTH.kMax-SMOOTH.kMin)*b.fusion,g.kind==="blob"?(b.mascot?2:1):0,
       ...optics.color,stroke, ...optics.absorption,0,
       b.grabLocalX,b.grabLocalY,b.grabLocalZ,b.grabbing?1:0,
       b.grabDispX,b.grabDispY,b.grabDispZ,LETTER.thick/2/LETTER.height*(b.geometry?.thickness??1),
       c?.halfX??1,c?.halfY??1,c?.halfZ??1,c?1:0,
-      LETTER.round/LETTER.height*(b.geometry?.roundness??1), b.slurp,0,0],o);
+      LETTER.round/LETTER.height*(b.geometry?.roundness??1), b.slurp, b.mascot?(b.yaw??0):0,0],o);
     if(c) for(let n=0;n<8;n++) out.set(c.displacements.slice(n*3,n*3+3),o+32+n*4);
     if(g.kind==="letter") {
       for(const s of g.capsules) {if(stroke>=GPU_MAX_STROKES)throw new Error("Budget de primitives dépassé.");out.set([s.ax-g.width/2,s.ay-.5,s.bx-g.width/2,s.by-.5,s.r,0,0,0],STROKE_OFFSET+stroke++*8);}
@@ -53,8 +54,15 @@ fn blendDistance(a:f32,b:f32,k:f32)->vec2f {
 fn bodyDistance(p:vec3f,index:u32)->f32 {
   let b=scene.bodies[index];
   if(b.extra.y>=0.98){return 1000.0;}
+  var world=p-b.position.xyz;
+  let yaw=b.extra.z;
+  if(abs(yaw)>0.0001){
+    let cy=cos(yaw);
+    let syaw=sin(yaw);
+    world=vec3f(world.x*cy-world.z*syaw,world.y,world.x*syaw+world.z*cy);
+  }
   let sy=b.shape.x;
-  let p0=(p-b.position.xyz)*vec3f(sqrt(sy),1.0/sy,sqrt(sy));
+  let p0=world*vec3f(sqrt(sy),1.0/sy,sqrt(sy));
   var q=p0;
   if(b.cage.w>0.5){
     for(var it=0u;it<3u;it++) {
@@ -71,6 +79,17 @@ fn bodyDistance(p:vec3f,index:u32)->f32 {
     q-=b.grab.xyz*exp(-dot(delta,delta)/max(0.000001,2.0*pow(b.shape.y*0.85,2.0)));
   }
   q/=b.position.w;
+  if(b.shape.w>1.5){
+    let R=${MASCOT_DROP.radius};
+    let ny=q.y/R;
+    let taper=max(0.35,1.0-${MASCOT_DROP.taper}*max(0.0,ny));
+    let dropP=vec3f(q.x/taper,q.y-${MASCOT_DROP.lift}*R,q.z/taper);
+    let rad=vec3f(R*${MASCOT_DROP.rx},R*${MASCOT_DROP.ry},R*${MASCOT_DROP.rx});
+    let k0=length(dropP/rad);
+    let k1=length(dropP/(rad*rad));
+    let d=select(-min(rad.x,min(rad.y,rad.z)),k0*(k0-1.0)/k1,k1>=0.000000000001);
+    return d*b.position.w;
+  }
   if(b.shape.w>0.5){return (length(q)-${BLOB_RADIUS/LETTER.height})*b.position.w;}
   var d=1000.0;
   let start=u32(b.color.w);let count=u32(b.atten.w);

@@ -53,6 +53,13 @@ export function sdSphere(px: number, py: number, pz: number, r: number): number 
   return Math.hypot(px, py, pz) - r;
 }
 
+export function sdEllipsoid(px: number, py: number, pz: number, rx: number, ry: number, rz: number): number {
+  const k0 = Math.hypot(px / rx, py / ry, pz / rz);
+  const k1 = Math.hypot(px / (rx * rx), py / (ry * ry), pz / (rz * rz));
+  if (k1 < 1e-12) return -Math.min(rx, ry, rz);
+  return k0 * (k0 - 1) / k1;
+}
+
 export function sdCapsule3(
   px: number,
   py: number,

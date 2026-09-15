@@ -12,6 +12,8 @@ export type RecordedIntent =
   | { type: "grab-start"; objectId: string; localPoint: Vector3Tuple; target: Vector3Tuple }
   | { type: "grab-move"; objectId: string; target: Vector3Tuple }
   | { type: "grab-end"; objectId: string }
+  | { type: "walk"; objectId: string; x: number; z: number }
+  | { type: "jump"; objectId: string }
   | RecordedCommandIntent;
 export interface TimedIntent { atMs: number; intent: RecordedIntent }
 export interface RecordedClip<Scene = unknown> {
@@ -55,6 +57,12 @@ function validIntent(value: unknown): value is RecordedIntent {
   if (typeof intent.objectId !== "string" || !intent.objectId || intent.objectId.length > 256) return false;
   if (intent.type === "grab-start") return isVector(intent.localPoint) && isVector(intent.target);
   if (intent.type === "grab-move") return isVector(intent.target);
+  if (intent.type === "walk") {
+    return typeof intent.x === "number" && Number.isFinite(intent.x)
+      && typeof intent.z === "number" && Number.isFinite(intent.z)
+      && Math.hypot(intent.x, intent.z) <= 1.01;
+  }
+  if (intent.type === "jump") return true;
   return intent.type === "grab-end";
 }
 
@@ -69,6 +77,7 @@ export class GestureRecorder<Scene> {
   private events: TimedIntent[] = [];
   private pendingMove: TimedIntent | null = null;
   private activeObject: string | null = null;
+  private lastWalk: { x: number; z: number } | null = null;
   private lastInputMs = 0;
   private finished = false;
 
@@ -90,6 +99,13 @@ export class GestureRecorder<Scene> {
     }
     this.lastInputMs = atMs;
     const event = { atMs, intent: structuredClone(intent) };
+    if (intent.type === "walk") {
+      if (this.lastWalk && intent.x === this.lastWalk.x && intent.z === this.lastWalk.z) return;
+      this.flushMove();
+      this.append(event);
+      this.lastWalk = { x: intent.x, z: intent.z };
+      return;
+    }
     if (intent.type === "grab-move") {
       if (this.pendingMove && Math.floor(this.pendingMove.atMs * this.sampleHz / 1000) !== Math.floor(atMs * this.sampleHz / 1000)) {
         this.flushMove();

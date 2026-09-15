@@ -42,7 +42,7 @@ export async function createRenderer(
   renderer.domElement.setAttribute("role", "img");
   renderer.domElement.setAttribute(
     "aria-label",
-    "Plateau de lettres en jello. Tape au clavier, attrape et fusionne les lettres.",
+    "Plateau de gelée. Utilise Ajouter pour créer du texte ou une mascotte, puis Déplacer ou Malaxer pour jouer.",
   );
   host.appendChild(renderer.domElement);
 

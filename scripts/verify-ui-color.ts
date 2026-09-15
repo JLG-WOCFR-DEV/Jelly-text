@@ -20,7 +20,7 @@ document.body.append(picker.element);
 picker.render(app.getState());
 
 assert(picker.element.getAttribute("aria-label") === "Couleur des prochains objets", "without selection the picker targets future objects");
-assert(picker.element.querySelector('[data-testid="flavor-lime"]')?.getAttribute("aria-checked") === "true", "lime is the default future color");
+assert(picker.element.querySelector('[data-testid="flavor-blueberry"]')?.getAttribute("aria-checked") === "true", "blueberry is the default future color");
 
 const lime = picker.element.querySelector('[data-testid="flavor-lime"]') as HTMLButtonElement;
 const strawberry = picker.element.querySelector('[data-testid="flavor-strawberry"]') as HTMLButtonElement;
@@ -48,10 +48,18 @@ assert(picker.element.getAttribute("aria-label") === "Plusieurs couleurs", "mixe
 assert([...picker.element.querySelectorAll('[role="radio"]')].every((swatch) => swatch.getAttribute("aria-checked") !== "true"), "mixed selection checks no swatch");
 
 strawberry.focus();
+const flavorBeforeArrow = app.getState().document.objects.find((object) => object.id === ids[0])!.flavor;
+const blueberry = picker.element.querySelector('[data-testid="flavor-blueberry"]') as HTMLButtonElement;
 const arrow = new MiniEvent("keydown", { bubbles: true, key: "ArrowRight" });
 picker.element.dispatchEvent(arrow as unknown as KeyboardEvent);
 await flush();
 assert(arrow.defaultPrevented, "arrow keys stay inside the color group");
+assert(document.activeElement === blueberry, "ArrowRight moves focus to the next swatch");
+assert(app.getState().document.objects.find((object) => object.id === ids[0])!.flavor === flavorBeforeArrow, "arrows do not apply color");
+const enter = new MiniEvent("keydown", { bubbles: true, key: "Enter" });
+picker.element.dispatchEvent(enter as unknown as KeyboardEvent);
+await flush();
+assert(app.getState().document.objects.find((object) => object.id === ids[0])!.flavor === "blueberry", "Enter applies the focused color");
 
 picker.dispose();
 

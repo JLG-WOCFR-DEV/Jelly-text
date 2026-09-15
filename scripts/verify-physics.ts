@@ -5,6 +5,7 @@ import { createCage,stepCage,cageVolume,cageEnergy } from '../src/physics/cage.t
 import { FixedStepper } from '../src/physics/fixed-step.ts';
 import { PHYS } from '../src/constants.ts';
 import { DEFAULT_FLAVOR } from '../src/flavors.ts';
+import { solidFromPosition } from '../src/physics/solids.ts';
 function assert(value:unknown,message:string):void {if(!value)throw new Error(message);}
 function close(a:number,b:number,tolerance:number,message:string){assert(Math.abs(a-b)<=tolerance,`${message}: ${a} vs ${b}`);}
 function steps(world:JellyWorld,count:number,grab:GrabState|null=null,reduced=true){for(let i=0;i<count;i++)world.step(grab,reduced);}
@@ -71,9 +72,56 @@ steps(accented,240);const descender=glyphVerticalBounds('Ç')[0]*.084-.0045;
 assert(cedilla.py+descender>=-.0001,'French cedilla rests above the floor');
 assert(bodyHalfHeight(cedilla.toSample())>bodyHalfHeight({...cedilla.toSample(),char:'C'}),'cedilla extent changes floor contact');
 assert(glyphVerticalBounds('É')[1]>.7,'accented glyph bounds include acute accent');
+const mascotWorld=new JellyWorld();
+const mascot=mascotWorld.spawnBlob(DEFAULT_FLAVOR,true)!;mascot.mascot=true;mascot.cage=mascot.makeCage();
+const letter=mascotWorld.spawn('O',DEFAULT_FLAVOR,true)!;
+mascot.px=0;letter.px=.05;mascot.py=letter.py=.045;mascot.asleep=letter.asleep=true;
+steps(mascotWorld,160);
+assert(mascotWorld.links.length===0,'mascots do not fuse with letters');
+assert(Math.abs(mascot.px-letter.px)>0.02,'mascot and letter still collide without merging');
 const snapshots=[];
 for(const hz of [30,60,120]){const world=new JellyWorld();world.spawn('O',DEFAULT_FLAVOR,false);const clock=new FixedStepper();for(let i=0;i<hz*2;i++)clock.advance(1/hz,()=>world.step(null,false));snapshots.push(world.snapshot());}
 for(const other of snapshots.slice(1)){close(other.time,snapshots[0]!.time,PHYS.step*.1,'fixed simulation time independent of display Hz');close(other.bodies[0]!.py,snapshots[0]!.bodies[0]!.py,.00001,'physics agrees across 30/60/120 Hz');}
 const defaults=new JellyWorld();const prior=defaults.spawn('O',DEFAULT_FLAVOR,true)!;defaults.configureDefaults({softness:.9});const next=defaults.spawn('O',DEFAULT_FLAVOR,true)!;
 assert(prior.config.softness!==.9&&next.config.softness===.9,'default configuration changes affect only future insertions');
-console.log('verify-physics: ok (repeat input, rest, surface contact, local fusion, runtime rupture, cooldown, modes, checkpoint, XPBD)');
+
+function bouncePeaks(height:number):number[]{
+  const world=new JellyWorld();const body=world.spawnBlob(DEFAULT_FLAVOR,true);
+  body.px=0;body.pz=0;body.py=height;body.vx=body.vy=body.vz=0;body.asleep=false;
+  const peaks:number[]=[];let rising=false;
+  for(let i=0;i<2400;i++){
+    const previous=body.py;world.step(null,true);
+    const half=bodyHalfHeight(body.toSample());
+    assert(body.py-half>=-0.0008,'drop never crosses the floor');
+    if(body.py>previous+1e-6)rising=true;
+    if(rising&&body.py<previous-1e-6){peaks.push(previous);rising=false;}
+  }
+  return peaks;
+}
+for(const height of [.14,.24,.36]){
+  const peaks=bouncePeaks(height);
+  assert(peaks.length>=2,`drop from ${height} produces successive bounces`);
+  assert(peaks[1]!<peaks[0]!-0.002,`bounce energy decays from ${height}`);
+}
+const throws=new JellyWorld();const thrown=throws.spawnBlob(DEFAULT_FLAVOR,true)!;
+for(let n=0;n<30;n++){
+  thrown.px=0;thrown.pz=0;thrown.py=.2;thrown.vx=thrown.vy=thrown.vz=0;thrown.asleep=false;
+  throws.endGrab({bodyId:thrown.id,targetX:0,targetY:.2,targetZ:0,velX:.18,velY:.48,velZ:-.05});
+  assert(thrown.vy<=.53,'release velocity is capped');
+  for(let i=0;i<700;i++){
+    throws.step(null,true);
+    assert(thrown.py-bodyHalfHeight(thrown.toSample())>=-0.0008,'thrown body stays above the floor');
+    assert(Number.isFinite(thrown.px+thrown.py+thrown.pz),'throw remains finite');
+  }
+}
+const platform=new JellyWorld();const rider=platform.spawnBlob(DEFAULT_FLAVOR,true)!;
+platform.solids=[solidFromPosition('block','block',[0,.04,0])];
+rider.px=0;rider.pz=0;rider.py=.18;rider.vx=rider.vy=rider.vz=0;
+steps(platform,400,null,true);
+assert(rider.py>0.06,'blob rests on a block instead of the floor');
+assert(platform.grounded(rider),'block counts as support for a jump');
+const bounceTarget=new JellyWorld();const jumper=bounceTarget.spawnBlob(DEFAULT_FLAVOR,true)!;
+jumper.py=.05;bounceTarget.bounce([jumper.id],.62);
+assert(jumper.vy>=.62,'Faire rebondir applies an upward impulse');
+
+console.log('verify-physics: ok (repeat input, rest, surface contact, local fusion, runtime rupture, cooldown, modes, checkpoint, XPBD, bounce)');

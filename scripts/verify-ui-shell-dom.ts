@@ -159,6 +159,25 @@ export class MiniNode {
     }
   }
   appendChild(node: MiniNode): MiniNode { this.append(node); return node; }
+  insertBefore(node: MiniNode, reference: MiniNode | null): MiniNode {
+    if (reference && reference.parentNode !== this) {
+      this.append(node);
+      return node;
+    }
+    node.parentNode?.removeChild(node);
+    if (!reference) {
+      this.append(node);
+      return node;
+    }
+    const index = this.childNodes.indexOf(reference);
+    if (index < 0) {
+      this.append(node);
+      return node;
+    }
+    node.parentNode = this;
+    this.childNodes.splice(index, 0, node);
+    return node;
+  }
   removeChild(node: MiniNode): MiniNode {
     const index = this.childNodes.indexOf(node);
     if (index >= 0) this.childNodes.splice(index, 1);
@@ -243,12 +262,12 @@ export class MiniNode {
     const width = view?.innerWidth ?? 1280;
     const height = view?.innerHeight ?? 720;
     if (this.classList.contains("shell-dock")) {
-      if (width <= 800) return rect(12, height - 68, width - 24, 56);
-      return rect(0, 664, 1280, 56);
+      if (width <= 800) return rect(12, 12, width - 24, 56);
+      return rect((width - 540) / 2, 12, 540, 56);
     }
     if (this.classList.contains("shell-panel")) {
-      if (width <= 800) return rect(0, height - 68 - 360, width, 360);
-      return rect(width - 12 - 380, 12, 380, height - 24);
+      if (width <= 800) return rect(0, height - 360, width, 360);
+      return rect(width - 12 - 380, 80, 380, height - 92);
     }
     if (this.classList.contains("shell-status")) return rect(0, height - 80, width, 24);
     return rect(0, 0, 40, 40);

@@ -39,7 +39,7 @@ export class MockJellyRuntime implements JellyRuntimeAdapter {
     this.checkpoint.document = clone(document);
   }
 
-  applyDocument(command: AppCommand, next: Readonly<SceneDocument>, previous: Readonly<SceneDocument>): CommandResult {
+  applyDocument(command: AppCommand, next: Readonly<SceneDocument>, previous: Readonly<SceneDocument>): CommandResult | Promise<CommandResult> {
     this.applied.push(clone(command));
     // Deliberately mutates before the injected failure, to exercise service rollback.
     this.checkpoint.document = clone(next);

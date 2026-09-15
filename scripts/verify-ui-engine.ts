@@ -113,7 +113,7 @@ profile.value = "extended";
 profile.dispatchEvent(new MiniEvent("change", { bubbles: true }) as unknown as Event);
 await flush();
 panel.render(lab.getState());
-assert(lab.getState().document.labProfile === "standard", "a profile draft waits for the explicit restart");
+assert(lab.getState().document.labProfile === "light", "a profile draft waits for the explicit restart");
 assert(!applyProfile.disabled, "Relancer applies the laboratory profile");
 applyProfile.click();
 await flush();

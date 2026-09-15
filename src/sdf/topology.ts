@@ -3,6 +3,7 @@ import { bodySdf, evalDistance, type BodySample, type Tether, NO_TETHERS } from 
 import { getGlyph } from "./glyphs.ts";
 import { cageDisplacement, inverseCage } from "../physics/cage.ts";
 import { clamp } from "./ops.ts";
+import { unyawWorldXZ, yawWorldXZ } from "./mascot-profile.ts";
 
 export type Point3 = [number, number, number];
 export type Link = {
@@ -37,12 +38,16 @@ export function shouldBreak(a:BodySample,b:BodySample,bodies:readonly BodySample
 export function mergeImpulse(a:BodySample,b:BodySample):number{return Math.max(0,a.radius+b.radius-pairDistance(a,b));}
 export function localAnchor(body:BodySample,p:Point3):Point3 {
   const sy=Math.max(.42,body.squash),sxz=Math.sqrt(sy);
-  const local:Point3=[(p[0]-body.px)*sxz,(p[1]-body.py)/sy,(p[2]-body.pz)*sxz];
+  let dx=p[0]-body.px, dz=p[2]-body.pz;
+  if (body.yaw && Math.abs(body.yaw) > 1e-4) [dx, dz] = unyawWorldXZ(dx, dz, body.yaw);
+  const local:Point3=[dx*sxz,(p[1]-body.py)/sy,dz*sxz];
   return body.cage?inverseCage(body.cage,...local):local;
 }
 export function worldAnchor(body:BodySample,p:Point3):Point3 {
   const sy=Math.max(.42,body.squash),sxz=Math.sqrt(sy),d=body.cage?cageDisplacement(body.cage,...p):[0,0,0];
-  return [body.px+(p[0]+d[0]!)/sxz,body.py+(p[1]+d[1]!)*sy,body.pz+(p[2]+d[2]!)/sxz];
+  let wx=(p[0]+d[0]!)/sxz, wz=(p[2]+d[2]!)/sxz;
+  if (body.yaw && Math.abs(body.yaw) > 1e-4) [wx, wz] = yawWorldXZ(wx, wz, body.yaw);
+  return [body.px+wx,body.py+(p[1]+d[1]!)*sy,body.pz+wz];
 }
 const sampleCache=new Map<string,Point3[]>();
 function unitSeeds(char:string):Point3[]{

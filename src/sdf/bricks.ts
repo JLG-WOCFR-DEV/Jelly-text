@@ -1,6 +1,7 @@
 import { LETTER, BLOB_RADIUS, MESH, SMOOTH } from "../constants.ts";
 import { getGlyph } from "./glyphs.ts";
 import type { BodySample, Tether } from "./field.ts";
+import { mascotDropBounds, mascotDropRadius } from "./mascot-profile.ts";
 
 export const BRICK_CELLS = 8;
 export const BRICK_SAMPLES = BRICK_CELLS + 3; // one shared halo on each side
@@ -14,14 +15,15 @@ export function bodyBounds(b: BodySample): Bounds {
   const g = getGlyph(b.char);
   const h = LETTER.height * (b.geometry?.size ?? 1) * Math.max(.04, b.scale * (1-b.slurp*.88));
   const sy = Math.max(.42,b.squash), sxz = Math.sqrt(sy);
-  const radius = BLOB_RADIUS / LETTER.height;
+  const radius = b.mascot ? mascotDropRadius() : BLOB_RADIUS / LETTER.height;
+  const dropY = b.mascot ? Math.max(-mascotDropBounds()[0], mascotDropBounds()[1]) : radius;
   let x = g.kind === "blob" ? radius : g.width/2 + .12;
-  let y = g.kind === "blob" ? radius : .8;
+  let y = g.kind === "blob" ? dropY : .8;
   let z = g.kind === "blob" ? radius : LETTER.thick/(2*LETTER.height)*(b.geometry?.thickness??1);
   x*=h; y*=h; z*=h;
   if(b.cage) for(let i=0;i<8;i++) {
     x=Math.max(x, (g.kind==="blob"?radius:g.width/2+.12)*h + Math.abs(b.cage.displacements[i*3]!));
-    y=Math.max(y, (g.kind==="blob"?radius:.8)*h + Math.abs(b.cage.displacements[i*3+1]!));
+    y=Math.max(y, (g.kind==="blob"?dropY:.8)*h + Math.abs(b.cage.displacements[i*3+1]!));
     z=Math.max(z, (g.kind==="blob"?radius:LETTER.thick/(2*LETTER.height)*(b.geometry?.thickness??1))*h + Math.abs(b.cage.displacements[i*3+2]!));
   }
   else if(b.grabbing) {x+=Math.abs(b.grabDispX);y+=Math.abs(b.grabDispY);z+=Math.abs(b.grabDispZ);}

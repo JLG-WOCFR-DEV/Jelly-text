@@ -25,7 +25,7 @@ export const RECIPES: readonly RecipeDefinition[] = [
 ];
 
 export const LIGHT_PRESETS: Readonly<Record<"soft" | "side" | "back", SceneDocument["light"]>> = {
-  soft: { preset: "soft", azimuth: -35, elevation: 55, intensity: 1 },
+  soft: { preset: "soft", azimuth: -28, elevation: 58, intensity: 0.96 },
   side: { preset: "side", azimuth: 70, elevation: 25, intensity: 1.15 },
   back: { preset: "back", azimuth: 180, elevation: 40, intensity: 1.1 },
 };

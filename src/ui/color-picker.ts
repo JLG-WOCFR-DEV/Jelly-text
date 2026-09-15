@@ -73,8 +73,10 @@ export function mountColorPicker(app: JellyApp, options: ColorPickerOptions): Co
       : event.key === "End"
         ? colorButtons.length - 1
         : (index + (event.key === "ArrowRight" ? 1 : -1) + colorButtons.length) % colorButtons.length;
+    colorButtons.forEach((control, buttonIndex) => {
+      control.tabIndex = buttonIndex === next ? 0 : -1;
+    });
     colorButtons[next]!.focus();
-    colorButtons[next]!.click();
   });
 
   return {

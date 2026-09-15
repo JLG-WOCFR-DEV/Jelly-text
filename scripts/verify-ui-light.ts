@@ -101,16 +101,16 @@ assert(Math.abs(app.getState().document.light.intensity - afterDrag) > 0.001, "o
 assert(app.getState().document.light.preset === "back", "undo returns to the last named preset");
 assert(letters(app) === beforeLetters, "undo of lighting keeps the letters");
 
-floor.value = "wood";
+floor.value = "ceramic";
 floor.dispatchEvent(new MiniEvent("change", { bubbles: true }) as unknown as Event);
 await flush();
 panel.render(app.getState());
-assert(app.getState().document.floor === "wood", "the floor follows setFloor");
+assert(app.getState().document.floor === "ceramic", "the floor follows setFloor");
 assert(JSON.stringify(app.getState().document.light) === JSON.stringify(LIGHT_PRESETS.back), "changing the floor leaves the light");
 assert(letters(app) === beforeLetters, "the floor leaves letters identical");
 await app.dispatch({ type: "undo" });
 panel.render(app.getState());
-assert(app.getState().document.floor === "ceramic", "undo restores the previous floor");
+assert(app.getState().document.floor === "wood", "undo restores the previous floor");
 
 await app.dispatch({ type: "setLight", value: { azimuth: 12, elevation: 33, intensity: 2.25 } });
 panel.render(app.getState());

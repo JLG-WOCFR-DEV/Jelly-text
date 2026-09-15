@@ -6,7 +6,7 @@ import {
 import { mountScenePicker } from "./scene-picker.ts";
 import { updateControlAvailability } from "./control-state.ts";
 import { animationExportResult } from "./animation-result.ts";
-import { createButton, el, labeled, section, select } from "./controls.ts";
+import { createButton, createIconButton, el, labeled, section, select } from "./controls.ts";
 import { mountShell, type ReportOcclusion } from "./shell.ts";
 import { mountToolbar } from "./toolbar.ts";
 import { mountMaterialPanel } from "./material-panel.ts";
@@ -14,8 +14,14 @@ import { mountRecipePicker } from "./recipe-picker.ts";
 import { mountLightPanel } from "./light-panel.ts";
 import { mountEnginePanel } from "./engine-panel.ts";
 import { mountComparisonPanel } from "./comparison-panel.ts";
+import { HELP_STORAGE_KEY, mountHelp, type HelpHandle } from "./help.ts";
+import { mountColorPicker } from "./color-picker.ts";
+import type { InteractionMode } from "../app/types.ts";
 
 export type ChromeOptions = {
+  onModeChange?: (mode: InteractionMode) => void;
+  onBounce?: () => void;
+  onExploreReturn?: () => void;
   onGpuCheck?: () => Promise<unknown>;
   onDiagnosticExport?: () => unknown;
   reportOcclusion?: ReportOcclusion;
@@ -49,6 +55,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   let lastAnimationFilename = "jelly-animation.zip";
   const gates: Gate[] = [];
   const cleanups: (() => void)[] = [];
+  let helpUi: HelpHandle | null = null;
   const objectUrls = new Set<string>();
   const thumbnailUrls = new Set<string>();
   const library = new SceneLibrary();
@@ -90,16 +97,26 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     }
   }
 
-  const toolbarUi = mountToolbar(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  const toolbarUi = mountToolbar(app, {
+    run, onError: reportError, extraBusy: () => gpuCheckPending,
+    onModeChange: options.onModeChange, onBounce: options.onBounce, onExploreReturn: options.onExploreReturn,
+    onAddOpen: () => helpUi?.close(),
+  });
   const toolbar = toolbarUi.element;
   const capture = toolbarUi.capture;
   const settings = toolbarUi.settings;
   cleanups.push(() => toolbarUi.dispose());
 
   const material = el("div", "panel-content");
+  const colors = mountColorPicker(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  material.append(colors.element);
+  cleanups.push(() => colors.dispose());
   const lightPanel = el("div", "panel-content");
   const scenePanel = el("div", "panel-content");
   const studio = el("div", "panel-content");
+  const resetScene = button("Réinitialiser la composition", () => run({ type: "reset" }), "reset");
+  resetScene.dataset.testid = "reset";
+  studio.append(resetScene);
   const exportPanel = el("div", "panel-content");
   const diagnostics = el("div", "panel-content");
   const recipeUi = mountRecipePicker(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
@@ -120,11 +137,11 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   scenePanel.append(sceneUi.element);
   cleanups.push(() => sceneUi.dispose());
 
-  const editor = el("textarea", "text-editor"); editor.rows = 2; editor.value = current.document.text; editor.spellcheck = false;
-  const editorHint = el("p", "control-hint", "Appliquer reconstruit les lettres et met la simulation en pause."); editorHint.id = "jelly-editor-hint"; editor.setAttribute("aria-describedby", editorHint.id);
+  const editor = el("textarea", "text-editor"); editor.rows = 6; editor.value = current.document.text; editor.spellcheck = false;
+  const editorHint = el("p", "control-hint", "Les boules restent. Appliquer remplace les lettres et met la simulation en pause."); editorHint.id = "jelly-editor-hint"; editor.setAttribute("aria-describedby", editorHint.id);
   editor.addEventListener("input", () => {
     draftDirty = true;
-    try { const parsed = parseText(editor.value); editor.setAttribute("aria-invalid", String(!!parsed.unsupported.length)); editorHint.textContent = parsed.unsupported.length ? `Caractères non pris en charge : ${parsed.unsupported.join(" ")}` : `Capitales : ${parsed.text || "texte vide"}. Appliquer reconstruit les lettres.`; }
+    try { const parsed = parseText(editor.value); editor.setAttribute("aria-invalid", String(!!parsed.unsupported.length)); editorHint.textContent = parsed.unsupported.length ? `Caractères non pris en charge : ${parsed.unsupported.join(" ")}` : `Capitales : ${parsed.text || "texte vide"}. Les boules restent. Appliquer remplace les lettres.`; }
     catch (error) { editor.setAttribute("aria-invalid", "true"); editorHint.textContent = String(error); }
   });
   const applyText = button("Appliquer le texte", async () => { const result = await run({ type: "applyText", text: editor.value }); if (result.ok) { draftDirty = false; editor.value = app.getState().document.text; } }, "applyText"); applyText.dataset.testid = "apply-text";
@@ -263,6 +280,9 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   diagnostics.append(gpuCheck, gpuResult, comparisonUi.element, diagnosticText);
   cleanups.push(() => comparisonUi.dispose());
   const cancelOperation = button("Annuler l’opération", () => run({ type: "cancelOperation" }));
+  cancelOperation.dataset.testid = "cancel-operation";
+  cancelOperation.hidden = true;
+  cancelOperation.inert = true;
   gates.push({ control: cancelOperation, command: "cancelOperation", allowBusy: true, available: (state) => state.simulation.status === "busy" || gpuCheckPending });
 
   function render(state: Readonly<AppState>) {
@@ -292,14 +312,26 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     for (const [control, enabled] of decisions) updateControlAvailability(control, enabled);
     redo.disabled = !state.history.canRedo || state.simulation.status === "busy";
     toolbarUi.render(state);
+    colors.render(state);
     materialUi.render(state);
+    const showCancel = state.simulation.status === "busy" || gpuCheckPending;
+    cancelOperation.hidden = !showCancel;
+    cancelOperation.inert = !showCancel;
+    helpUi?.setLaboratory(capabilities.availableEngines.includes("volumetric"));
   }
 
   const shell = mountShell(root, {
     app,
     toolbar,
     trigger: settings,
-    reportOcclusion: options.reportOcclusion,
+    reportOcclusion: (rects) => {
+      const published = [...rects];
+      if (helpUi?.isOpen() && !helpUi.element.hidden) {
+        const box = helpUi.element.getBoundingClientRect();
+        if (box.width > 0 && box.height > 0) published.push({ id: "help", x: box.x, y: box.y, width: box.width, height: box.height });
+      }
+      options.reportOcclusion?.(published);
+    },
     title: "Jelly Text",
     panels: [
       { id: "material", label: "Matière", icon: "material", content: material },
@@ -310,6 +342,13 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       { id: "diagnostics", label: "Debug", icon: "debug", content: diagnostics },
     ],
     onEscape(event) {
+      if (toolbarUi.closeAdd()) { event.preventDefault(); event.stopPropagation(); return true; }
+      if (helpUi?.isOpen()) {
+        event.preventDefault();
+        event.stopPropagation();
+        helpUi.close();
+        return true;
+      }
       if (recipeUi.cancelDraft()) {
         event.preventDefault();
         event.stopPropagation();
@@ -334,9 +373,35 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     },
     onState: render,
   });
-  shell.panel.append(cancelOperation);
+  shell.dock.append(cancelOperation);
+
+  let helpStorage: Pick<Storage, "getItem" | "setItem"> | null = null;
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.getItem(HELP_STORAGE_KEY);
+      helpStorage = localStorage;
+    }
+  } catch {
+    helpStorage = null;
+  }
+  helpUi = mountHelp({
+    storage: helpStorage,
+    laboratory: app.getCapabilities().availableEngines.includes("volumetric"),
+  });
+  shell.root.append(helpUi.element);
+  helpUi.attach();
+  const helpButton = createIconButton("Aide", "help", () => {
+    toolbarUi.closeAdd();
+    helpUi?.open();
+    window.dispatchEvent(new Event("resize"));
+  }, reportError);
+  helpButton.dataset.testid = "open-help";
+  settings.parentElement?.insertBefore(helpButton, settings);
+  cleanups.push(() => { helpUi?.dispose(); });
+
   announce = (text, kind) => { shell.setLocalMessage(text, kind); };
   capture.setAttribute("aria-describedby", shell.status.id);
+  render(app.getState());
 
   return {
     dispose() {
@@ -357,5 +422,11 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       comparisonUi.noteProgress(text);
     },
     focusCapture() { toolbarUi.focusCapture(); },
+    closeHelp() {
+      if (!helpUi?.isOpen()) return false;
+      helpUi.close();
+      return true;
+    },
+    setToolMode(mode: InteractionMode) { toolbarUi.setMode(mode); },
   };
 }

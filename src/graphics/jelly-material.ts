@@ -18,13 +18,14 @@ export function createJellyMaterial(): THREE.MeshPhysicalNodeMaterial {
   const material = new THREE.MeshPhysicalNodeMaterial();
   material.name = "jelly-physical";
   material.metalness = 0;
-  material.roughness = 0.09;
+  material.roughness = 0.07;
   material.transmission = 1;
   material.ior = OPTICAL.ior;
-  material.thickness = 0.038;
+  // Thickness stays on the letter/drop scale (~BLOB_RADIUS), not Softie's larger world.
+  material.thickness = 0.05;
   material.dispersion = 0;
-  material.clearcoat = 1;
-  material.clearcoatRoughness = 0.13;
+  material.clearcoat = 0.78;
+  material.clearcoatRoughness = 0.07;
   material.attenuationDistance = OPTICAL.attenuationDistance;
   material.specularIntensity = 1;
   material.transparent = true;

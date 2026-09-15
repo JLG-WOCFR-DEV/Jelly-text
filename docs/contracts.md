@@ -64,7 +64,7 @@ Le service valide les données avant d’appeler l’adaptateur. En cas de modif
 | --- | --- | --- |
 | `addText` | `text: string` | Normalisation NFC et capitales, répétitions et espaces conservés. Résultat `{ids, normalizedText}`. Aucune temporisation de déduplication. |
 | `applyText` | `text: string` | Remplace les lettres du texte, conserve les blobs, reconstruit le placement, sélectionne les nouvelles lettres, met en pause. Une seule entrée d’historique. |
-| `addBlob` | aucune | Ajoute une goutte avec les valeurs par défaut. |
+| `addBlob` | `mascot?`, `prop?` | Ajoute une goutte, une mascotte (`mascot: true`) ou un obstacle (`prop: "block"` / `"ramp"`). |
 | `select` | `ids: string[]` | Sélection persistante simple ou multiple ; `[]` désélectionne. Un ID inconnu refuse toute la sélection. |
 | `deleteSelection` | aucune | Supprime toute la sélection ; sans sélection, la dernière lettre non blob. Une commande = une suppression. |
 | `duplicateSelection` | aucune | Copie les objets avec nouveaux IDs et léger décalage x/z ; sélectionne les copies. |
@@ -85,6 +85,8 @@ Le service valide les données avant d’appeler l’adaptateur. En cas de modif
 | `reset` | aucune | Restaure le document initial de cette session/import. Annulable dans le moteur hybride. |
 | `loadScene` | `scene: unknown` | Accepte un JSON texte ou un document ; validation complète, limites moteur, puis application atomique et pause. |
 | `exportScene` | aucune | Retourne le JSON du document dans `data`. N’enregistre pas les vitesses physiques courantes. |
+
+Les objets `prop: "block"` / `"ramp"` sont des obstacles du décor : collision solide et mesh opaque, sans gelée ni fusion. Ils sont persistés dans `objects` comme les gouttes. Le mode Explorer est une interaction runtime (locomotion + suivi de caméra) regroupée dans une seule transaction « Explorer » ; il n’ajoute pas de commande de document par frame. La marche et le saut peuvent être enregistrés comme intentions `walk` / `jump` d’un clip, hors JSON de scène. Les expressions du visage et les bulles internes suivent l’horloge de simulation : elles ne font pas partie du JSON.
 
 Le registre de glyphes existant détermine les caractères pris en charge. Un caractère inconnu refuse l’intégralité de l’insertion et fournit `details.unsupported` et le texte normalisé. Ne pas supprimer silencieusement les caractères refusés ; le champ doit permettre leur correction.
 
@@ -120,6 +122,7 @@ await app.commitTransaction(transaction);
 ```
 
 - `beginTransaction` est synchrone. Il exige qu’aucune commande ou transaction ne soit en cours. Attraper un objet seulement après résolution de la sélection préalable.
+- `whenIdle()` se résout lorsqu’aucune commande, transaction ou opération longue n’est plus en cours. Un geste peut conserver le pointeur et n’ouvrir la transaction qu’ensuite ; si le pointeur est relâché avant l’admission, aucune transaction ne reste ouverte. La protection n’est pas contournée : `beginTransaction` refuse toujours un état occupé.
 - Les appels `dispatch` sont sérialisés. `commitTransaction` attend les prévisualisations déjà envoyées ; les commandes ultérieures sont refusées pendant sa fermeture.
 - Une transaction capture document, sélection, état de simulation et checkpoint physique. Elle peut enregistrer un déplacement physique même si le document n’a pas changé.
 - Le checkpoint doit être détaché et complet : corps, vitesses, déformations, cages, liens, cooldowns, curseur, temps, état de pause et ressources logiques nécessaires. Aucun buffer GPU vivant ne doit être stocké directement dans l’historique.

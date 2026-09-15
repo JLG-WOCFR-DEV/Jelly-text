@@ -1,8 +1,9 @@
 import { smin, sminBlend, sdCapsule2, sdCapsule3, sdSphere } from "../src/sdf/ops.ts";
 import { getGlyph } from "../src/sdf/glyphs.ts";
-import { glyphSdfUnit, raycastField, type BodySample } from "../src/sdf/field.ts";
+import { bodySdf, glyphSdfUnit, raycastField, type BodySample } from "../src/sdf/field.ts";
+import { sdMascotDrop, mascotDropBounds, yawWorldXZ, unyawWorldXZ } from "../src/sdf/mascot-profile.ts";
 import { DEFAULT_FLAVOR } from "../src/flavors.ts";
-import { BLOB_RADIUS } from "../src/constants.ts";
+import { BLOB_RADIUS, LETTER } from "../src/constants.ts";
 
 function assert(cond: boolean, message: string): void {
   if (!cond) {
@@ -59,5 +60,27 @@ const oz = 0.3;
 const len = Math.hypot(ox, oy - sample.py, oz);
 const pick = raycastField(ox, oy, oz, -ox / len, -(oy - sample.py) / len, -oz / len, [sample]);
 assert(pick !== null && pick.nearest === 1, "camera ray hits the blob");
+
+const r = BLOB_RADIUS / LETTER.height;
+assert(sdMascotDrop(0, 0, 0) < 0, "mascot drop centre is inside");
+assert(sdMascotDrop(0, mascotDropBounds()[1] + 0.05, 0) > 0, "above the tip is empty");
+assert(sdMascotDrop(0, mascotDropBounds()[0] - 0.05, 0) > 0, "below the flattened base is empty");
+assert(sdMascotDrop(0, mascotDropBounds()[0] + 0.02, 0) < 0, "the flattened base still has volume");
+assert(sdMascotDrop(0, mascotDropBounds()[1] - 0.02, 0) < 0, "the soft tip is solid");
+for (let i = 1; i < 40; i++) {
+  const y = mascotDropBounds()[0] + (mascotDropBounds()[1] - mascotDropBounds()[0]) * i / 40;
+  assert(sdMascotDrop(0, y, 0) < 0, "the drop stays one volume along its axis");
+}
+const belly = sdMascotDrop(0.55 * r, 0, 0);
+const tip = sdMascotDrop(0.55 * r, 0.55 * r, 0);
+assert(belly < tip, "the tip is narrower than the belly");
+const [yx, yz] = yawWorldXZ(0, 0.02, Math.PI / 2);
+assert(Math.abs(yx - 0.02) < 1e-9 && Math.abs(yz) < 1e-9, "yaw +π/2 turns local +Z toward +X");
+const [ix, iz] = unyawWorldXZ(yx, yz, Math.PI / 2);
+assert(Math.abs(ix) < 1e-9 && Math.abs(iz - 0.02) < 1e-9, "unyaw inverts yawWorldXZ");
+const mascotBody: BodySample = { ...sample, mascot: true, py: -mascotDropBounds()[0] * LETTER.height };
+const mascotPick = raycastField(ox, oy, oz, -ox / len, -(oy - mascotBody.py) / len, -oz / len, [mascotBody]);
+assert(mascotPick !== null && mascotPick.nearest === 1, "camera ray hits the mascot drop");
+assert(bodySdf(mascotBody.px, mascotBody.py, mascotBody.pz, mascotBody) < 0, "mascot body SDF matches the drop");
 
 console.log("verify-sdf: ok");

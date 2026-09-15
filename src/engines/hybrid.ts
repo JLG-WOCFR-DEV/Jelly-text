@@ -20,11 +20,14 @@ export class HybridEngine {
   load(doc:Readonly<SceneDocument>):void{
     this.world.reset(true);this.world.removeBodies(this.world.bodies.map(b=>b.id));this.ids.clear();this.accumulator=0;
     this.world.configureDefaults({...doc.defaults.parameters,...doc.defaults.geometry,fusionMode:doc.fusionMode});
-    for(const object of doc.objects)this.add(object,doc.fusionMode);
+    for(const object of doc.objects)if(!object.prop)this.add(object,doc.fusionMode);
     this.world.cursorX=doc.cursorX;this.surface.invalidate();this.refresh();
   }
   private add(object:SceneObject,mode:SceneDocument["fusionMode"]):void{
+    if(object.prop)return;
     const b=this.world.spawn(object.char,object.flavor,true);if(!b)throw new Error(`Caractère non pris en charge : ${object.char}`);
+    b.mascot=object.mascot===true;
+    if(b.mascot)b.cage=b.makeCage();
     this.ids.set(object.id,b.id);this.world.configure({...object.parameters,...object.geometry,fusionMode:mode},[b.id]);
     [b.px,b.py,b.pz]=object.position;b.scale=1;b.vx=b.vy=b.vz=0;
   }
@@ -33,10 +36,15 @@ export class HybridEngine {
     const removed=[...this.ids].filter(([id])=>!live.has(id));this.world.removeBodies(removed.map(([,id])=>id));removed.forEach(([id])=>this.ids.delete(id));
     this.world.configureDefaults({...next.defaults.parameters,...next.defaults.geometry,fusionMode:next.fusionMode});
     for(const object of next.objects){
+      if(object.prop){
+        const existing=this.ids.get(object.id);
+        if(existing!==undefined){this.world.removeBodies([existing]);this.ids.delete(object.id);}
+        continue;
+      }
       const old=previous.objects.find(o=>o.id===object.id),id=this.ids.get(object.id);
       if(id===undefined){this.add(object,next.fusionMode);continue;}
       const b=this.world.bodies.find(b=>b.id===id);if(!b)throw new Error("Objet physique manquant.");
-      if(old?.char!==object.char){this.world.removeBodies([id]);this.ids.delete(object.id);this.add(object,next.fusionMode);continue;}
+      if(old?.char!==object.char || !!old?.mascot!==!!object.mascot){this.world.removeBodies([id]);this.ids.delete(object.id);this.add(object,next.fusionMode);continue;}
       if(old.flavor!==object.flavor)this.world.setFlavor([id],object.flavor);
       if(JSON.stringify([old.parameters,old.geometry,previous.fusionMode])!==JSON.stringify([object.parameters,object.geometry,next.fusionMode]))this.world.configure({...object.parameters,...object.geometry,fusionMode:next.fusionMode},[id]);
       if(JSON.stringify(old.position)!==JSON.stringify(object.position)&&Math.hypot(b.px-object.position[0],b.py-object.position[1],b.pz-object.position[2])>1e-8){[b.px,b.py,b.pz]=object.position;b.vx=b.vy=b.vz=0;b.asleep=false;}

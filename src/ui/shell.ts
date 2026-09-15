@@ -270,7 +270,7 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
   function publishCssReserve(): void {
     const style = document.documentElement.style;
     const dockBox = dock.getBoundingClientRect();
-    style.setProperty("--chrome-height", `${Math.max(0, Math.ceil(window.innerHeight - dockBox.top))}px`);
+    style.setProperty("--chrome-height", `${Math.max(0, Math.ceil(dockBox.bottom))}px`);
     const sheet = isSheetLayout();
     const keyboard = keyboardInset();
     const panelBox = panel.getBoundingClientRect();

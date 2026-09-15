@@ -14,6 +14,7 @@ import { getGlyph, type GlyphDef, type LetterDef } from "./glyphs.ts";
 import type { FlavorName } from "../flavors.ts";
 import { JELLY_FLAVORS, attenuationRgb } from "../flavors.ts";
 import { inverseCage, type CageSample } from "../physics/cage.ts";
+import { sdMascotDrop, mascotDropBounds, unyawWorldXZ } from "./mascot-profile.ts";
 
 export type BodySample = {
   id: number;
@@ -38,6 +39,13 @@ export type BodySample = {
   geometry?: { size: number; thickness: number; roundness: number };
   /** Explicit smoothing width in metres; zero gives hard union (fusion off). */
   shapeBlend?: number;
+  mascot?: boolean;
+  vx?: number;
+  vy?: number;
+  vz?: number;
+  impactAge?: number;
+  /** Radians around Y. Face sits on local +Z. */
+  yaw?: number;
 };
 
 export type Tether = {
@@ -107,6 +115,7 @@ function bodyLocal(
   let lx = x - body.px;
   let ly = y - body.py;
   let lz = z - body.pz;
+  if (body.yaw && Math.abs(body.yaw) > 1e-4) [lx, lz] = unyawWorldXZ(lx, lz, body.yaw);
   const sy = Math.max(0.42, body.squash);
   const sxz = Math.sqrt(sy);
   ly /= sy;
@@ -130,6 +139,7 @@ function bodyLocal(
 export function bodySdf(x: number, y: number, z: number, body: BodySample): number {
   const glyph = getGlyph(body.char);
   const { lx, ly, lz, h } = bodyLocal(x, y, z, body);
+  if (body.mascot) return sdMascotDrop(lx, ly, lz) * h;
   return glyphSdfUnit(lx, ly, lz, glyph, body.geometry?.thickness ?? 1, body.geometry?.roundness ?? 1) * h;
 }
 
@@ -151,7 +161,8 @@ export function glyphVerticalBounds(char:string):readonly [number,number] {
 export function bodyHalfHeight(body: BodySample): number {
   const h=LETTER.height*(body.geometry?.size??1)*Math.max(.04,body.scale*(1-body.slurp*.88));
   const sy=Math.max(.42,body.squash);
-  let bottom=glyphVerticalBounds(body.char)[0]*h;
+  let bottom=body.mascot?mascotDropBounds()[0]:glyphVerticalBounds(body.char)[0]*h;
+  if(body.mascot)bottom*=h;
   if(body.char!=='blob')bottom-=UNIT_ROUND*(body.geometry?.roundness??1)*h;
   if(body.cage){let down=0;for(let i=0;i<8;i++)down=Math.min(down,body.cage.displacements[i*3+1]!);bottom+=down;}
   return -bottom*sy;

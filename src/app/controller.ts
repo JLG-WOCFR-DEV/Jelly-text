@@ -1,5 +1,4 @@
-import { PARAMETERS } from "./registry.ts";
-import { LIGHT_PRESETS } from "./registry.ts";
+import { LIGHT_PRESETS, PARAMETERS } from "./registry.ts";
 import { allocateObjectId, appendText, clone, createDefaultDocument, decodeScene, encodeScene, freeze, getParameter, getRecipe, isFlavor, MAX_SCENE_OBJECTS, parseText, validateScene } from "./scene.ts";
 import type { AppCommand, AppState, CommandResult, EngineCapabilities, JellyApp, JellyRuntimeAdapter, MaterialParameters, ObjectId, RuntimeAction, SceneDocument, SimulationState, TransactionId } from "./types.ts";
 
@@ -9,11 +8,13 @@ type Transaction = { id: TransactionId; label: string; before: Snapshot; closing
 
 const localCommands = new Set(["select", "openPanel", "dismissMessage", "undo", "redo", "exportScene", "renameScene"]);
 const actionCommands = new Set(["exportImage", "compare", "cancelOperation", "startRecording", "stopRecording", "playRecording", "stopPlayback", "rewindRecording", "exportAnimation"]);
+const autoFrameCommands = new Set(["addText", "addBlob", "applyText"]);
 const labels: Partial<Record<AppCommand["type"], string>> = {
   addText: "Ajouter du texte", applyText: "Modifier le texte", addBlob: "Ajouter une goutte", deleteSelection: "Supprimer", duplicateSelection: "Dupliquer",
   setColor: "Changer la couleur", applyRecipe: "Changer la recette", setParameter: "Modifier un réglage", moveObjects: "Déplacer", alignSelection: "Aligner",
   recenter: "Recentrer", reset: "Réinitialiser", loadScene: "Charger une scène", renameScene: "Renommer la scène", setLight: "Changer la lumière",
 };
+export const TRANSACTION_BUSY_MESSAGE = "Attendre la fin de la commande ou transaction précédente.";
 const ok = (data?: unknown): CommandResult => data === undefined ? { ok: true } : { ok: true, data };
 const failure = (code: Extract<CommandResult, { ok: false }>["code"], message: string, details?: unknown): CommandResult => ({ ok: false, code, message, ...(details === undefined ? {} : { details }) });
 const errorText = (error: unknown) => error instanceof Error ? error.message : "Une erreur inattendue est survenue.";
@@ -39,6 +40,7 @@ export class JellyAppController implements JellyApp {
   private state!: Readonly<AppState>;
   private readonly adapter: JellyRuntimeAdapter;
   private readonly historyLimit: number;
+  private idleWaiters: Array<() => void> = [];
 
   constructor(adapter: JellyRuntimeAdapter, document = createDefaultDocument(), historyLimit = 60) {
     this.adapter = adapter;
@@ -88,7 +90,23 @@ export class JellyAppController implements JellyApp {
     this.pending += 1;
     const work = this.queue.then(operation, operation);
     this.queue = work.catch(() => undefined);
-    return work.finally(() => { this.pending -= 1; });
+    return work.finally(() => { this.pending -= 1; this.notifyIdle(); });
+  }
+
+  private isBusy(): boolean {
+    return !!this.transaction || this.pending > 0 || !!this.activeAction;
+  }
+
+  private notifyIdle(): void {
+    if (this.isBusy()) return;
+    const waiters = this.idleWaiters;
+    this.idleWaiters = [];
+    for (const waiter of waiters) waiter();
+  }
+
+  whenIdle(): Promise<void> {
+    if (!this.isBusy()) return Promise.resolve();
+    return new Promise((resolve) => { this.idleWaiters.push(resolve); });
   }
 
   dispatch(command: AppCommand): Promise<CommandResult> {
@@ -127,7 +145,7 @@ export class JellyAppController implements JellyApp {
   }
 
   beginTransaction(label: string): TransactionId {
-    if (this.transaction || this.pending || this.activeAction) throw new Error("Attendre la fin de la commande ou transaction précédente.");
+    if (this.isBusy()) throw new Error(TRANSACTION_BUSY_MESSAGE);
     if (typeof label !== "string" || !label.trim() || label.length > 120) throw new Error("Libellé de transaction invalide.");
     if (!this.getCapabilities().physicalCheckpoints) throw new Error("Ce moteur ne permet pas de restaurer un geste.");
     const id = `transaction-${++this.transactionSequence}`;
@@ -196,6 +214,7 @@ export class JellyAppController implements JellyApp {
   }
 
   private checkDocument(document: SceneDocument): Extract<CommandResult, { ok: false }> | null {
+    if (document.engine === "volumetric" && document.objects.some(object => object.mascot || object.prop)) return failure("unavailable", "Les mascottes et obstacles utilisent le moteur hybride. Retire-les avant de passer au laboratoire.") as Extract<CommandResult, { ok: false }>;
     const capabilities = this.adapter.getCapabilities(document.engine);
     if (!capabilities.availableEngines.includes(document.engine)) return { ok: false, code: "unavailable", message: "Ce moteur n’est pas disponible dans cette version." };
     const limit = Math.min(MAX_SCENE_OBJECTS, capabilities.maxObjects, document.engine === "volumetric" ? 3 : MAX_SCENE_OBJECTS);
@@ -281,9 +300,12 @@ export class JellyAppController implements JellyApp {
         break;
       }
       case "addBlob": {
+        if (command.mascot !== undefined && typeof command.mascot !== "boolean") return failure("invalid-value", "Type de mascotte invalide.");
+        if (command.prop !== undefined && command.prop !== "block" && command.prop !== "ramp") return failure("invalid-value", "Obstacle invalide.");
+        if (command.mascot && command.prop) return failure("invalid-value", "Une mascotte n’est pas un obstacle.");
         const id = allocateObjectId(next);
-        next.objects.push({ id, char: "blob", flavor: next.defaults.flavor, recipeId: next.defaults.recipeId, position: [next.cursorX, 0.18, 0], geometry: clone(next.defaults.geometry), parameters: clone(next.defaults.parameters) });
-        next.cursorX += 0.09; resultData = { ids: [id] }; break;
+        next.objects.push({ id, char: "blob", ...(command.mascot ? { mascot: true as const } : {}), ...(command.prop ? { prop: command.prop } : {}), flavor: next.defaults.flavor, recipeId: next.defaults.recipeId, position: [next.cursorX, command.prop === "ramp" ? 0.03 : command.prop ? 0.04 : 0.18, 0], geometry: clone(next.defaults.geometry), parameters: clone(next.defaults.parameters) });
+        next.cursorX += command.prop ? 0.12 : 0.09; resultData = { ids: [id] }; break;
       }
       case "deleteSelection": {
         const ids = nextSelection.length ? nextSelection : next.objects.filter((object) => object.char !== "blob").slice(-1).map((object) => object.id);
@@ -389,6 +411,11 @@ export class JellyAppController implements JellyApp {
     try {
       const applied = command.type === "renameScene" ? undefined : await this.adapter.applyDocument(command, freeze(clone(next)), freeze(clone(this.document)));
       if (applied && !applied.ok) { await this.adapter.restoreCheckpoint(before.checkpoint, freeze(clone(before.document))); return applied; }
+      if (autoFrameCommands.has(command.type)) {
+        const framed = await this.adapter.perform({ type: "frameAll" });
+        const camera = framed.ok && framed.data && typeof framed.data === "object" ? (framed.data as { camera?: SceneDocument["camera"] }).camera : undefined;
+        if (camera) next.camera = camera;
+      }
       if (pauseAfter) {
         const paused = await this.adapter.perform({ type: "setPaused", paused: true });
         if (!paused.ok) { await this.adapter.restoreCheckpoint(before.checkpoint, freeze(clone(before.document))); return paused; }
@@ -400,7 +427,7 @@ export class JellyAppController implements JellyApp {
       if (command.type === "loadScene") this.initial = clone(next);
       this.objectSequence = Math.max(this.objectSequence, next.nextObjectId);
       if (command.type === "setEngine") { this.undoStack.length = 0; this.redoStack.length = 0; }
-      else if (!this.transaction) this.pushHistory({ label: labels[command.type] ?? "Modifier la scène", before, after: this.capture() });
+      else if (!this.transaction) this.pushHistory({ label: command.type === "addBlob" && command.mascot ? "Ajouter une mascotte" : command.type === "addBlob" && command.prop === "block" ? "Ajouter un bloc" : command.type === "addBlob" && command.prop === "ramp" ? "Ajouter une rampe" : labels[command.type] ?? "Modifier la scène", before, after: this.capture() });
       this.revision += 1;
       this.publish();
       return ok(data);

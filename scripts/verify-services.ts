@@ -308,6 +308,19 @@ await rejects(() => replay.advanceTo(200), "backwards seek requires restored sce
 const abortedReplay = new AbortController(); abortedReplay.abort();
 await rejects(() => new ReplayClock(clip, { apply() {}, step() {} }).advanceTo(100, abortedReplay.signal), "replay cancellation honored");
 
+const loco = new GestureRecorder({ id: "scene", objects: ["mascot"] });
+loco.record({ type: "walk", objectId: "mascot", x: 1, z: 0 }, 0);
+loco.record({ type: "walk", objectId: "mascot", x: 1, z: 0 }, 16);
+loco.record({ type: "jump", objectId: "mascot" }, 32);
+loco.record({ type: "walk", objectId: "mascot", x: 0, z: 0 }, 48);
+const locoClip = loco.finish(48);
+assert(locoClip.events.length === 3 && locoClip.events[0]!.intent.type === "walk" && locoClip.events[1]!.intent.type === "jump", "walk is recorded on change, jump stays discrete");
+assert(parseClip(serializeClip(locoClip)).events.some((event) => event.intent.type === "walk"), "walk survives clip roundtrip");
+await rejects(() => parseClip(JSON.stringify({
+  format: "jelly-clip", version: 1, scene: { id: "scene" }, durationMs: 1, sampleHz: 60, loop: false,
+  events: [{ atMs: 0, intent: { type: "walk", objectId: "mascot", x: 2, z: 0 } }],
+})), "reject non-unit walk vectors");
+
 const exporter = new FrameSequenceExporter();
 const exportTimes: number[] = [];
 let simulated = 0;

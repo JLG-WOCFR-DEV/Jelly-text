@@ -21,12 +21,13 @@ portly wait "$job_id"
 
 ## Utilisation
 
-- Saisir au clavier ou dans le champ Aa ; les répétitions, collages et compositions sont traités par un propriétaire unique.
-- Cliquer une lettre pour la sélectionner ; glisser pour l’attraper ; Maj-clic pour une sélection multiple. Cliquer le fond désélectionne.
+- La barre centrée en haut regroupe annuler/rétablir, Déplacer/Malaxer, cadrage, pause, aide et réglages.
+- **Ajouter → Texte** permet de saisir puis valider un texte. **Goutte** et **Mascotte** ajoutent des objets ; la mascotte sourit et cligne des yeux.
+- **Déplacer** positionne un objet par glisser-déposer, même en pause. **Malaxer** étire sa gelée pendant la simulation. Maj-clic permet une sélection multiple ; cliquer le fond désélectionne. Un déplacement complet s’annule en une seule étape.
 - La couleur et les réglages visent la sélection ; sans sélection, ils règlent les prochains objets.
 - Échap annule un geste ou ferme le panneau. Retour arrière supprime une sélection, sinon la dernière lettre ; dans un champ, il reste une édition normale.
 - Les commandes de Studio éditent un brouillon, sauvegardent localement et exportent la composition ou une image PNG.
-- Le laboratoire se choisit explicitement dans Lumière → Moteur. Trois objets maximum, recettes Gelée/Sirop, domaine borné ; les recettes personnalisées doivent être remplacées explicitement avant le lancement.
+- Le laboratoire se choisit explicitement dans Lumière → Moteur. Trois objets maximum, sans mascotte, recettes Gelée/Sirop, domaine borné ; les recettes personnalisées doivent être remplacées explicitement avant le lancement.
 - L’enregistrement repart de la composition initiale. La lecture et la capture utilisent les gestes horodatés. Le premier format d’animation est une archive de PNG et son manifeste, limitée à 256 Mio. Aucun encodeur vidéo ou fond transparent n’est annoncé.
 
 ## Architecture et transmission
@@ -37,5 +38,6 @@ portly wait "$job_id"
 - [Mesures, comparaison et capture](docs/diagnostics.md)
 - [Laboratoire volumétrique](docs/laboratory.md)
 - [État de livraison et qualification](docs/implementation.md)
+- [Qualité des caractères et vérifications CPU/WebGPU](docs/verification/glyph-quality.md)
 
 L’interface passe par `src/app/index.ts`. Le runtime et les moteurs conservent la propriété de la physique, des shaders, des ressources GPU et des transactions. L’interface de référence permet de vérifier ces services ; les lots de finition Grok restent séparés.

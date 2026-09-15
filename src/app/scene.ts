@@ -25,9 +25,17 @@ export function createDefaultDocument(): SceneDocument {
     engine: "hybrid", quality: "auto", fusionMode: "contact",
     defaults: { flavor: DEFAULT_FLAVOR, recipeId: "jelly", geometry: { ...DEFAULT_GEOMETRY }, parameters: { ...DEFAULT_MATERIAL } },
     objects: [{ id: "initial-blob", char: "blob", flavor: DEFAULT_FLAVOR, recipeId: "jelly", position: [-0.046, 0.18, 0], geometry: { ...DEFAULT_GEOMETRY }, parameters: { ...DEFAULT_MATERIAL } }],
-    light: { ...LIGHT_PRESETS.soft }, floor: "ceramic",
-    camera: { position: [0.19, 0.24, 0.34], target: [0, 0.04, 0] }, labProfile: "standard",
+    light: { ...LIGHT_PRESETS.soft }, floor: "wood",
+    camera: { position: [0.23, 0.155, 0.38], target: [0, 0.038, 0] }, labProfile: "light",
   };
+}
+
+/** Live first launch: the default blob plus the word JELLY. Tests keep `createDefaultDocument`. */
+export function createWelcomeDocument(): SceneDocument {
+  const document = createDefaultDocument();
+  document.name = "JELLY";
+  appendText(document, "JELLY");
+  return document;
 }
 
 export function parseText(raw: unknown): { text: string; unsupported: string[] } {
@@ -112,7 +120,11 @@ export function validateScene(input: unknown): SceneDocument {
     ids.add(id);
     const char = string(object.char, "Caractère", 8);
     if (char !== "blob" && (normalizeChar(char) !== char || char === " ")) throw new Error(`Caractère non pris en charge : ${char}.`);
+    if (object.mascot !== undefined && (object.mascot !== true || char !== "blob" || object.prop)) throw new Error("Une mascotte doit être un objet en gelée.");
+    if (object.prop !== undefined && (object.prop !== "block" && object.prop !== "ramp" || char !== "blob" || object.mascot)) throw new Error("Un obstacle doit être un bloc ou une rampe distincts de la gelée.");
     return { id, char, flavor: choice(object.flavor, FLAVOR_ORDER, "Couleur"), recipeId: choice(object.recipeId, recipeIds, "Recette"),
+      ...(object.mascot ? { mascot: true as const } : {}),
+      ...(object.prop === "block" || object.prop === "ramp" ? { prop: object.prop } : {}),
       position: vector(object.position, "Position"), geometry: geometry(object.geometry), parameters: parameters(object.parameters) };
   });
   const defaults = record(raw.defaults, "Réglages par défaut");
