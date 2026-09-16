@@ -8,6 +8,7 @@ import type {
   SceneDocument,
   TransactionId,
 } from "../app/index.ts";
+import { admitObjectTransaction } from "../gestures.ts";
 import { createParameterSlider, type ParameterSliderHandle } from "./slider.ts";
 import { el, labeled, select } from "./controls.ts";
 import { updateControlAvailability } from "./control-state.ts";
@@ -62,7 +63,8 @@ export function mountMaterialPanel(app: JellyApp, options: MaterialPanelOptions)
   advanced.append(el("summary", undefined, "Forme et réglages avancés"));
 
   let lastCommand: Promise<unknown> = Promise.resolve();
-  const waitForIdle = (): Promise<void> => lastCommand.then(() => undefined, () => undefined);
+  const waitForIdle = (): Promise<void> =>
+    Promise.all([lastCommand.then(() => undefined, () => undefined), app.whenIdle()]).then(() => undefined);
   const track = (work: Promise<unknown>): Promise<unknown> => {
     lastCommand = work.catch(() => undefined);
     return work;
@@ -73,7 +75,14 @@ export function mountMaterialPanel(app: JellyApp, options: MaterialPanelOptions)
 
   const beginGesture = async (label: string): Promise<void> => {
     if (transaction || closing) return;
-    transaction = app.beginTransaction(label);
+    await admitObjectTransaction({
+      whenIdle: () => app.whenIdle(),
+      stillHeld: () => !closing && !transaction,
+      begin: () => {
+        transaction = app.beginTransaction(label);
+        return transaction;
+      },
+    });
   };
 
   const endGesture = async (cancel: boolean): Promise<void> => {

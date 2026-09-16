@@ -16,6 +16,7 @@ import { mountEnginePanel } from "./engine-panel.ts";
 import { mountComparisonPanel } from "./comparison-panel.ts";
 import { HELP_STORAGE_KEY, mountHelp, type HelpHandle } from "./help.ts";
 import { mountColorPicker } from "./color-picker.ts";
+import { mountExpressionBoard } from "./expression-board.ts";
 import type { InteractionMode } from "../app/types.ts";
 
 export type ChromeOptions = {
@@ -117,6 +118,9 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const resetScene = button("Réinitialiser la composition", () => run({ type: "reset" }), "reset");
   resetScene.dataset.testid = "reset";
   studio.append(resetScene);
+  const expressionBoardUi = mountExpressionBoard();
+  studio.append(expressionBoardUi.element);
+  cleanups.push(() => expressionBoardUi.dispose());
   const exportPanel = el("div", "panel-content");
   const diagnostics = el("div", "panel-content");
   const recipeUi = mountRecipePicker(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });

@@ -23,11 +23,13 @@ function emptySceneCaptureShortcut(editor: Element | null, event: KeyboardEvent)
     && (event.key === "Backspace" || event.key === "Escape");
 }
 
-/** All known contexts participate, including composed paths and the focused editor. */
-export function protectedKeyboardContext(event: KeyboardEvent): boolean {
-  const candidates: unknown[] = [event.target, document.activeElement, ...(event.composedPath?.() ?? [])];
-  // Empty type-capture Backspace/Escape is a scene shortcut. The capture lives inside
-  // [data-jelly-ui], so that guard must not win over the dedicated owner.
+function keyboardCandidates(event: KeyboardEvent): unknown[] {
+  return [event.target, document.activeElement, ...(event.composedPath?.() ?? [])];
+}
+
+/** Fields keep native editing; empty type-capture Backspace/Escape stay scene shortcuts. */
+export function editableKeyboardContext(event: KeyboardEvent): boolean {
+  const candidates = keyboardCandidates(event);
   for (const candidate of candidates) {
     if (!(candidate instanceof Element)) continue;
     if (emptySceneCaptureShortcut(candidate.closest("input,textarea,select,[contenteditable]"), event)) return false;
@@ -35,17 +37,28 @@ export function protectedKeyboardContext(event: KeyboardEvent): boolean {
   for (const candidate of candidates) {
     if (!(candidate instanceof Element)) continue;
     if (candidate.closest("input,textarea,select,[contenteditable]")) return true;
+  }
+  return false;
+}
+
+/** Chrome and dialogs own keys; empty type-capture Backspace/Escape stay scene shortcuts. */
+export function protectedKeyboardContext(event: KeyboardEvent): boolean {
+  const candidates = keyboardCandidates(event);
+  for (const candidate of candidates) {
+    if (!(candidate instanceof Element)) continue;
+    if (emptySceneCaptureShortcut(candidate.closest("input,textarea,select,[contenteditable]"), event)) return false;
+  }
+  if (editableKeyboardContext(event)) return true;
+  for (const candidate of candidates) {
+    if (!(candidate instanceof Element)) continue;
     if (candidate.closest('button,a[href],[role="button"],[role="dialog"],[data-jelly-ui]')) return true;
   }
   return false;
 }
 
 export class PlayInput {
-  flavorChanged: ((name: import("./flavors.ts").FlavorName) => void) | null = null;
   typed: ((char: string) => void) | null = null;
   slurp: (() => void) | null = null;
-  /** Retained for compatibility; Escape never invokes reset. */
-  reset: (() => void) | null = null;
   onEscape: (() => void) | null = null;
   undo: (() => void) | null = null;
   redo: (() => void) | null = null;
@@ -122,10 +135,22 @@ export class PlayInput {
     this.paintGesture();
   }
 
-  /** True while this pointer still owns the object, including while admission awaits idle. */
+  /** True from the object click through admission, including the 3 px deadzone. */
   ownsPointer(bodyId?: number): boolean {
-    if (!this.pending || !this.grab) return false;
-    return bodyId === undefined || this.grab.bodyId === bodyId;
+    if (!this.pending) return false;
+    if (bodyId === undefined) return true;
+    if (this.grab) return this.grab.bodyId === bodyId;
+    return this.pending.hit?.nearest === bodyId;
+  }
+
+  /** Bumps on each grab attempt and on pointer end. Stale waiters must not reuse this. */
+  admissionGeneration(): number {
+    return this.admitToken;
+  }
+
+  /** True only while this admission generation still owns the pointer. */
+  ownsAdmission(generation: number, bodyId?: number): boolean {
+    return this.admitToken === generation && this.ownsPointer(bodyId);
   }
 
   gesturePhase(): GesturePhase {
@@ -154,12 +179,6 @@ export class PlayInput {
     this.camera.position.y += dy * k;
     this.camera.position.z += dz * k;
     if (this.camera.position.y < 0.08) this.camera.position.y = 0.08;
-  }
-
-  resetView(): void {
-    this.finishPointer(true);
-    this.controls.reset();
-    this.controls.update();
   }
 
   update(): void {
@@ -321,7 +340,7 @@ export class PlayInput {
 
   private onKeyDown = (event: KeyboardEvent): void => {
     if(event.defaultPrevented||event.isComposing||event.keyCode===229)return;
-    if(protectedKeyboardContext(event)){this.explore?.clear();return;}
+    if(editableKeyboardContext(event)){this.explore?.clear();return;}
     if(event.key==='Escape'){
       if(this.pending||this.grab||this.onEscape){event.preventDefault();this.escape();}
       return;
@@ -335,6 +354,7 @@ export class PlayInput {
       return;
     }
     if (this.mode !== "explore" && this.onBounce && (event.key === " " || event.key === "Spacebar") && !event.repeat) {
+      if (protectedKeyboardContext(event)) return;
       event.preventDefault();
       this.onBounce();
       return;
@@ -342,6 +362,7 @@ export class PlayInput {
     if (this.mode === "explore" && this.explore && exploreConsumes(event)) {
       if (this.explore.down(event)) { event.preventDefault(); return; }
     }
+    if(protectedKeyboardContext(event))return;
     if(event.key==='Backspace'){
       if(this.slurp){event.preventDefault();this.slurp();}
       return;

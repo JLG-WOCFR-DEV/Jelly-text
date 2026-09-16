@@ -5,6 +5,7 @@ const assert = {
 };
 import { createMockApp, validateScene } from "../src/app/index.ts";
 import { MascotFaces, mascotExpression, mascotSurfacePoint } from "../src/graphics/mascot.ts";
+import { FACE_BOARD, expressionBoard, mouthCurveY } from "../src/graphics/expression.ts";
 import { bodySdf, type BodySample } from "../src/sdf/field.ts";
 import { localAnchor, worldAnchor } from "../src/sdf/topology.ts";
 import { packGpuScene, SCENE_FLOATS } from "../src/sdf/gpu-field.ts";
@@ -68,6 +69,15 @@ assert.equal(mascotExpression(4.49, false, true).eyeOpen, 1);
 assert.equal(mascotExpression(1, true, false).mouthOpen, 1);
 assert.ok(mascotExpression(1, false, false, 0, { impactAge: 0 }).eyeOpen < .2);
 assert.ok(mascotExpression(1, false, false, 0, { vy: 0.4 }).mouthOpen > .4);
+assert.ok(mascotExpression(1, false, false, 0, { walking: true }).lookY > mascotExpression(1, false, false).lookY);
+const board = expressionBoard(1.2);
+for (const situation of FACE_BOARD) {
+  const pose = board[situation];
+  for (const x of [-.0065, 0, .0065]) {
+    const y = mouthCurveY(x, -.0058, pose);
+    assert.ok(Math.abs(bodySdf(...mascotSurfacePoint(body, x, y), body)) < .0004, `${situation} mouth stays on the SDF`);
+  }
+}
 const faces = new MascotFaces();
 faces.update(app.getState().document, [body], id => id === mascot.id ? 1 : null, 1, false);
 assert.equal(faces.group.children.length, 1);

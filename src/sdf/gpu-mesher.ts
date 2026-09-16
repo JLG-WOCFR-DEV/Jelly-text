@@ -128,8 +128,30 @@ struct Draw { count:atomic<u32>, instances:u32, first:u32, firstInstance:u32, ov
 const CORNERS=array<vec3u,8>(vec3u(0,0,0),vec3u(1,0,0),vec3u(1,0,1),vec3u(0,0,1),vec3u(0,1,0),vec3u(1,1,0),vec3u(1,1,1),vec3u(0,1,1));
 const EDGES=array<vec2u,12>(vec2u(0,1),vec2u(1,2),vec2u(2,3),vec2u(3,0),vec2u(4,5),vec2u(5,6),vec2u(6,7),vec2u(7,4),vec2u(0,4),vec2u(1,5),vec2u(2,6),vec2u(3,7));
 fn at(slot:u32,p:vec3u)->f32 {return field[slot*FIELD_SIZE+p.x+SIDE*(p.y+SIDE*p.z)];}
-fn gradient(slot:u32,p:vec3u)->vec3f {
-  return vec3f(at(slot,p+vec3u(1,0,0))-at(slot,p-vec3u(1,0,0)),at(slot,p+vec3u(0,1,0))-at(slot,p-vec3u(0,1,0)),at(slot,p+vec3u(0,0,1))-at(slot,p-vec3u(0,0,1)));
+fn atF(slot:u32,p:vec3f)->f32 {
+  let c=clamp(p,vec3f(0.0),vec3f(f32(SIDE-1u)));
+  let i0=vec3u(floor(c));
+  let i1=min(i0+vec3u(1u),vec3u(SIDE-1u));
+  let f=fract(c);
+  let c000=at(slot,i0);
+  let c100=at(slot,vec3u(i1.x,i0.y,i0.z));
+  let c010=at(slot,vec3u(i0.x,i1.y,i0.z));
+  let c110=at(slot,vec3u(i1.x,i1.y,i0.z));
+  let c001=at(slot,vec3u(i0.x,i0.y,i1.z));
+  let c101=at(slot,vec3u(i1.x,i0.y,i1.z));
+  let c011=at(slot,vec3u(i0.x,i1.y,i1.z));
+  let c111=at(slot,i1);
+  return mix(mix(mix(c000,c100,f.x),mix(c010,c110,f.x),f.y),mix(mix(c001,c101,f.x),mix(c011,c111,f.x),f.y),f.z);
+}
+fn fieldGradient(slot:u32,p:vec3f)->vec3f {
+  let cell=(p-scene.bricks[slot].xyz)/params.cell+vec3f(1.0);
+  let e=0.85;
+  let raw=vec3f(
+    atF(slot,cell+vec3f(e,0.0,0.0))-atF(slot,cell-vec3f(e,0.0,0.0)),
+    atF(slot,cell+vec3f(0.0,e,0.0))-atF(slot,cell-vec3f(0.0,e,0.0)),
+    atF(slot,cell+vec3f(0.0,0.0,e))-atF(slot,cell-vec3f(0.0,0.0,e))
+  );
+  return raw/max(length(raw),0.00000001);
 }
 @compute @workgroup_size(1) fn reset(@builtin(workgroup_id) id:vec3u){
   let s=u32(scene.dirty[id.y]);atomicStore(&draws[s].count,0u);atomicStore(&draws[s].overflow,0u);
@@ -143,12 +165,12 @@ fn gradient(slot:u32,p:vec3u)->vec3f {
 }
 fn writeVertex(slot:u32,index:u32,p:vec3f,n:vec3f){
   let optics=opticalField(p);
-  // Bounded normal-ray chord approximation. Concavities can terminate on the first exit.
-  var depth=0.001;var q=p-n*depth;
+  // Bounded normal-ray chord. A floor on optical depth stops sparkle on thin S strokes.
+  var depth=0.008;var q=p-n*depth;
   for(var i=0u;i<10u;i++){let d=distanceField(q);if(d>0.0&&i>0u){break;}let step=clamp(-d,0.001,0.008);depth+=step;q-=n*step;}
   let dst=slot*CAPACITY+index;
-  positions[dst]=vec4f(p,1.0);normals[dst]=vec4f(n,clamp(depth,0.001,0.09));
-  colors[dst]=vec4f(optics.color,1.0);attens[dst]=vec4f(optics.atten,clamp(depth,0.001,0.09));
+  positions[dst]=vec4f(p,1.0);normals[dst]=vec4f(n,clamp(depth,0.008,0.06));
+  colors[dst]=vec4f(optics.color,1.0);attens[dst]=vec4f(optics.atten,clamp(depth,0.008,0.06));
 }
 @compute @workgroup_size(64) fn polygonize(@builtin(global_invocation_id) id:vec3u){
   if(id.x>=512u){return;}let slot=u32(scene.dirty[id.y]);
@@ -164,9 +186,7 @@ fn writeVertex(slot:u32,index:u32,p:vec3f,n:vec3f){
       let edge=EDGES[u32(table[cube*16u+t+v])];let a=edge.x;let b=edge.y;
       let denom=values[b]-values[a];let u=clamp(select(-values[a]/denom,0.5,abs(denom)<0.00000001),0.0,1.0);
       let p=origin+mix(vec3f(CORNERS[a]),vec3f(CORNERS[b]),u)*params.cell;
-      let raw=mix(gradient(slot,base+CORNERS[a]),gradient(slot,base+CORNERS[b]),u);
-      let n=raw/max(length(raw),0.00000001);
-      writeVertex(slot,start+v,p,n);
+      writeVertex(slot,start+v,p,fieldGradient(slot,p));
     }
   }
 }

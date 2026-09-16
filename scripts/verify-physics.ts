@@ -1,4 +1,4 @@
-import { JellyWorld, type GrabState } from '../src/physics/world.ts';
+import { JellyWorld, type GrabState, type BodyEvent } from '../src/physics/world.ts';
 import { bodySdf, evalDistance, bodyHalfHeight, glyphVerticalBounds } from '../src/sdf/field.ts';
 import { surfaceContact } from '../src/sdf/topology.ts';
 import { createCage,stepCage,cageVolume,cageEnergy } from '../src/physics/cage.ts';
@@ -6,6 +6,7 @@ import { FixedStepper } from '../src/physics/fixed-step.ts';
 import { PHYS } from '../src/constants.ts';
 import { DEFAULT_FLAVOR } from '../src/flavors.ts';
 import { solidFromPosition } from '../src/physics/solids.ts';
+import { applyWalk, EXPLORE_JUMP } from '../src/explore.ts';
 function assert(value:unknown,message:string):void {if(!value)throw new Error(message);}
 function close(a:number,b:number,tolerance:number,message:string){assert(Math.abs(a-b)<=tolerance,`${message}: ${a} vs ${b}`);}
 function steps(world:JellyWorld,count:number,grab:GrabState|null=null,reduced=true){for(let i=0;i<count;i++)world.step(grab,reduced);}
@@ -74,19 +75,39 @@ assert(bodyHalfHeight(cedilla.toSample())>bodyHalfHeight({...cedilla.toSample(),
 assert(glyphVerticalBounds('É')[1]>.7,'accented glyph bounds include acute accent');
 const mascotWorld=new JellyWorld();
 const mascot=mascotWorld.spawnBlob(DEFAULT_FLAVOR,true)!;mascot.mascot=true;mascot.cage=mascot.makeCage();
+const sphere=new JellyWorld();const blob=sphere.spawnBlob(DEFAULT_FLAVOR,true)!;
+assert(mascot.cage.halfX>blob.cage.halfX && mascot.cage.halfY>blob.cage.halfY,"mascot cage follows the drop, not the sphere");
 const letter=mascotWorld.spawn('O',DEFAULT_FLAVOR,true)!;
 mascot.px=0;letter.px=.05;mascot.py=letter.py=.045;mascot.asleep=letter.asleep=true;
 steps(mascotWorld,160);
-assert(mascotWorld.links.length===0,'mascots do not fuse with letters');
-assert(Math.abs(mascot.px-letter.px)>0.02,'mascot and letter still collide without merging');
+assert(mascotWorld.links.length>=1,'a mascot fuses with a letter it walks into');
+const stroll=new JellyWorld();
+const walker=stroll.spawnBlob(DEFAULT_FLAVOR,true)!;walker.mascot=true;walker.cage=walker.makeCage();
+const door=stroll.spawn('E',DEFAULT_FLAVOR,true)!;
+door.px=0;door.pz=0;door.py=bodyHalfHeight(door.toSample())+0.002;door.asleep=true;
+walker.px=0;walker.pz=0.12;walker.py=bodyHalfHeight(walker.toSample())+0.002;
+walker.vx=walker.vy=walker.vz=0;walker.asleep=false;
+for(let i=0;i<500;i++){
+  applyWalk(walker,{x:0,z:-1},false,stroll.grounded(walker),PHYS.step);
+  stroll.step(null,true);
+  if(stroll.links.length>=1)break;
+}
+assert(stroll.links.length>=1,'walking through a letter fuses');
+const twoFaces=new JellyWorld();
+const faceA=twoFaces.spawnBlob(DEFAULT_FLAVOR,true)!;faceA.mascot=true;faceA.cage=faceA.makeCage();
+const faceB=twoFaces.spawnBlob(DEFAULT_FLAVOR,true)!;faceB.mascot=true;faceB.cage=faceB.makeCage();
+faceA.px=0;faceB.px=.05;faceA.py=faceB.py=.045;faceA.asleep=faceB.asleep=true;
+steps(twoFaces,160);
+assert(twoFaces.links.length===0,'two mascots keep distinct identities');
 const snapshots=[];
 for(const hz of [30,60,120]){const world=new JellyWorld();world.spawn('O',DEFAULT_FLAVOR,false);const clock=new FixedStepper();for(let i=0;i<hz*2;i++)clock.advance(1/hz,()=>world.step(null,false));snapshots.push(world.snapshot());}
 for(const other of snapshots.slice(1)){close(other.time,snapshots[0]!.time,PHYS.step*.1,'fixed simulation time independent of display Hz');close(other.bodies[0]!.py,snapshots[0]!.bodies[0]!.py,.00001,'physics agrees across 30/60/120 Hz');}
 const defaults=new JellyWorld();const prior=defaults.spawn('O',DEFAULT_FLAVOR,true)!;defaults.configureDefaults({softness:.9});const next=defaults.spawn('O',DEFAULT_FLAVOR,true)!;
 assert(prior.config.softness!==.9&&next.config.softness===.9,'default configuration changes affect only future insertions');
 
-function bouncePeaks(height:number):number[]{
-  const world=new JellyWorld();const body=world.spawnBlob(DEFAULT_FLAVOR,true);
+function bouncePeaks(height:number, mascot=false):number[]{
+  const world=new JellyWorld();const body=world.spawnBlob(DEFAULT_FLAVOR,true)!;
+  if(mascot){body.mascot=true;body.cage=body.makeCage();}
   body.px=0;body.pz=0;body.py=height;body.vx=body.vy=body.vz=0;body.asleep=false;
   const peaks:number[]=[];let rising=false;
   for(let i=0;i<2400;i++){
@@ -102,6 +123,9 @@ for(const height of [.14,.24,.36]){
   const peaks=bouncePeaks(height);
   assert(peaks.length>=2,`drop from ${height} produces successive bounces`);
   assert(peaks[1]!<peaks[0]!-0.002,`bounce energy decays from ${height}`);
+  const mascotPeaks=bouncePeaks(height,true);
+  assert(mascotPeaks.length>=2,`mascot drop from ${height} produces successive bounces`);
+  assert(mascotPeaks[1]!<mascotPeaks[0]!-0.002,`mascot bounce energy decays from ${height}`);
 }
 const throws=new JellyWorld();const thrown=throws.spawnBlob(DEFAULT_FLAVOR,true)!;
 for(let n=0;n<30;n++){
@@ -114,12 +138,71 @@ for(let n=0;n<30;n++){
     assert(Number.isFinite(thrown.px+thrown.py+thrown.pz),'throw remains finite');
   }
 }
+function collect(world:JellyWorld):BodyEvent['type'][]{
+  const kinds:BodyEvent['type'][]=[];
+  world.onBodyEvent=event=>kinds.push(event.type);
+  return kinds;
+}
+const grabWorld=new JellyWorld();const held=grabWorld.spawnBlob(DEFAULT_FLAVOR,true)!;
+const grabKinds=collect(grabWorld);
+grabWorld.beginGrab(held.id,held.px,held.py,held.pz);
+assert(grabKinds.includes('grab'),'beginGrab emits grab');
+const squashBefore=held.squashV;
+grabWorld.endGrab({bodyId:held.id,targetX:held.px,targetY:held.py+.08,targetZ:held.pz,velX:0,velY:.4,velZ:0});
+assert(held.vy>.08&&held.vy<=.52,'release keeps upward energy under the cap');
+assert(held.squashV>squashBefore,'release elongates on takeoff');
+assert(grabKinds.includes('release'),'endGrab emits release');
+assert(grabWorld.lastEvent?.type==='release','lastEvent tracks the latest body event');
+const cancelWorld=new JellyWorld();const cancelled=cancelWorld.spawnBlob(DEFAULT_FLAVOR,true)!;
+const cancelKinds=collect(cancelWorld);
+cancelWorld.beginGrab(cancelled.id,cancelled.px,cancelled.py,cancelled.pz);
+cancelled.vx=.4;cancelled.vy=.5;cancelled.vz=.1;
+cancelWorld.cancelGrab({bodyId:cancelled.id,targetX:0,targetY:.2,targetZ:0,velX:.4,velY:.5,velZ:.1});
+assert(cancelled.vx===0&&cancelled.vy===0&&cancelled.vz===0,'cancelGrab does not launch');
+assert(!cancelKinds.includes('release'),'cancelGrab does not emit release');
+const dropWorld=new JellyWorld();const falling=dropWorld.spawnBlob(DEFAULT_FLAVOR,false)!;
+falling.px=0;falling.pz=0;falling.py=.24;falling.vx=falling.vy=falling.vz=0;falling.asleep=false;
+const dropKinds=collect(dropWorld);
+for(let i=0;i<3600;i++){
+  dropWorld.step(null,false);
+  assert(falling.py-bodyHalfHeight(falling.toSample())>=-0.0008,'drop never crosses the floor');
+}
+assert(dropKinds.includes('impact'),'landing emits impact');
+assert(dropKinds.includes('settled'),'sleep emits settled');
+assert(Math.abs(falling.px)<0.01&&Math.abs(falling.pz)<0.01,'settled drop has no permanent drift');
 const platform=new JellyWorld();const rider=platform.spawnBlob(DEFAULT_FLAVOR,true)!;
 platform.solids=[solidFromPosition('block','block',[0,.04,0])];
 rider.px=0;rider.pz=0;rider.py=.18;rider.vx=rider.vy=rider.vz=0;
 steps(platform,400,null,true);
 assert(rider.py>0.06,'blob rests on a block instead of the floor');
 assert(platform.grounded(rider),'block counts as support for a jump');
+const perch=new JellyWorld();
+const riderMascot=perch.spawnBlob(DEFAULT_FLAVOR,true)!;riderMascot.mascot=true;riderMascot.cage=riderMascot.makeCage();
+const perchLetter=perch.spawn('O',DEFAULT_FLAVOR,true)!;
+perchLetter.px=0;perchLetter.pz=0;perchLetter.py=bodyHalfHeight(perchLetter.toSample())+0.002;perchLetter.asleep=true;
+riderMascot.px=0.02;riderMascot.pz=0;
+riderMascot.py=perchLetter.py+bodyHalfHeight(perchLetter.toSample())+bodyHalfHeight(riderMascot.toSample());
+riderMascot.vx=riderMascot.vy=riderMascot.vz=0;
+assert(perch.grounded(riderMascot),'a letter under the mascot counts as jump support');
+const hop=new JellyWorld();
+const hopper=hop.spawnBlob(DEFAULT_FLAVOR,true)!;hopper.mascot=true;hopper.cage=hopper.makeCage();
+const pad=hop.spawn('E',DEFAULT_FLAVOR,true)!;
+pad.px=0;pad.pz=0;pad.py=bodyHalfHeight(pad.toSample())+0.002;pad.asleep=true;
+hopper.px=0.01;hopper.pz=0;
+hopper.py=pad.py+bodyHalfHeight(pad.toSample())+bodyHalfHeight(hopper.toSample());
+hopper.vx=hopper.vy=hopper.vz=0;
+applyWalk(hopper, {x:0,z:0}, true, hop.grounded(hopper), 0.016);
+assert(hopper.vy===EXPLORE_JUMP,'a grounded letter hop uses the explore impulse');
+let peak=hopper.py;
+for(let i=0;i<900;i++){
+  hop.step(null,true);
+  if(hopper.py>peak)peak=hopper.py;
+  if(i>40 && hop.grounded(hopper) && hopper.vy<=0.02)break;
+}
+assert(peak>hopper.py+0.02,'the hop leaves the letter');
+assert(hop.grounded(hopper),'the hop lands on support');
+assert(hopper.py-bodyHalfHeight(hopper.toSample())>0.03,'the hop lands on the letter, not the floor');
+assert(hop.links.length===0,'a hop onto a letter does not fuse');
 const bounceTarget=new JellyWorld();const jumper=bounceTarget.spawnBlob(DEFAULT_FLAVOR,true)!;
 jumper.py=.05;bounceTarget.bounce([jumper.id],.62);
 assert(jumper.vy>=.62,'Faire rebondir applies an upward impulse');

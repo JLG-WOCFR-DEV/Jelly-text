@@ -1,9 +1,14 @@
 import * as THREE from "three/webgpu";
 import { BLOB_RADIUS } from "../constants.ts";
 import type { SceneDocument, QualityMode } from "../app/types.ts";
+import type { RenderQuality } from "../services/quality.ts";
+import { resolvedQuality } from "../services/quality.ts";
 import type { BodySample } from "../sdf/field.ts";
 import { mascotRestFront } from "../sdf/mascot-profile.ts";
 import { mascotBodyPoint } from "./mascot.ts";
+
+/** One cloud covers hybrid's object cap at the densest per-mascot count. */
+export const MAX_BUBBLE_INSTANCES = 64;
 
 function hash01(id: string, salt: number): number {
   let h = 2166136261;
@@ -12,41 +17,53 @@ function hash01(id: string, salt: number): number {
   return (h >>> 0) / 4294967295;
 }
 
-export function bubbleCount(reduced: boolean, quality: QualityMode): number {
-  if (reduced) return 0;
-  return quality === "eco" ? 3 : 6;
+/** Interior instances taper with quality and mascot count. Reduced motion drops them. */
+export function bubbleCount(
+  reduced: boolean,
+  quality: QualityMode,
+  mascotCount = 1,
+  settings?: Pick<RenderQuality, "pixelBudget" | "causticSize">,
+): number {
+  if (reduced || mascotCount <= 0) return 0;
+  const resolved = resolvedQuality(quality, settings);
+  if (mascotCount >= 8) return resolved === "eco" ? 0 : 2;
+  if (mascotCount >= 4) return resolved === "eco" ? 2 : 4;
+  return resolved === "eco" ? 3 : 6;
 }
 
 /** Stable interior rest, in the same metre convention as the face. */
 export function bubbleRest(id: string, index: number): [number, number, number] {
   const x = (hash01(id, index) - 0.5) * BLOB_RADIUS * 0.88;
   const y = (hash01(id, index + 19) - 0.4) * BLOB_RADIUS * 1.28;
-  const depth = 0.22 + hash01(id, index + 37) * 0.42;
+  const depth = 0.18 + hash01(id, index + 37) * 0.32;
   const front = mascotRestFront(x, y, 0);
   return [x, y, front[2] * depth];
 }
 
-type Cloud = { mesh: THREE.InstancedMesh; count: number };
-
 export class MascotBubbles {
   readonly group = new THREE.Group();
-  private readonly clouds = new Map<string, Cloud>();
   private readonly geometry = new THREE.SphereGeometry(BLOB_RADIUS * 0.078, 8, 6);
   private readonly material = new THREE.MeshPhysicalNodeMaterial({
     color: "#f7fbff",
-    roughness: 0.12,
+    roughness: 0.18,
     transmission: 1,
     ior: 1.02,
     thickness: 0.006,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.42,
     depthWrite: false,
   });
   private readonly scratch = new THREE.Object3D();
+  private mesh: THREE.InstancedMesh | null = null;
 
   constructor() {
     this.group.name = "jelly-mascot-bubbles";
     this.material.name = "jelly-bubble";
+  }
+
+  liveCount(): number {
+    if (!this.mesh || !this.mesh.visible) return 0;
+    return this.mesh.count;
   }
 
   update(
@@ -54,55 +71,56 @@ export class MascotBubbles {
     bodies: readonly BodySample[],
     physicalId: (id: string) => number | null,
     reduced: boolean,
+    settings?: Pick<RenderQuality, "pixelBudget" | "causticSize">,
   ): void {
-    const count = bubbleCount(reduced, document.quality);
-    const objects = document.engine === "hybrid" && count > 0 ? document.objects.filter(object => object.mascot) : [];
-    const live = new Set(objects.map(object => object.id));
-    for (const [id, cloud] of this.clouds) {
-      if (!live.has(id)) { this.remove(cloud); this.clouds.delete(id); }
-    }
-    for (const object of objects) {
-      const body = bodies.find(item => item.id === physicalId(object.id));
-      if (!body || body.slurp > 0.98) {
-        const hidden = this.clouds.get(object.id);
-        if (hidden) hidden.mesh.visible = false;
-        continue;
+    const mascots = document.engine === "hybrid" ? document.objects.filter(object => object.mascot) : [];
+    const per = bubbleCount(reduced, document.quality, mascots.length, settings);
+    let written = 0;
+    if (per > 0) {
+      const mesh = this.ensureMesh();
+      for (const object of mascots) {
+        const body = bodies.find(item => item.id === physicalId(object.id));
+        if (!body || body.slurp > 0.98) continue;
+        const squash = Math.max(0.42, body.squash);
+        const radius = BLOB_RADIUS * (0.55 + squash * 0.16) * Math.max(0.45, body.scale);
+        for (let i = 0; i < per && written < MAX_BUBBLE_INSTANCES; i++) {
+          const rest = bubbleRest(object.id, i);
+          const point = mascotBodyPoint(body, rest[0], rest[1], rest[2]);
+          this.scratch.position.set(point[0], point[1], point[2]);
+          this.scratch.scale.setScalar(radius);
+          this.scratch.updateMatrix();
+          mesh.setMatrixAt(written, this.scratch.matrix);
+          written += 1;
+        }
       }
-      let cloud = this.clouds.get(object.id);
-      if (!cloud || cloud.count !== count) {
-        if (cloud) this.remove(cloud);
-        const mesh = new THREE.InstancedMesh(this.geometry.clone(), this.material, count);
-        mesh.frustumCulled = false;
-        mesh.renderOrder = 1;
-        mesh.name = `bubbles-${object.id}`;
-        this.group.add(mesh);
-        cloud = { mesh, count };
-        this.clouds.set(object.id, cloud);
-      }
-      cloud.mesh.visible = true;
-      cloud.mesh.count = count;
-      const squash = Math.max(0.42, body.squash);
-      const radius = BLOB_RADIUS * (0.72 + squash * 0.18) * Math.max(0.45, body.scale);
-      for (let i = 0; i < count; i++) {
-        const rest = bubbleRest(object.id, i);
-        const point = mascotBodyPoint(body, rest[0], rest[1], rest[2]);
-        this.scratch.position.set(point[0], point[1], point[2]);
-        this.scratch.scale.setScalar(radius);
-        this.scratch.updateMatrix();
-        cloud.mesh.setMatrixAt(i, this.scratch.matrix);
-      }
-      cloud.mesh.instanceMatrix.needsUpdate = true;
+      mesh.count = written;
+      mesh.visible = written > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+    } else if (this.mesh) {
+      this.mesh.count = 0;
+      this.mesh.visible = false;
     }
   }
 
-  private remove(cloud: Cloud): void {
-    cloud.mesh.removeFromParent();
-    cloud.mesh.geometry.dispose();
+  private ensureMesh(): THREE.InstancedMesh {
+    if (this.mesh) return this.mesh;
+    const mesh = new THREE.InstancedMesh(this.geometry, this.material, MAX_BUBBLE_INSTANCES);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 1;
+    mesh.name = "jelly-bubbles";
+    mesh.count = 0;
+    mesh.visible = false;
+    this.group.add(mesh);
+    this.mesh = mesh;
+    return mesh;
   }
 
   dispose(): void {
-    for (const cloud of this.clouds.values()) this.remove(cloud);
-    this.clouds.clear();
+    if (this.mesh) {
+      this.mesh.removeFromParent();
+      this.mesh.dispose();
+      this.mesh = null;
+    }
     this.geometry.dispose();
     this.material.dispose();
     this.group.removeFromParent();

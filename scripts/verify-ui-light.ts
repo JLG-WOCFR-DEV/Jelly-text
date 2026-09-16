@@ -1,7 +1,7 @@
 import { installMiniDom, MiniEvent } from "./verify-ui-shell-dom.ts";
 installMiniDom();
 
-import { createMockApp, LIGHT_PRESETS } from "../src/app/index.ts";
+import { createMockApp, createJellyApp, createDefaultDocument, MockJellyRuntime, LIGHT_PRESETS, TRANSACTION_BUSY_MESSAGE } from "../src/app/index.ts";
 import { mountLightPanel } from "../src/ui/light-panel.ts";
 
 let assertions = 0;
@@ -44,10 +44,10 @@ const floor = panel.element.querySelector('[data-testid="floor"]') as HTMLSelect
 const beforeLetters = letters(app);
 const beforeCamera = camera(app);
 
-assert(status.textContent === "Studio doux", "the default preset is named");
-assert(soft.getAttribute("aria-checked") === "true", "Studio doux starts selected");
+assert(status.textContent === "Studio bleu", "the default preset is named");
+assert(soft.getAttribute("aria-checked") === "true", "Studio bleu starts selected");
 assert(side.getAttribute("aria-checked") === "false" && back.getAttribute("aria-checked") === "false", "other presets start idle");
-assert(soft.textContent === "Studio doux" && side.textContent === "Lumière latérale" && back.textContent === "Contre-jour", "preset names match the contract");
+assert(soft.textContent === "Studio bleu" && side.textContent === "Lumière latérale" && back.textContent === "Contre-jour", "preset names match the contract");
 assert(azimuth.min === "-180" && azimuth.max === "180" && elevation.min === "5" && elevation.max === "89" && intensity.min === "0" && intensity.max === "5", "slider bounds match the contract");
 assert(!spoken(panel.element).includes("Lampe dans la scène"), "v1 does not advertise a scene lamp");
 assert(restore.disabled, "restore stays quiet on a named preset");
@@ -141,7 +141,7 @@ assert(Math.abs(app.getState().document.light.elevation - 40) < 0.001, "keyboard
 soft.click();
 await flush();
 panel.render(app.getState());
-assert(JSON.stringify(app.getState().document.light) === JSON.stringify(LIGHT_PRESETS.soft), "Studio doux restores the registry values");
+assert(JSON.stringify(app.getState().document.light) === JSON.stringify(LIGHT_PRESETS.soft), "Studio bleu restores the registry values");
 
 adapter.rejectNextApply("refus de lumière");
 intensity.dispatchEvent(new MiniEvent("pointerdown", { bubbles: true }) as unknown as PointerEvent);
@@ -162,4 +162,52 @@ panel.render(app.getState());
 
 assert(panel.cancelActive() === false, "cancelActive is quiet when idle");
 panel.dispose();
+
+class GatedRuntime extends MockJellyRuntime {
+  hold: Promise<void> | null = null;
+  private releaseHold: (() => void) | null = null;
+  gate(): void {
+    this.hold = new Promise((resolve) => {
+      this.releaseHold = resolve;
+    });
+  }
+  release(): void {
+    this.releaseHold?.();
+    this.hold = null;
+    this.releaseHold = null;
+  }
+  override applyDocument(...args: Parameters<MockJellyRuntime["applyDocument"]>) {
+    const result = super.applyDocument(...args);
+    if (!this.hold) return result;
+    return this.hold.then(() => result);
+  }
+}
+
+let sliderError = "";
+const gatedDocument = createDefaultDocument();
+const gatedAdapter = new GatedRuntime(gatedDocument);
+const gatedApp = createJellyApp(gatedAdapter, gatedDocument);
+const gatedPanel = mountLightPanel(gatedApp, {
+  run: (command) => gatedApp.dispatch(command),
+  onError: (error) => {
+    sliderError = error instanceof Error ? error.message : String(error);
+  },
+});
+document.body.append(gatedPanel.element);
+gatedPanel.render(gatedApp.getState());
+const gatedIntensity = gatedPanel.element.querySelector('[data-testid="slider-intensity"]') as HTMLInputElement;
+gatedAdapter.gate();
+const cameraHold = gatedApp.dispatch({ type: "setCamera", position: [0.2, 0.2, 0.3], target: [0, 0.04, 0] });
+gatedIntensity.dispatchEvent(new MiniEvent("pointerdown", { bubbles: true }) as unknown as PointerEvent);
+await flush();
+assert(sliderError !== TRANSACTION_BUSY_MESSAGE, "a pending camera does not surface the transaction busy message on a light slider");
+assert(gatedApp.getState().presentation.transaction === null, "light slider waits instead of opening while the camera is held");
+gatedAdapter.release();
+await cameraHold;
+await flush(40);
+assert(gatedApp.getState().presentation.transaction, "light slider opens after the camera command");
+gatedIntensity.dispatchEvent(new MiniEvent("pointercancel", { bubbles: true }) as unknown as PointerEvent);
+await flush();
+assert(gatedApp.getState().presentation.transaction === null, "cancelled light slider leaves no orphan transaction");
+gatedPanel.dispose();
 console.log(`verify-ui-light: ${assertions} assertions passed`);

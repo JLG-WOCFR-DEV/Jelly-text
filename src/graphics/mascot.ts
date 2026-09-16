@@ -6,11 +6,13 @@ import { mascotRestFront, yawWorldXZ } from "../sdf/mascot-profile.ts";
 import type { SceneDocument } from "../app/types.ts";
 import {
   FaceController,
+  faceCuesFromBody,
   mouthCurveY,
   pickSituation,
   situationPose,
   type FaceCues,
   type FacePose,
+  type FaceSituation,
 } from "./expression.ts";
 
 /** Local rest point after cage and squash, same convention as the SDF inverse. */
@@ -159,28 +161,23 @@ export class MascotFaces {
       const face = this.faces.get(object.id) ?? this.create(object.id);
       face.group.visible = !!body && body.slurp < .98;
       if (!body || !face.group.visible) continue;
-      const walking = Math.hypot(body.vx ?? 0, body.vz ?? 0) > 0.04;
       const dt = context.dt ?? Math.max(0, Math.min(0.05, time - face.lastTime));
       face.lastTime = time;
-      const pose = face.controller.step({
-        time,
-        grabbing: body.grabbing,
-        reduced,
-        impactAge: body.impactAge,
-        vy: body.vy,
-        vx: body.vx,
-        vz: body.vz,
-        walking,
-        stretch: body.grabbing
-          ? Math.min(1, Math.hypot(body.grabDispX, body.grabDispY, body.grabDispZ) / Math.max(1e-6, body.radius * 0.6))
-          : 0,
-        pointer: this.pointerLook(body, context.camera, context.hover),
-      }, dt);
+      const pose = face.controller.step(faceCuesFromBody(body, time, reduced, this.pointerLook(body, context.camera, context.hover)), dt);
       for (const part of face.parts) this.applyPose(part, pose, body);
     }
   }
 
   private remove(face: Face): void { face.group.removeFromParent(); face.parts.forEach(part => part.mesh.geometry.dispose()); }
+  report(): { id: string; situation: FaceSituation }[] {
+    const live: { id: string; situation: FaceSituation }[] = [];
+    for (const [id, face] of this.faces) {
+      if (!face.group.visible) continue;
+      live.push({ id, situation: face.controller.situation });
+    }
+    return live;
+  }
+
   dispose(): void {
     for (const face of this.faces.values()) this.remove(face);
     this.faces.clear();

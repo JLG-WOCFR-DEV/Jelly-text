@@ -9,6 +9,7 @@ import {
   type LightPreset,
   type TransactionId,
 } from "../app/index.ts";
+import { admitObjectTransaction } from "../gestures.ts";
 import { createButton, el, labeled, select } from "./controls.ts";
 import { updateControlAvailability } from "./control-state.ts";
 import { createParameterSlider, type ParameterSliderHandle, type SliderSpec } from "./slider.ts";
@@ -27,7 +28,7 @@ export type LightPanelHandle = {
 };
 
 const PRESETS = [
-  { value: "soft", label: "Studio doux" },
+  { value: "soft", label: "Studio bleu" },
   { value: "side", label: "Lumière latérale" },
   { value: "back", label: "Contre-jour" },
 ] as const satisfies ReadonlyArray<{ value: Exclude<LightPreset, "custom">; label: string }>;
@@ -64,7 +65,8 @@ export function mountLightPanel(app: JellyApp, options: LightPanelOptions): Ligh
   presets.setAttribute("aria-label", "Éclairage");
 
   let lastCommand: Promise<unknown> = Promise.resolve();
-  const waitForIdle = (): Promise<void> => lastCommand.then(() => undefined, () => undefined);
+  const waitForIdle = (): Promise<void> =>
+    Promise.all([lastCommand.then(() => undefined, () => undefined), app.whenIdle()]).then(() => undefined);
   const track = <T>(work: Promise<T>): Promise<T> => {
     lastCommand = work.then(() => undefined, () => undefined);
     return work;
@@ -78,7 +80,14 @@ export function mountLightPanel(app: JellyApp, options: LightPanelOptions): Ligh
 
   const beginGesture = async (label: string): Promise<void> => {
     if (transaction || closing) return;
-    transaction = app.beginTransaction(label);
+    await admitObjectTransaction({
+      whenIdle: () => app.whenIdle(),
+      stillHeld: () => !closing && !transaction,
+      begin: () => {
+        transaction = app.beginTransaction(label);
+        return transaction;
+      },
+    });
   };
 
   const endGesture = async (cancel: boolean): Promise<void> => {

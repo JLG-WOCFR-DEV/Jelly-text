@@ -117,7 +117,7 @@ Une **interface de référence** est maintenant livrée dans `src/ui/chrome.ts` 
 
 **Contrat.** `LIGHT_PRESETS`, `setLight({value})`, `setFloor`, `document.light`, `document.floor`.
 
-**Comportement.** Presets soft/side/back avec noms Studio doux/Lumière latérale/Contre-jour. Sliders azimut/élévation/intensité à leurs bornes contractuelles. Modifier un slider passe en custom. Grouper le geste en transaction. La valeur suit aussi une modification par un éventuel outil de scène. N’afficher « Lampe dans la scène » que si Codex fournit sa commande ; aucune commande correspondante n’existe encore dans v1.
+**Comportement.** Presets soft/side/back avec noms Studio bleu/Lumière latérale/Contre-jour. Sliders azimut/élévation/intensité à leurs bornes contractuelles. Modifier un slider passe en custom. Grouper le geste en transaction. La valeur suit aussi une modification par un éventuel outil de scène. N’afficher « Lampe dans la scène » que si Codex fournit sa commande ; aucune commande correspondante n’existe encore dans v1.
 
 **Recette.** Déplacer la lumière, observer les caustiques réelles, choisir un preset, réinitialiser seulement la lumière, changer le sol, annuler. Vérifier que les lettres restent identiques.
 

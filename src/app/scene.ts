@@ -142,10 +142,10 @@ export function validateScene(input: unknown): SceneDocument {
   return {
     format: "jelly-text", version: 1, name: string(raw.name, "Nom", 120).trim(), text, objects, nextObjectId,
     cursorX: number(raw.cursorX, "Curseur", -1000, 1000), engine: choice(raw.engine, ["hybrid", "volumetric"], "Moteur"),
-    quality: choice(raw.quality, ["auto", "eco", "balanced", "high"], "Qualité"), fusionMode: choice(raw.fusionMode, ["off", "contact", "slow"], "Fusion"),
+    quality: choice(raw.quality ?? "auto", ["auto", "eco", "balanced", "high"], "Qualité"), fusionMode: choice(raw.fusionMode ?? "contact", ["off", "contact", "slow"], "Fusion"),
     defaults: { flavor: choice(defaults.flavor, FLAVOR_ORDER, "Couleur"), recipeId: choice(defaults.recipeId, recipeIds, "Recette"), geometry: geometry(defaults.geometry), parameters: parameters(defaults.parameters) },
     light: { preset: choice(light.preset, ["soft", "side", "back", "custom"], "Éclairage"), azimuth: number(light.azimuth, "Azimut", -180, 180), elevation: number(light.elevation, "Hauteur lumière", 5, 89), intensity: number(light.intensity, "Intensité", 0, 5) },
-    floor: choice(raw.floor, ["plain", "ceramic", "wood"], "Sol"), camera: { position, target }, labProfile: choice(raw.labProfile, ["light", "standard", "extended"], "Profil laboratoire"),
+    floor: choice(raw.floor ?? "wood", ["plain", "ceramic", "wood"], "Sol"), camera: { position, target }, labProfile: choice(raw.labProfile ?? "light", ["light", "standard", "extended"], "Profil laboratoire"),
   };
 }
 

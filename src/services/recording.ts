@@ -14,6 +14,7 @@ export type RecordedIntent =
   | { type: "grab-end"; objectId: string }
   | { type: "walk"; objectId: string; x: number; z: number }
   | { type: "jump"; objectId: string }
+  | { type: "bounce"; objectId: string }
   | RecordedCommandIntent;
 export interface TimedIntent { atMs: number; intent: RecordedIntent }
 export interface RecordedClip<Scene = unknown> {
@@ -62,7 +63,7 @@ function validIntent(value: unknown): value is RecordedIntent {
       && typeof intent.z === "number" && Number.isFinite(intent.z)
       && Math.hypot(intent.x, intent.z) <= 1.01;
   }
-  if (intent.type === "jump") return true;
+  if (intent.type === "jump" || intent.type === "bounce") return true;
   return intent.type === "grab-end";
 }
 
@@ -201,9 +202,10 @@ export class ReplayClock {
   get complete(): boolean { return this.elapsed >= this.clip.durationMs && this.cursor >= this.clip.events.length; }
 
   async advanceTo(targetMs: number, signal = new AbortController().signal): Promise<void> {
-    if (!Number.isFinite(targetMs) || targetMs < this.elapsed || targetMs > this.clip.durationMs + 1e-7) {
+    if (!Number.isFinite(targetMs) || targetMs < this.elapsed - 1e-7) {
       throw new Error("Replay target is outside the forward timeline");
     }
+    if (targetMs > this.clip.durationMs) targetMs = this.clip.durationMs;
     if (this.advancing) throw new Error("Replay is already advancing");
     this.advancing = true;
     try {

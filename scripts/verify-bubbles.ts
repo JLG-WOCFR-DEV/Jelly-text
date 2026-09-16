@@ -15,11 +15,19 @@ import { MascotBubbles, bubbleCount, bubbleRest } from "../src/graphics/bubbles.
 import { mascotBodyPoint } from "../src/graphics/mascot.ts";
 import { createCage } from "../src/physics/cage.ts";
 import { bodySdf, type BodySample } from "../src/sdf/field.ts";
+import { QUALITY_PROFILES } from "../src/services/quality.ts";
 
 assert.equal(bubbleCount(true, "high"), 0);
 assert.equal(bubbleCount(false, "eco"), 3);
 assert.equal(bubbleCount(false, "balanced"), 6);
 assert.equal(bubbleCount(false, "high"), 6);
+assert.equal(bubbleCount(false, "high", 4), 4);
+assert.equal(bubbleCount(false, "eco", 4), 2);
+assert.equal(bubbleCount(false, "high", 8), 2);
+assert.equal(bubbleCount(false, "eco", 8), 0);
+assert.equal(bubbleCount(false, "auto", 8), 2);
+assert.equal(bubbleCount(false, "auto", 8, QUALITY_PROFILES.eco), 0, "auto at the eco budget drops eight-mascot bubbles");
+assert.equal(bubbleCount(false, "auto", 1, { pixelBudget: 2_000_000, causticSize: 256 }), 3, "the first auto step tapers a single drop");
 
 const a = bubbleRest("jelly-1", 0);
 assert.deepEqual(bubbleRest("jelly-1", 0), a);
@@ -38,6 +46,13 @@ for (let i = 0; i < 6; i++) {
   const point = mascotBodyPoint(body, ...rest);
   assert.ok(bodySdf(...point, body) < 0, `bubble ${i} stays inside the drop`);
 }
+body.squash = 0.55;
+for (let i = 0; i < 6; i++) {
+  const rest = bubbleRest("jelly-1", i);
+  const point = mascotBodyPoint(body, ...rest);
+  assert.ok(bodySdf(...point, body) < 0, `squashed bubble ${i} stays inside`);
+}
+body.squash = 1;
 
 const { app } = createMockApp();
 assert.equal((await app.dispatch({ type: "addBlob", mascot: true })).ok, true);
@@ -47,34 +62,67 @@ const bodyB: BodySample = { ...body, id: 2, px: 0.12, cage: createCage(0.07, 0.0
 const map = (id: string) => id === ids[0] ? 1 : id === ids[1] ? 2 : null;
 const bubbles = new MascotBubbles();
 bubbles.update(app.getState().document, [body, bodyB], map, false);
-assert.equal(bubbles.group.children.length, 2);
-const first = bubbles.group.children[0] as THREE.InstancedMesh;
-assert.equal(first.count, 6);
+assert.equal(bubbles.group.children.length, 1, "one instanced cloud for every mascot");
+const cloud = bubbles.group.children[0] as THREE.InstancedMesh;
+assert.equal(cloud.count, 12);
+assert.equal(bubbles.liveCount(), 12);
 const before = new THREE.Matrix4();
 const again = new THREE.Matrix4();
-first.getMatrixAt(0, before);
+cloud.getMatrixAt(0, before);
 bubbles.update(app.getState().document, [body, bodyB], map, false);
-first.getMatrixAt(0, again);
+cloud.getMatrixAt(0, again);
 assert.deepEqual(Array.from(again.elements), Array.from(before.elements));
 
 body.squash = 0.55;
 bubbles.update(app.getState().document, [body, bodyB], map, false);
 const squashed = new THREE.Matrix4();
-first.getMatrixAt(0, squashed);
+cloud.getMatrixAt(0, squashed);
 assert.ok(JSON.stringify(Array.from(squashed.elements)) !== JSON.stringify(Array.from(before.elements)), "cage squash moves the instances");
+const meshId = cloud.uuid;
 
 const eco = { ...app.getState().document, quality: "eco" as const };
 bubbles.update(eco, [body, bodyB], map, false);
-assert.equal((bubbles.group.children[0] as THREE.InstancedMesh).count, 3);
+assert.equal(cloud.count, 6);
+assert.equal(cloud.uuid, meshId, "quality changes keep the same instances");
+assert.equal(cloud.geometry.uuid, (bubbles.group.children[0] as THREE.InstancedMesh).geometry.uuid, "quality changes keep a shared sphere");
 
 bubbles.update(app.getState().document, [body, bodyB], map, true);
-assert.equal(bubbles.group.children.length, 0, "reduced motion drops the instances");
+assert.equal(bubbles.liveCount(), 0, "reduced motion drops the instances");
+assert.equal(bubbles.group.children.length, 1, "the cloud stays allocated");
 bubbles.update(app.getState().document, [body, bodyB], map, false);
-assert.equal(bubbles.group.children.length, 2);
+assert.equal(bubbles.liveCount(), 12);
 await app.dispatch({ type: "select", ids: [ids[0]!] });
 await app.dispatch({ type: "deleteSelection" });
 bubbles.update(app.getState().document, [body, bodyB], map, false);
-assert.equal(bubbles.group.children.length, 1);
+assert.equal(bubbles.liveCount(), 6);
 bubbles.dispose();
 assert.equal(bubbles.group.children.length, 0);
-console.log("verify-bubbles: rest stability, interior, quality, two mascots and disposal passed");
+
+const charge = createMockApp();
+for (let i = 0; i < 8; i++) assert.equal((await charge.app.dispatch({ type: "addBlob", mascot: true })).ok, true);
+const eightIds = charge.app.getState().document.objects.filter(object => object.mascot).map(object => object.id);
+assert.equal(eightIds.length, 8);
+const eightBodies = eightIds.map((_, index) => ({
+  ...body, id: index + 1, px: (index % 4) * 0.12, pz: Math.floor(index / 4) * 0.12, cage: createCage(0.07, 0.07, 0.07),
+}));
+const eightMap = (id: string) => {
+  const index = eightIds.indexOf(id);
+  return index >= 0 ? index + 1 : null;
+};
+const highEight = { ...charge.app.getState().document, quality: "high" as const };
+const leak = new MascotBubbles();
+const emptyEight = { ...highEight, objects: highEight.objects.filter(object => !object.mascot) };
+for (let cycle = 0; cycle < 8; cycle++) {
+  leak.update(highEight, eightBodies, eightMap, false);
+  assert.equal(leak.group.children.length, 1, `cycle ${cycle} keeps one cloud`);
+  assert.equal(leak.liveCount(), 16, `cycle ${cycle} keeps two instances per mascot`);
+  leak.update(emptyEight, [], eightMap, false);
+  assert.equal(leak.liveCount(), 0, `cycle ${cycle} hides every instance`);
+  assert.equal(leak.group.children.length, 1, `cycle ${cycle} does not allocate a new mesh`);
+}
+leak.update(highEight, eightBodies, eightMap, false);
+const ecoEight = { ...highEight, quality: "eco" as const };
+leak.update(ecoEight, eightBodies, eightMap, false);
+assert.equal(leak.liveCount(), 0, "eco drops bubbles at eight mascots");
+leak.dispose();
+console.log("verify-bubbles: rest stability, interior, quality, two mascots, eight-mascot leak cycle and disposal passed");

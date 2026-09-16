@@ -14,33 +14,33 @@ export function createTable(caustics: CausticField): {
 
   const material = new THREE.MeshPhysicalNodeMaterial();
   material.metalness = 0;
-  material.roughness = 0.68;
-  material.clearcoat = 0.03;
-  material.clearcoatRoughness = 0.82;
+  material.roughness = 0.78;
+  material.clearcoat = 0.02;
+  material.clearcoatRoughness = 0.9;
 
   const wood = Fn(() => {
     const p = positionWorld;
-    const boards = float(22.0);
-    const plank = fract(p.z.mul(boards));
+    const boards = float(7.0);
+    const plank = fract(p.z.mul(boards).add(sin(p.x.mul(0.22)).mul(0.14)).add(sin(p.z.mul(0.9)).mul(0.03)));
     const edge = min(plank, float(1.0).sub(plank));
-    const seam = float(1.0).sub(smoothstep(float(0.012), float(0.055), edge));
+    const seam = float(1.0).sub(smoothstep(float(0.018), float(0.07), edge));
     const plankId = floor(p.z.mul(boards));
     const along = p.x
-      .mul(9.4)
-      .add(sin(p.x.mul(1.15)).mul(0.85))
-      .add(sin(p.z.mul(0.55)).mul(0.4))
-      .add(plankId.mul(1.7));
+      .mul(4.6)
+      .add(sin(p.x.mul(0.62)).mul(1.35))
+      .add(sin(p.z.mul(0.28)).mul(0.55))
+      .add(plankId.mul(2.4));
     const grain = sin(along)
-      .mul(0.18)
-      .add(sin(along.mul(2.8)).mul(0.07))
-      .add(sin(along.mul(8.2).add(plankId.mul(0.6))).mul(0.03));
-    const knot = smoothstep(float(0.9), float(0.985), sin(p.x.mul(1.9).add(plankId.mul(2.1))).mul(sin(p.z.mul(5.6))));
-    const light = vec3(0.72, 0.52, 0.34);
-    const dark = vec3(0.46, 0.3, 0.18);
-    const board = mix(dark, light, grain.add(0.55));
-    const seamCol = vec3(0.34, 0.2, 0.12);
-    const knotted = mix(board, vec3(0.4, 0.24, 0.14), knot.mul(0.28));
-    return mix(knotted, seamCol, seam.mul(0.55));
+      .mul(0.12)
+      .add(sin(along.mul(2.15)).mul(0.05))
+      .add(sin(along.mul(6.4).add(plankId.mul(0.9))).mul(0.02));
+    const knot = smoothstep(float(0.92), float(0.992), sin(p.x.mul(1.15).add(plankId.mul(1.7))).mul(sin(p.z.mul(3.4))));
+    const light = vec3(0.78, 0.66, 0.5);
+    const dark = vec3(0.55, 0.44, 0.32);
+    const board = mix(dark, light, grain.add(0.58));
+    const seamCol = vec3(0.42, 0.32, 0.22);
+    const knotted = mix(board, vec3(0.48, 0.36, 0.24), knot.mul(0.2));
+    return mix(knotted, seamCol, seam.mul(0.42));
   })();
 
   const bounds = caustics.bounds;

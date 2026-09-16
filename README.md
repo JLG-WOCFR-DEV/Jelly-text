@@ -10,6 +10,21 @@ Utiliser Portly conformément à `AGENTS.md`. Commencer par `portly status`, ré
 portly temp 'npm run dev -- --port 5274' --name jelly-preview --path /Volumes/Dev/Code/Jelly-text --port 5274 --timeout 180m
 ```
 
+Prévisualisation du build compilé (HTTP, puis HTTPS auto-signé, autre port que le serveur de développement) :
+
+```sh
+npm run build
+job_id="$(portly temp 'npm run preview' --name jelly-preview --path /Volumes/Dev/Code/Jelly-text --port 5274 --timeout 30m)"
+portly wait "$job_id"
+```
+
+```sh
+job_id="$(portly temp 'npm run preview:https' --name jelly-preview-https --path /Volumes/Dev/Code/Jelly-text --port 5275 --timeout 30m)"
+portly wait "$job_id"
+```
+
+Le dossier `dist/` se sert tel quel (chemins relatifs). Aucune publication tant que le lot 5 n’a pas refermé la porte de sortie.
+
 Vérification complète bornée :
 
 ```sh

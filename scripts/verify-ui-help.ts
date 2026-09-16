@@ -24,8 +24,12 @@ assert(HELP_ITEMS.length >= 5, "help covers the first gestures and engine limits
 assert(HELP_ITEMS.some((item) => item.text.includes("Pas de vidéo")), "limits mention the missing video export");
 assert(HELP_ITEMS.some((item) => item.text.includes("Ajouter") && item.text.includes("Texte")), "help describes explicit text insertion");
 assert(HELP_ITEMS.some((item) => item.title === "Explorer" && item.text.includes("ZQSD")), "help documents AZERTY exploration");
+assert(HELP_ITEMS.some((item) => item.title === "Explorer" && item.text.includes("entrer dans les lettres")), "help mentions walking into letters");
+assert(HELP_ITEMS.some((item) => item.title === "Explorer" && item.text.includes("focus")), "help says locomotion works while Explorer keeps focus");
+assert(HELP_ITEMS.some((item) => item.title === "Fusionner" && item.text.includes("Deux visages")), "help keeps two faces distinct");
 assert(HELP_ITEMS.some((item) => item.title === "Rebondir" && item.text.includes("Espace")), "help documents bounce on Space");
-assert(HELP_ITEMS.some((item) => item.title === "Visage" && item.text.includes("cligne")), "help mentions the reacting face");
+assert(HELP_ITEMS.some((item) => item.title === "Visage" && item.text.includes("cligne") && item.text.includes("marche")), "help mentions the reacting face");
+assert(HELP_ITEMS.some((item) => item.title === "Hybride" && item.text.includes("bulles")), "help mentions quality dropping bubbles");
 assert(helpItems(true).some((item) => item.id === "laboratory"), "laboratory copy exists when the engine is advertised");
 assert(helpItems(false).every((item) => item.id !== "laboratory"), "laboratory copy is omitted when the engine is absent");
 assert(first.element.querySelector('[data-testid="help-laboratory"]'), "hybrid vs laboratory is explained");

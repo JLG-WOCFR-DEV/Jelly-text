@@ -46,6 +46,8 @@ export type BodySample = {
   impactAge?: number;
   /** Radians around Y. Face sits on local +Z. */
   yaw?: number;
+  /** Keyboard or clip walk this step, even before speed crosses the glance threshold. */
+  walking?: boolean;
 };
 
 export type Tether = {
@@ -363,7 +365,7 @@ export function raycastField(
   maxDist = 0.9,
 ): { x: number; y: number; z: number; nearest: number } | null {
   let t = 0.004;
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 400; i++) {
     const x = ox + dx * t;
     const y = oy + dy * t;
     const z = oz + dz * t;
@@ -371,7 +373,7 @@ export function raycastField(
     if (hit.d < 0.0012 && hit.nearest >= 0) {
       return { x, y, z, nearest: hit.nearest };
     }
-    t += Math.max(0.002, hit.d);
+    t += Math.max(0.0012, Math.min(hit.d * 0.3, 0.03));
     if (t > maxDist) {
       return null;
     }

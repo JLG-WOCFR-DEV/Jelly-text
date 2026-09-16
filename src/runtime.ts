@@ -9,11 +9,12 @@ import { SceneLighting } from "./graphics/lighting.ts";
 import { capturePng, exportDimensions } from "./graphics/capture.ts";
 import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
 import { PlayInput } from "./input.ts";
-import { admitObjectTransaction } from "./gestures.ts";
+import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
+import { bounceTargetIds, movedPosition } from "./object-gestures.ts";
 import { mountChrome } from "./ui/chrome.ts";
 import { createWelcomeDocument, createJellyApp, captureRecordedCommand, createDocumentCommandReplay, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
 import { AdaptiveQualityController } from "./services/quality.ts";
-import { DiagnosticsCollector, browserEnvironment, diagnosticsEnabled, measureCPU, type FrameMeasurement, type StageDurations } from "./diagnostics/metrics.ts";
+import { DiagnosticsCollector, browserEnvironment, diagnosticsEnabled, distribution, measureCPU, type FrameMeasurement, type StageDurations } from "./diagnostics/metrics.ts";
 import { runComparison, checkAbort, type BenchmarkGpuSampleListener } from "./services/comparison.ts";
 import { GestureRecorder, ReplayClock, type RecordedClip, type RecordedIntent } from "./services/recording.ts";
 import { FrameSequenceExporter } from "./services/export.ts";
@@ -29,6 +30,7 @@ import { MascotFaces } from "./graphics/mascot.ts";
 import { MascotBubbles } from "./graphics/bubbles.ts";
 import { PropMeshes } from "./graphics/props.ts";
 import { ExploreInput, walkVector, applyWalk } from "./explore.ts";
+import { followLookHeight, recoverExplorePose, walkRecordingDelta } from "./explore-session.ts";
 
 const BASE_COMMANDS=["setEngine","setLabProfile","setColor","applyRecipe","setLight","setFloor","setCamera","setQuality","setPaused","frameAll","reset","loadScene","exportImage","compare","cancelOperation","startRecording","stopRecording","playRecording","stopPlayback","rewindRecording","exportAnimation"] as const;
 const HYBRID_COMMANDS=[...BASE_COMMANDS,"addText","applyText","addBlob","deleteSelection","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
@@ -76,6 +78,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let exploreStart: { px: number; py: number; pz: number } | null = null;
   const exploreKeys = new ExploreInput();
   input.explore = exploreKeys;
+  renderer.domElement.tabIndex = -1;
   const quality=new AdaptiveQualityController(initial.quality);
   const reportEnvironment=()=>{
     const info=(renderer.backend as unknown as {device:{adapterInfo?:Record<string,string>}}).device.adapterInfo;
@@ -90,6 +93,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let benchmarkGpuListener:BenchmarkGpuSampleListener|null=null;
   let ui:ReturnType<typeof mountChrome>|null=null;
   let last=0,lastPublish=0,ignoreDt=true,loopOrigin=0;
+  const frameSamples:number[]=[];
   const applyPresentation=(doc:Readonly<SceneDocument>,previous?:Readonly<SceneDocument>):void=>{
     if(!previous||JSON.stringify(previous.light)!==JSON.stringify(doc.light))lighting.apply(doc.light);
     if(!previous||previous.floor!==doc.floor)table.setKind(doc.floor);
@@ -100,7 +104,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(host.hybrid)host.hybrid.world.solids=props.update(doc);
     caustics.invalidate();
   };
-  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());};
+  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());frameSamples.length=0;delete renderer.domElement.dataset.p95;delete renderer.domElement.dataset.median;delete renderer.domElement.dataset.bodyEvent;};
   const beginGpuFrame=(timestamp:number):void=>{
     measuredTimestamp=timestamp;
     const target=collector,listener=benchmarkGpuListener;
@@ -109,12 +113,45 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   };
   const render=(cpu:StageDurations={}):void=>{
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
-    mascotFaces.update(liveDocument,host.samples(),id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc});
-    mascotBubbles.update(liveDocument,host.samples(),id=>host.physicalId(id),reducedQuery.matches);
+    mascotFaces.update(liveDocument,host.samples(),id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:paused?0:undefined});
+    mascotBubbles.update(liveDocument,host.samples(),id=>host.physicalId(id),reducedQuery.matches,quality.getSettings());
     if(host.hybrid)host.hybrid.world.solids=props.update(liveDocument);
     if(changed){caustics.updateBounds(host.bounds());lighting.invalidateShadow();}
     if(host.mesh)measureCPU(cpu,"caustics",()=>caustics.render(renderer,scene,host.mesh!));
     measureCPU(cpu,"composition",()=>composite.render());
+  };
+  const mascotBody=()=>{
+    const mascot=liveDocument.objects.find(object=>object.mascot);
+    return mascot?host.hybrid?.world.bodies.find(item=>host.objectId(item.id)===mascot.id)??null:null;
+  };
+  const paintCanvasDataset=():void=>{
+    const metrics=host.metrics();
+    renderer.domElement.dataset.mesher="gpu";renderer.domElement.dataset.engine=liveDocument.engine;renderer.domElement.dataset.bodyCount=String(liveDocument.objects.length);renderer.domElement.dataset.grabbing=input.grab?"1":"0";
+    renderer.domElement.dataset.bricks=String(metrics?.bricks??0);renderer.domElement.dataset.dirtyBricks=String(metrics?.dirtyBricks??0);renderer.domElement.dataset.simulationTime=simTime.toFixed(3);
+    renderer.domElement.dataset.paused=paused?"1":"0";
+    const pose=mascotBody();
+    if(pose){
+      renderer.domElement.dataset.mascot=`${pose.px.toFixed(3)},${pose.py.toFixed(3)},${pose.pz.toFixed(3)},${pose.yaw.toFixed(3)}`;
+      renderer.domElement.dataset.grounded=host.hybrid?.world.grounded(pose)?"1":"0";
+    }else{
+      delete renderer.domElement.dataset.mascot;
+      delete renderer.domElement.dataset.grounded;
+    }
+    const faces=mascotFaces.report();
+    if(faces.length)renderer.domElement.dataset.face=faces.map(item=>item.situation).join(" ");
+    else delete renderer.domElement.dataset.face;
+    renderer.domElement.dataset.bubbles=String(mascotBubbles.liveCount());
+    const renderQuality=quality.getSettings();
+    renderer.domElement.dataset.quality=liveDocument.quality;
+    renderer.domElement.dataset.caustic=String(renderQuality.causticSize);
+    if(metrics?.allocatedBufferBytes!=null)renderer.domElement.dataset.allocated=String(metrics.allocatedBufferBytes);
+    else delete renderer.domElement.dataset.allocated;
+    renderer.domElement.dataset.tethers=String(host.tethers().length);
+    renderer.domElement.dataset.geometries=String(renderer.info.memory.geometries);
+    renderer.domElement.dataset.textures=String(renderer.info.memory.textures);
+    const bodyEvent=host.hybrid?.world.lastEvent;
+    if(bodyEvent)renderer.domElement.dataset.bodyEvent=`${bodyEvent.type}:${bodyEvent.id}`;
+    else delete renderer.domElement.dataset.bodyEvent;
   };
   const currentCheckpoint=():Checkpoint=>({engine:host.capture(),paused,time:simTime});
   const restore=async(checkpoint:Checkpoint,document:Readonly<SceneDocument>):Promise<void>=>{
@@ -178,6 +215,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const id=host.physicalId(intent.objectId);if(id===null)throw new Error(`Objet du geste introuvable : ${intent.objectId}`);
     if(intent.type==="walk"){replayWalk={x:intent.x,z:intent.z};replayWalkId=intent.objectId;return;}
     if(intent.type==="jump"){replayJumpPending=true;replayWalkId=intent.objectId;return;}
+    if(intent.type==="bounce"){host.hybrid?.world.bounce([id]);return;}
     if(intent.type==="grab-start"){
       replayWalk=null;replayJumpPending=false;
       const object=host.samples().find(b=>b.id===id);if(!object)throw new Error("Point d’attache introuvable.");
@@ -226,7 +264,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         if(command.type==="cancelOperation"){operation?.abort();return success();}
         if(command.type==="setPaused"){
           if(!command.paused&&host.metrics()?.error)return fail(host.metrics()!.error!);
-          paused=command.paused;if(paused)exploreKeys.clear();if(!paused)simulationError=null;last=performance.now();return success();
+          paused=command.paused;if(paused)exploreKeys.clear();
+          if(!paused){simulationError=null;ignoreDt=true;last=performance.now();}
+          return success();
         }
         if(command.type==="frameAll"){host.refresh();return success(frameAll());}
         if(command.type==="exportImage")return success(await runExclusive("Export de l’image…",async signal=>{const {width,height}=exportDimensions(command.size,command.ratio);return {blob:await capturePng(renderer,camera,()=>render(),width,height,signal),filename:`jelly-${command.size}.png`};},true));
@@ -253,7 +293,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
               while(!playClock.complete){
                 const now=await nextAnimationFrame(signal),dt=(now-previous)/1000;previous=now;
                 if(!paused){playTime=Math.min(source.durationMs,playTime+dt*1000);await playClock.advanceTo(playTime,signal);}
-                render();app.reportSimulation({time:playTime/1000,paused,status:"busy"});
+                render();paintCanvasDataset();app.reportSimulation({time:playTime/1000,paused,status:"busy"});
                 ui?.setProgress(`Lecture · ${(playTime/1000).toFixed(1)} / ${(source.durationMs/1000).toFixed(1)} s`);
               }
               return {completed:true};
@@ -313,10 +353,6 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   // Local facade edits (name, frame-all) also belong to the document. A temporary
   // replay owns its own document until the interactive checkpoint is restored.
   const unsubscribeDocument=app.subscribe(state=>{if(!manual)liveDocument=state.document;});
-  const mascotBody=()=>{
-    const mascot=liveDocument.objects.find(object=>object.mascot);
-    return mascot?host.hybrid?.world.bodies.find(item=>host.objectId(item.id)===mascot.id)??null:null;
-  };
   const applyExploreIntent=(dt:number):void=>{
     const body=mascotBody();
     if(!body||!exploreKeys.enabled)return;
@@ -329,22 +365,17 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       if(objectId){
         if(jump)record({type:"jump",objectId});
         recordedWalkId=objectId;
-        const sig=`${walk.x},${walk.z}`;
-        if(sig!==recordedWalkSig){
-          if(!(sig==="0,0"&&recordedWalkSig===""))record({type:"walk",objectId,x:walk.x,z:walk.z});
-          recordedWalkSig=sig;
-        }
+        const next=walkRecordingDelta(recordedWalkSig,walk);
+        if(next.emit)record({type:"walk",objectId,x:next.emit.x,z:next.emit.z});
+        recordedWalkSig=next.sig;
       }
     }
   };
   const recoverAndFollow=():void=>{
     const body=mascotBody();
     if(!body)return;
-    if(body.py<-0.05||Math.hypot(body.px,body.pz)>0.92){
-      const safe=exploreStart??{px:0,py:.18,pz:0};
-      body.px=safe.px;body.py=Math.max(.18,safe.py);body.pz=safe.pz;body.vx=body.vy=body.vz=0;
-    }
-    input.follow(body.px,Math.max(.02,body.py),body.pz);
+    recoverExplorePose(body,exploreStart);
+    input.follow(body.px,followLookHeight(body.py),body.pz);
   };
   const leaveExplore=():void=>{
     flushRecordedWalk();
@@ -356,24 +387,42 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         if(host.hybrid)await app.dispatch({type:"moveObjects",positions:host.hybrid.positions()});
         await app.dispatch({type:"setCamera",position:camera.position.toArray() as [number,number,number],target:input.controls.target.toArray() as [number,number,number]});
         await app.commitTransaction(transaction);
-      })().catch(error=>ui?.setProgress(String(error)));
+      })().catch(error=>ui?.setProgress(facadeErrorText(error)));
     }
     ui?.setProgress("");
+  };
+  const unpauseSim=():void=>{
+    paused=false;
+    simulationError=null;
+    ignoreDt=true;
+    last=performance.now();
+    app.reportSimulation({paused:false,status:"running",error:null});
   };
   const bounceSelection=async():Promise<void>=>{
     if(input.mode==="explore"||manual||playing||input.ownsPointer()||gesture)return;
     if(!host.hybrid){ui?.setProgress("Le rebond utilise le moteur hybride.");return;}
     const selection=app.getState().presentation.selection;
-    const ids=(selection.length?selection:liveDocument.objects.filter(object=>!object.prop).map(object=>object.id).slice(-1))
-      .map(id=>host.physicalId(id)).filter((id):id is number=>id!==null);
+    const ids=bounceTargetIds(selection,liveDocument.objects,id=>host.physicalId(id));
     if(!ids.length)return;
     try{
-      await app.whenIdle();
-      const transaction=app.beginTransaction("Faire rebondir");
+      let transaction:TransactionId|null=null;
+      const admitted=await admitObjectTransaction({
+        whenIdle:()=>app.whenIdle(),
+        stillHeld:()=>input.mode!=="explore"&&!manual&&!playing&&!input.ownsPointer()&&!gesture,
+        begin:()=>{
+          transaction=app.beginTransaction("Faire rebondir");
+          return transaction;
+        },
+      });
+      if(!admitted||!transaction)return;
       host.hybrid.world.bounce(ids);
-      paused=false;
+      if(recording)for(const id of ids){
+        const objectId=host.objectId(id);
+        if(objectId)record({type:"bounce",objectId});
+      }
+      unpauseSim();
       await app.commitTransaction(transaction);
-    }catch(error){ui?.setProgress(String(error));}
+    }catch(error){ui?.setProgress(facadeErrorText(error));}
   };
   let occlusionSignature="";
   ui=mountChrome(chromeRoot,app,{
@@ -382,13 +431,26 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         const mascot=app.getState().document.objects.find(object=>object.mascot);
         if(!mascot){ui?.setProgress("Ajoute une mascotte pour explorer.");ui?.setToolMode("move");input.setMode("move");return;}
         exploreKeys.enabled=true;exploreKeys.clear();input.setMode("explore");input.controls.enableDamping=false;
-        void app.whenIdle().then(()=>{
-          if(input.mode!=="explore")return;
-          try{if(!exploreTx&&host.hybrid)exploreTx=app.beginTransaction("Explorer");}catch(error){ui?.setProgress(String(error));exploreKeys.enabled=false;ui?.setToolMode("move");input.setMode("move");return;}
+        renderer.domElement.tabIndex=-1;
+        renderer.domElement.focus({preventScroll:true});
+        void admitObjectTransaction({
+          whenIdle:()=>app.whenIdle(),
+          stillHeld:()=>input.mode==="explore"&&!exploreTx&&!!host.hybrid,
+          begin:()=>{
+            exploreTx=app.beginTransaction("Explorer");
+            return exploreTx;
+          },
+        }).then(admitted=>{
+          if(!admitted||input.mode!=="explore")return;
           paused=false;
+          simulationError=null;
+          app.reportSimulation({paused:false,status:"running",error:null});
           const body=mascotBody();
           exploreStart=body?{px:body.px,py:body.py,pz:body.pz}:null;
           ui?.setProgress("Explorer · ZQSD ou flèches pour marcher, Espace pour sauter, Échap pour quitter.");
+        }).catch(error=>{
+          ui?.setProgress(facadeErrorText(error));
+          exploreKeys.enabled=false;ui?.setToolMode("move");input.setMode("move");
         });
         return;
       }
@@ -399,12 +461,20 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     onExploreReturn:()=>{
       if(!exploreTx||!host.hybrid)return;
       const id=exploreTx;exploreTx=null;
-      void app.cancelTransaction(id).then(()=>{
+      void app.cancelTransaction(id).then(async()=>{
         if(input.mode!=="explore")return;
-        exploreTx=app.beginTransaction("Explorer");
+        const admitted=await admitObjectTransaction({
+          whenIdle:()=>app.whenIdle(),
+          stillHeld:()=>input.mode==="explore"&&!exploreTx&&!!host.hybrid,
+          begin:()=>{
+            exploreTx=app.beginTransaction("Explorer");
+            return exploreTx;
+          },
+        });
+        if(!admitted)return;
         const body=mascotBody();
         exploreStart=body?{px:body.px,py:body.py,pz:body.pz}:null;
-      }).catch(error=>ui?.setProgress(String(error)));
+      }).catch(error=>ui?.setProgress(facadeErrorText(error)));
     },
     reportOcclusion:(rects)=>{
       if(disposed)return;
@@ -444,18 +514,25 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   };
   input.onGrabBegin=(id,x,y,z)=>{
     if(manual||playing||input.mode==="explore")return false;
+    const generation=input.admissionGeneration();
     const solidId=input.pickedSolidId;
     if(solidId&&input.mode!=="move")return false;
     if(input.mode==="move"&&!host.hybrid)return false;
+    ui?.setProgress("");
     return admitObjectTransaction({
       whenIdle:()=>app.whenIdle(),
-      stillHeld:()=>input.ownsPointer(id),
+      stillHeld:()=>input.ownsAdmission(generation,id),
       begin:()=>{
         gesture=app.beginTransaction(input.mode==="move"?"Déplacer un objet":"Malaxer la gelée");
         return gesture;
       },
     }).then(admitted=>{
       if(!admitted)return false;
+      if(!input.ownsAdmission(generation,id)){
+        const transaction=gesture;gesture=null;
+        if(transaction)void app.cancelTransaction(transaction).catch(error=>ui?.setProgress(facadeErrorText(error)));
+        return false;
+      }
       ui?.setProgress("");
       void app.dispatch({type:"dismissMessage"});
       if(solidId){
@@ -471,18 +548,19 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         return true;
       }
       host.beginGrab(id,x,y,z);
+      unpauseSim();
       const b=host.samples().find(b=>b.id===id);if(grabObject&&b)record({type:"grab-start",objectId:grabObject,localPoint:[x-b.px,y-b.py,z-b.pz],target:[x,y,z]});return true;
-    }).catch(error=>{ui?.setProgress(String(error));return false;});
+    }).catch(error=>{ui?.setProgress(facadeErrorText(error));return false;});
   };
   input.onDragMove=(_id,delta)=>{
     if(!moveOrigin||!grabObject)return;
     const solid=props.solids(liveDocument).find(item=>item.id===grabObject);
     if(solid){
-      queueMove({type:"moveObjects",positions:[{id:grabObject,position:[moveOrigin[0]+delta[0],Math.max(solid.hy,moveOrigin[1]+delta[1]),moveOrigin[2]+delta[2]]}]});
+      queueMove({type:"moveObjects",positions:[{id:grabObject,position:movedPosition(moveOrigin,delta,solid.hy)}]});
       return;
     }
     const body=host.samples().find(b=>host.objectId(b.id)===grabObject);if(!body)return;
-    queueMove({type:"moveObjects",positions:[{id:grabObject,position:[moveOrigin[0]+delta[0],Math.max(bodyHalfHeight(body),moveOrigin[1]+delta[1]),moveOrigin[2]+delta[2]]}]});
+    queueMove({type:"moveObjects",positions:[{id:grabObject,position:movedPosition(moveOrigin,delta,bodyHalfHeight(body))}]});
   };
   input.onGrabEnd=cancelled=>{
     const restorePause=moveOrigin?pauseBeforeMove:null;
@@ -491,14 +569,14 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       const transaction=gesture;gesture=null;
       void settleMoves().then(()=>{
         if(transaction)return cancelled?app.cancelTransaction(transaction):app.commitTransaction(transaction);
-      }).catch(error=>ui?.setProgress(String(error)));
+      }).catch(error=>ui?.setProgress(facadeErrorText(error)));
       if(restorePause!==null)queueMicrotask(()=>{paused=restorePause;});
       return;
     }
     host.endGrab(input.grab,cancelled);if(grabObject)record({type:"grab-end",objectId:grabObject});grabObject=null;
     const transaction=gesture;gesture=null;if(!transaction)return;
-    if(cancelled)void app.cancelTransaction(transaction).catch(error=>ui?.setProgress(String(error)));
-    else {if(!recording)void app.dispatch({type:"moveObjects",positions:host.hybrid?.positions()??[]});void app.commitTransaction(transaction).catch(error=>ui?.setProgress(String(error)));}
+    if(cancelled)void app.cancelTransaction(transaction).catch(error=>ui?.setProgress(facadeErrorText(error)));
+    else {if(!recording)void app.dispatch({type:"moveObjects",positions:host.hybrid?.positions()??[]});void app.commitTransaction(transaction).catch(error=>ui?.setProgress(facadeErrorText(error)));}
   };
   const onCameraEnd=()=>{if(!manual&&!playing&&input.mode!=="explore"&&!input.ownsPointer()&&!gesture&&!app.getState().presentation.transaction)dispatch({type:"setCamera",position:camera.position.toArray(),target:input.controls.target.toArray()});};input.controls.addEventListener("end",onCameraEnd);
   const onVisibility=()=>{hidden=document.hidden;last=performance.now();quality.resetMeasurements();if(hidden){exploreKeys.clear();input.escape();}};document.addEventListener("visibilitychange",onVisibility);
@@ -512,7 +590,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const frame=async(now:number)=>{
     if(!running||framePending)return;
     if(ignoreDt||last===0){ignoreDt=false;last=now;loopOrigin=now;}
-    const frameMs=now-last;last=now;if(hidden||manual)return;
+    const frameMs=now-last;last=now;if(hidden||manual||operation)return;
     framePending=true;
     try{
       const dt=Math.max(0,frameMs/1000),cpu:StageDurations={};
@@ -540,8 +618,19 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       host.sampleDiagnostics(now);
       const metrics=host.metrics();if(metrics?.error){paused=true;simulationError=metrics.error;}
       const settings=quality.observe(frameMs,now);if(settings){rendererHandle.setPixelBudget(settings.pixelBudget);caustics.setSize(settings.causticSize);}
-      renderer.domElement.dataset.mesher="gpu";renderer.domElement.dataset.engine=liveDocument.engine;renderer.domElement.dataset.bodyCount=String(liveDocument.objects.length);renderer.domElement.dataset.grabbing=input.grab?"1":"0";
-      renderer.domElement.dataset.bricks=String(metrics?.bricks??0);renderer.domElement.dataset.dirtyBricks=String(metrics?.dirtyBricks??0);renderer.domElement.dataset.simulationTime=simTime.toFixed(3);
+      paintCanvasDataset();
+      const liveTx=app.getState().presentation.transaction;
+      renderer.domElement.dataset.transaction=liveTx?liveTx.id:"";
+      if(!bootHitch&&frameMs>0&&frameMs<200){
+        frameSamples.push(frameMs);
+        if(frameSamples.length>180)frameSamples.shift();
+      }
+      if(frameSamples.length>=45){
+        const stats=distribution(frameSamples);
+        if(stats.p95Ms!==null)renderer.domElement.dataset.p95=stats.p95Ms.toFixed(1);
+        if(stats.medianMs!==null)renderer.domElement.dataset.median=stats.medianMs.toFixed(1);
+        renderer.domElement.dataset.frameSamples=String(stats.samples);
+      }
       if(now-lastPublish>500){
         lastPublish=now;app.reportSimulation({time:simTime,paused,status:simulationError?"error":paused?"paused":"running",error:simulationError});
         if(collectDiagnostics){

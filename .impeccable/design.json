@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-13T17:04:14.855Z",
+  "title": "Design System: Jelly Text",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Warm paper",
+        "tonalRamp": [
+          "oklch(15% 0.03 75)",
+          "oklch(27% 0.03 75)",
+          "oklch(38% 0.03 75)",
+          "oklch(50% 0.03 75)",
+          "oklch(62% 0.03 75)",
+          "oklch(73% 0.03 75)",
+          "oklch(85% 0.03 75)",
+          "oklch(95% 0.03 75)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Dark ink",
+        "tonalRamp": [
+          "oklch(15% 0.02 75)",
+          "oklch(27% 0.02 75)",
+          "oklch(38% 0.02 75)",
+          "oklch(50% 0.02 75)",
+          "oklch(62% 0.02 75)",
+          "oklch(73% 0.02 75)",
+          "oklch(85% 0.02 75)",
+          "oklch(95% 0.02 75)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted brown",
+        "tonalRamp": [
+          "oklch(15% 0.03 75)",
+          "oklch(27% 0.03 75)",
+          "oklch(38% 0.03 75)",
+          "oklch(50% 0.03 75)",
+          "oklch(62% 0.03 75)",
+          "oklch(73% 0.03 75)",
+          "oklch(85% 0.03 75)",
+          "oklch(95% 0.03 75)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Warm ivory",
+        "tonalRamp": [
+          "oklch(15% 0.012 85)",
+          "oklch(27% 0.012 85)",
+          "oklch(38% 0.012 85)",
+          "oklch(50% 0.012 85)",
+          "oklch(62% 0.012 85)",
+          "oklch(73% 0.012 85)",
+          "oklch(85% 0.012 85)",
+          "oklch(95% 0.012 85)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Dark green",
+        "tonalRamp": [
+          "oklch(15% 0.04 135)",
+          "oklch(27% 0.04 135)",
+          "oklch(38% 0.04 135)",
+          "oklch(50% 0.04 135)",
+          "oklch(62% 0.04 135)",
+          "oklch(73% 0.04 135)",
+          "oklch(85% 0.04 135)",
+          "oklch(95% 0.04 135)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Hover green",
+        "tonalRamp": [
+          "oklch(15% 0.06 135)",
+          "oklch(27% 0.06 135)",
+          "oklch(38% 0.06 135)",
+          "oklch(50% 0.06 135)",
+          "oklch(62% 0.06 135)",
+          "oklch(73% 0.06 135)",
+          "oklch(85% 0.06 135)",
+          "oklch(95% 0.06 135)"
+        ]
+      },
+      "selected": {
+        "role": "primary",
+        "displayName": "Pale green",
+        "tonalRamp": [
+          "oklch(15% 0.045 115)",
+          "oklch(27% 0.045 115)",
+          "oklch(38% 0.045 115)",
+          "oklch(50% 0.045 115)",
+          "oklch(62% 0.045 115)",
+          "oklch(73% 0.045 115)",
+          "oklch(85% 0.045 115)",
+          "oklch(95% 0.045 115)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "label": {
+        "displayName": "Control label",
+        "purpose": "Compact toolbar and button labels."
+      },
+      "panel-title": {
+        "displayName": "Creation heading",
+        "purpose": "Ajouter à la scène heading."
+      }
+    },
+    "shadows": [
+      {
+        "name": "toolbar",
+        "value": "0 3px 7px #372d2010, 0 12px 32px #372d2017",
+        "purpose": "Floating top toolbar."
+      },
+      {
+        "name": "creation-panel",
+        "value": "0 7px 18px #372d2014, 0 24px 55px #372d2024",
+        "purpose": "Creation popover."
+      },
+      {
+        "name": "help",
+        "value": "0 12px 32px #49372222",
+        "purpose": "Help card."
+      }
+    ],
+    "motion": [
+      {
+        "name": "mascot-blink-cycle",
+        "value": "4.6s",
+        "purpose": "Idle blinking; per-object phase and a 0.22s blink. Suppressed with reduced motion."
+      },
+      {
+        "name": "chrome-state",
+        "value": "none",
+        "purpose": "Immediate chrome state changes; reduced motion disables CSS transitions and animations."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "toolbar-wrap",
+        "value": "600px"
+      },
+      {
+        "name": "settings-sheet",
+        "value": "800px"
+      }
+    ],
+    "notes": [
+      "Tonal ramps are synthesized preview metadata, not additional implementation tokens.",
+      "Component snippets represent static styling; application behavior remains in source."
+    ]
+  },
+  "components": [
+    {
+      "name": "Ajouter",
+      "kind": "button",
+      "refersTo": "button-add",
+      "description": "Primary creation trigger.",
+      "html": "<button class=\"ds-add\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Ajouter</button>",
+      "css": ".ds-add{font-family:ui-sans-serif,system-ui,'Segoe UI',sans-serif;font-size:13px;line-height:1.35;cursor:pointer;display:inline-flex;align-items:center;gap:8px;background:#33452c;color:#fff;border:0;border-radius:9px;padding:0 17px;min-height:40px;font-weight:600}.ds-add:hover:not(:disabled),.ds-add[aria-expanded=\"true\"]{background:#455d38}.ds-add:focus-visible{outline:2px solid #5c482e;outline-offset:3px}.ds-add:disabled{opacity:.48;cursor:not-allowed}"
+    },
+    {
+      "name": "Selected tool",
+      "kind": "button",
+      "refersTo": "button-tool-selected",
+      "description": "Distinct move/deform selection.",
+      "html": "<button class=\"ds-tool\" aria-label=\"Déplacer les objets\" aria-pressed=\"true\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3\"/></svg></button>",
+      "css": ".ds-tool{font-family:ui-sans-serif,system-ui,'Segoe UI',sans-serif;font-size:13px;line-height:1.35;cursor:pointer;display:inline-grid;place-items:center;width:40px;height:40px;border:0;border-radius:8px;background:transparent;color:#2a2218}.ds-tool[aria-pressed=\"true\"]{background:#e6eccc;color:#334218}.ds-tool:hover:not(:disabled){background:#ede8de}.ds-tool:focus-visible{outline:2px solid #5c482e;outline-offset:3px}.ds-tool:disabled{opacity:.48;cursor:not-allowed}"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "description": "Text entry in the creation popover.",
+      "html": "<label class=\"ds-label\">Texte<input class=\"ds-input\" type=\"text\" placeholder=\"Un mot, une initiale…\"></label>",
+      "css": ".ds-label{display:grid;gap:6px;font:13px ui-sans-serif,system-ui,sans-serif;color:#2a2218}.ds-input{width:100%;border:1px solid #c9c0b1;border-radius:7px;background:#fffdf8;padding:10px 12px;font:16px ui-sans-serif,system-ui,sans-serif;color:#2a2218;caret-color:#33452c}.ds-input::placeholder{color:#71685b}.ds-input:focus-visible{outline:2px solid #5c482e;outline-offset:2px}.ds-input:disabled{opacity:.48;cursor:not-allowed}"
+    },
+    {
+      "name": "Toolbar",
+      "kind": "nav",
+      "description": "Centered floating rail; representative tool and creation action.",
+      "html": "<div class=\"ds-rail\" role=\"toolbar\" aria-label=\"Jelly Text\"><button class=\"ds-tool\" aria-label=\"Déplacer les objets\" aria-pressed=\"true\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3\"/></svg></button><button class=\"ds-add\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Ajouter</button></div>",
+      "css": ".ds-add{font-family:ui-sans-serif,system-ui,'Segoe UI',sans-serif;font-size:13px;line-height:1.35;cursor:pointer;display:inline-flex;align-items:center;gap:8px;background:#33452c;color:#fff;border:0;border-radius:9px;padding:0 17px;min-height:40px;font-weight:600}.ds-add:hover:not(:disabled),.ds-add[aria-expanded=\"true\"]{background:#455d38}.ds-add:focus-visible{outline:2px solid #5c482e;outline-offset:3px}.ds-add:disabled{opacity:.48;cursor:not-allowed}.ds-tool{font-family:ui-sans-serif,system-ui,'Segoe UI',sans-serif;font-size:13px;line-height:1.35;cursor:pointer;display:inline-grid;place-items:center;width:40px;height:40px;border:0;border-radius:8px;background:transparent;color:#2a2218}.ds-tool[aria-pressed=\"true\"]{background:#e6eccc;color:#334218}.ds-tool:hover:not(:disabled){background:#ede8de}.ds-tool:focus-visible{outline:2px solid #5c482e;outline-offset:3px}.ds-tool:disabled{opacity:.48;cursor:not-allowed}.ds-rail{display:flex;align-items:center;justify-content:center;gap:12px;padding:7px 9px;width:max-content;max-width:100%;border-radius:14px;background:#faf7f0;box-shadow:0 3px 7px #372d2010,0 12px 32px #372d2017}"
+    },
+    {
+      "name": "Creation panel",
+      "kind": "card",
+      "refersTo": "creation-panel",
+      "description": "Ivory surface for on-demand creation.",
+      "html": "<section class=\"ds-panel\" aria-label=\"Ajouter à la scène\"><h2>Ajouter à la scène</h2><p>Texte</p></section>",
+      "css": ".ds-panel{width:280px;max-width:calc(100vw - 64px);padding:20px;border-radius:14px;background:#faf7f0;color:#2a2218;box-shadow:0 7px 18px #372d2014,0 24px 55px #372d2024;font:13px ui-sans-serif,system-ui,sans-serif}.ds-panel h2{font-size:17px;font-weight:650;letter-spacing:-.02em;margin:0 0 12px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The material is the product; chrome stays out of the way.",
+    "overview": "Jelly Text is a playground of transmissive jelly letters. The material is the product; chrome stays out of the way. Warm ivory surfaces and green controls frame the scene, with a centered toolbar and creation controls revealed on demand.",
+    "keyCharacteristics": [
+      "Quiet floating controls.",
+      "Warm ivory and green.",
+      "Soft, expressive jelly objects."
+    ],
+    "rules": [],
+    "dos": [
+      "Do keep the scene visually dominant.",
+      "Do keep move and deform as distinct, visibly selected tools.",
+      "Do retain a single rounded mascot body with a small expressive face."
+    ],
+    "donts": [
+      "Don't give the mascot a bilobed body.",
+      "Don't leave Ajouter and Aide open together."
+    ]
+  }
+}

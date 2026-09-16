@@ -269,6 +269,19 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .panel-content { display: flex; flex-direction: column; gap: 10px; }
 .control-section { padding-top: 16px; margin-top: 10px; border-top: 1px solid var(--line); }
 .control-section h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.expression-board-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 6px;
+}
+.expression-board-cell { margin: 0; text-align: center; }
+.expression-board-cell svg { display: block; width: 100%; height: auto; }
+.expression-board-cell figcaption {
+  margin-top: 4px;
+  font-size: 11px;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
 .control-label { font-size: 13px; font-weight: 500; }
 .control-field { display: flex; flex-direction: column; gap: 5px; margin: 4px 0; min-width: 0; }
 .control-field input:not([type="range"]), .control-field select, .control-field textarea, .library-row input { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fffbf4; font-size: 14px; }
@@ -330,12 +343,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   min-height: 44px; padding: 4px; border-radius: 8px;
   background: #e8d9c4; border: 1px solid #ac987d;
 }
-.scene-preview-letter, .scene-preview-blob, .scene-preview-more {
+.scene-preview-letter, .scene-preview-blob, .scene-preview-mascot, .scene-preview-more {
   display: grid; place-items: center; min-width: 14px; height: 22px;
   font-size: 11px; font-weight: 700; color: #2a2218;
   border-radius: 4px; border: 1px solid #ac987d80;
 }
 .scene-preview-blob { width: 18px; height: 18px; border-radius: 50%; }
+.scene-preview-mascot { width: 14px; height: 20px; border-radius: 50% / 58%; }
 .scene-preview-more { background: transparent; border: 0; font-weight: 600; color: var(--muted); }
 .scene-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .scene-name { font-size: 13px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }

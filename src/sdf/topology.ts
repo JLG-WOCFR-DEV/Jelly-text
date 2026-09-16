@@ -1,5 +1,5 @@
 import { LETTER, MESH, SMOOTH } from "../constants.ts";
-import { bodySdf, evalDistance, type BodySample, type Tether, NO_TETHERS } from "./field.ts";
+import { bodyHalfHeight, bodySdf, evalDistance, type BodySample, type Tether, NO_TETHERS } from "./field.ts";
 import { getGlyph } from "./glyphs.ts";
 import { cageDisplacement, inverseCage } from "../physics/cage.ts";
 import { clamp } from "./ops.ts";
@@ -14,6 +14,17 @@ export type Link = {
 };
 export type SurfaceContact = { anchorA: Point3; anchorB: Point3; gap: number; penetration: number };
 export function pairDistance(a: BodySample,b: BodySample):number {return Math.hypot(a.px-b.px,a.py-b.py,a.pz-b.pz);}
+/** Two faces stay distinct. A mascot can melt into letters and drops. */
+export function canFuseIdentities(a: { mascot?: boolean }, b: { mascot?: boolean }): boolean {
+  return !a.mascot || !b.mascot;
+}
+/** Standing on a body, not walking through its volume. */
+export function perchedAbove(upper: BodySample, lower: BodySample): boolean {
+  if (upper.py <= lower.py + 0.004) return false;
+  const span = bodyHalfHeight(upper) + bodyHalfHeight(lower);
+  if (upper.py - lower.py < span * 0.42) return false;
+  return Math.hypot(upper.px - lower.px, upper.pz - lower.pz) < (upper.radius + lower.radius) * 1.35;
+}
 export function physicalNeckRadius(a:BodySample,b:BodySample,rest:number):number {
   const stretch=Math.max(1,pairDistance(a,b)/Math.max(rest,1e-4));
   return Math.min(a.radius,b.radius)*.2 / (stretch*stretch);

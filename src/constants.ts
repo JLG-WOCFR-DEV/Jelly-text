@@ -47,7 +47,7 @@ export const OPTICAL = {
 } as const;
 
 export const CAMERA = {
-  minDistance: 0.18,
+  minDistance: 0.1,
   maxDistance: 4,
   fov: 36,
 } as const;

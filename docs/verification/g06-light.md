@@ -19,7 +19,7 @@ Harnais `scripts/verify-ui-light.html` (`createMockApp`, panneau Lumière ouvert
 
 | Scénario | Attendu | Observé |
 | --- | --- | --- |
-| Studio doux par défaut | Preset `soft` du registre | Statut Studio doux, cartes latérale/contre-jour décochées |
+| Studio bleu par défaut | Preset `soft` du registre | Statut Studio bleu, cartes latérale/contre-jour décochées |
 | Lumière latérale / Contre-jour | `setLight({preset})` | Latérale 70/25/1.15 ; contre-jour 180/40/1.1 |
 | Glisser l’intensité | Une transaction, `preset: custom` | Dix previews → 2.1 custom, un undo, lettres et caméra intactes |
 | Rétablir l’éclairage | Dernier preset nommé seulement | Retour Contre-jour 1.10, sol Bois inchangé |

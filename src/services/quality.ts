@@ -83,3 +83,16 @@ export function renderPixelRatio(width: number, height: number, deviceRatio: num
   if (![width, height, deviceRatio, pixelBudget].every((value) => Number.isFinite(value) && value > 0)) return 1;
   return Math.min(deviceRatio, Math.sqrt(pixelBudget / (width * height)));
 }
+
+/** Auto follows the adapted budgets; a missing sample stays at balanced, never invented as high. */
+export function resolvedQuality(
+  quality: QualityMode,
+  settings?: Pick<RenderQuality, "pixelBudget" | "causticSize">,
+): Exclude<QualityMode, "auto"> {
+  if (quality === "eco" || quality === "balanced" || quality === "high") return quality;
+  if (!settings) return "balanced";
+  if (settings.pixelBudget <= QUALITY_PROFILES.eco.pixelBudget) return "eco";
+  if (settings.causticSize <= 256) return "eco";
+  if (settings.pixelBudget >= QUALITY_PROFILES.high.pixelBudget) return "high";
+  return "balanced";
+}

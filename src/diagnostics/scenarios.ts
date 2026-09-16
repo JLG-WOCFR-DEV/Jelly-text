@@ -2,7 +2,7 @@ import { getSceneFixture } from "./fixtures.ts";
 import type { SceneFixture } from "./fixtures.ts";
 import type { RecordedClip, TimedIntent, Vector3Tuple } from "../services/recording.ts";
 
-export type DiagnosticScenario = "drop" | "compress" | "stretch" | "contact" | "separate" | "light";
+export type DiagnosticScenario = "drop" | "compress" | "stretch" | "contact" | "separate" | "light" | "walk";
 
 /** Intent fixtures, never screen coordinates. Runtime adapters validate/map command payloads. */
 export function createDiagnosticClip(fixtureId: string, scenario: DiagnosticScenario): RecordedClip<SceneFixture> {
@@ -32,6 +32,13 @@ export function createDiagnosticClip(fixtureId: string, scenario: DiagnosticScen
     move(second.id, [first.position[0] + 0.035, 0.065, 0], 12_000);
     if (scenario === "separate") move(second.id, [first.position[0] + 0.20, 0.08, 0], 19_000);
     end(second.id, scenario === "separate" ? 20_000 : 12_500);
+  } else if (scenario === "walk") {
+    const mascot = scene.bodies.find((body) => body.mascot);
+    if (!mascot) throw new Error("Walk scenario requires a mascot");
+    events.push({ atMs: 200, intent: { type: "walk", objectId: mascot.id, x: 0, z: -1 } });
+    events.push({ atMs: 900, intent: { type: "jump", objectId: mascot.id } });
+    events.push({ atMs: 1600, intent: { type: "walk", objectId: mascot.id, x: 0, z: 0 } });
+    return { format: "jelly-clip", version: 1, scene, durationMs: 4_000, sampleHz: 60, events, loop: false };
   } else if (scenario === "light") {
     events.push({ atMs: 3000, intent: { type: "command", command: { type: "diagnostic-light", position: [-0.25, 0.35, 0.1], intensity: 2 } } });
     events.push({ atMs: 10_000, intent: { type: "command", command: { type: "diagnostic-light", position: [0.25, 0.35, 0.1], intensity: 2 } } });

@@ -1,7 +1,7 @@
 import { installMiniDom, MiniEvent } from "./verify-ui-shell-dom.ts";
 installMiniDom();
 
-import { createMockApp } from "../src/app/index.ts";
+import { createMockApp, createJellyApp, createDefaultDocument, MockJellyRuntime, TRANSACTION_BUSY_MESSAGE } from "../src/app/index.ts";
 import { mountMaterialPanel } from "../src/ui/material-panel.ts";
 
 let assertions = 0;
@@ -117,4 +117,52 @@ panel.render(app.getState());
 
 assert(panel.cancelActive() === false, "cancelActive is quiet when idle");
 panel.dispose();
+
+class GatedRuntime extends MockJellyRuntime {
+  hold: Promise<void> | null = null;
+  private releaseHold: (() => void) | null = null;
+  gate(): void {
+    this.hold = new Promise((resolve) => {
+      this.releaseHold = resolve;
+    });
+  }
+  release(): void {
+    this.releaseHold?.();
+    this.hold = null;
+    this.releaseHold = null;
+  }
+  override applyDocument(...args: Parameters<MockJellyRuntime["applyDocument"]>) {
+    const result = super.applyDocument(...args);
+    if (!this.hold) return result;
+    return this.hold.then(() => result);
+  }
+}
+
+let sliderError = "";
+const gatedDocument = createDefaultDocument();
+const gatedAdapter = new GatedRuntime(gatedDocument);
+const gatedApp = createJellyApp(gatedAdapter, gatedDocument);
+const gatedPanel = mountMaterialPanel(gatedApp, {
+  run: (command) => gatedApp.dispatch(command),
+  onError: (error) => {
+    sliderError = error instanceof Error ? error.message : String(error);
+  },
+});
+document.body.append(gatedPanel.element);
+gatedPanel.render(gatedApp.getState());
+const gatedSoftness = gatedPanel.element.querySelector('[data-testid="slider-softness"]') as HTMLInputElement;
+gatedAdapter.gate();
+const cameraHold = gatedApp.dispatch({ type: "setCamera", position: [0.2, 0.2, 0.3], target: [0, 0.04, 0] });
+gatedSoftness.dispatchEvent(new MiniEvent("pointerdown", { bubbles: true }) as unknown as PointerEvent);
+await flush();
+assert(sliderError !== TRANSACTION_BUSY_MESSAGE, "a pending camera does not surface the transaction busy message on a slider");
+assert(gatedApp.getState().presentation.transaction === null, "slider waits instead of opening while the camera is held");
+gatedAdapter.release();
+await cameraHold;
+await flush(40);
+assert(gatedApp.getState().presentation.transaction, "slider opens after the camera command");
+gatedSoftness.dispatchEvent(new MiniEvent("pointercancel", { bubbles: true }) as unknown as PointerEvent);
+await flush();
+assert(gatedApp.getState().presentation.transaction === null, "cancelled slider leaves no orphan transaction");
+gatedPanel.dispose();
 console.log(`UI material: ${assertions} assertions passed.`);

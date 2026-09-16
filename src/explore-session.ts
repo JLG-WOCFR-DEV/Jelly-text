@@ -1,0 +1,41 @@
+export const EXPLORE_RECOVER_RADIUS = 0.92;
+export const EXPLORE_RECOVER_FLOOR = -0.05;
+export const EXPLORE_SAFE_HEIGHT = 0.18;
+
+export type ExplorePose = {
+  px: number;
+  py: number;
+  pz: number;
+  vx: number;
+  vy: number;
+  vz: number;
+};
+
+export type ExploreOrigin = { px: number; py: number; pz: number };
+
+/** Teleport a fallen or escaped mascot back to the explore start. Mutates and returns whether it recovered. */
+export function recoverExplorePose(body: ExplorePose, start: ExploreOrigin | null): boolean {
+  if (body.py >= EXPLORE_RECOVER_FLOOR && Math.hypot(body.px, body.pz) <= EXPLORE_RECOVER_RADIUS) return false;
+  const safe = start ?? { px: 0, py: EXPLORE_SAFE_HEIGHT, pz: 0 };
+  body.px = safe.px;
+  body.py = Math.max(EXPLORE_SAFE_HEIGHT, safe.py);
+  body.pz = safe.pz;
+  body.vx = body.vy = body.vz = 0;
+  return true;
+}
+
+export function followLookHeight(py: number): number {
+  return Math.max(0.02, py);
+}
+
+export function walkSignature(walk: { x: number; z: number }): string {
+  return `${walk.x},${walk.z}`;
+}
+
+/** Direction changes (and the first stop after motion) are the only walk events a clip needs. */
+export function walkRecordingDelta(previous: string, walk: { x: number; z: number }): { sig: string; emit: { x: number; z: number } | null } {
+  const sig = walkSignature(walk);
+  if (sig === previous) return { sig, emit: null };
+  if (sig === "0,0" && previous === "") return { sig, emit: null };
+  return { sig, emit: walk };
+}

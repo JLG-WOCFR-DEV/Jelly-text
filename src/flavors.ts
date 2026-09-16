@@ -24,7 +24,7 @@ export const JELLY_FLAVORS: Record<FlavorName, JellyFlavor> = {
     name: "blueberry",
     label: "Myrtille",
     surface: "#a9d9ff",
-    absorption: [14, 8, 3],
+    absorption: [18, 9, 2.4],
   },
   lemon: {
     name: "lemon",

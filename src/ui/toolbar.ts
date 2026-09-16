@@ -154,7 +154,10 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     element.dataset.tool = mode;
     const playback = state.presentation.operation === "playRecording";
     pause.disabled = (busy && !playback) || !capabilities.commands.includes("setPaused");
-    const name = playback ? state.simulation.paused ? "Reprendre la lecture" : "Pause lecture" : state.simulation.paused ? "Reprendre" : "Pause";
+    const name = playback
+      ? state.simulation.paused ? "Reprendre la lecture" : "Pause lecture"
+      : state.simulation.status === "error" ? "Réessayer"
+      : state.simulation.paused ? "Reprendre" : "Pause";
     setControlName(pause, name); pause.dataset.icon = state.simulation.paused ? "play" : "pause";
     pause.setAttribute("aria-pressed", String(state.simulation.paused));
     capture.disabled = busy || !capabilities.commands.includes("addText");

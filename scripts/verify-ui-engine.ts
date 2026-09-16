@@ -41,6 +41,7 @@ assert(hybridPanel.element.querySelector('[data-testid="engine-hybrid"]')?.getAt
 assert(hybridLab.disabled, "Laboratoire is disabled when missing from availableEngines");
 assert(hybridApply.disabled, "restart stays quiet until the engine actually changes");
 assert(resolution.textContent === "Résolution observée : indisponible", "resolution stays unavailable without a diagnostic");
+assert([...hybridPanel.element.querySelectorAll(".control-hint")].some((node) => node.textContent?.includes("bulles")), "quality hint mentions eco dropping bubbles");
 
 await hybridOnly.app.dispatch({ type: "setQuality", quality: "high" });
 hybridPanel.render(hybridOnly.app.getState());

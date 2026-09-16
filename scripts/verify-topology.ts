@@ -1,6 +1,6 @@
 import { MESH, SMOOTH } from "../src/constants.ts";
 import { srgbChannelToLinear, FLAVOR_OPTICS, type BodySample } from "../src/sdf/field.ts";
-import { shouldBreak, shouldMerge, pairDistance, neckSdf, taffyRadius } from "../src/sdf/topology.ts";
+import { shouldBreak, shouldMerge, pairDistance, neckSdf, taffyRadius, canFuseIdentities } from "../src/sdf/topology.ts";
 import { DEFAULT_FLAVOR } from "../src/flavors.ts";
 
 function body(id: number, x: number, extras: Partial<BodySample> = {}): BodySample {
@@ -36,6 +36,8 @@ function assert(cond: boolean, message: string): void {
 const closeA = body(1, 0);
 const closeB = body(2, 0.03);
 assert(shouldMerge(closeA, closeB), "overlapping blobs merge");
+assert(canFuseIdentities({ mascot: true }, { mascot: undefined }), "a mascot can fuse with a drop");
+assert(!canFuseIdentities({ mascot: true }, { mascot: true }), "two mascots keep distinct faces");
 
 const farA = body(1, 0);
 const farB = body(2, 0.22, { fusion: 0 });

@@ -23,8 +23,11 @@ world.removeBodies(ids: readonly number[]): void;
 world.beginGrab(id: number, hitX: number, hitY: number, hitZ: number): void;
 world.endGrab(grab: GrabState | null): void;
 world.cancelGrab(grab: GrabState | null): void;
+world.bounce(ids?: readonly number[], strength?: number): void;
 world.step(grab: GrabState | null, reduced: boolean): void;
 ```
+
+`endGrab` borne la vitesse de relâchement (0,52 m/s, `vy` minimum −0,2) et allonge la cage au décollage si `vy > 0,08`. `cancelGrab` remet les vitesses à zéro et n’émet pas `release` : une annulation ne lance pas l’objet. `bounce` (Faire rebondir) ajoute une impulsion verticale et un squash, sans passer par une prise. Les événements `grab`, `release`, `impact` et `settled` sont exposés via `onBodyEvent` et `lastEvent` ; le visage les consomme par `grabbing`, `impactAge`, `vy` et le yaw. Après un impact hors prise, il passe à la joie (retour au calme) puis au repos. Le regard de marche suit la vitesse locale, pas l’axe monde.
 
 `configureDefaults` modifie les prochaines insertions uniquement. `configure(patch, ids)` cible les corps indiqués. Sans `ids`, `configure` modifie les valeurs par défaut et les corps existants. Une liste vide ne cible aucun corps.
 
@@ -88,7 +91,7 @@ Les corps endormis ne reçoivent plus d’oscillation permanente. Le squash, l�
 
 ## Transactions et événements
 
-Un clic inférieur à trois pixels sélectionne. Au-delà, le runtime ouvre d’abord la transaction et accepte le grab ; la sélection est envoyée ensuite. Cet ordre est obligatoire : une sélection déjà en file d’attente ferait refuser l’ouverture synchrone de la transaction.
+Un clic inférieur à trois pixels sélectionne. Au-delà, le runtime ouvre d’abord la transaction et accepte le grab ; la sélection est envoyée ensuite. Cet ordre est obligatoire : une sélection déjà en file d’attente ferait refuser l’ouverture synchrone de la transaction. L’attente d’admission est liée à la génération du pointeur : relâcher puis recliquer le même objet n’autorise pas l’attente précédente à ouvrir une transaction orpheline.
 
 `onGrabEnd(cancelled)` est appelé une seule fois, avec `input.grab` encore disponible. Le runtime restaure le checkpoint si `cancelled` est vrai. `pointercancel`, perte de capture, perte de focus de la fenêtre et Escape annulent. Une libération provenant d’un autre pointeur est ignorée. Escape ne réinitialise jamais toute la scène.
 
@@ -104,10 +107,15 @@ Un checkpoint est une copie profonde sérialisable, avec version 1 : champs phys
 
 Toutes les commandes passent par Portly selon `AGENTS.md`.
 
-- `scripts/verify-physics.ts` : saisie répétée, sommeil stable, contacts de O, ouvertures préservées, rupture avec vrai col, hystérésis, fusion désactivée/lente, snapshots, annulation, volume de cage borné, détente, équivalence 30/60/120 Hz, accents et changements de matière conservant la cage.
+- `scripts/verify-physics.ts` : saisie répétée, sommeil stable, contacts de O, ouvertures préservées, rupture avec vrai col, hystérésis, fusion désactivée/lente, snapshots, annulation, volume de cage borné, détente, équivalence 30/60/120 Hz, accents et changements de matière conservant la cage, chutes, 30 lancers, événements grab/release/impact/settled, allongement au décollage.
 - `scripts/verify-topology.ts` : reproduction initialement rouge du pont empêchant sa propre rupture, rayons visuels et linéarisation sRGB.
 - `scripts/verify-input.ts` : écouteurs de production, contextes protégés, IME, collage, suppression, sélection, annulations et ordre transaction/sélection. Ce harnais DOM minimal complète une validation navigateur ; il ne prétend pas émuler le navigateur entier.
 - `scripts/verify-bricks.ts` : résolution locale stable, régions anciennes/nouvelles invalidées, suppression, rejet de capacité sans mutation et étendue des cages.
 - `verifyGpuField(renderer)` dans `src/diagnostics/gpu-checks.ts` : vérification explicite de 13 scènes et 186 points par scène sur le vrai GPU, avec lecture dédiée des distances/couleurs/absorptions, valeurs finies et frontières communes. Les erreurs et indisponibilités sont retournées ; aucun résultat GPU n’est inventé. Le moteur interactif ne dépend pas de cette lecture.
+
+- `scripts/verify-bubbles.ts` : un seul nuage instancié, positions stables à l’intérieur (y compris squash), qualité Éco, auto qui suit le budget, cycle d’ajout/suppression sans fuite.
+- `scripts/verify-services.ts` : `resolvedQuality` mappe Auto sur le budget adapté.
+
+Les bulles internes sont un `InstancedMesh` unique. Leur nombre suit la qualité résolue : Éco les réduit, et les retire à huit mascottes. Les normales GPU utilisent un pas de 0,85 cellule ; l’épaisseur optique a un plancher pour éviter le scintillement des S. La rugosité augmente en rasant, le speculaire diminue.
 
 Le cache optique est en RGB linéaire. Le champ CPU et le shader GPU utilisent les mêmes poids dérivés de l’union lissée et la même projection de couleur le long d’un col. Les tolérances du diagnostic sont de 3 µm pour la distance et 0,0002 pour les composantes optiques. Les normales discrètes du maillage et les normales par différences finies de la référence peuvent différer : elles ne font pas partie d’une promesse de parité exacte.

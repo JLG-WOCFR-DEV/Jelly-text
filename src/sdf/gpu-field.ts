@@ -82,7 +82,7 @@ fn bodyDistance(p:vec3f,index:u32)->f32 {
   if(b.shape.w>1.5){
     let R=${MASCOT_DROP.radius};
     let ny=q.y/R;
-    let taper=max(0.35,1.0-${MASCOT_DROP.taper}*max(0.0,ny));
+    let taper=max(${MASCOT_DROP.taperMin},1.0-${MASCOT_DROP.taper}*max(0.0,ny));
     let dropP=vec3f(q.x/taper,q.y-${MASCOT_DROP.lift}*R,q.z/taper);
     let rad=vec3f(R*${MASCOT_DROP.rx},R*${MASCOT_DROP.ry},R*${MASCOT_DROP.rx});
     let k0=length(dropP/rad);

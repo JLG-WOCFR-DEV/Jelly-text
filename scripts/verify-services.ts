@@ -1,7 +1,7 @@
 import { DiagnosticsCollector, distribution, diagnosticsEnabled } from "../src/diagnostics/metrics.ts";
 import { getSceneFixture, SCENE_FIXTURES } from "../src/diagnostics/fixtures.ts";
 import { createDiagnosticClip } from "../src/diagnostics/scenarios.ts";
-import { AdaptiveQualityController, renderPixelRatio } from "../src/services/quality.ts";
+import { AdaptiveQualityController, renderPixelRatio, resolvedQuality } from "../src/services/quality.ts";
 import { runComparison } from "../src/services/comparison.ts";
 import type { BenchmarkEngine, BenchmarkGpuSampleListener } from "../src/services/comparison.ts";
 import { GestureRecorder, ReplayClock, parseClip, serializeClip } from "../src/services/recording.ts";
@@ -97,6 +97,14 @@ try {
 }
 
 assert(SCENE_FIXTURES.find((f) => f.id === "ten")?.bodies.length === 10, "ten letter fixture");
+assert(SCENE_FIXTURES.find((f) => f.id === "mascot")?.bodies[0]?.mascot === true, "single mascot fixture");
+assert(SCENE_FIXTURES.find((f) => f.id === "mascots")?.bodies.length === 8, "eight mascot fixture");
+assert(SCENE_FIXTURES.find((f) => f.id === "mascots")?.bodies.every((body) => body.mascot === true), "eight mascot identities");
+assert(SCENE_FIXTURES.find((f) => f.id === "walk")?.bodies.some((body) => body.mascot === true), "walk fixture includes a mascot");
+const walkClip = createDiagnosticClip("walk", "walk");
+parseClip(serializeClip(walkClip));
+assert(walkClip.events.some((event) => event.intent.type === "walk") && walkClip.events.some((event) => event.intent.type === "jump"), "walk clip records locomotion and a hop");
+assert(walkClip.durationMs === 4_000, "walk clip is a short export");
 const firstFixture = getSceneFixture("oo")!;
 firstFixture.bodies[0].color = "changed";
 assert(getSceneFixture("oo")!.bodies[0].color !== "changed", "fixtures cloned per run");
@@ -168,6 +176,10 @@ equal(adaptive.getSettings(), beforeBenchmark, "benchmark freezes adaptive quali
 adaptive.setMode("high"); feed(100, 15_000);
 equal(adaptive.getSettings(), { pixelBudget: 4_000_000, causticSize: 1024 }, "manual quality is not adapted");
 assert(renderPixelRatio(2000, 1000, 2, 2_000_000) === 1, "pixel budget caps device ratio");
+assert(resolvedQuality("eco") === "eco" && resolvedQuality("auto") === "balanced", "auto without a sample stays balanced");
+assert(resolvedQuality("auto", { pixelBudget: 1_000_000, causticSize: 256 }) === "eco", "auto follows the eco budget");
+assert(resolvedQuality("auto", { pixelBudget: 2_000_000, causticSize: 256 }) === "eco", "the first auto step is already eco for details");
+assert(resolvedQuality("high", { pixelBudget: 1_000_000, causticSize: 256 }) === "high", "a manual profile is not overridden");
 
 let alive = 0;
 const order: string[] = [];
@@ -304,6 +316,8 @@ await replay.advanceTo(1000);
 assert(Math.abs(deltas.reduce((a, b) => a + b, 0) - 1) < 1e-9, "replay advances exact duration");
 assert(deltas.every((dt) => dt <= 1 / 240 + 1e-9), "replay uses bounded fixed ticks");
 assert(applied[0].type === "grab-start" && applied.at(-1)!.type === "grab-end" && replay.complete, "discrete gestures delivered in order");
+await replay.advanceTo(1000.4);
+assert(replay.complete, "a frame past the duration completes instead of throwing");
 await rejects(() => replay.advanceTo(200), "backwards seek requires restored scene");
 const abortedReplay = new AbortController(); abortedReplay.abort();
 await rejects(() => new ReplayClock(clip, { apply() {}, step() {} }).advanceTo(100, abortedReplay.signal), "replay cancellation honored");
@@ -312,10 +326,12 @@ const loco = new GestureRecorder({ id: "scene", objects: ["mascot"] });
 loco.record({ type: "walk", objectId: "mascot", x: 1, z: 0 }, 0);
 loco.record({ type: "walk", objectId: "mascot", x: 1, z: 0 }, 16);
 loco.record({ type: "jump", objectId: "mascot" }, 32);
+loco.record({ type: "bounce", objectId: "mascot" }, 40);
 loco.record({ type: "walk", objectId: "mascot", x: 0, z: 0 }, 48);
 const locoClip = loco.finish(48);
-assert(locoClip.events.length === 3 && locoClip.events[0]!.intent.type === "walk" && locoClip.events[1]!.intent.type === "jump", "walk is recorded on change, jump stays discrete");
-assert(parseClip(serializeClip(locoClip)).events.some((event) => event.intent.type === "walk"), "walk survives clip roundtrip");
+assert(locoClip.events.length === 4 && locoClip.events[0]!.intent.type === "walk" && locoClip.events[1]!.intent.type === "jump", "walk is recorded on change, jump stays discrete");
+assert(locoClip.events[2]!.intent.type === "bounce", "bounce stays discrete");
+assert(parseClip(serializeClip(locoClip)).events.some((event) => event.intent.type === "bounce"), "bounce survives clip roundtrip");
 await rejects(() => parseClip(JSON.stringify({
   format: "jelly-clip", version: 1, scene: { id: "scene" }, durationMs: 1, sampleHz: 60, loop: false,
   events: [{ atMs: 0, intent: { type: "walk", objectId: "mascot", x: 2, z: 0 } }],

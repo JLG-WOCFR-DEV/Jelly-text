@@ -93,7 +93,7 @@ export function walkVector(
 export const EXPLORE_SPEED = 0.22;
 export const EXPLORE_ACCEL = 2.4;
 export const EXPLORE_BRAKE = 3.2;
-export const EXPLORE_JUMP = 0.72;
+export const EXPLORE_JUMP = 0.92;
 
 export function faceYaw(x: number, z: number): number {
   if (x === 0 && z === 0) return 0;
@@ -114,6 +114,7 @@ export type WalkBody = {
   yaw: number;
   squashV: number;
   asleep: boolean;
+  walking?: boolean;
 };
 
 export function applyWalk(
@@ -127,6 +128,7 @@ export function applyWalk(
   const k = 1 - Math.exp(-rate * dt);
   body.vx += (walk.x * EXPLORE_SPEED - body.vx) * k;
   body.vz += (walk.z * EXPLORE_SPEED - body.vz) * k;
+  body.walking = !!(walk.x || walk.z);
   if (jump && grounded) {
     body.vy = EXPLORE_JUMP;
     body.squashV += 0.8;

@@ -55,7 +55,7 @@ const button=new TestElement('BUTTON');win.dispatchEvent(keyboard('D',button));a
 win.dispatchEvent(keyboard('E',canvas,{isComposing:true}));assert(insertions.length===0,'IME event never generates scene character');
 const prevented=keyboard('F',canvas);prevented.preventDefault();win.dispatchEvent(prevented);assert(insertions.length===0,'already owned keyboard event ignored');
 win.dispatchEvent(keyboard('L',canvas));win.dispatchEvent(keyboard('L',canvas));assert(insertions.join('')==='LL','rapid repeated scene keys each insert');
-let deletes=0,undos=0,redos=0,resets=0,escapes=0;input.slurp=()=>deletes++;input.undo=()=>undos++;input.redo=()=>redos++;input.reset=()=>resets++;input.onEscape=()=>escapes++;
+let deletes=0,undos=0,redos=0,escapes=0;input.slurp=()=>deletes++;input.undo=()=>undos++;input.redo=()=>redos++;input.onEscape=()=>escapes++;
 const capture=new TestInput();const chunks:string[]=[];const releaseText=consumeTextInput(capture as unknown as HTMLInputElement,text=>chunks.push(text));
 capture.value='AA';win.dispatchEvent(keyboard('Backspace',capture));assert(deletes===0,'nonempty typing capture owns native deletion');
 capture.value='';const del=keyboard('Backspace',capture);win.dispatchEvent(del);assert(deletes===1&&del.defaultPrevented,'empty dedicated capture routes one deletion');
@@ -75,7 +75,7 @@ assert(insertions.join('')==='J','canvas typing still inserts after the capture 
 win.dispatchEvent(keyboard('Backspace',button));assert(deletes===2,'button backspace cannot remove scene object');
 win.dispatchEvent(keyboard('z',canvas,{metaKey:true}));win.dispatchEvent(keyboard('z',canvas,{ctrlKey:true,shiftKey:true}));assert(undos===1&&redos===1,'platform undo and redo shortcuts');
 win.dispatchEvent(keyboard('z',focused,{ctrlKey:true}));assert(undos===1,'native text undo remains native');
-win.dispatchEvent(keyboard('Escape',canvas));assert(escapes===1&&resets===0,'Escape closes tool and never resets scene');
+win.dispatchEvent(keyboard('Escape',canvas));assert(escapes===1,'Escape closes tool and never resets scene');
 capture.dispatchEvent(new Event('compositionstart'));capture.value='E';capture.dispatchEvent(new Event('input'));
 assert(capture.value==='E'&&chunks.length===0,'composition remains intact until commit');
 capture.value='É';capture.dispatchEvent(new Event('compositionend'));capture.dispatchEvent(new Event('input'));assert(chunks.join('')==='É','IME commit consumed once');
@@ -131,6 +131,14 @@ assert(bounces===1&&explore.consumeJump(),'Space jumps in explore and does not b
 insertions.length=0;
 win.dispatchEvent(keyboard('z',canvas));
 assert(insertions.length===0&&explore.buttons().forward,'AZERTY Z walks instead of typing');
+explore.clear();
+const chromeButton=new TestElement('BUTTON');
+win.dispatchEvent(keyboard('q',chromeButton));
+assert(explore.buttons().left,'AZERTY Q strafes even when a toolbar button is focused');
+explore.clear();
+const field=new TestInput();
+win.dispatchEvent(keyboard('q',field));
+assert(!explore.buttons().left,'Q stays in a text field while exploring');
 explore.clear();
 win.dispatchEvent(pointer('pointermove',9,640,360,{buttons:0}));
 assert(input.hoverNdc!==null&&Math.abs(input.hoverNdc.x)<0.05,'hover tracks canvas NDC');

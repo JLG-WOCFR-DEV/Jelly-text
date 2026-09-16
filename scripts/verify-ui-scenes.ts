@@ -40,7 +40,7 @@ function snapshot(document: ReturnType<typeof createDefaultDocument>) {
   });
 }
 
-const requiredIntents = ["Lettres lisibles", "Fusion lente", "Étirement", "Deux couleurs", "Jeu de lumière", "Scène laboratoire"];
+const requiredIntents = ["Lettres lisibles", "Fusion lente", "Étirement", "Deux couleurs", "Jeu de lumière", "Un visage", "Huit visages", "Promenade", "Scène laboratoire"];
 
 const { app } = createMockApp();
 const picker = mountScenePicker(app, { run: (command) => app.dispatch(command) });
@@ -55,6 +55,12 @@ for (const intent of requiredIntents) {
 }
 assert(UI_SCENES.every((fixture) => picker.element.querySelector(`[data-testid="scene-${fixture.id}"]`)), "every Codex UI scene has a card");
 assert(sceneForUI("unknown-fixture") === null, "an unknown fixture does not become a document");
+const oneMascot = sceneForUI("mascot");
+assert(oneMascot?.objects.length === 1 && oneMascot.objects[0]?.mascot === true && oneMascot.quality === "high", "one-mascot demo is a high-quality hybrid drop");
+assert(oneMascot?.floor === "wood" && oneMascot.light.preset === "soft", "the témoin keeps wood and Studio bleu");
+assert(oneMascot?.objects[0]?.flavor === "blueberry", "the témoin is blueberry");
+const eightMascots = sceneForUI("mascots");
+assert(eightMascots?.objects.length === 8 && eightMascots.objects.every((object) => object.mascot === true), "eight-mascot demo keeps eight identities");
 
 const before = snapshot(app.getState().document);
 const oo = picker.element.querySelector('[data-testid="scene-oo"]') as HTMLButtonElement;
@@ -111,6 +117,7 @@ assert((labPicker.element.querySelector('[data-testid="scene-history-hint"]') as
 const ten = labPicker.element.querySelector('[data-testid="scene-ten"]') as HTMLButtonElement;
 const gel = labPicker.element.querySelector('[data-testid="scene-lab"]') as HTMLButtonElement;
 assert(ten.disabled, "a ten-letter scene is not offered in the laboratory");
+assert((labPicker.element.querySelector('[data-testid="scene-mascots"]') as HTMLButtonElement).disabled, "eight mascots are not offered in the laboratory");
 assert(ten.title.includes("limite"), "the laboratory limit is explained");
 assert(!gel.disabled, "GEL remains offered in the laboratory");
 const labBefore = snapshot(lab.getState().document);

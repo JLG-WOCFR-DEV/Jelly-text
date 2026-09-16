@@ -125,7 +125,7 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
     el("span", "control-label", "Moteur"),
     engines,
     restartEngine,
-    labeled("Qualité du rendu", quality, "Le mode Auto n’ajuste que le rendu. Les sliders de matière restent tels quels."),
+    labeled("Qualité du rendu", quality, "Le mode Auto n’ajuste que le rendu. Les sliders de matière restent tels quels. Éco réduit les bulles internes."),
     resolution,
     labeled("Profil du laboratoire", profile),
     applyProfile,

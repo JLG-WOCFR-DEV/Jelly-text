@@ -50,6 +50,12 @@ button("open-add").click(); await flush(); button("add-ramp").click(); await flu
 assert(app.getState().document.objects.at(-1)?.prop === "ramp", "Add ramp creates a ramp obstacle");
 button("pause").click(); await flush();
 assert(app.getState().simulation.paused && !button("tool-move").disabled, "objects can be positioned while paused");
+assert(button("pause").getAttribute("aria-label") === "Reprendre", "paused simulation is labeled Reprendre");
+app.reportSimulation({ status: "error", error: "Échec simulé.", paused: true });
+toolbar.render(app.getState());
+assert(button("pause").getAttribute("aria-label") === "Réessayer", "a recoverable simulation error offers Réessayer");
+app.reportSimulation({ status: "running", error: null, paused: false });
+toolbar.render(app.getState());
 app.reportSimulation({ status: "busy" });
 assert(button("open-add").disabled && button("undo").disabled && button("redo").disabled && button("tool-move").disabled, "editing disables during an operation");
 assert(!toolbar.settings.disabled, "settings remain reachable while busy");

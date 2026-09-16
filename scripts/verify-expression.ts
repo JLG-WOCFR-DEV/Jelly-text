@@ -7,21 +7,29 @@ const assert = {
 
 import {
   FaceController,
+  FACE_BOARD,
   blinkWeight,
   expressionBoard,
   mouthCurveY,
   pickSituation,
   situationPose,
+  faceCuesFromBody,
+  walkingFromVelocity,
+  walkLookX,
+  grabStretch,
   type FaceCues,
 } from "../src/graphics/expression.ts";
 
 const rest: FaceCues = { time: 1.2, grabbing: false, reduced: false };
 const board = expressionBoard(1.2);
+assert.equal(FACE_BOARD.length, 8, "the board lists every situation");
+assert.ok(FACE_BOARD[0] === "rest" && FACE_BOARD.includes("walk") && FACE_BOARD.includes("drowsy"), "the board starts at rest");
 assert.ok(board.impact.eyeOpen < 0.15 && board.grab.mouthOpen === 1, "impact and grab stay readable on the board");
 assert.ok(board.lift.mouthOpen > 0.4 && board.lift.eyeOpen === 1, "lift is a small open-mouthed surprise");
 assert.ok(board.joy.smile > board.rest.smile && board.curious.lookX > 0.4, "joy and curiosity differ from rest");
 assert.ok(board.drowsy.eyeOpen < 0.35 && board.rest.eyeOpen > 0.9, "drowsy lowers the lids");
 assert.ok(board.grab.smile < board.rest.smile, "effort is not a grin piled on rest");
+assert.ok(board.walk.lookY > board.rest.lookY && board.walk.mouthOpen > board.rest.mouthOpen, "walk looks into the step");
 
 assert.equal(pickSituation({ ...rest, impactAge: 0, grabbing: true }, 0, 1.2), "impact");
 assert.equal(pickSituation({ ...rest, grabbing: true, vy: 0.5 }, 0, 1.2), "grab");
@@ -70,6 +78,12 @@ joy.step({ ...rest, time: 1, grabbing: true }, 0.05);
 joy.step({ ...rest, time: 1.1, grabbing: false }, 0.05);
 assert.equal(joy.situation, "joy");
 
+const bounceFace = new FaceController("bounce");
+bounceFace.step({ ...rest, time: 1, impactAge: 0 }, 0.05);
+assert.equal(bounceFace.situation, "impact");
+bounceFace.step({ ...rest, time: 1.22, impactAge: 0.2 }, 0.05);
+assert.equal(bounceFace.situation, "joy", "landing returns to a smile");
+
 for (const x of [-0.0065, 0, 0.0065]) {
   const y = mouthCurveY(x, -0.0058, { smile: 1, mouthOpen: 1 });
   assert.ok(y >= -0.0125 && y <= -0.0022, "mouth stays on the front of the drop");
@@ -80,4 +94,25 @@ assert.ok(
   "smile corners sit above the centre",
 );
 
-console.log("verify-expression: board, priority, independence, blink, pause, rewind and mouth clamp passed");
+assert.equal(walkingFromVelocity(0.03, 0), false);
+assert.equal(walkingFromVelocity(0.05, 0), true);
+assert.ok(walkLookX(0.2, 0, 0) > 0.2);
+assert.ok(Math.abs(walkLookX(0.2, 0, Math.PI / 2)) < 0.05, "a yawed walk looks forward, not sideways");
+const restBody = { grabbing: false, radius: 0.04, vx: 0, vz: 0 };
+assert.equal(grabStretch(restBody), 0);
+assert.ok(grabStretch({ grabbing: true, radius: 0.04, grabDispX: 0.04, grabDispY: 0, grabDispZ: 0 }) > 0.9, "a long grab reports full stretch");
+const keyed = faceCuesFromBody({ grabbing: false, radius: 0.04, walking: true }, 1, false);
+assert.equal(keyed.walking, true, "a keyboard step is a walk before speed builds");
+assert.equal(pickSituation(keyed, 0, 1), "walk");
+const walkCues = faceCuesFromBody({ grabbing: false, radius: 0.04, vx: 0.2, vz: 0, vy: 0, yaw: Math.PI / 2 }, 1, false);
+assert.equal(walkCues.walking, true);
+assert.equal(pickSituation(walkCues, 0, 1), "walk");
+assert.equal(pickSituation({ ...walkCues, pointer: { x: 0.2, y: 0 } }, 0, 1), "curious");
+const walkFace = new FaceController("stroll");
+walkFace.step({ ...walkCues, time: 1 }, 0.08);
+assert.equal(walkFace.situation, "walk");
+assert.ok(Math.abs(walkFace.pose.lookX) < 0.2, "forward walk does not glance along world X");
+const liftCues = faceCuesFromBody({ grabbing: false, radius: 0.04, vy: 0.5 }, 1, false);
+assert.equal(pickSituation(liftCues, 0, 1), "lift");
+
+console.log("verify-expression: board, priority, independence, blink, pause, rewind, walk look and mouth clamp passed");

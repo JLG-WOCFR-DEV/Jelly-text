@@ -13,11 +13,24 @@ function throws(fn: () => unknown, message: string): void { let caught = false; 
 
 equal(createDefaultDocument().labProfile, "light", "laboratory defaults to the recetté Light profile");
 equal(createDefaultDocument().floor, "wood", "new scenes start on wood");
+equal(createDefaultDocument().defaults.flavor, "blueberry", "new scenes insert blueberry");
 const ceramicScene = createDefaultDocument();
 ceramicScene.floor = "ceramic";
 equal(decodeScene(encodeScene(ceramicScene)).floor, "ceramic", "saved ceramic floors stay ceramic");
+const legacyRaw = JSON.parse(encodeScene(createDefaultDocument())) as Record<string, unknown>;
+delete legacyRaw.fusionMode;
+delete legacyRaw.floor;
+delete legacyRaw.labProfile;
+delete legacyRaw.quality;
+const legacy = decodeScene(JSON.stringify(legacyRaw));
+equal(legacy.fusionMode, "contact", "old files without fusionMode keep contact");
+equal(legacy.floor, "wood", "old files without a floor become wood");
+equal(legacy.labProfile, "light", "old files without a laboratory profile stay light");
+equal(legacy.quality, "auto", "old files without a quality mode stay auto");
 equal(createWelcomeDocument().text, "JELLY", "the live welcome scene spells JELLY");
 assert(createWelcomeDocument().objects.some((object) => object.char === "blob"), "the welcome scene keeps the drop");
+assert(createWelcomeDocument().objects.every((object) => object.mascot !== true), "the welcome drop is not a mascot");
+equal(createDefaultDocument().light.preset, "soft", "new scenes start in Studio bleu");
 
 const { app, adapter } = createMockApp();
 accepted(await app.dispatch({ type: "addBlob", prop: "block" }), "block obstacle is accepted");

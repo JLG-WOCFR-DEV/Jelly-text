@@ -1,4 +1,9 @@
-export type FaceSituation = "impact" | "grab" | "lift" | "joy" | "curious" | "rest" | "drowsy";
+import { unyawWorldXZ } from "../sdf/mascot-profile.ts";
+
+export type FaceSituation = "impact" | "grab" | "lift" | "joy" | "curious" | "walk" | "rest" | "drowsy";
+
+/** Display order for the expression board: rest first, then the reactions. */
+export const FACE_BOARD: readonly FaceSituation[] = ["rest", "curious", "walk", "grab", "lift", "impact", "joy", "drowsy"];
 
 export type FacePose = {
   eyeOpen: number;
@@ -19,17 +24,69 @@ export type FaceCues = {
   vy?: number;
   vx?: number;
   vz?: number;
+  yaw?: number;
   walking?: boolean;
   pointer?: { x: number; y: number } | null;
   reduced: boolean;
 };
 
+export type BodyFaceSample = {
+  grabbing: boolean;
+  impactAge?: number;
+  vy?: number;
+  vx?: number;
+  vz?: number;
+  yaw?: number;
+  walking?: boolean;
+  grabDispX?: number;
+  grabDispY?: number;
+  grabDispZ?: number;
+  radius: number;
+};
+
+export function walkingFromVelocity(vx = 0, vz = 0): boolean {
+  return Math.hypot(vx, vz) > 0.04;
+}
+
+export function grabStretch(body: BodyFaceSample): number {
+  if (!body.grabbing) return 0;
+  return Math.min(1, Math.hypot(body.grabDispX ?? 0, body.grabDispY ?? 0, body.grabDispZ ?? 0) / Math.max(1e-6, body.radius * 0.6));
+}
+
+/** Runtime and tests share one cue mapping; the mesh owner only wraps and draws. */
+export function faceCuesFromBody(
+  body: BodyFaceSample,
+  time: number,
+  reduced: boolean,
+  pointer: FaceCues["pointer"] = null,
+): FaceCues {
+  return {
+    time,
+    grabbing: body.grabbing,
+    reduced,
+    impactAge: body.impactAge,
+    vy: body.vy,
+    vx: body.vx,
+    vz: body.vz,
+    yaw: body.yaw,
+    walking: body.walking === true || walkingFromVelocity(body.vx, body.vz),
+    stretch: grabStretch(body),
+    pointer,
+  };
+}
+
 const RANK: Record<FaceSituation, number> = {
-  impact: 0, grab: 1, lift: 2, joy: 3, curious: 4, rest: 5, drowsy: 6,
+  impact: 0, grab: 1, lift: 2, joy: 3, curious: 4, walk: 5, rest: 6, drowsy: 7,
 };
 const HOLD: Record<FaceSituation, number> = {
-  impact: 0.18, grab: 0.04, lift: 0.22, joy: 0.7, curious: 0.12, rest: 0, drowsy: 0.4,
+  impact: 0.18, grab: 0.04, lift: 0.22, joy: 0.7, curious: 0.12, walk: 0.08, rest: 0, drowsy: 0.4,
 };
+
+/** Glance along body-local +X, so a yawed walk looks forward instead of world +X. */
+export function walkLookX(vx = 0, vz = 0, yaw = 0): number {
+  const [localX] = unyawWorldXZ(vx, vz, yaw);
+  return clamp(localX * 8, -0.65, 0.65);
+}
 
 export const REST_POSE: FacePose = {
   eyeOpen: 1, lookX: 0, lookY: 0, pupil: 1, mouthOpen: 0.08, smile: 0.55, cheek: 0.18, sway: 0,
@@ -57,9 +114,9 @@ export function blinkWeight(time: number, phase: number): number {
 export function situationPose(situation: FaceSituation, cues: FaceCues, phase = 0): FacePose {
   const blink = cues.reduced ? 0 : blinkWeight(cues.time, phase);
   const pointer = cues.pointer;
-  const walk = cues.walking === true;
-  const lookWalkX = walk ? clamp((cues.vx ?? 0) * 8, -0.65, 0.65) : 0;
-  const sway = walk ? Math.sin(cues.time * 7 + phase) * 0.7 : 0;
+  const walk = cues.walking === true || situation === "walk";
+  const lookX = walk ? walkLookX(cues.vx, cues.vz, cues.yaw) : 0;
+  const sway = walk && !cues.reduced ? Math.sin(cues.time * 7 + phase) * 0.7 : 0;
   const idleLook = cues.reduced ? 0 : Math.sin(cues.time * 0.7 + phase) * 0.08;
   switch (situation) {
     case "impact":
@@ -69,7 +126,7 @@ export function situationPose(situation: FaceSituation, cues: FaceCues, phase = 
       return { eyeOpen: 0.42 - stretch * 0.08, lookX: 0, lookY: 0.06, pupil: 0.9, mouthOpen: 1, smile: 0.08, cheek: 0.38 + stretch * 0.2, sway: 0 };
     }
     case "lift":
-      return { eyeOpen: 1, lookX: lookWalkX, lookY: 0.22, pupil: 1.05, mouthOpen: 0.52, smile: 0.12, cheek: 0.1, sway };
+      return { eyeOpen: 1, lookX, lookY: 0.22, pupil: 1.05, mouthOpen: 0.52, smile: 0.12, cheek: 0.1, sway };
     case "joy":
       return { eyeOpen: 0.96 - blink * 0.2, lookX: idleLook, lookY: 0.04, pupil: 1, mouthOpen: 0.16, smile: 1, cheek: 0.58, sway: sway * 0.4 };
     case "curious":
@@ -83,18 +140,29 @@ export function situationPose(situation: FaceSituation, cues: FaceCues, phase = 
         cheek: 0.22,
         sway: sway * 0.3,
       };
+    case "walk":
+      return {
+        eyeOpen: cues.reduced ? 1 : 1 - 0.92 * blink,
+        lookX: idleLook * 0.35 + lookX,
+        lookY: 0.07,
+        pupil: 1,
+        mouthOpen: 0.16,
+        smile: 0.48,
+        cheek: 0.22,
+        sway,
+      };
     case "drowsy":
       return { eyeOpen: 0.3 - blink * 0.12, lookX: idleLook * 0.4, lookY: -0.18, pupil: 0.92, mouthOpen: 0.04, smile: 0.22, cheek: 0.08, sway: 0 };
     default:
       return {
         eyeOpen: cues.reduced ? 1 : 1 - 0.92 * blink,
-        lookX: idleLook + lookWalkX * 0.7,
-        lookY: walk ? 0.06 : 0,
+        lookX: idleLook,
+        lookY: 0,
         pupil: 1,
-        mouthOpen: walk ? 0.14 : 0.08,
+        mouthOpen: 0.08,
         smile: 0.55,
         cheek: 0.18,
-        sway,
+        sway: 0,
       };
   }
 }
@@ -106,6 +174,7 @@ export function pickSituation(cues: FaceCues, joyUntil: number, lastActive: numb
   if ((cues.vy ?? 0) > 0.18) return "lift";
   if (cues.time < joyUntil) return "joy";
   if (cues.pointer) return "curious";
+  if (cues.walking === true) return "walk";
   if (cues.time - lastActive > 7.5) return "drowsy";
   return "rest";
 }
@@ -125,6 +194,7 @@ export function expressionBoard(time = 1.2): Record<FaceSituation, FacePose> {
     lift: situationPose("lift", { ...rest, vy: 0.4 }),
     joy: situationPose("joy", rest),
     curious: situationPose("curious", { ...rest, pointer: { x: 0.6, y: 0.2 } }),
+    walk: situationPose("walk", { ...rest, walking: true, vx: 0.05, vz: 0, yaw: 0 }),
     rest: situationPose("rest", rest),
     drowsy: situationPose("drowsy", rest),
   };
@@ -139,6 +209,7 @@ export class FaceController {
   private lastActive: number | null = null;
   private lastStepTime = -1;
   private wasGrabbing = false;
+  private wasImpact = false;
 
   constructor(id: string) {
     this.phase = hashPhase(id);
@@ -149,21 +220,27 @@ export class FaceController {
       this.situation = "rest";
       this.pose = situationPose("rest", cues, this.phase);
       this.wasGrabbing = cues.grabbing;
+      this.wasImpact = false;
+      this.joyUntil = 0;
       this.lastStepTime = cues.time;
       return this.pose;
     }
     const rewind = this.lastStepTime >= 0 && cues.time + 1e-6 < this.lastStepTime;
+    const impacting = (cues.impactAge ?? 99) < 0.16;
     if (rewind) {
       this.joyUntil = 0;
       this.holdUntil = 0;
       this.lastActive = cues.time;
       this.wasGrabbing = cues.grabbing;
+      this.wasImpact = impacting;
     } else {
       if (this.lastActive === null) this.lastActive = cues.time;
-      const active = cues.grabbing || cues.walking === true || !!cues.pointer || (cues.impactAge ?? 99) < 0.2;
+      const active = cues.grabbing || cues.walking === true || !!cues.pointer || impacting || (cues.vy ?? 0) > 0.12;
       if (active) this.lastActive = cues.time;
       if (this.wasGrabbing && !cues.grabbing) this.joyUntil = cues.time + 0.85;
+      if (this.wasImpact && !impacting && !cues.grabbing) this.joyUntil = Math.max(this.joyUntil, cues.time + 0.72);
       this.wasGrabbing = cues.grabbing;
+      this.wasImpact = impacting;
     }
 
     const next = pickSituation(cues, this.joyUntil, this.lastActive ?? cues.time);

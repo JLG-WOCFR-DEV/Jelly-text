@@ -82,6 +82,18 @@ try{
   ok(await app.dispatch({type:'undo'}),'undo reset');equal(engine.capture(),preReset,'undo reset restores prior simulated state');
   ok(await app.dispatch({type:'redo'}),'redo reset');equal(engine.capture(),initialEngine,'redo reset restores initial physical state');
 
+  const bounceBody=engine.world.bodies.find(b=>b.id===id)!;
+  const beforeBounce=engine.capture();
+  const bounceTx=app.beginTransaction('Faire rebondir');
+  engine.world.bounce([id]);
+  assert(bounceBody.vy>=.62,'bounce impulse is live before commit');
+  await app.commitTransaction(bounceTx);
+  assert(app.getState().history.undoLabel==='Faire rebondir','bounce is one named history entry');
+  ok(await app.dispatch({type:'undo'}),'undo bounce');
+  equal(engine.capture(),beforeBounce,'undo bounce restores velocities and cage');
+  ok(await app.dispatch({type:'redo'}),'redo bounce');
+  ok(await app.dispatch({type:'undo'}),'undo bounce before deletion tests');
+
   ok(await app.dispatch({type:'select',ids:[objectId]}),'select letter for deletion');const beforeDelete=engine.capture();
   ok(await app.dispatch({type:'deleteSelection'}),'delete physical letter');assert(engine.physicalId(objectId)===null&&!engine.world.bodies.some(b=>b.id===id),'deletion removes body and ID map');
   ok(await app.dispatch({type:'undo'}),'undo deletion');equal(engine.capture(),beforeDelete,'undo deletion restores original physical IDs and state');assert(engine.physicalId(objectId)===id,'restored ID remains stable');
@@ -91,5 +103,5 @@ try{
   const beforeFailure=engine.capture(),docBeforeFailure=structuredClone(app.getState().document);failAfterApply=true;
   const failure=await app.dispatch({type:'applyText',text:'JELLY'});assert(!failure.ok,'post-apply engine failure is reported');
   equal(engine.capture(),beforeFailure,'failed structural application rolls back actual world and IDs');equal(app.getState().document,docBeforeFailure,'failed structural application preserves document');
-  console.log('verify-engine: ok (real hybrid checkpoints, gesture commit/undo/redo, release momentum, slider history, reset, ID restoration and rollback)');
+  console.log('verify-engine: ok (real hybrid checkpoints, gesture commit/undo/redo, release momentum, bounce undo, slider history, reset, ID restoration and rollback)');
 }finally{engine.dispose();material.dispose();}

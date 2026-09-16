@@ -4,6 +4,7 @@ export interface FixtureBody {
   char: string;
   position: FixtureVector;
   color: string;
+  mascot?: true;
 }
 export interface SceneFixture {
   id: string;
@@ -29,9 +30,47 @@ function word(id: string, title: string, chars: string, gap = 0.075): SceneFixtu
   };
 }
 
+function mascotGrid(id: string, title: string, description: string, count: number): SceneFixture {
+  const cols = count === 1 ? 1 : 4;
+  const bodies = Array.from({ length: count }, (_, index) => {
+    const col = count === 1 ? 0 : (index % cols) - (cols - 1) / 2;
+    const row = count === 1 ? 0 : Math.floor(index / cols) - (Math.ceil(count / cols) - 1) / 2;
+    return {
+      id: `${id}-${index}`,
+      char: "blob",
+      mascot: true as const,
+      position: [col * 0.118, 0.032, row * 0.118] as const,
+      color: COLORS[0],
+    };
+  });
+  return {
+    id, title, description, laboratoryCompatible: false, bodies,
+    camera: count === 1
+      ? { position: [0.06, 0.07, 0.13] as const, target: [0, 0.04, 0] as const }
+      : { position: [0, 0.36, 0.62] as const, target: [0, 0.04, 0] as const },
+    light: structuredClone(LIGHT),
+  };
+}
+
 /** Portable descriptions: adapt explicitly to the runtime document, do not mutate these. */
 export const SCENE_FIXTURES: readonly SceneFixture[] = [
   { ...word("blob", "Gelée seule", "O"), bodies: [{ id: "blob-0", char: "blob", position: [0, 0.105, 0], color: COLORS[0] }] },
+  mascotGrid("mascot", "Mascotte · Studio bleu", "Une goutte, un visage, sol bois. Hybride seulement.", 1),
+  mascotGrid("mascots", "Huit mascottes · charge", "Huit visages et réduction progressive des bulles. Hybride seulement.", 8),
+  {
+    id: "walk",
+    title: "Promenade · fusion",
+    description: "Une mascotte devant JELLY. ZQSD, Espace saute. Hybride seulement.",
+    laboratoryCompatible: false,
+    bodies: [
+      { id: "walk-mascot", char: "blob", mascot: true as const, position: [0, 0.032, 0.14] as const, color: COLORS[0] },
+      ...[..."JELLY"].map((char, i) => ({
+        id: `walk-${i}`, char, position: [(i - 2) * 0.075, 0.105, 0] as const, color: COLORS[i % COLORS.length],
+      })),
+    ],
+    camera: { position: [0.14, 0.22, 0.5] as const, target: [0, 0.04, 0] as const },
+    light: structuredClone(LIGHT),
+  },
   word("jelly", "JELLY · répétitions et lisibilité", "JELLY"),
   word("oo", "OO · contact et ouvertures", "OO", 0.058),
   word("b8", "B8 · petites ouvertures", "B8"),

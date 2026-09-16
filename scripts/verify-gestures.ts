@@ -53,7 +53,7 @@ type Trace = { kind: "admit" | "end" | "camera" | "refuse" | "move"; label?: str
 function pointer(type: string, id = 1, x = 640, y = 360, extras: Record<string, unknown> = {}) {
   const event = new Event(type, { cancelable: true });
   Object.defineProperties(event, Object.fromEntries(Object.entries({
-    pointerId: id, isPrimary: true, pointerType: "mouse", button: 0, buttons: type === "pointerup" ? 0 : 1,
+    pointerId: id, isPrimary: true, pointerType: "mouse", button: 0, buttons: type === "pointerup" || type === "lostpointercapture" || type === "pointercancel" ? 0 : 1,
     clientX: x, clientY: y, shiftKey: false, ctrlKey: false, metaKey: false, target: canvas, ...extras,
   }).map(([key, value]) => [key, { value }])));
   return event;
@@ -69,6 +69,7 @@ const document0 = createDefaultDocument();
 const adapter = new DelayedRuntime(document0);
 const app = createJellyApp(adapter, document0);
 const objectId = app.getState().document.objects[0]!.id;
+let moveId = objectId;
 const input = new PlayInput(camera, canvas as unknown as HTMLCanvasElement);
 input.setFieldSource(() => world.samples(), () => []);
 input.update();
@@ -92,9 +93,11 @@ function queueMove(command: AppCommand) {
   });
 }
 
-input.onGrabBegin = (id) => admitObjectTransaction({
+input.onGrabBegin = (id) => {
+  const generation = input.admissionGeneration();
+  return admitObjectTransaction({
   whenIdle: () => app.whenIdle(),
-  stillHeld: () => input.ownsPointer(id),
+  stillHeld: () => input.ownsAdmission(generation, id),
   begin: () => {
     gesture = app.beginTransaction("Déplacer un objet");
     traces.push({ kind: "admit", label: gesture });
@@ -102,20 +105,27 @@ input.onGrabBegin = (id) => admitObjectTransaction({
   },
 }).then((admitted) => {
   if (!admitted) { traces.push({ kind: "refuse" }); return false; }
+  if (!input.ownsAdmission(generation, id)) {
+    const transaction = gesture; gesture = null;
+    if (transaction) void app.cancelTransaction(transaction);
+    traces.push({ kind: "refuse", label: "stale" });
+    return false;
+  }
   progress = "";
   const body = world.samples().find((item) => item.id === id);
   if (!body) return false;
   moveOrigin = [body.px, body.py, body.pz];
   return true;
 }).catch((error: unknown) => {
-  progress = String(error);
+  progress = error instanceof Error ? error.message : String(error);
   traces.push({ kind: "refuse", label: progress });
   return false;
 });
+};
 
 input.onDragMove = (id, delta) => {
   if (!moveOrigin) return;
-  queueMove({ type: "moveObjects", positions: [{ id: objectId, position: [moveOrigin[0] + delta[0], moveOrigin[1] + delta[1], moveOrigin[2] + delta[2]] }] });
+    queueMove({ type: "moveObjects", positions: [{ id: moveId, position: [moveOrigin[0] + delta[0], moveOrigin[1] + delta[1], moveOrigin[2] + delta[2]] }] });
   void id;
 };
 
@@ -147,13 +157,13 @@ async function settle() {
   await app.whenIdle();
 }
 
-async function dragTo(x: number, y = 360) {
-  canvas.dispatchEvent(pointer("pointerdown"));
-  win.dispatchEvent(pointer("pointermove", 1, 650, 360));
+async function dragTo(x: number, y = 360, extras: Record<string, unknown> = {}) {
+  canvas.dispatchEvent(pointer("pointerdown", 1, 640, 360, extras));
+  win.dispatchEvent(pointer("pointermove", 1, 650, 360, extras));
   await tick();
   assert(input.gesturePhase() === "active" && app.getState().presentation.transaction, "admission waited then opened one transaction");
-  win.dispatchEvent(pointer("pointermove", 1, x, y));
-  win.dispatchEvent(pointer("pointerup", 1, x, y));
+  win.dispatchEvent(pointer("pointermove", 1, x, y, extras));
+  win.dispatchEvent(pointer("pointerup", 1, x, y, extras));
   await settle();
   assert(!input.ownsPointer() && !app.getState().presentation.transaction, "gesture end leaves the facade idle");
 }
@@ -216,6 +226,49 @@ await settle();
 assert(!app.getState().presentation.transaction, "release before admission leaves no open transaction");
 assert(traces.filter((item) => item.kind === "refuse").length >= 1, "the aborted wait is an explicit refuse, not a silent drop");
 
+// A command can sneak in after whenIdle resolves; admission retries instead of surfacing busy.
+let sneak = true;
+const sneaked = await admitObjectTransaction({
+  whenIdle: async () => {
+    await app.whenIdle();
+    if (sneak) {
+      sneak = false;
+      void app.dispatch({ type: "setCamera", position: [0.18, 0.22, 0.33], target: [0, 0.04, 0] });
+    }
+  },
+  stillHeld: () => true,
+  begin: () => {
+    const id = app.beginTransaction("Déplacer un objet");
+    traces.push({ kind: "admit", label: id });
+    return id;
+  },
+});
+assert(sneaked, "admission retries after a command sneaks in between idle and begin");
+assert(app.getState().presentation.transaction, "retry opened exactly one transaction");
+await app.cancelTransaction(app.getState().presentation.transaction!.id);
+await settle();
+
+// Replacement click on the same body: the stale waiter must not open an orphan transaction.
+adapter.gate();
+const replacedCamera = app.dispatch({ type: "setCamera", position: [0.17, 0.21, 0.32], target: [0, 0.04, 0] });
+canvas.dispatchEvent(pointer("pointerdown"));
+win.dispatchEvent(pointer("pointermove", 1, 650, 360));
+assert(input.gesturePhase() === "admitting", "first pointer waits behind the camera");
+win.dispatchEvent(pointer("pointerup", 1, 650, 360));
+assert(!input.ownsPointer(), "release of the first pointer drops ownership");
+canvas.dispatchEvent(pointer("pointerdown", 1, 640, 360));
+win.dispatchEvent(pointer("pointermove", 1, 652, 360));
+assert(input.gesturePhase() === "admitting", "second pointer is a new admission");
+adapter.release();
+await replacedCamera;
+await tick(40);
+assert(input.gesturePhase() === "active", "only the live pointer becomes active");
+assert(app.getState().presentation.transaction, "one transaction for the live gesture");
+win.dispatchEvent(pointer("pointerup", 1, 655, 360));
+await settle();
+assert(!app.getState().presentation.transaction, "replaced admission leaves no orphan");
+assert(progress !== TRANSACTION_BUSY_MESSAGE, "replaced admission does not surface the busy guard");
+
 progress = TRANSACTION_BUSY_MESSAGE;
 adapter.delayTurns = 0;
 await dragTo(680);
@@ -267,6 +320,57 @@ await app.dispatch({ type: "undo" });
 const afterOneUndo = app.getState().document.objects[0]!.position[0];
 await app.dispatch({ type: "redo" });
 assert(app.getState().document.objects[0]!.position[0] !== afterOneUndo || app.getState().history.canUndo, "one undo restores a whole gesture");
+
+const beforeFifty = structuredClone(app.getState().document.objects[0]!.position);
+for (let i = 0; i < 50; i++) await dragTo(650 + i, 360, { pointerType: "touch" });
+assert(app.getState().presentation.transaction === null, "touch gestures leave no orphan transaction");
+for (let i = 0; i < 50; i++) {
+  const undone = await app.dispatch({ type: "undo" });
+  assert(undone.ok, "each touch gesture undoes as one history entry");
+}
+assert(app.getState().document.objects[0]!.position.every((value, axis) => Math.abs(value - beforeFifty[axis]!) < 1e-9), "fifty undos restore the pose before the series");
+
+await app.dispatch({ type: "setPaused", paused: true });
+await dragTo(672);
+assert(adapter.captureCheckpoint().paused === true, "move in pause keeps the paused transport");
+await app.dispatch({ type: "setPaused", paused: false });
+
+await app.dispatch({ type: "select", ids: [objectId] });
+await app.dispatch({ type: "frameAll" });
+await app.dispatch({ type: "openPanel", panel: "studio" });
+await app.dispatch({ type: "openPanel", panel: null });
+await dragTo(676);
+assert(!app.getState().presentation.transaction, "a drag after select, frame and closing settings stays idle");
+
+canvas.dispatchEvent(pointer("pointerdown"));
+win.dispatchEvent(pointer("pointermove", 1, 650, 360));
+await tick();
+assert(input.ownsPointer(), "candidate and active both own the pointer against camera commands");
+canvas.dispatchEvent(pointer("lostpointercapture"));
+await settle();
+assert(!input.ownsPointer() && !app.getState().presentation.transaction, "lost capture cancels like blur");
+
+const letterAdded = await app.dispatch({ type: "addText", text: "O" });
+assert(letterAdded.ok, "letter is added for the letter-gesture series");
+const letterId = app.getState().document.objects.find((object) => object.char === "O")!.id;
+blob.px = 0.32;
+const letterBody = world.spawn("O", "blueberry", true)!;
+letterBody.px = 0.02; letterBody.py = 0.04; letterBody.pz = 0;
+moveId = letterId;
+for (let i = 0; i < 8; i++) await dragTo(652 + i, 360);
+assert(app.getState().presentation.transaction === null, "letter gestures leave the facade idle");
+
+const mascotAdded = await app.dispatch({ type: "addBlob", mascot: true });
+assert(mascotAdded.ok, "mascot is added for the mascot-gesture series");
+const mascotId = app.getState().document.objects.find((object) => object.mascot)!.id;
+const mascotBody = world.spawnBlob("blueberry", true);
+mascotBody.mascot = true;
+mascotBody.px = 0; mascotBody.py = 0.04; mascotBody.pz = 0;
+letterBody.px = -0.28;
+moveId = mascotId;
+for (let i = 0; i < 8; i++) await dragTo(654 + i, 358);
+assert(app.getState().presentation.transaction === null, "mascot gestures leave the facade idle");
+assert(app.getState().history.canUndo, "letter and mascot gestures remain undoable");
 
 input.dispose();
 console.log(`verify-gestures: ok (admission=${traces.filter((item) => item.kind === "admit").length} camera=${traces.filter((item) => item.kind === "camera").length} end=${traces.filter((item) => item.kind === "end").length})`);

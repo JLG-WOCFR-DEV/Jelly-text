@@ -65,6 +65,7 @@ export class MiniNode {
   type = "";
   value = "";
   name = "";
+  innerHTML = "";
   isContentEditable = false;
   readonly style = new MiniStyle();
   readonly dataset: Record<string, string>;
@@ -330,6 +331,7 @@ class MiniDocument {
     this.activeElement = this.body;
   }
   createElement(tag: string): MiniNode { return new MiniNode(tag, this); }
+  createElementNS(_ns: string, tag: string): MiniNode { return this.createElement(tag); }
   querySelector(selector: string): MiniNode | null { return this.documentElement.querySelector(selector); }
   querySelectorAll(selector: string): MiniNode[] { return this.documentElement.querySelectorAll(selector); }
   addEventListener(type: string, listener: Listener, options?: boolean | { capture?: boolean }): void {

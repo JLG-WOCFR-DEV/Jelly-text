@@ -30,11 +30,14 @@ const DEMO_INTENT: Record<string, string> = {
   spread: "Étirement",
   b8: "Deux couleurs",
   blob: "Jeu de lumière",
+  mascot: "Un visage",
+  mascots: "Huit visages",
+  walk: "Promenade",
   lab: "Scène laboratoire",
   ten: "Charge",
 };
 
-const DEMO_ORDER = ["jelly", "oo", "spread", "b8", "blob", "lab", "ten"] as const;
+const DEMO_ORDER = ["jelly", "oo", "spread", "b8", "blob", "mascot", "mascots", "walk", "lab", "ten"] as const;
 const DEMO_INDEX = new Set<string>(DEMO_ORDER);
 
 function catalog() {
@@ -53,6 +56,7 @@ function fingerprint(document: SceneDocument): string {
       id: object.id,
       char: object.char,
       flavor: object.flavor,
+      mascot: object.mascot === true,
       position: object.position,
     })),
   });
@@ -102,7 +106,7 @@ export function mountScenePicker(app: JellyApp, options: ScenePickerOptions): Sc
     preview.setAttribute("aria-hidden", "true");
     const shown = fixture.document.objects.slice(0, 4);
     for (const object of shown) {
-      const chip = el("span", object.char === "blob" ? "scene-preview-blob" : "scene-preview-letter", previewLabel(object.char));
+      const chip = el("span", object.mascot ? "scene-preview-mascot" : object.char === "blob" ? "scene-preview-blob" : "scene-preview-letter", previewLabel(object.char));
       chip.style.background = swatch(object.flavor);
       preview.append(chip);
     }

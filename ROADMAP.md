@@ -1,6 +1,6 @@
 # Jelly Text — vers une mascotte proche de Softie
 
-Mise à jour : 13 septembre 2026. Brief de transmission à Cursor / Grok. Ordre proposé : fiabilité → silhouette, sol et lumière → rebonds → exploration au clavier → expressions → finition. Les lots ci-dessous sont à réaliser, sauf les éléments explicitement marqués faits.
+Mise à jour : 15 septembre 2026. Brief de transmission à Cursor / Grok. Ordre proposé : fiabilité → silhouette, sol et lumière → rebonds → exploration au clavier → expressions → finition. Les lots ci-dessous sont à réaliser, sauf les éléments explicitement marqués faits.
 
 ## Direction retenue
 
@@ -14,9 +14,14 @@ Référence : [démo Softie](https://softie.520ai.site/) et [code Softie WebGPU]
 
 - **Fait :** bleu Myrtille par défaut pour les nouvelles scènes, lettres, gouttes et mascottes. Les scènes sauvegardées conservent leur couleur explicite. Aperçus du menu Ajouter assortis au bleu.
 - **Existant :** barre supérieure, ajout explicite, outils Déplacer et Malaxer, historique, visage attaché à la cage, clignements simples, environnement de studio précalculé.
-- **Demandé, à faire :** bois comme sol par défaut (le choix bois existe déjà, mais le défaut reste céramique) et mode Explorer au clavier avec saut et collisions. Ces ajouts à la roadmap ne constituent pas une implémentation.
-- **Bloquant, non corrigé :** le déplacement peut être refusé. Dans l’onglet utilisateur, le rayon de clic atteint l’objet (`hit=7`, moteur hybride, outil move), mais l’interface affiche « Attendre la fin de la commande ou transaction précédente ». Le refus se produit à l’admission de `beginTransaction`. La commande ou la transaction qui reste en concurrence n’est pas encore identifiée. Après rechargement, deux déplacements ont réussi : ce n’est donc pas une preuve de correction.
-- La validation précédente couvrait un geste nominal et ses annulations. Elle n’a pas verrouillé les enchaînements rapides avec la caméra, les panneaux et les transactions en attente. Elle ne suffit pas à déclarer l’éditeur prêt à publier.
+- **Fait, lot 0 :** l’admission d’un geste est liée à la génération du pointeur. Un second clic sur le même objet n’ouvre plus de transaction orpheline. Les curseurs matière/lumière, le rebond et Explorer attendent `whenIdle` et réessayent au lieu d’afficher « Attendre la fin de la commande ou transaction précédente ». Le garde-fou synchrone de `beginTransaction` reste en place.
+- **Vérifié navigateur (lot 0) :** 50 déplacements souris, 12 en pause, 12 tactiles et 8 après ouverture des réglages : aucun message busy, aucune transaction orpheline, Annuler disponible. Les tests CPU couvrent caméra en attente, commit en cours, panneau, relâchement avant admission, interpolation d’une commande entre `whenIdle` et `begin`, et remplacement de clic. Escape, flou, changement d’outil : tests CPU.
+- **Fait, lot 1 :** profil goutte partagé CPU/GPU/collisions/visage (`MASCOT_DROP` + `taperMin`) ; bois par défaut des nouvelles scènes, veinage plus large et moins orangé ; hemi/sol neutres ; lumière clé froide + contour ; preset `soft` libellé Studio bleu ; scène témoin `Mascotte · Studio bleu` (une myrtille, qualité haute, sol bois, au repos sur le sol).
+- **Vérifié navigateur (lot 1) :** accueil JELLY + goutte sphérique (pas une mascotte) sur bois clair ; démonstration Un visage : une goutte unique, visage lisible, bleu non jauni, ombre de contact, Studio bleu / sol Bois. Raycast CPU sur la nouvelle forme. Pas de publication : lots 3–5 restent ouverts.
+- **Fait, lot 2 :** Malaxer relance la simu ; `endGrab` allonge au décollage ; `cancelGrab` ne lance pas ; `bounce` enregistré/rejoué ; événements `grab`/`release`/`impact`/`settled` sur le canevas ; unpause après rebond ignore le hitch 500 ms.
+- **Vérifié navigateur (lot 2) :** scène Un visage ; Faire rebondir (pic y 0,097, visage lift puis impact, `bodyEvent` impact/settled, Annuler : Faire rebondir) ; Espace hors champ crée la même entrée d’historique ; Espace dans Ajouter → Texte n’ajoute pas de rebond ; clic Malaxer sélectionne la goutte. Le drag Malaxer complet n’a pas été recetté (le pointeur agent décale les clics canevas). Tests CPU du lot 2 verts.
+- **Fait, lot 3 :** un `FaceController` par mascotte ; planche à 8 situations (Repos, Curieux, Marche, Effort, Décollage, Impact, Joie, Sommeil) ; joie après impact hors prise ; regard de marche en espace local (yaw) ; un pas clavier marque `walking` dès le premier cadre ; `dt` 0 à la pause ; bouches bornées sur la SDF.
+- **Vérifié navigateur (lot 3) :** Studio → planche, 8 visages identifiables ; Un visage, Faire rebondir : `curious` → `lift` → `impact` → `joy` ; pause hitch fige le visage. Le visage `walk` en Explorer a été vu se déplacer ; le dataset `walk` après le marqueur clavier n’a pas été re-échantillonné (rechargement WebGPU). Deux mascottes : tests CPU. Pas de publication.
 
 ## Lot 0 — rendre les gestes fiables · priorité bloquante
 
@@ -30,7 +35,7 @@ Séparer le déplacement d’édition de la simulation : position précise en mo
 
 **Acceptation.** 50 gestes consécutifs sur lettre et mascotte, en lecture et en pause ; déplacement immédiatement après sélection, cadrage, fermeture des réglages et undo/redo ; annulation par Échap, perte de capture, changement d’onglet et changement d’outil. Après chaque séquence : aucune transaction orpheline, commandes à nouveau disponibles, un undo par geste, caméra immobile pendant le déplacement. Souris et pointeur tactile. Aucun verdict « corrigé » avant disparition du scénario rouge.
 
-## Lot 1 — silhouette et rendu de référence
+## Lot 1 — silhouette et rendu de référence · fait
 
 **Travail.** Remplacer la sphère de mascotte par une goutte unique à base aplatie et sommet doux. Donner à cette forme un profil explicite partagé par le champ CPU, le champ GPU, les collisions et l’ancrage du visage. Ne pas déformer uniquement le mesh visible : clics et physique doivent suivre la même silhouette. Préserver cette identité lors de la duplication et du chargement ; éviter la fusion automatique de la mascotte avec les lettres, sauf action explicite future.
 
@@ -44,7 +49,7 @@ Ajuster ensemble deux grands reflets de studio, une lumière de contour discrèt
 
 Une nouvelle scène démarre sur du bois ; une ancienne scène avec un autre sol se recharge sans changement. Le veinage reste stable au déplacement de la caméra, et les ombres/caustiques restent lisibles sur le bois.
 
-## Lot 2 — soulever, relâcher, rebondir
+## Lot 2 — soulever, relâcher, rebondir · fait
 
 **Travail.** Conserver Déplacer comme outil d’édition. Faire évoluer Malaxer vers une interaction de jeu : prise locale, soulèvement, relâchement avec vitesse limitée, chute et rebond. Ajouter une action « Faire rebondir » ; le raccourci Espace ne doit agir que sur le canevas, jamais dans un champ ou un panneau.
 
@@ -79,7 +84,7 @@ Les directions sont relatives à la caméra, projetées sur le plan du sol. Pren
 
 **Acceptation.** Parcours témoin sur bois avec lettres, bloc et rampe : avancer/reculer, diagonales, changements de caméra, saut, atterrissage sur une lettre et collision latérale. Aucune traversée du sol ou d’un obstacle, aucune touche bloquée après Alt-Tab ou ouverture d’un champ, aucun saut supplémentaire dû à l’auto-répétition. Vérifier la pause, le retour à l’édition, le retour au départ, un undo/redo de la promenade et une courte relecture. Les contrôles tactiles de promenade pourront suivre dans un lot distinct ; ne pas les annoncer comme déjà disponibles.
 
-## Lot 3 — visage expressif, synchronisé avec le corps
+## Lot 3 — visage expressif, synchronisé avec le corps · fait
 
 **Travail.** Remplacer les deux valeurs actuelles de clignement/sourire par un contrôleur d’expression unique par mascotte. Interpoler paupières, pupilles, regard, bouche et joues avant la projection sur la surface. Horloge déterministe, sans minuteurs indépendants dispersés.
 
@@ -98,7 +103,7 @@ Les directions sont relatives à la caméra, projetées sur le plan du sol. Pren
 
 **Acceptation.** Chaque expression est identifiable sur une planche d’états, puis dans son geste réel. Transitions sans saut ; aucune interpolation qui coupe la bouche ou traverse le corps. Deux mascottes ont leur propre état. Pause et export cohérents ; réduction des animations respectée.
 
-## Lot 4 — matière, petites bulles et performance
+## Lot 4 — matière, petites bulles et performance · fait
 
 **Travail.** Ajouter de petites bulles internes peu nombreuses, avec positions stables, rendu instancié et déformation cohérente. Régler transmission, épaisseur optique et absorption à l’échelle de Jelly Text. Affiner les normales et la continuité des reflets sur les courbes, notamment les S. Éviter le scintillement et la surbrillance permanente.
 
@@ -110,14 +115,14 @@ Les directions sont relatives à la caméra, projetées sur le plan du sol. Pren
 
 Retirer les anciens chemins de saisie/composition devenus inutilisés après inventaire des imports ; séparer admission des gestes, locomotion, orchestration du visage et rendu dans des modules testables. Mettre à jour aide et contrats de scène, y compris les obstacles. Vérifier les anciens fichiers sauvegardés, le bleu et le sol bois des nouvelles scènes, le clavier AZERTY, le tactile d’édition, le focus et les erreurs récupérables.
 
-Faire passer les tests CPU, TypeScript et le build ; rejouer les vérifications WebGPU et les scénarios de gestes et de promenade ; contrôler les exports PNG et une courte animation avec locomotion, saut, rebond et expression. Tester la version compilée sur localhost et HTTPS. Valider ensuite le packaging pour la cible d’hébergement choisie. Aucune publication tant que le lot 0 reste ouvert.
+Faire passer les tests CPU, TypeScript et le build ; rejouer les vérifications WebGPU et les scénarios de gestes et de promenade ; contrôler les exports PNG et une courte animation avec locomotion, saut, rebond et expression. Tester la version compilée sur localhost et HTTPS. Valider ensuite le packaging pour la cible d’hébergement choisie. Aucune publication tant que le lot 5 n’a pas refermé cette porte.
 
 ## Prochaine étape concrète
 
-Terminer le **lot 0** avec un test qui reproduit le refus de transaction. Puis livrer une petite scène de comparaison du **lot 1**, plutôt que développer toutes les expressions sur la sphère actuelle. Les rebonds et la promenade précèdent les expressions détaillées, car ils fournissent leurs événements et leur rythme.
+Le **lot 4** (matière, petites bulles, performance) est livré. Enchaîner le **lot 5** (nettoyage et porte de sortie avant publication). L’Explorer ZQSD existe déjà ; ne pas le reconstruire. Pas de publication tant que le lot 5 n’a pas refermé la porte.
 
 ## Consignes de transmission à Cursor / Grok
 
 Lire `AGENTS.md`, cette roadmap et les contrats existants avant d’implémenter. Le dépôt contient déjà des modifications non commitées : les préserver et ne pas repartir d’une version qui les efface. Utiliser Portly pour les serveurs, builds et tests, conformément à `AGENTS.md`.
 
-Traiter les lots dans l’ordre, avec leurs critères d’acceptation. Distinguer clairement ce qui est implémenté, vérifié dans le navigateur ou seulement prévu. Commencer par le bug de déplacement ; le bleu est déjà appliqué, le bois par défaut et le mode Explorer restent à développer. Pour chaque lot livré, noter les fichiers modifiés, les vérifications exécutées et les limites encore ouvertes.
+Traiter les lots dans l’ordre, avec leurs critères d’acceptation. Distinguer clairement ce qui est implémenté, vérifié dans le navigateur ou seulement prévu. Les lots 0 et 1 sont livrés. Pour chaque lot livré, noter les fichiers modifiés, les vérifications exécutées et les limites encore ouvertes.
