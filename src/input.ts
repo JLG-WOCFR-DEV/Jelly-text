@@ -1,7 +1,6 @@
 import * as THREE from "three/webgpu";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CAMERA } from "./constants.ts";
-import { normalizeChar } from "./sdf/glyphs.ts";
 import { raycastField, type BodySample, type Tether } from "./sdf/field.ts";
 import { raycastSolid, type SolidBody } from "./physics/solids.ts";
 import type { GrabState } from "./physics/world.ts";
@@ -57,7 +56,6 @@ export function protectedKeyboardContext(event: KeyboardEvent): boolean {
 }
 
 export class PlayInput {
-  typed: ((char: string) => void) | null = null;
   slurp: (() => void) | null = null;
   onEscape: (() => void) | null = null;
   undo: (() => void) | null = null;
@@ -365,16 +363,6 @@ export class PlayInput {
     if(protectedKeyboardContext(event))return;
     if(event.key==='Backspace'){
       if(this.slurp){event.preventDefault();this.slurp();}
-      return;
-    }
-    const char=normalizeChar(event.key);
-    if(char&&this.typed){
-      const active=document.activeElement;
-      if(active instanceof HTMLInputElement&&active.dataset.jellyTextCapture==="true")return;
-      const target=event.target;
-      const fromScene=target===this.canvas||target===document.body||target===document.documentElement||target===window;
-      if(!fromScene)return;
-      event.preventDefault();this.typed(char);
     }
   };
 

@@ -152,7 +152,8 @@ export type RuntimeAction =
   | { type: "playRecording" }
   | { type: "stopPlayback" }
   | { type: "rewindRecording" }
-  | { type: "exportAnimation"; fps: 30 | 60; size: 1080 | 2160 };
+  | { type: "exportAnimation"; fps: 30 | 60; size: 1080 | 2160 }
+  | { type: "exportMuteExtract" };
 
 export type CommandType = AppCommand["type"];
 export interface EngineCapabilities {

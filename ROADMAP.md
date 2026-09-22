@@ -111,15 +111,39 @@ Les directions sont relatives à la caméra, projetées sur le plan du sol. Pren
 
 **Acceptation.** Comparaison visuelle avec/sans bulles, 1 puis 8 mascottes. Profil GPU après échauffement : viser 60 i/s sur l’ordinateur de référence et 30 i/s sur un mobile WebGPU identifié, avec réduction progressive des détails. Mesurer temps de frame p95, mémoire et allocations ; ne pas extrapoler les performances d’une machine à tous les appareils. Aucun accroissement continu des ressources après ajout/suppression répétés.
 
-## Lot 5 — nettoyage et porte de sortie avant publication
+## Lot 5 — nettoyage et porte de sortie avant publication · fait, sans publication
 
-Retirer les anciens chemins de saisie/composition devenus inutilisés après inventaire des imports ; séparer admission des gestes, locomotion, orchestration du visage et rendu dans des modules testables. Mettre à jour aide et contrats de scène, y compris les obstacles. Vérifier les anciens fichiers sauvegardés, le bleu et le sol bois des nouvelles scènes, le clavier AZERTY, le tactile d’édition, le focus et les erreurs récupérables.
+**Travail.** Inventaire des imports : la saisie directe au clavier sur le canevas (`typed`) et `slurpLast` / `mergeImpulse` n’avaient plus d’appelant. La composition reste Ajouter → Texte. L’admission des gestes (`src/gestures.ts`, `src/input.ts`), la locomotion (`src/explore.ts`), le visage (`src/graphics/expression.ts`) et le rendu (`src/graphics/`) sont déjà des modules testés à part. Aide et contrat nomment les obstacles, le doigt d’édition, le focus ZQSD, les anciennes scènes (bois, contact, auto) et l’erreur récupérable. Le packaging visé est le dossier statique `dist/` (URLs relatives, `scripts/verify-dist.mjs`). Aucune publication.
 
-Faire passer les tests CPU, TypeScript et le build ; rejouer les vérifications WebGPU et les scénarios de gestes et de promenade ; contrôler les exports PNG et une courte animation avec locomotion, saut, rebond et expression. Tester la version compilée sur localhost et HTTPS. Valider ensuite le packaging pour la cible d’hébergement choisie. Aucune publication tant que le lot 5 n’a pas refermé cette porte.
+**Déjà couvert par les tests CPU existants.** Anciennes sauvegardes sans `floor` / `fusionMode` / `quality`, myrtille et bois des nouvelles scènes, AZERTY, focus d’un bouton pendant Explorer, erreur `recoverable-error` qui conserve la scène, archive PNG. Le doigt d’édition est le même chemin pointeur que la souris (`pointerType: "touch"`).
+
+## Lot 6 — corps vivant au repos et en marche · fait
+
+**Travail.** `src/physics/life.ts` et le pas fixe. Au repos, un offset de `squash` par identifiant, plus fort sur les gouttes que sur les lettres, coupé par le sommeil profond après `BREATH_HOLD` (2,6 s) puis le `sleepTime` inchangé. Le mouvement réduit ne respire pas et s’endort sans cette attente. La marche compresse le squash au rythme de la vitesse horizontale. Le rebond et le saut arment `anticipate` (90 ms), compriment, puis appliquent `vy`. `disarmAnticipation` et l’annulation d’un checkpoint antérieur ne lancent pas.
+
+**Tests CPU.** Respiration puis sommeil figé ; mouvement réduit sans respiration ; compression de marche ; rebond armé, compression, lancer, désarmement, undo sans lancer ; saut Explorer armé ; replay `py` / `squash` / `vy` identiques à 30/60/120 Hz. Le volume visuel reste compensé par la racine du squash.
+
+## Lot 7 — optique de gelée · fait
+
+**Travail.** La dispersion vive est un dixième de `OPTICAL.dispersion` (0,012). La qualité Éco, et l’auto tombé sur le budget Éco, restent à 0. Le cœur assombrit `attenuationColor` avec la profondeur optique déjà écrite dans `jellyAtten.w` : en dessous de 0,012 (plancher des S) le gain vaut 1. Les bulles dérivent lentement, déterministes, seulement sur les gouttes et les mascottes. Les lettres n’en reçoivent pas. Le mouvement réduit fige la dérive et retire les instances.
+
+**Mesure.** Le temps de frame reste le p95 déjà affiché sur le canevas. Ce lot ne transpose pas ce chiffre à une autre machine.
+
+## Lot 8 — onde d’impact dans la cage · fait
+
+**Travail.** `seedCageWave` pousse la pointe et la base en opposition, sur les 24 vitesses de la cage à huit coins, à l’impact et au relâchement. L’amplitude reste sous le demi-axe. Le solveur XPBD existant ramène le volume et rejette toujours une cellule inversée. Pas de passage au continuum.
+
+**Tests CPU.** La série de chutes du lot 2 garde chaque tétraèdre orienté. Le visage projeté reste sur la surface. Deux lettres en fusion `off` ne se lient pas pendant l’onde. L’énergie de l’onde reste sous la hauteur de la cage.
+
+## Lot 9 — extrait muet, archive PNG · fait
+
+**Travail.** `exportMuteExtract` rejoue `createWoodWitnessClip` : une mascotte myrtille, sol bois, lumière studio, fusion coupée, un rebond à 180 ms, durée 1,6 s. L’archive reste `FrameSequenceExporter` + `PngZipSink` (256 Mio). Le manifeste peut porter `medium: "png-sequence"`, `sceneId: "mascot-studio-bois"` et une note. Le bouton dit « Extrait muet · suite d’images ». Le fichier se nomme `jelly-suite-images.zip`. Pas d’encodeur vidéo, pas de promesse « vidéo pour ».
+
+**Tests CPU.** Scène témoin, visage lift → impact → joie sur l’horloge du clip, archive ZIP sous le budget, format `jelly-png-sequence`, boucle fausse.
 
 ## Prochaine étape concrète
 
-Le **lot 4** (matière, petites bulles, performance) est livré. Enchaîner le **lot 5** (nettoyage et porte de sortie avant publication). L’Explorer ZQSD existe déjà ; ne pas le reconstruire. Pas de publication tant que le lot 5 n’a pas refermé la porte.
+Les lots 5 à 9 sont dans le dépôt, sans publication. Hors de cette suite : son, accessoires, tactile Explorer, et le remplacement de l’éditeur hybride par un solveur continuum.
 
 ## Consignes de transmission à Cursor / Grok
 

@@ -7,7 +7,7 @@ type HistoryEntry = { label: string; before: Snapshot; after: Snapshot };
 type Transaction = { id: TransactionId; label: string; before: Snapshot; closing: boolean };
 
 const localCommands = new Set(["select", "openPanel", "dismissMessage", "undo", "redo", "exportScene", "renameScene"]);
-const actionCommands = new Set(["exportImage", "compare", "cancelOperation", "startRecording", "stopRecording", "playRecording", "stopPlayback", "rewindRecording", "exportAnimation"]);
+const actionCommands = new Set(["exportImage", "compare", "cancelOperation", "startRecording", "stopRecording", "playRecording", "stopPlayback", "rewindRecording", "exportAnimation", "exportMuteExtract"]);
 const autoFrameCommands = new Set(["addText", "addBlob", "applyText"]);
 const labels: Partial<Record<AppCommand["type"], string>> = {
   addText: "Ajouter du texte", applyText: "Modifier le texte", addBlob: "Ajouter une goutte", deleteSelection: "Supprimer", duplicateSelection: "Dupliquer",

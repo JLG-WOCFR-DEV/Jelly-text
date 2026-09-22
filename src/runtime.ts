@@ -3,6 +3,7 @@ import { createRenderer } from "./graphics/renderer.ts";
 import { createEnvironment } from "./graphics/environment.ts";
 import { createTable } from "./graphics/table.ts";
 import { createJellyMaterial } from "./graphics/jelly-material.ts";
+import { jellyDispersion } from "./graphics/optics.ts";
 import { createComposite } from "./graphics/composite.ts";
 import { CausticField } from "./graphics/caustics.ts";
 import { SceneLighting } from "./graphics/lighting.ts";
@@ -18,6 +19,7 @@ import { DiagnosticsCollector, browserEnvironment, diagnosticsEnabled, distribut
 import { runComparison, checkAbort, type BenchmarkGpuSampleListener } from "./services/comparison.ts";
 import { GestureRecorder, ReplayClock, type RecordedClip, type RecordedIntent } from "./services/recording.ts";
 import { FrameSequenceExporter } from "./services/export.ts";
+import { createWoodWitnessClip, MUTE_EXTRACT_NOTE, MUTE_EXTRACT_SCENE } from "./services/mute-extract.ts";
 import { PngZipSink } from "./services/zip.ts";
 import { verifyLaboratoryGPU } from "./lab/verify-gpu.ts";
 import { seedLaboratory } from "./lab/seed.ts";
@@ -33,7 +35,7 @@ import { ExploreInput, walkVector, applyWalk } from "./explore.ts";
 import { followLookHeight, recoverExplorePose, walkRecordingDelta } from "./explore-session.ts";
 
 const BASE_COMMANDS=["setEngine","setLabProfile","setColor","applyRecipe","setLight","setFloor","setCamera","setQuality","setPaused","frameAll","reset","loadScene","exportImage","compare","cancelOperation","startRecording","stopRecording","playRecording","stopPlayback","rewindRecording","exportAnimation"] as const;
-const HYBRID_COMMANDS=[...BASE_COMMANDS,"addText","applyText","addBlob","deleteSelection","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
+const HYBRID_COMMANDS=[...BASE_COMMANDS,"addText","applyText","addBlob","deleteSelection","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter","exportMuteExtract"] as const;
 const success=(data?:unknown):CommandResult=>({ok:true,data});
 const fail=(message:string):CommandResult=>({ok:false,code:"recoverable-error",message});
 const pngUrl=(blob:Blob):Promise<string>=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
@@ -101,6 +103,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       camera.position.fromArray(doc.camera.position);input.controls.target.fromArray(doc.camera.target);camera.lookAt(input.controls.target);input.controls.update();
     }
     if(!previous||previous.quality!==doc.quality){const q=quality.setMode(doc.quality);rendererHandle.setPixelBudget(q.pixelBudget);caustics.setSize(q.causticSize);}
+    material.dispersion=jellyDispersion(doc.quality,quality.getSettings());
     if(host.hybrid)host.hybrid.world.solids=props.update(doc);
     caustics.invalidate();
   };
@@ -114,7 +117,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const render=(cpu:StageDurations={}):void=>{
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
     mascotFaces.update(liveDocument,host.samples(),id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:paused?0:undefined});
-    mascotBubbles.update(liveDocument,host.samples(),id=>host.physicalId(id),reducedQuery.matches,quality.getSettings());
+    mascotBubbles.update(liveDocument,host.samples(),id=>host.physicalId(id),reducedQuery.matches,quality.getSettings(),simTime);
     if(host.hybrid)host.hybrid.world.solids=props.update(liveDocument);
     if(changed){caustics.updateBounds(host.bounds());lighting.invalidateShadow();}
     if(host.mesh)measureCPU(cpu,"caustics",()=>caustics.render(renderer,scene,host.mesh!));
@@ -310,6 +313,18 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
               createEngine:()=>({prepare:async(doc,s)=>{checkAbort(s);await prepare(doc);},apply:applyIntent,step:stepReplay,capture:({width,height,signal})=>capturePng(renderer,camera,()=>render(),width,height,signal),dispose:()=>host.dispose()}),
               onProgress:p=>ui?.setProgress(`Capture ${p.completedFrames} / ${p.totalFrames} images`)});
             if(!sink.blob)throw new Error("Archive PNG absente.");return {blob:sink.blob,filename:"jelly-animation.zip",manifest};
+          }));
+        }
+        if(command.type==="exportMuteExtract"){
+          const source=createWoodWitnessClip();
+          return success(await runExclusive("Préparation de la suite d’images…",async signal=>{
+            const exporter=new FrameSequenceExporter(),sink=new PngZipSink(),dimensions=exportDimensions(1080,camera.aspect);
+            const manifest=await exporter.export({clip:source,...dimensions,fps:30,signal,sink,
+              annotation:{medium:"png-sequence",note:MUTE_EXTRACT_NOTE,sceneId:MUTE_EXTRACT_SCENE},
+              createEngine:()=>({prepare:async(doc,s)=>{checkAbort(s);await prepare(doc);},apply:applyIntent,step:stepReplay,capture:({width,height,signal})=>capturePng(renderer,camera,()=>render(),width,height,signal),dispose:()=>host.dispose()}),
+              onProgress:p=>ui?.setProgress(`Suite d’images ${p.completedFrames} / ${p.totalFrames}`)});
+            if(!sink.blob)throw new Error("Archive PNG absente.");
+            return {blob:sink.blob,filename:"jelly-suite-images.zip",manifest};
           }));
         }
         if(command.type==="compare"){
@@ -617,7 +632,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       if(host.laboratory)await (renderer.backend as unknown as {device:GPUDevice}).device.queue.onSubmittedWorkDone();
       host.sampleDiagnostics(now);
       const metrics=host.metrics();if(metrics?.error){paused=true;simulationError=metrics.error;}
-      const settings=quality.observe(frameMs,now);if(settings){rendererHandle.setPixelBudget(settings.pixelBudget);caustics.setSize(settings.causticSize);}
+      const settings=quality.observe(frameMs,now);if(settings){rendererHandle.setPixelBudget(settings.pixelBudget);caustics.setSize(settings.causticSize);material.dispersion=jellyDispersion(liveDocument.quality,settings);}
       paintCanvasDataset();
       const liveTx=app.getState().presentation.transaction;
       renderer.domElement.dataset.transaction=liveTx?liveTx.id:"";

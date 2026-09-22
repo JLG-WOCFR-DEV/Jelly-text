@@ -86,7 +86,7 @@ try{
   const beforeBounce=engine.capture();
   const bounceTx=app.beginTransaction('Faire rebondir');
   engine.world.bounce([id]);
-  assert(bounceBody.vy>=.62,'bounce impulse is live before commit');
+  assert(bounceBody.vy<0.05&&bounceBody.anticipate>0&&bounceBody.anticipateVy>=.62,'bounce is armed before commit and does not launch yet');
   await app.commitTransaction(bounceTx);
   assert(app.getState().history.undoLabel==='Faire rebondir','bounce is one named history entry');
   ok(await app.dispatch({type:'undo'}),'undo bounce');

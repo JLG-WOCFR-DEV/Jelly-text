@@ -12,6 +12,7 @@ import {
   normalize,
   normalWorld,
   positionWorld,
+  smoothstep,
 } from "three/tsl";
 import { OPTICAL } from "../constants.ts";
 
@@ -24,6 +25,7 @@ export function createJellyMaterial(): THREE.MeshPhysicalNodeMaterial {
   material.ior = OPTICAL.ior;
   // Thickness stays on the letter/drop scale (~BLOB_RADIUS), not Softie's larger world.
   material.thickness = 0.05;
+  // The runtime writes the live fraction. Eco stays at 0; a full 0.12 burns the highlights.
   material.dispersion = 0;
   material.clearcoat = 0.48;
   material.clearcoatRoughness = 0.22;
@@ -34,7 +36,10 @@ export function createJellyMaterial(): THREE.MeshPhysicalNodeMaterial {
 
   material.colorNode = attribute("jellyColor", "vec3");
   const optics = attribute<"vec4">("jellyAtten", "vec4");
-  material.attenuationColorNode = optics.xyz;
+  const depth = optics.w;
+  // Same curve as coreGain: depths under 0.012, the S floor, stay undarkened.
+  const core = smoothstep(float(0.012), float(0.05), depth);
+  material.attenuationColorNode = mix(optics.xyz, optics.xyz.mul(float(0.58)), core);
 
   const viewDir = normalize(cameraPosition.sub(positionWorld));
   const facing = abs(dot(normalWorld, viewDir));

@@ -31,6 +31,19 @@ export function bubbleCount(
   return resolved === "eco" ? 3 : 6;
 }
 
+/** Slow interior drift, a fraction of the radius. Reduced motion stays put. Letters never call this. */
+export function bubbleDrift(id: string, index: number, time: number, reduced: boolean): [number, number, number] {
+  if (reduced || !Number.isFinite(time)) return [0, 0, 0];
+  const amp = BLOB_RADIUS * 0.11;
+  const phase = hash01(id, index + 3) * Math.PI * 2;
+  const slow = time * 0.42;
+  return [
+    Math.sin(slow + phase) * amp,
+    Math.cos(slow * 0.73 + phase) * amp * 0.55,
+    Math.sin(slow * 0.51 + phase * 1.2) * amp * 0.35,
+  ];
+}
+
 /** Stable interior rest, in the same metre convention as the face. */
 export function bubbleRest(id: string, index: number): [number, number, number] {
   const x = (hash01(id, index) - 0.5) * BLOB_RADIUS * 0.88;
@@ -72,20 +85,24 @@ export class MascotBubbles {
     physicalId: (id: string) => number | null,
     reduced: boolean,
     settings?: Pick<RenderQuality, "pixelBudget" | "causticSize">,
+    time = 0,
   ): void {
-    const mascots = document.engine === "hybrid" ? document.objects.filter(object => object.mascot) : [];
-    const per = bubbleCount(reduced, document.quality, mascots.length, settings);
+    const carriers = document.engine === "hybrid"
+      ? document.objects.filter(object => object.char === "blob" && !object.prop)
+      : [];
+    const per = bubbleCount(reduced, document.quality, carriers.length, settings);
     let written = 0;
     if (per > 0) {
       const mesh = this.ensureMesh();
-      for (const object of mascots) {
+      for (const object of carriers) {
         const body = bodies.find(item => item.id === physicalId(object.id));
         if (!body || body.slurp > 0.98) continue;
         const squash = Math.max(0.42, body.squash);
         const radius = BLOB_RADIUS * (0.55 + squash * 0.16) * Math.max(0.45, body.scale);
         for (let i = 0; i < per && written < MAX_BUBBLE_INSTANCES; i++) {
           const rest = bubbleRest(object.id, i);
-          const point = mascotBodyPoint(body, rest[0], rest[1], rest[2]);
+          const drift = bubbleDrift(object.id, i, time, reduced);
+          const point = mascotBodyPoint(body, rest[0] + drift[0], rest[1] + drift[1], rest[2] + drift[2]);
           this.scratch.position.set(point[0], point[1], point[2]);
           this.scratch.scale.setScalar(radius);
           this.scratch.updateMatrix();

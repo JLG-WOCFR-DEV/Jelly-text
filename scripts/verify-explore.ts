@@ -1,4 +1,5 @@
 import { ExploreInput, exploreKey, walkVector, applyWalk, faceYaw, lerpAngle, EXPLORE_SPEED, EXPLORE_JUMP } from "../src/explore.ts";
+import { ANTICIPATE_S } from "../src/physics/life.ts";
 import { followLookHeight, recoverExplorePose, walkRecordingDelta } from "../src/explore-session.ts";
 import { bounceTargetIds, movedPosition } from "../src/object-gestures.ts";
 import { LETTER, PHYS } from "../src/constants.ts";
@@ -46,14 +47,14 @@ assert(!input.buttons().forward && !input.consumeJump(), "clear drops held keys 
 
 close(faceYaw(1, 0), Math.PI / 2, 1e-9, "faceYaw π/2 looks along +X");
 close(lerpAngle(Math.PI - 0.05, -Math.PI + 0.05, 0.5), Math.PI, 1e-9, "lerpAngle takes the short wrap");
-const walker = { vx: 0, vy: 0, vz: 0, yaw: 0, squashV: 0, asleep: true, walking: false };
+const walker = { vx: 0, vy: 0, vz: 0, yaw: 0, squashV: 0, asleep: true, walking: false, anticipate: 0, anticipateVy: 0, anticipateSquash: 0, anticipateReplace: false };
 applyWalk(walker, { x: 1, z: 0 }, false, true, 0.5);
 assert(walker.vx > 0.1 && Math.abs(walker.vz) < 1e-6, "applyWalk accelerates along the walk vector");
 close(walker.yaw, Math.PI / 2, 0.05, "the body yaws toward the walk");
 assert(!walker.asleep, "walking wakes the body");
 assert(walker.walking === true, "a walk vector marks locomotion for the face");
 applyWalk(walker, { x: 0, z: 0 }, true, true, 0.016);
-close(walker.vy, EXPLORE_JUMP, 1e-9, "grounded jump uses the explore impulse");
+assert(walker.vy === 0 && walker.anticipate === ANTICIPATE_S && walker.anticipateVy === EXPLORE_JUMP && walker.anticipateReplace === true, "grounded jump arms the fixed-step impulse");
 assert(walker.walking === false, "a stop clears the walk mark");
 const air = { vx: 0, vy: 0.1, vz: 0, yaw: 0, squashV: 0, asleep: false };
 applyWalk(air, { x: 0, z: 0 }, true, false, 0.016);

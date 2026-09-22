@@ -19,6 +19,10 @@ export interface FrameSequenceManifest {
   frameCount: number;
   filenamePattern: "frame-000000.png";
   loop: false;
+  /** Present only on the mute wood extract. Still a PNG sequence, never a video file. */
+  medium?: "png-sequence";
+  note?: string;
+  sceneId?: string;
 }
 export interface FrameSequenceSink {
   /** Await writing to avoid buffering a full high-resolution animation in memory. */
@@ -36,6 +40,7 @@ export interface FrameExportOptions<Scene> {
   sink: FrameSequenceSink;
   signal?: AbortSignal;
   onProgress?(progress: { completedFrames: number; totalFrames: number; atMs: number }): void;
+  annotation?: Pick<FrameSequenceManifest, "medium" | "note" | "sceneId">;
 }
 
 /** No wall-clock waits and no frame dropping. Encoding speed cannot change simulated duration. */
@@ -58,6 +63,7 @@ export class FrameSequenceExporter {
     const manifest: FrameSequenceManifest = {
       format: "jelly-png-sequence", version: 1, width: options.width, height: options.height,
       fps, durationMs: options.clip.durationMs, frameCount, filenamePattern: "frame-000000.png", loop: false,
+      ...options.annotation,
     };
     let engine: FrameCaptureEngine<Scene> | null = null;
     let failure: unknown;
