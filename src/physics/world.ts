@@ -21,7 +21,7 @@ import {
   type Link,
 } from "../sdf/topology.ts";
 import { clamp, mix } from "../sdf/ops.ts";
-import { createCage, stepCage, settleCage, cageEnergy, type CageState } from "./cage.ts";
+import { createCage, stepCage, settleCage, cageEnergy, seedCageWave, type CageState } from "./cage.ts";
 import { ANTICIPATE_S, BREATH_HOLD, breathSquashOffset, walkSquashOffset } from "./life.ts";
 import { resolveSolid, heightOnSolid, type SolidBody } from "./solids.ts";
 import { mascotDropBounds, mascotDropRadius } from "../sdf/mascot-profile.ts";
@@ -282,6 +282,7 @@ export class JellyWorld {
     body.grabDispY = 0;
     body.grabDispZ = 0;
     if (body.vy > 0.08) body.squashV += 0.55 + Math.min(0.9, body.vy);
+    seedCageWave(body.cage, 0.004);
     this.wake(body);
     this.emit({ type: "release", id: body.id });
   }
@@ -382,6 +383,7 @@ export class JellyWorld {
         if (resolveSolid(body, bodyHalfHeight(body.toSample()), solid) && beforeVy < -.035 && body.impactAge > 0.04) {
           body.squashV += -beforeVy * 3.4;
           body.impactAge = 0;
+          seedCageWave(body.cage, Math.min(0.006, -beforeVy * 0.004));
           this.emit({ type: "impact", id: body.id });
         }
       }
@@ -436,6 +438,7 @@ export class JellyWorld {
         if (body.vy < -.035) {
           body.squashV += -body.vy * 4.2;
           body.impactAge = 0;
+          seedCageWave(body.cage, Math.min(0.006, -body.vy * 0.004));
           this.emit({ type: "impact", id: body.id });
         }
         const bounce = mix(PHYS.restitution + 0.28, 0.06, body.config.melt);

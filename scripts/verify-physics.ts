@@ -1,7 +1,8 @@
 import { JellyWorld, resetPhysicsIds, type GrabState, type BodyEvent } from '../src/physics/world.ts';
 import { bodySdf, evalDistance, bodyHalfHeight, glyphVerticalBounds } from '../src/sdf/field.ts';
+import { mascotSurfacePoint } from '../src/graphics/mascot.ts';
 import { surfaceContact } from '../src/sdf/topology.ts';
-import { createCage,stepCage,cageVolume,cageEnergy } from '../src/physics/cage.ts';
+import { createCage,stepCage,cageVolume,cageEnergy,cageCellsOpen,seedCageWave } from '../src/physics/cage.ts';
 import { FixedStepper } from '../src/physics/fixed-step.ts';
 import { PHYS } from '../src/constants.ts';
 import { DEFAULT_FLAVOR } from '../src/flavors.ts';
@@ -114,6 +115,7 @@ function bouncePeaks(height:number, mascot=false):number[]{
     const previous=body.py;world.step(null,true);
     const half=bodyHalfHeight(body.toSample());
     assert(body.py-half>=-0.0008,'drop never crosses the floor');
+    if(mascot)assert(cageCellsOpen(body.cage),'impact wave keeps every tet oriented');
     if(body.py>previous+1e-6)rising=true;
     if(rising&&body.py<previous-1e-6){peaks.push(previous);rising=false;}
   }
@@ -262,5 +264,17 @@ for(const hz of [30,60,120]){
   rates.push({py:body.py,squash:body.squash,vy:body.vy});
 }
 for(const other of rates.slice(1)){close(other.py,rates[0]!.py,1e-5,'bounce replay matches across 30/60/120 Hz');close(other.squash,rates[0]!.squash,1e-5,'squash replay matches across 30/60/120 Hz');close(other.vy,rates[0]!.vy,1e-5,'impulse replay matches across 30/60/120 Hz');}
+const waved=new JellyWorld();const face=waved.spawnBlob(DEFAULT_FLAVOR,true)!;face.mascot=true;face.cage=face.makeCage();
+face.px=0;face.pz=0;face.py=.2;face.vx=face.vy=face.vz=0;face.asleep=false;
+for(let i=0;i<900;i++){waved.step(null,false);assert(cageCellsOpen(face.cage),'a falling mascot never inverts a tet');}
+const anchor=mascotSurfacePoint(face.toSample(),0,-0.004,0);
+assert(Math.abs(bodySdf(anchor[0],anchor[1],anchor[2],face.toSample()))<0.012,'the face stays on the waved surface');
+const separate=pair('off');separate.a.py=.24;separate.a.asleep=false;separate.a.vy=0;separate.b.asleep=true;
+for(let i=0;i<700;i++)separate.w.step(null,false);
+assert(separate.w.links.length===0,'fusion off stays unlinked through an impact wave');
+assert(cageCellsOpen(separate.a.cage)&&cageCellsOpen(separate.b.cage),'letter cages stay open when fusion is off');
+const seeded=createCage(.04,.05,.04);seedCageWave(seeded,0.01);
+assert(cageEnergy(seeded)>0&&cageEnergy(seeded)<seeded.halfY,'the wave energy stays inside the cage bound');
+for(let i=0;i<400;i++){stepCage(seeded,PHYS.step,{softness:.6,preserveLetters:.8,melt:.2});assert(cageCellsOpen(seeded),'a seeded wave does not invert');}
 
 console.log('verify-physics: ok (repeat input, rest, surface contact, local fusion, runtime rupture, cooldown, modes, checkpoint, XPBD, bounce)');

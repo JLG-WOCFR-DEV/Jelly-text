@@ -38,6 +38,24 @@ function positions(c:CageSample):number[] {const p=new Array<number>(24);for(let
 export function cageEnergy(c:CageState):number {return Math.max(...c.displacements.map(Math.abs),...c.velocities.map(v=>Math.abs(v)*.01));}
 export function settleCage(c:CageState):void {(c.displacements as number[]).fill(0);c.velocities.fill(0);}
 
+/** Tip and base move in opposition. The kick stays under the solver's 55% clamp. */
+export function seedCageWave(cage: CageState, energy: number): void {
+  const amp = Math.min(cage.halfY * 0.12, Math.max(0, energy));
+  if (amp < 1e-6) return;
+  const kick = Math.min(0.28, amp * 6);
+  for (let i = 0; i < 8; i++) {
+    const tip = (i & 2) !== 0;
+    const j = i * 3 + 1;
+    cage.velocities[j] = clamp((cage.velocities[j] ?? 0) + (tip ? -kick : kick), -0.45, 0.45);
+  }
+}
+
+export function cageCellsOpen(c: CageSample): boolean {
+  const p = positions(c);
+  const rest = positions({ halfX: c.halfX, halfY: c.halfY, halfZ: c.halfZ, displacements: new Array<number>(24).fill(0) });
+  return p.every((value) => Number.isFinite(value)) && TETS.every((t) => volume(p, t) * volume(rest, t) > 0);
+}
+
 export function stepCage(c:CageState,dt:number,settings:CageSettings,grab?:{point:readonly number[];displacement:readonly number[]}):void {
   if (!grab && cageEnergy(c)<1e-7) return;
   const p=positions(c),before=p.slice(),r=new Array<number>(24);

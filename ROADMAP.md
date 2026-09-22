@@ -129,9 +129,15 @@ Les directions sont relatives à la caméra, projetées sur le plan du sol. Pren
 
 **Mesure.** Le temps de frame reste le p95 déjà affiché sur le canevas. Ce lot ne transpose pas ce chiffre à une autre machine.
 
+## Lot 8 — onde d’impact dans la cage · fait
+
+**Travail.** `seedCageWave` pousse la pointe et la base en opposition, sur les 24 vitesses de la cage à huit coins, à l’impact et au relâchement. L’amplitude reste sous le demi-axe. Le solveur XPBD existant ramène le volume et rejette toujours une cellule inversée. Pas de passage au continuum.
+
+**Tests CPU.** La série de chutes du lot 2 garde chaque tétraèdre orienté. Le visage projeté reste sur la surface. Deux lettres en fusion `off` ne se lient pas pendant l’onde. L’énergie de l’onde reste sous la hauteur de la cage.
+
 ## Prochaine étape concrète
 
-Le **lot 7** est dans le matériau et les bulles. Enchaîner le **lot 8** (onde légère dans la cage). Pas de publication.
+Le **lot 8** reste dans la cage actuelle. Enchaîner le **lot 9** (extrait muet, archive PNG, scène témoin bois). Pas de publication. Pas d’encodeur vidéo.
 
 ## Consignes de transmission à Cursor / Grok
 
