@@ -16,7 +16,7 @@ export const HELP_ITEMS: readonly HelpItem[] = [
   { title: "Fusionner", text: "Rapproche deux formes, ou marche dedans en Explorer. Deux visages restent distincts." },
   { title: "Hybride", text: "Lettres souples. Cmd ou Ctrl+Z annule. La qualité Éco réduit les bulles internes." },
   { id: "laboratory", title: "Laboratoire", text: "Trois formes max. Léger est le profil proposé." },
-  { title: "Limites", text: "Pas de vidéo, pas de fond transparent. Promenade tactile plus tard. Une erreur récupérable laisse la scène en place." },
+  { title: "Limites", text: "Pas de vidéo, pas de fond transparent. L’extrait muet est une suite d’images. Promenade tactile plus tard. Une erreur récupérable laisse la scène en place." },
 ];
 
 export function helpItems(laboratory: boolean): readonly HelpItem[] {

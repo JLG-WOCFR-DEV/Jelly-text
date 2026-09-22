@@ -135,7 +135,7 @@ await app.commitTransaction(transaction);
 
 ## Opérations de runtime et annulation
 
-`frameAll` et `setPaused` passent par `adapter.perform`. `exportImage`, `compare`, `startRecording`, `stopRecording`, `playRecording`, `stopPlayback`, `rewindRecording`, `exportAnimation` et `cancelOperation` sont des points d’intégration. Ils sont disponibles seulement si annoncés dans `capabilities.commands`.
+`frameAll` et `setPaused` passent par `adapter.perform`. `exportImage`, `compare`, `startRecording`, `stopRecording`, `playRecording`, `stopPlayback`, `rewindRecording`, `exportAnimation`, `exportMuteExtract` et `cancelOperation` sont des points d’intégration. Ils sont disponibles seulement si annoncés dans `capabilities.commands`. `exportMuteExtract` rejoue la scène témoin bois (une mascotte, un rebond) dans l’archive PNG existante. Le manifeste peut porter `medium: "png-sequence"` et une note ; ce n’est pas un fichier vidéo.
 
 Après cadrage, l’adaptateur retourne `data: {camera: {position, target}}`. Le service valide cette caméra, la sauvegarde dans le document et crée une seule entrée d’historique. Le checkpoint pris avant le cadrage permet de l’annuler. Un ancien adaptateur sans caméra peut encore cadrer mais ne satisfait pas la persistance du cadrage.
 

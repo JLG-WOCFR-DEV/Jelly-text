@@ -237,7 +237,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     download(blob, lastImageFilename);
   }, "exportImage");
   imageSection.append(labeled("Grand côté", size), labeled("Cadre", ratio), exportImage, imagePreview); exportPanel.append(imageSection);
-  const animation = section("Animation", "La lecture repart du début ; Arrêter revient à la scène interactive. Pendant la lecture, Pause et Reprendre restent disponibles.");
+  const animation = section("Animation", "La lecture repart du début ; Arrêter revient à la scène interactive. Pendant la lecture, Pause et Reprendre restent disponibles. L’extrait muet est une suite d’images PNG de la scène témoin bois, pas une vidéo.");
   const playRecording = button("Lire depuis le début", () => run({ type: "playRecording" }), "playRecording");
   const rewindRecording = button("Retour au début", () => run({ type: "rewindRecording" }), "rewindRecording");
   const animationExportStatus = el("p", "control-hint"); animationExportStatus.hidden = true; animationExportStatus.setAttribute("role", "status"); animationExportStatus.dataset.testid = "animation-export-result";
@@ -258,7 +258,22 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     downloadAnimation.hidden = false;
     download(completed.blob, completed.filename);
   }, "exportAnimation");
-  animation.append(button("Enregistrer les gestes", () => run({ type: "startRecording" }), "startRecording"), button("Arrêter et exporter les gestes", async () => downloadResult(await run({ type: "stopRecording" }), "jelly-gestes.json"), "stopRecording"), playRecording, button("Arrêter la lecture", () => run({ type: "stopPlayback" }), "stopPlayback"), rewindRecording, exportAnimation, animationExportStatus, downloadAnimation);
+  const exportMute = button("Extrait muet · suite d’images", async () => {
+    const result = await run({ type: "exportMuteExtract" });
+    if (disposed) return;
+    animationExportStatus.hidden = false;
+    if (!result.ok) { animationExportStatus.textContent = `Extrait non terminé : ${result.message}`; return; }
+    const completed = animationExportResult(result.data);
+    if (!completed) {
+      animationExportStatus.textContent = "Le résultat ne contient pas d’archive ZIP et de manifeste v1 valides. Ce n’est pas une vidéo.";
+      return;
+    }
+    lastAnimationBlob = completed.blob; lastAnimationFilename = completed.filename;
+    animationExportStatus.textContent = `Suite d’images · ${completed.frameCount.toLocaleString("fr-FR")} images · scène témoin bois · ${completed.blob.size.toLocaleString("fr-FR")} octets. Pas un fichier vidéo.`;
+    downloadAnimation.hidden = false;
+    download(completed.blob, completed.filename);
+  }, "exportMuteExtract");
+  animation.append(button("Enregistrer les gestes", () => run({ type: "startRecording" }), "startRecording"), button("Arrêter et exporter les gestes", async () => downloadResult(await run({ type: "stopRecording" }), "jelly-gestes.json"), "stopRecording"), playRecording, button("Arrêter la lecture", () => run({ type: "stopPlayback" }), "stopPlayback"), rewindRecording, exportAnimation, exportMute, animationExportStatus, downloadAnimation);
   exportPanel.append(animation);
 
   diagnostics.append(el("p", "control-hint", "Mesures observées. Un temps CPU ne représente pas un temps GPU. Les données indisponibles restent indiquées comme telles."));

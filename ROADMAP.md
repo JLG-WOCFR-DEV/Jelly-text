@@ -135,9 +135,15 @@ Les directions sont relatives à la caméra, projetées sur le plan du sol. Pren
 
 **Tests CPU.** La série de chutes du lot 2 garde chaque tétraèdre orienté. Le visage projeté reste sur la surface. Deux lettres en fusion `off` ne se lient pas pendant l’onde. L’énergie de l’onde reste sous la hauteur de la cage.
 
+## Lot 9 — extrait muet, archive PNG · fait
+
+**Travail.** `exportMuteExtract` rejoue `createWoodWitnessClip` : une mascotte myrtille, sol bois, lumière studio, fusion coupée, un rebond à 180 ms, durée 1,6 s. L’archive reste `FrameSequenceExporter` + `PngZipSink` (256 Mio). Le manifeste peut porter `medium: "png-sequence"`, `sceneId: "mascot-studio-bois"` et une note. Le bouton dit « Extrait muet · suite d’images ». Le fichier se nomme `jelly-suite-images.zip`. Pas d’encodeur vidéo, pas de promesse « vidéo pour ».
+
+**Tests CPU.** Scène témoin, visage lift → impact → joie sur l’horloge du clip, archive ZIP sous le budget, format `jelly-png-sequence`, boucle fausse.
+
 ## Prochaine étape concrète
 
-Le **lot 8** reste dans la cage actuelle. Enchaîner le **lot 9** (extrait muet, archive PNG, scène témoin bois). Pas de publication. Pas d’encodeur vidéo.
+Les lots 5 à 9 sont dans le dépôt, sans publication. Hors de cette suite : son, accessoires, tactile Explorer, et le remplacement de l’éditeur hybride par un solveur continuum.
 
 ## Consignes de transmission à Cursor / Grok
 
