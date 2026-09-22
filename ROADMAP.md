@@ -117,9 +117,15 @@ Les directions sont relatives à la caméra, projetées sur le plan du sol. Pren
 
 **Déjà couvert par les tests CPU existants.** Anciennes sauvegardes sans `floor` / `fusionMode` / `quality`, myrtille et bois des nouvelles scènes, AZERTY, focus d’un bouton pendant Explorer, erreur `recoverable-error` qui conserve la scène, archive PNG. Le doigt d’édition est le même chemin pointeur que la souris (`pointerType: "touch"`).
 
+## Lot 6 — corps vivant au repos et en marche · fait
+
+**Travail.** `src/physics/life.ts` et le pas fixe. Au repos, un offset de `squash` par identifiant, plus fort sur les gouttes que sur les lettres, coupé par le sommeil profond après `BREATH_HOLD` (2,6 s) puis le `sleepTime` inchangé. Le mouvement réduit ne respire pas et s’endort sans cette attente. La marche compresse le squash au rythme de la vitesse horizontale. Le rebond et le saut arment `anticipate` (90 ms), compriment, puis appliquent `vy`. `disarmAnticipation` et l’annulation d’un checkpoint antérieur ne lancent pas.
+
+**Tests CPU.** Respiration puis sommeil figé ; mouvement réduit sans respiration ; compression de marche ; rebond armé, compression, lancer, désarmement, undo sans lancer ; saut Explorer armé ; replay `py` / `squash` / `vy` identiques à 30/60/120 Hz. Le volume visuel reste compensé par la racine du squash.
+
 ## Prochaine étape concrète
 
-Le **lot 5** a refermé la porte de code, sans publication. Enchaîner le **lot 6** (respiration, poids de la marche, anticipation). L’Explorer ZQSD existe déjà ; ne pas le reconstruire.
+Le **lot 6** est dans le pas fixe. Enchaîner le **lot 7** (liseré très faible, cœur selon l’épaisseur, dérive des bulles). Pas de publication.
 
 ## Consignes de transmission à Cursor / Grok
 

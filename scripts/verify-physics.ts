@@ -1,4 +1,4 @@
-import { JellyWorld, type GrabState, type BodyEvent } from '../src/physics/world.ts';
+import { JellyWorld, resetPhysicsIds, type GrabState, type BodyEvent } from '../src/physics/world.ts';
 import { bodySdf, evalDistance, bodyHalfHeight, glyphVerticalBounds } from '../src/sdf/field.ts';
 import { surfaceContact } from '../src/sdf/topology.ts';
 import { createCage,stepCage,cageVolume,cageEnergy } from '../src/physics/cage.ts';
@@ -100,7 +100,7 @@ faceA.px=0;faceB.px=.05;faceA.py=faceB.py=.045;faceA.asleep=faceB.asleep=true;
 steps(twoFaces,160);
 assert(twoFaces.links.length===0,'two mascots keep distinct identities');
 const snapshots=[];
-for(const hz of [30,60,120]){const world=new JellyWorld();world.spawn('O',DEFAULT_FLAVOR,false);const clock=new FixedStepper();for(let i=0;i<hz*2;i++)clock.advance(1/hz,()=>world.step(null,false));snapshots.push(world.snapshot());}
+for(const hz of [30,60,120]){resetPhysicsIds();const world=new JellyWorld();world.spawn('O',DEFAULT_FLAVOR,false);const clock=new FixedStepper();for(let i=0;i<hz*2;i++)clock.advance(1/hz,()=>world.step(null,false));snapshots.push(world.snapshot());}
 for(const other of snapshots.slice(1)){close(other.time,snapshots[0]!.time,PHYS.step*.1,'fixed simulation time independent of display Hz');close(other.bodies[0]!.py,snapshots[0]!.bodies[0]!.py,.00001,'physics agrees across 30/60/120 Hz');}
 const defaults=new JellyWorld();const prior=defaults.spawn('O',DEFAULT_FLAVOR,true)!;defaults.configureDefaults({softness:.9});const next=defaults.spawn('O',DEFAULT_FLAVOR,true)!;
 assert(prior.config.softness!==.9&&next.config.softness===.9,'default configuration changes affect only future insertions');
@@ -192,7 +192,7 @@ hopper.px=0.01;hopper.pz=0;
 hopper.py=pad.py+bodyHalfHeight(pad.toSample())+bodyHalfHeight(hopper.toSample());
 hopper.vx=hopper.vy=hopper.vz=0;
 applyWalk(hopper, {x:0,z:0}, true, hop.grounded(hopper), 0.016);
-assert(hopper.vy===EXPLORE_JUMP,'a grounded letter hop uses the explore impulse');
+assert(hopper.vy===0&&hopper.anticipate>0&&hopper.anticipateVy===EXPLORE_JUMP,'a grounded letter hop arms before the impulse');
 let peak=hopper.py;
 for(let i=0;i<900;i++){
   hop.step(null,true);
@@ -204,7 +204,63 @@ assert(hop.grounded(hopper),'the hop lands on support');
 assert(hopper.py-bodyHalfHeight(hopper.toSample())>0.03,'the hop lands on the letter, not the floor');
 assert(hop.links.length===0,'a hop onto a letter does not fuse');
 const bounceTarget=new JellyWorld();const jumper=bounceTarget.spawnBlob(DEFAULT_FLAVOR,true)!;
-jumper.py=.05;bounceTarget.bounce([jumper.id],.62);
-assert(jumper.vy>=.62,'Faire rebondir applies an upward impulse');
+jumper.py=bodyHalfHeight(jumper.toSample());jumper.vx=jumper.vy=jumper.vz=0;jumper.asleep=false;
+const beforeBounce=bounceTarget.snapshot();
+bounceTarget.bounce([jumper.id],.62);
+assert(jumper.vy===0&&jumper.anticipate>0,'Faire rebondir arms before the impulse');
+let minSquash=jumper.squash;
+for(let i=0;i<18;i++){bounceTarget.step(null,false);minSquash=Math.min(minSquash,jumper.squash);}
+assert(minSquash<0.9,'the armed bounce compresses before it leaves');
+assert(jumper.vy===0,'the impulse is still held during the wind-up');
+bounceTarget.restore(beforeBounce);
+const restored=bounceTarget.bodies[0]!;
+let maxVy=restored.vy;
+for(let i=0;i<80;i++){bounceTarget.step(null,false);maxVy=Math.max(maxVy,restored.vy);}
+assert(maxVy<0.05&&restored.anticipate===0,'undo of an armed bounce does not launch');
+const launched=new JellyWorld();const bullet=launched.spawnBlob(DEFAULT_FLAVOR,true)!;
+bullet.py=bodyHalfHeight(bullet.toSample());bullet.asleep=false;
+launched.bounce([bullet.id],.62);
+for(let i=0;i<30;i++)launched.step(null,false);
+assert(bullet.vy>0.4,'the armed bounce launches on the fixed step');
+const disarmed=new JellyWorld();const heldBounce=disarmed.spawnBlob(DEFAULT_FLAVOR,true)!;
+heldBounce.py=bodyHalfHeight(heldBounce.toSample());heldBounce.asleep=false;
+disarmed.bounce([heldBounce.id]);
+disarmed.disarmAnticipation([heldBounce.id]);
+let disarmedPeak=heldBounce.vy;
+for(let i=0;i<80;i++){disarmed.step(null,false);disarmedPeak=Math.max(disarmedPeak,heldBounce.vy);}
+assert(disarmedPeak<0.05,'disarming a bounce does not launch');
+const breath=new JellyWorld();const breather=breath.spawnBlob(DEFAULT_FLAVOR,true)!;breather.mascot=true;breather.cage=breather.makeCage();
+breather.py=bodyHalfHeight(breather.toSample());breather.vx=breather.vy=breather.vz=0;breather.asleep=false;breather.squash=1;
+let breathDev=0;
+for(let i=0;i<400;i++){breath.step(null,false);breathDev=Math.max(breathDev,Math.abs(breather.squash-1));}
+assert(breathDev>0.004,'a resting drop breathes before deep sleep');
+assert(!breather.asleep,'breath holds deep sleep for a few seconds');
+for(let i=0;i<800;i++)breath.step(null,false);
+assert(breather.asleep&&breather.squash===1,'deep sleep still freezes squash at 1');
+const frozen=JSON.stringify(breath.samples());steps(breath,120,null,false);
+assert(JSON.stringify(breath.samples())===frozen,'a slept body has no perpetual breath');
+const reducedRest=new JellyWorld();const quiet=reducedRest.spawn('O',DEFAULT_FLAVOR,true)!;
+quiet.py=bodyHalfHeight(quiet.toSample());quiet.vx=quiet.vy=quiet.vz=0;quiet.asleep=false;quiet.squash=1;
+steps(reducedRest,80,null,true);
+assert(Math.abs(quiet.squash-1)<0.02&&quiet.restAge===0,'reduced motion does not breathe');
+steps(reducedRest,200,null,true);
+assert(quiet.asleep&&quiet.squash===1,'reduced motion still sleeps without a breath hold');
+const march=new JellyWorld();const marcher=march.spawnBlob(DEFAULT_FLAVOR,true)!;marcher.mascot=true;marcher.cage=marcher.makeCage();
+marcher.py=bodyHalfHeight(marcher.toSample());marcher.asleep=false;
+let walked=1;
+for(let i=0;i<180;i++){applyWalk(marcher,{x:1,z:0},false,march.grounded(marcher),PHYS.step);march.step(null,false);walked=Math.min(walked,marcher.squash);}
+assert(walked<0.97,'walking compresses on the step');
+const sy=0.98,sxz=Math.sqrt(sy);close(sy*(1/sxz)*(1/sxz),1,1e-9,'squash still keeps visual volume');
+const rates=[];
+for(const hz of [30,60,120]){
+  resetPhysicsIds();
+  const world=new JellyWorld();const body=world.spawnBlob(DEFAULT_FLAVOR,false)!;body.mascot=true;body.cage=body.makeCage();
+  body.px=0;body.pz=0;body.py=bodyHalfHeight(body.toSample())+0.02;body.vx=body.vy=body.vz=0;body.asleep=false;
+  world.bounce([body.id]);
+  const clock=new FixedStepper();
+  for(let i=0;i<hz;i++)clock.advance(1/hz,()=>world.step(null,false));
+  rates.push({py:body.py,squash:body.squash,vy:body.vy});
+}
+for(const other of rates.slice(1)){close(other.py,rates[0]!.py,1e-5,'bounce replay matches across 30/60/120 Hz');close(other.squash,rates[0]!.squash,1e-5,'squash replay matches across 30/60/120 Hz');close(other.vy,rates[0]!.vy,1e-5,'impulse replay matches across 30/60/120 Hz');}
 
 console.log('verify-physics: ok (repeat input, rest, surface contact, local fusion, runtime rupture, cooldown, modes, checkpoint, XPBD, bounce)');

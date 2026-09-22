@@ -22,6 +22,7 @@ import {
 } from "../sdf/topology.ts";
 import { clamp, mix } from "../sdf/ops.ts";
 import { createCage, stepCage, settleCage, cageEnergy, type CageState } from "./cage.ts";
+import { ANTICIPATE_S, BREATH_HOLD, breathSquashOffset, walkSquashOffset } from "./life.ts";
 import { resolveSolid, heightOnSolid, type SolidBody } from "./solids.ts";
 import { mascotDropBounds, mascotDropRadius } from "../sdf/mascot-profile.ts";
 
@@ -43,6 +44,9 @@ export type WorldSnapshot = {
 };
 
 let nextId = 1;
+
+/** Tests replay separate worlds; phase is per id, so a replay must start from the same id. */
+export function resetPhysicsIds(): void { nextId = 1; }
 
 export class JellyBody {
   readonly id: number;
@@ -77,6 +81,12 @@ export class JellyBody {
   impactAge = 1;
   yaw = 0;
   walking = false;
+  anticipate = 0;
+  anticipateVy = 0;
+  anticipateSquash = 0;
+  anticipateReplace = false;
+  walkPhase = 0;
+  restAge = 0;
   config: WorldConfig = {...DEFAULT_WORLD_CONFIG};
 
   constructor(char: string, flavor: FlavorName, x: number, y: number, z: number, reduced: boolean) {
@@ -91,6 +101,7 @@ export class JellyBody {
     const volume = (4 / 3) * Math.PI * this.radius ** 3;
     this.mass = Math.max(0.012, volume * PHYS.density);
     this.cage = this.makeCage();
+    this.walkPhase = this.id * 0.6;
   }
 
   makeCage(): CageState {
@@ -279,8 +290,21 @@ export class JellyWorld {
     for (const body of this.bodies) {
       if (ids && !ids.includes(body.id)) continue;
       this.wake(body);
-      body.vy = Math.max(body.vy, 0) + strength;
-      body.squashV += 1.1;
+      body.anticipate = ANTICIPATE_S;
+      body.anticipateVy = strength;
+      body.anticipateSquash = 1.1;
+      body.anticipateReplace = false;
+    }
+  }
+
+  /** Drop an armed bounce or jump without applying its impulse. */
+  disarmAnticipation(ids?: readonly number[]): void {
+    for (const body of this.bodies) {
+      if (ids && !ids.includes(body.id)) continue;
+      body.anticipate = 0;
+      body.anticipateVy = 0;
+      body.anticipateSquash = 0;
+      body.anticipateReplace = false;
     }
   }
 
@@ -341,7 +365,8 @@ export class JellyWorld {
       if (grab && grab.bodyId === body.id) {
         this.integrateGrab(body, grab, dt);
       } else {
-        body.vy -= PHYS.gravity * dt;
+        if (body.anticipate > 0) body.vy = 0;
+        else body.vy -= PHYS.gravity * dt;
         const damp = Math.exp(-PHYS.airDamping * dt);
         body.vx *= damp;
         body.vy *= damp;
@@ -367,7 +392,8 @@ export class JellyWorld {
         point: [body.grabLocalX,body.grabLocalY,body.grabLocalZ],
         displacement: [body.grabDispX,body.grabDispY,body.grabDispZ],
       } : undefined);
-      this.sleepCheck(body, grab);
+      this.tickAnticipation(body, dt);
+      this.sleepCheck(body, grab, reduced);
     }
 
     this.bodies = this.bodies.filter((b) => b.slurp < 0.98);
@@ -421,15 +447,49 @@ export class JellyWorld {
     }
   }
 
+  private canBreathe(body: JellyBody): boolean {
+    if (body.grabbing || body.walking || body.anticipate > 0) return false;
+    const speed = Math.hypot(body.vx, body.vy, body.vz);
+    const grounded = body.py - bodyHalfHeight(body.toSample()) <= PHYS.floor + 0.003;
+    return grounded && speed < PHYS.sleepSpeed && body.restAge < BREATH_HOLD;
+  }
+
+  private tickAnticipation(body: JellyBody, dt: number): void {
+    if (body.anticipate <= 0) return;
+    body.anticipate = Math.max(0, body.anticipate - dt);
+    if (body.anticipate > 0) return;
+    const kick = body.anticipateVy;
+    const squash = body.anticipateSquash;
+    const replace = body.anticipateReplace;
+    body.anticipateVy = 0;
+    body.anticipateSquash = 0;
+    body.anticipateReplace = false;
+    if (replace) body.vy = kick;
+    else body.vy = Math.max(body.vy, 0) + kick;
+    body.squashV += squash;
+  }
+
   private integrateSquash(body: JellyBody, dt: number, reduced: boolean): void {
     if (reduced) {
       body.squash = mix(body.squash, 1, 0.4);
       body.squashV = 0;
       return;
     }
-    const target = 1;
-    body.squashV += (target - body.squash) * mix(240,75,body.config.softness) * dt;
-    body.squashV *= Math.exp(-(mix(11,7,body.config.softness)+body.config.melt*8) * dt);
+    let target = 1;
+    let gain = mix(240, 75, body.config.softness);
+    let damp = mix(11, 7, body.config.softness) + body.config.melt * 8;
+    if (body.anticipate > 0) {
+      target = 0.76;
+      gain = 640;
+      damp = 5;
+    } else if (body.walking) {
+      body.walkPhase += Math.hypot(body.vx, body.vz) * dt * 18;
+      target = 1 + walkSquashOffset(body.walkPhase);
+    } else if (this.canBreathe(body)) {
+      target = 1 + breathSquashOffset(this.time, body.id, body.char === "blob");
+    }
+    body.squashV += (target - body.squash) * gain * dt;
+    body.squashV *= Math.exp(-damp * dt);
     body.squash += body.squashV * dt;
     body.squash = clamp(body.squash, 0.52, 1.55);
   }
@@ -445,15 +505,29 @@ export class JellyWorld {
     body.scale += body.scaleV * dt;
   }
 
-  private sleepCheck(body: JellyBody, grab: GrabState | null): void {
+  private sleepCheck(body: JellyBody, grab: GrabState | null, reduced: boolean): void {
     if (grab && grab.bodyId === body.id) {
       body.sleepTimer = 0;
+      body.restAge = 0;
+      body.asleep = false;
+      return;
+    }
+    if (body.walking || body.anticipate > 0) {
+      body.sleepTimer = 0;
+      body.restAge = 0;
       body.asleep = false;
       return;
     }
     const speed = Math.hypot(body.vx, body.vy, body.vz);
     const grounded = body.py - bodyHalfHeight(body.toSample()) <= PHYS.floor + 0.003;
-    if (grounded && speed < PHYS.sleepSpeed && Math.abs(body.squashV) < .04 && Math.abs(body.scaleV) < .04 && cageEnergy(body.cage) < .0001) {
+    const quiet = grounded && speed < PHYS.sleepSpeed && Math.abs(body.scaleV) < .04 && cageEnergy(body.cage) < .0001;
+    if (quiet && !reduced && body.restAge < BREATH_HOLD) {
+      body.restAge += PHYS.step;
+      body.sleepTimer = 0;
+      body.asleep = false;
+      return;
+    }
+    if (quiet && Math.abs(body.squashV) < .04) {
       body.sleepTimer += PHYS.step;
       if (body.sleepTimer > PHYS.sleepTime) {
         body.asleep = true;
@@ -464,12 +538,14 @@ export class JellyWorld {
         body.squashV = 0;
         body.scale = 1;
         body.scaleV = 0;
+        body.restAge = BREATH_HOLD;
         settleCage(body.cage);
         body.py = bodyHalfHeight(body.toSample()) + PHYS.floor;
         this.emit({ type: "settled", id: body.id });
       }
     } else {
       body.sleepTimer = 0;
+      if (!quiet) body.restAge = 0;
       body.asleep = false;
     }
   }
@@ -477,6 +553,7 @@ export class JellyWorld {
   private wake(body: JellyBody): void {
     body.asleep = false;
     body.sleepTimer = 0;
+    body.restAge = 0;
   }
 
   /** Immutable JSON-safe checkpoint; no references to mutable live arrays. */
@@ -495,6 +572,12 @@ export class JellyWorld {
     for (const body of this.bodies) {
       if (!Number.isFinite(body.yaw)) body.yaw = 0;
       body.walking = body.walking === true;
+      body.anticipate = Number.isFinite(body.anticipate) ? body.anticipate : 0;
+      body.anticipateVy = Number.isFinite(body.anticipateVy) ? body.anticipateVy : 0;
+      body.anticipateSquash = Number.isFinite(body.anticipateSquash) ? body.anticipateSquash : 0;
+      body.anticipateReplace = body.anticipateReplace === true;
+      body.walkPhase = Number.isFinite(body.walkPhase) ? body.walkPhase : body.id * 0.6;
+      body.restAge = Number.isFinite(body.restAge) ? body.restAge : 0;
     }
     this.links=copy.links;this.cursorX=copy.cursorX;this.time=copy.time;nextId=copy.nextId;
     this.contactCache.clear();
@@ -523,7 +606,7 @@ export class JellyWorld {
   }
   setFlavor(ids:readonly number[],flavor:FlavorName):void {for(const body of this.bodies)if(ids.includes(body.id))body.flavor=flavor;}
   removeBodies(ids:readonly number[]):void {this.bodies=this.bodies.filter(body=>!ids.includes(body.id));for(const id of ids)this.dropLinks(id);}
-  cancelGrab(grab:GrabState|null):void {if(!grab)return;const body=this.bodies.find(b=>b.id===grab.bodyId);if(body){body.grabbing=false;body.grabDispX=body.grabDispY=body.grabDispZ=0;body.vx=body.vy=body.vz=0;this.wake(body);}}
+  cancelGrab(grab:GrabState|null):void {if(!grab)return;const body=this.bodies.find(b=>b.id===grab.bodyId);if(body){body.grabbing=false;body.grabDispX=body.grabDispY=body.grabDispZ=0;body.vx=body.vy=body.vz=0;this.disarmAnticipation([body.id]);this.wake(body);}}
 
   private pairKey(a:number,b:number):string {return a<b?`${a}:${b}`:`${b}:${a}`;}
   private updateLinks(samples: BodySample[], reduced: boolean, dt:number): void {

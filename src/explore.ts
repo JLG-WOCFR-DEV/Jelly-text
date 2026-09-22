@@ -1,3 +1,5 @@
+import { ANTICIPATE_S } from "./physics/life.ts";
+
 export type ExploreButtons = {
   forward: boolean;
   back: boolean;
@@ -115,6 +117,10 @@ export type WalkBody = {
   squashV: number;
   asleep: boolean;
   walking?: boolean;
+  anticipate?: number;
+  anticipateVy?: number;
+  anticipateSquash?: number;
+  anticipateReplace?: boolean;
 };
 
 export function applyWalk(
@@ -129,9 +135,11 @@ export function applyWalk(
   body.vx += (walk.x * EXPLORE_SPEED - body.vx) * k;
   body.vz += (walk.z * EXPLORE_SPEED - body.vz) * k;
   body.walking = !!(walk.x || walk.z);
-  if (jump && grounded) {
-    body.vy = EXPLORE_JUMP;
-    body.squashV += 0.8;
+  if (jump && grounded && (body.anticipate ?? 0) <= 0) {
+    body.anticipate = ANTICIPATE_S;
+    body.anticipateVy = EXPLORE_JUMP;
+    body.anticipateSquash = 0.8;
+    body.anticipateReplace = true;
   }
   if (!Number.isFinite(body.yaw)) body.yaw = 0;
   if (walk.x || walk.z) body.yaw = lerpAngle(body.yaw, faceYaw(walk.x, walk.z), 1 - Math.exp(-8 * dt));
