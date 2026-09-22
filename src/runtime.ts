@@ -3,6 +3,7 @@ import { createRenderer } from "./graphics/renderer.ts";
 import { createEnvironment } from "./graphics/environment.ts";
 import { createTable } from "./graphics/table.ts";
 import { createJellyMaterial } from "./graphics/jelly-material.ts";
+import { jellyDispersion } from "./graphics/optics.ts";
 import { createComposite } from "./graphics/composite.ts";
 import { CausticField } from "./graphics/caustics.ts";
 import { SceneLighting } from "./graphics/lighting.ts";
@@ -101,6 +102,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       camera.position.fromArray(doc.camera.position);input.controls.target.fromArray(doc.camera.target);camera.lookAt(input.controls.target);input.controls.update();
     }
     if(!previous||previous.quality!==doc.quality){const q=quality.setMode(doc.quality);rendererHandle.setPixelBudget(q.pixelBudget);caustics.setSize(q.causticSize);}
+    material.dispersion=jellyDispersion(doc.quality,quality.getSettings());
     if(host.hybrid)host.hybrid.world.solids=props.update(doc);
     caustics.invalidate();
   };
@@ -114,7 +116,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const render=(cpu:StageDurations={}):void=>{
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
     mascotFaces.update(liveDocument,host.samples(),id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:paused?0:undefined});
-    mascotBubbles.update(liveDocument,host.samples(),id=>host.physicalId(id),reducedQuery.matches,quality.getSettings());
+    mascotBubbles.update(liveDocument,host.samples(),id=>host.physicalId(id),reducedQuery.matches,quality.getSettings(),simTime);
     if(host.hybrid)host.hybrid.world.solids=props.update(liveDocument);
     if(changed){caustics.updateBounds(host.bounds());lighting.invalidateShadow();}
     if(host.mesh)measureCPU(cpu,"caustics",()=>caustics.render(renderer,scene,host.mesh!));
@@ -617,7 +619,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       if(host.laboratory)await (renderer.backend as unknown as {device:GPUDevice}).device.queue.onSubmittedWorkDone();
       host.sampleDiagnostics(now);
       const metrics=host.metrics();if(metrics?.error){paused=true;simulationError=metrics.error;}
-      const settings=quality.observe(frameMs,now);if(settings){rendererHandle.setPixelBudget(settings.pixelBudget);caustics.setSize(settings.causticSize);}
+      const settings=quality.observe(frameMs,now);if(settings){rendererHandle.setPixelBudget(settings.pixelBudget);caustics.setSize(settings.causticSize);material.dispersion=jellyDispersion(liveDocument.quality,settings);}
       paintCanvasDataset();
       const liveTx=app.getState().presentation.transaction;
       renderer.domElement.dataset.transaction=liveTx?liveTx.id:"";

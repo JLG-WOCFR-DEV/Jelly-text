@@ -11,7 +11,7 @@ const assert = {
 import * as THREE from "three/webgpu";
 import { createMockApp } from "../src/app/index.ts";
 import { BLOB_RADIUS } from "../src/constants.ts";
-import { MascotBubbles, bubbleCount, bubbleRest } from "../src/graphics/bubbles.ts";
+import { MascotBubbles, bubbleCount, bubbleDrift, bubbleRest } from "../src/graphics/bubbles.ts";
 import { mascotBodyPoint } from "../src/graphics/mascot.ts";
 import { createCage } from "../src/physics/cage.ts";
 import { bodySdf, type BodySample } from "../src/sdf/field.ts";
@@ -28,6 +28,13 @@ assert.equal(bubbleCount(false, "eco", 8), 0);
 assert.equal(bubbleCount(false, "auto", 8), 2);
 assert.equal(bubbleCount(false, "auto", 8, QUALITY_PROFILES.eco), 0, "auto at the eco budget drops eight-mascot bubbles");
 assert.equal(bubbleCount(false, "auto", 1, { pixelBudget: 2_000_000, causticSize: 256 }), 3, "the first auto step tapers a single drop");
+
+assert.deepEqual(bubbleDrift("jelly-1", 0, 1.2, true), [0, 0, 0]);
+const drifted = bubbleDrift("jelly-1", 0, 1.4, false);
+const driftSpan = Math.hypot(...drifted);
+assert.ok(driftSpan > 0 && driftSpan < BLOB_RADIUS * 0.2, "drift stays a fraction of the radius");
+assert.deepEqual(bubbleDrift("jelly-1", 0, 1.4, false), drifted);
+assert.ok(JSON.stringify(bubbleDrift("jelly-2", 0, 1.4, false)) !== JSON.stringify(drifted), "drift phase follows the id");
 
 const a = bubbleRest("jelly-1", 0);
 assert.deepEqual(bubbleRest("jelly-1", 0), a);
@@ -125,4 +132,31 @@ const ecoEight = { ...highEight, quality: "eco" as const };
 leak.update(ecoEight, eightBodies, eightMap, false);
 assert.equal(leak.liveCount(), 0, "eco drops bubbles at eight mascots");
 leak.dispose();
+
+const source = app.getState().document;
+const letterOnly = { ...source, objects: [{ ...source.objects[0]!, id: "ess", char: "S" }] };
+const letters = new MascotBubbles();
+letters.update(letterOnly, [body], () => 1, false, undefined, 1.2);
+assert.equal(letters.liveCount(), 0, "letters do not grow interior bubbles");
+letters.dispose();
+
+const dropOnly = { ...source, objects: [{ ...source.objects[0]!, id: "drop", char: "blob" }] };
+const dropBody: BodySample = { ...body, id: 4, mascot: undefined };
+const drops = new MascotBubbles();
+const dropMap = (id: string) => id === "drop" ? 4 : null;
+drops.update(dropOnly, [dropBody], dropMap, false, undefined, 0);
+assert.equal(drops.liveCount(), 6, "a plain drop keeps interior bubbles");
+const beforeDrift = new THREE.Matrix4();
+const afterDrift = new THREE.Matrix4();
+(drops.group.children[0] as THREE.InstancedMesh).getMatrixAt(0, beforeDrift);
+drops.update(dropOnly, [dropBody], dropMap, false, undefined, 1.6);
+(drops.group.children[0] as THREE.InstancedMesh).getMatrixAt(0, afterDrift);
+assert.ok(JSON.stringify(Array.from(beforeDrift.elements)) !== JSON.stringify(Array.from(afterDrift.elements)), "simulation time drifts the drop");
+for (let i = 0; i < 6; i++) {
+  const rest = bubbleRest("jelly-1", i);
+  const drift = bubbleDrift("jelly-1", i, 1.6, false);
+  const point = mascotBodyPoint(body, rest[0] + drift[0], rest[1] + drift[1], rest[2] + drift[2]);
+  assert.ok(bodySdf(...point, body) < 0, `drifted mascot bubble ${i} stays inside`);
+}
+drops.dispose();
 console.log("verify-bubbles: rest stability, interior, quality, two mascots, eight-mascot leak cycle and disposal passed");

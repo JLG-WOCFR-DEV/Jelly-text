@@ -123,9 +123,15 @@ Les directions sont relatives à la caméra, projetées sur le plan du sol. Pren
 
 **Tests CPU.** Respiration puis sommeil figé ; mouvement réduit sans respiration ; compression de marche ; rebond armé, compression, lancer, désarmement, undo sans lancer ; saut Explorer armé ; replay `py` / `squash` / `vy` identiques à 30/60/120 Hz. Le volume visuel reste compensé par la racine du squash.
 
+## Lot 7 — optique de gelée · fait
+
+**Travail.** La dispersion vive est un dixième de `OPTICAL.dispersion` (0,012). La qualité Éco, et l’auto tombé sur le budget Éco, restent à 0. Le cœur assombrit `attenuationColor` avec la profondeur optique déjà écrite dans `jellyAtten.w` : en dessous de 0,012 (plancher des S) le gain vaut 1. Les bulles dérivent lentement, déterministes, seulement sur les gouttes et les mascottes. Les lettres n’en reçoivent pas. Le mouvement réduit fige la dérive et retire les instances.
+
+**Mesure.** Le temps de frame reste le p95 déjà affiché sur le canevas. Ce lot ne transpose pas ce chiffre à une autre machine.
+
 ## Prochaine étape concrète
 
-Le **lot 6** est dans le pas fixe. Enchaîner le **lot 7** (liseré très faible, cœur selon l’épaisseur, dérive des bulles). Pas de publication.
+Le **lot 7** est dans le matériau et les bulles. Enchaîner le **lot 8** (onde légère dans la cage). Pas de publication.
 
 ## Consignes de transmission à Cursor / Grok
 
