@@ -47,7 +47,7 @@ assert(!input.buttons().forward && !input.consumeJump(), "clear drops held keys 
 
 close(faceYaw(1, 0), Math.PI / 2, 1e-9, "faceYaw π/2 looks along +X");
 close(lerpAngle(Math.PI - 0.05, -Math.PI + 0.05, 0.5), Math.PI, 1e-9, "lerpAngle takes the short wrap");
-const walker = { vx: 0, vy: 0, vz: 0, yaw: 0, squashV: 0, asleep: true, walking: false };
+const walker = { vx: 0, vy: 0, vz: 0, yaw: 0, squashV: 0, asleep: true, walking: false, anticipate: 0, anticipateVy: 0, anticipateSquash: 0, anticipateReplace: false };
 applyWalk(walker, { x: 1, z: 0 }, false, true, 0.5);
 assert(walker.vx > 0.1 && Math.abs(walker.vz) < 1e-6, "applyWalk accelerates along the walk vector");
 close(walker.yaw, Math.PI / 2, 0.05, "the body yaws toward the walk");
