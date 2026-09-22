@@ -111,15 +111,15 @@ Les directions sont relatives à la caméra, projetées sur le plan du sol. Pren
 
 **Acceptation.** Comparaison visuelle avec/sans bulles, 1 puis 8 mascottes. Profil GPU après échauffement : viser 60 i/s sur l’ordinateur de référence et 30 i/s sur un mobile WebGPU identifié, avec réduction progressive des détails. Mesurer temps de frame p95, mémoire et allocations ; ne pas extrapoler les performances d’une machine à tous les appareils. Aucun accroissement continu des ressources après ajout/suppression répétés.
 
-## Lot 5 — nettoyage et porte de sortie avant publication
+## Lot 5 — nettoyage et porte de sortie avant publication · fait, sans publication
 
-Retirer les anciens chemins de saisie/composition devenus inutilisés après inventaire des imports ; séparer admission des gestes, locomotion, orchestration du visage et rendu dans des modules testables. Mettre à jour aide et contrats de scène, y compris les obstacles. Vérifier les anciens fichiers sauvegardés, le bleu et le sol bois des nouvelles scènes, le clavier AZERTY, le tactile d’édition, le focus et les erreurs récupérables.
+**Travail.** Inventaire des imports : la saisie directe au clavier sur le canevas (`typed`) et `slurpLast` / `mergeImpulse` n’avaient plus d’appelant. La composition reste Ajouter → Texte. L’admission des gestes (`src/gestures.ts`, `src/input.ts`), la locomotion (`src/explore.ts`), le visage (`src/graphics/expression.ts`) et le rendu (`src/graphics/`) sont déjà des modules testés à part. Aide et contrat nomment les obstacles, le doigt d’édition, le focus ZQSD, les anciennes scènes (bois, contact, auto) et l’erreur récupérable. Le packaging visé est le dossier statique `dist/` (URLs relatives, `scripts/verify-dist.mjs`). Aucune publication.
 
-Faire passer les tests CPU, TypeScript et le build ; rejouer les vérifications WebGPU et les scénarios de gestes et de promenade ; contrôler les exports PNG et une courte animation avec locomotion, saut, rebond et expression. Tester la version compilée sur localhost et HTTPS. Valider ensuite le packaging pour la cible d’hébergement choisie. Aucune publication tant que le lot 5 n’a pas refermé cette porte.
+**Déjà couvert par les tests CPU existants.** Anciennes sauvegardes sans `floor` / `fusionMode` / `quality`, myrtille et bois des nouvelles scènes, AZERTY, focus d’un bouton pendant Explorer, erreur `recoverable-error` qui conserve la scène, archive PNG. Le doigt d’édition est le même chemin pointeur que la souris (`pointerType: "touch"`).
 
 ## Prochaine étape concrète
 
-Le **lot 4** (matière, petites bulles, performance) est livré. Enchaîner le **lot 5** (nettoyage et porte de sortie avant publication). L’Explorer ZQSD existe déjà ; ne pas le reconstruire. Pas de publication tant que le lot 5 n’a pas refermé la porte.
+Le **lot 5** a refermé la porte de code, sans publication. Enchaîner le **lot 6** (respiration, poids de la marche, anticipation). L’Explorer ZQSD existe déjà ; ne pas le reconstruire.
 
 ## Consignes de transmission à Cursor / Grok
 

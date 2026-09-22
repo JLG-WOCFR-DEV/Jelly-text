@@ -46,7 +46,6 @@ export function shouldBreak(a:BodySample,b:BodySample,bodies:readonly BodySample
   const others=tethers.filter(t=>!((t.a===a.id&&t.b===b.id)||(t.a===b.id&&t.b===a.id)));
   return neckSdf(a,b,bodies,others)>SMOOTH.neckBreak;
 }
-export function mergeImpulse(a:BodySample,b:BodySample):number{return Math.max(0,a.radius+b.radius-pairDistance(a,b));}
 export function localAnchor(body:BodySample,p:Point3):Point3 {
   const sy=Math.max(.42,body.squash),sxz=Math.sqrt(sy);
   let dx=p[0]-body.px, dz=p[2]-body.pz;

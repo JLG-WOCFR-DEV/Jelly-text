@@ -43,7 +43,7 @@ function keyboard(key:string,target:TestElement,extras:Record<string,unknown>={}
 }
 const camera=new THREE.PerspectiveCamera(36,1280/720,.01,10);camera.position.set(0,.15,.4);
 const canvas=new TestElement('CANVAS');const input=new PlayInput(camera,canvas as unknown as HTMLCanvasElement);
-let insertions:string[]=[];input.typed=char=>insertions.push(char);
+let insertions:string[]=[];
 const editor=new TestElement();editor.setAttribute('contenteditable','true');const child=new TestElement('SPAN');child.parentElement=editor;
 win.dispatchEvent(keyboard('A',child));
 assert(insertions.length===0,'scene shortcut must not type from a nested contenteditable child');
@@ -54,7 +54,7 @@ win.dispatchEvent(keyboard('C',canvas,{composedPath:()=>[canvas,portal]}));asser
 const button=new TestElement('BUTTON');win.dispatchEvent(keyboard('D',button));assert(insertions.length===0,'buttons never generate scene characters');
 win.dispatchEvent(keyboard('E',canvas,{isComposing:true}));assert(insertions.length===0,'IME event never generates scene character');
 const prevented=keyboard('F',canvas);prevented.preventDefault();win.dispatchEvent(prevented);assert(insertions.length===0,'already owned keyboard event ignored');
-win.dispatchEvent(keyboard('L',canvas));win.dispatchEvent(keyboard('L',canvas));assert(insertions.join('')==='LL','rapid repeated scene keys each insert');
+win.dispatchEvent(keyboard('L',canvas));win.dispatchEvent(keyboard('L',canvas));assert(insertions.length===0,'canvas keys do not compose; Ajouter owns the text');
 let deletes=0,undos=0,redos=0,escapes=0;input.slurp=()=>deletes++;input.undo=()=>undos++;input.redo=()=>redos++;input.onEscape=()=>escapes++;
 const capture=new TestInput();const chunks:string[]=[];const releaseText=consumeTextInput(capture as unknown as HTMLInputElement,text=>chunks.push(text));
 capture.value='AA';win.dispatchEvent(keyboard('Backspace',capture));assert(deletes===0,'nonempty typing capture owns native deletion');
@@ -71,7 +71,7 @@ assert(insertions.length===0,'PlayInput does not type while the capture field ow
 capture.parentElement=null;doc.activeElement=null;
 insertions.length=0;
 win.dispatchEvent(keyboard('J',canvas));
-assert(insertions.join('')==='J','canvas typing still inserts after the capture blurs');
+assert(insertions.length===0,'canvas keys still do not compose after the capture blurs');
 win.dispatchEvent(keyboard('Backspace',button));assert(deletes===2,'button backspace cannot remove scene object');
 win.dispatchEvent(keyboard('z',canvas,{metaKey:true}));win.dispatchEvent(keyboard('z',canvas,{ctrlKey:true,shiftKey:true}));assert(undos===1&&redos===1,'platform undo and redo shortcuts');
 win.dispatchEvent(keyboard('z',focused,{ctrlKey:true}));assert(undos===1,'native text undo remains native');
@@ -121,6 +121,15 @@ let deltaX=0;input.onGrabBegin=()=>true;input.onDragMove=(_id,delta)=>{deltaX=de
 input.setMode('move');canvas.dispatchEvent(pointer('pointerdown'));win.dispatchEvent(pointer('pointermove',1,655,360));
 assert(input.grab?.bodyId===blob.id&&deltaX>0,'distant objects can be picked and emit world-space movement');
 input.setMode('deform');assert(input.grab===null&&input.controls.enabled&&canvas.dataset.tool==='deform','switching tools cancels an active pointer safely');
+input.setMode('move');
+doc.dispatchEvent(pointer('pointerup',1,655,360,{pageX:655,pageY:360}));
+let touchBegins=0;input.onGrabBegin=()=>{touchBegins++;return true;};
+canvas.dispatchEvent(pointer('pointerdown',4,640,360,{pointerType:'touch',pageX:640,pageY:360}));
+win.dispatchEvent(pointer('pointermove',4,670,360,{pointerType:'touch',pageX:670,pageY:360}));
+assert(touchBegins===1&&input.grab?.bodyId===blob.id,'a touch pointer edits with the same grab as the mouse');
+win.dispatchEvent(pointer('pointerup',4,670,360,{pointerType:'touch',pageX:670,pageY:360}));
+doc.dispatchEvent(pointer('pointerup',4,670,360,{pointerType:'touch',pageX:670,pageY:360}));
+assert(input.grab===null,'touch release ends the edit grab');
 let bounces=0;input.onBounce=()=>bounces++;
 win.dispatchEvent(keyboard(' ',canvas));
 assert(bounces===1,'Space bounces in edit modes');

@@ -7,15 +7,16 @@ export type HelpItem = { title: string; text: string; id?: string };
 export const HELP_ITEMS: readonly HelpItem[] = [
   { title: "Saisir", text: "Ajouter → Texte, puis valide ton mot." },
   { title: "Sélectionner", text: "Clique une forme, Maj-clic pour en ajouter." },
-  { title: "Déplacer", text: "L’outil flèches déplace une forme, même en pause." },
+  { title: "Déplacer", text: "L’outil flèches déplace une forme, même en pause. Un doigt fait le même geste." },
   { title: "Malaxer", text: "L’outil main étire la gelée en lecture. Échap annule." },
+  { title: "Obstacles", text: "Ajouter → Objets pose un bloc ou une rampe. Ils portent et bloquent, sans fusion." },
   { title: "Rebondir", text: "Espace, hors d’un champ, fait rebondir la sélection." },
   { title: "Explorer", text: "ZQSD ou flèches pour marcher, Espace saute, Échap quitte. Le clavier marche même si Explorer a encore le focus. Tu peux entrer dans les lettres." },
   { title: "Visage", text: "Le visage cligne, regarde et réagit à la marche, à la prise, au saut et au rebond." },
   { title: "Fusionner", text: "Rapproche deux formes, ou marche dedans en Explorer. Deux visages restent distincts." },
   { title: "Hybride", text: "Lettres souples. Cmd ou Ctrl+Z annule. La qualité Éco réduit les bulles internes." },
   { id: "laboratory", title: "Laboratoire", text: "Trois formes max. Léger est le profil proposé." },
-  { title: "Limites", text: "Pas de vidéo, pas de fond transparent. Promenade tactile plus tard." },
+  { title: "Limites", text: "Pas de vidéo, pas de fond transparent. Promenade tactile plus tard. Une erreur récupérable laisse la scène en place." },
 ];
 
 export function helpItems(laboratory: boolean): readonly HelpItem[] {

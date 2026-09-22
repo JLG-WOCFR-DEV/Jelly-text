@@ -224,20 +224,6 @@ export class JellyWorld {
     return body;
   }
 
-  slurpLast(): void {
-    for (let i = this.bodies.length - 1; i >= 0; i--) {
-      const body = this.bodies[i]!;
-      if (body.char === "blob" || body.slurping || body.slurp >= 0.98) {
-        continue;
-      }
-      body.slurping = true;
-      body.asleep = false;
-      body.vy += 0.08;
-      this.dropLinks(body.id);
-      return;
-    }
-  }
-
   reset(reduced: boolean): void {
     this.bodies = [];
     this.links = [];

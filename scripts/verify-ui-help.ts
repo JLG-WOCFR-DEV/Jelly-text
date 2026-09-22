@@ -22,6 +22,9 @@ assert(first.isOpen() && !first.element.hidden, "first launch shows the short he
 assert(first.element.getAttribute("role") === "note", "help does not block the scene as a modal");
 assert(HELP_ITEMS.length >= 5, "help covers the first gestures and engine limits");
 assert(HELP_ITEMS.some((item) => item.text.includes("Pas de vidéo")), "limits mention the missing video export");
+assert(HELP_ITEMS.some((item) => item.title === "Obstacles" && item.text.includes("rampe")), "help names solid obstacles");
+assert(HELP_ITEMS.some((item) => item.text.includes("doigt")), "help describes edit touch");
+assert(HELP_ITEMS.some((item) => item.text.includes("erreur récupérable")), "help keeps a recoverable error on the scene");
 assert(HELP_ITEMS.some((item) => item.text.includes("Ajouter") && item.text.includes("Texte")), "help describes explicit text insertion");
 assert(HELP_ITEMS.some((item) => item.title === "Explorer" && item.text.includes("ZQSD")), "help documents AZERTY exploration");
 assert(HELP_ITEMS.some((item) => item.title === "Explorer" && item.text.includes("entrer dans les lettres")), "help mentions walking into letters");
