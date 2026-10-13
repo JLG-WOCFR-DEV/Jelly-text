@@ -83,6 +83,19 @@ await flush();
 panel.render(app.getState());
 assert(Math.abs(app.getState().document.objects.find((object) => object.id === ids[0]!)!.parameters.adhesion - beforeCancel) < 0.001, "pointercancel restores the checkpoint");
 
+adhesion.dispatchEvent(new MiniEvent("pointerdown", { bubbles: true }) as unknown as PointerEvent);
+await flush();
+adhesion.value = "0.22";
+adhesion.dispatchEvent(new MiniEvent("input", { bubbles: true }) as unknown as Event);
+await flush();
+const escape = new MiniEvent("keydown", { bubbles: true, key: "Escape" });
+adhesion.dispatchEvent(escape as unknown as KeyboardEvent);
+await flush();
+panel.render(app.getState());
+assert(escape.defaultPrevented, "Escape is handled by the open slider");
+assert(Math.abs(app.getState().document.objects.find((object) => object.id === ids[0]!)!.parameters.adhesion - beforeCancel) < 0.001, "Escape restores the checkpoint");
+assert(Math.abs(Number(adhesion.value) - beforeCancel) < 0.001, "Escape restores the displayed slider value");
+
 melt.focus();
 melt.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "ArrowRight" }) as unknown as KeyboardEvent);
 await flush();

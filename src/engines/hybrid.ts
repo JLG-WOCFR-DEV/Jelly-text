@@ -4,8 +4,10 @@ import { JellySurface } from "../sdf/mesher.ts";
 import { bodyBounds, type Bounds } from "../sdf/bricks.ts";
 import type { SceneDocument, SceneObject } from "../app/types.ts";
 import { PHYS } from "../constants.ts";
+import type { SurfaceTouch } from "../gel-touch.ts";
 
 export type HybridCheckpoint={world:WorldSnapshot;ids:[string,number][];accumulator:number};
+export type HybridFrameStep={requestedSeconds:number;acceptedSeconds:number;discardedSeconds:number;substeps:number;remainderSeconds:number};
 /** Owns physical IDs and Three resources; never imported by UI. */
 export class HybridEngine {
   readonly world=new JellyWorld();
@@ -27,6 +29,7 @@ export class HybridEngine {
     if(object.prop)return;
     const b=this.world.spawn(object.char,object.flavor,true);if(!b)throw new Error(`Caractère non pris en charge : ${object.char}`);
     b.mascot=object.mascot===true;
+    b.mascotShape=object.mascotShape??"drop";
     if(b.mascot)b.cage=b.makeCage();
     this.ids.set(object.id,b.id);this.world.configure({...object.parameters,...object.geometry,fusionMode:mode},[b.id]);
     [b.px,b.py,b.pz]=object.position;b.scale=1;b.vx=b.vy=b.vz=0;
@@ -45,15 +48,29 @@ export class HybridEngine {
       if(id===undefined){this.add(object,next.fusionMode);continue;}
       const b=this.world.bodies.find(b=>b.id===id);if(!b)throw new Error("Objet physique manquant.");
       if(old?.char!==object.char || !!old?.mascot!==!!object.mascot){this.world.removeBodies([id]);this.ids.delete(object.id);this.add(object,next.fusionMode);continue;}
+      if(b.mascot && (old.mascotShape??"drop")!==(object.mascotShape??"drop")){
+        this.world.setMascotShape(id,object.mascotShape??"drop");
+      }
       if(old.flavor!==object.flavor)this.world.setFlavor([id],object.flavor);
       if(JSON.stringify([old.parameters,old.geometry,previous.fusionMode])!==JSON.stringify([object.parameters,object.geometry,next.fusionMode]))this.world.configure({...object.parameters,...object.geometry,fusionMode:next.fusionMode},[id]);
       if(JSON.stringify(old.position)!==JSON.stringify(object.position)&&Math.hypot(b.px-object.position[0],b.py-object.position[1],b.pz-object.position[2])>1e-8){[b.px,b.py,b.pz]=object.position;b.vx=b.vy=b.vz=0;b.asleep=false;}
     }
     this.world.cursorX=next.cursorX;this.refresh();
   }
-  step(seconds:number,grab:GrabState|null):void{
+  /** Exact progress for replay, capture and benchmark trajectories. */
+  step(seconds:number,grab:GrabState|null,touch:SurfaceTouch|null=null):number{
     this.accumulator+=seconds;
-    while(this.accumulator>=PHYS.step-1e-10){this.world.step(grab,this.reduced());this.accumulator-=PHYS.step;}
+    let substeps=0;
+    while(this.accumulator>=PHYS.step-1e-10){this.world.step(grab,this.reduced(),touch);this.accumulator-=PHYS.step;substeps++;}
+    return substeps;
+  }
+  /** Interactive admission is distinct from the exact replay/capture clock. */
+  stepInteractive(seconds:number,grab:GrabState|null,beforeStep?:(seconds:number)=>void,touch:SurfaceTouch|null=null):HybridFrameStep{
+    if(!Number.isFinite(seconds)||seconds<0)throw new Error("Durée interactive invalide.");
+    const acceptedSeconds=Math.min(seconds,PHYS.step*PHYS.maxSubsteps);
+    beforeStep?.(acceptedSeconds);
+    const substeps=this.step(acceptedSeconds,grab,touch);
+    return {requestedSeconds:seconds,acceptedSeconds,discardedSeconds:seconds-acceptedSeconds,substeps,remainderSeconds:Math.max(0,this.accumulator)};
   }
   refresh():boolean{return this.surface.update(this.world.samples(),this.world.tethers());}
   objectId(physicalId:number):string|null{return [...this.ids].find(([,id])=>id===physicalId)?.[0]??null;}

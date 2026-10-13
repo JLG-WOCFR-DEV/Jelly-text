@@ -1,14 +1,16 @@
 import type { FlavorName } from "../flavors.ts";
+import type { MascotShape } from "../sdf/mascot-shapes.ts";
+export type { MascotShape } from "../sdf/mascot-shapes.ts";
 
 export type EngineMode = "hybrid" | "volumetric";
 export type QualityMode = "auto" | "eco" | "balanced" | "high";
 export type FusionMode = "off" | "contact" | "slow";
 export type RecipeId = "bonbon" | "jelly" | "slime" | "syrup";
 export type LightPreset = "soft" | "side" | "back" | "custom";
-export type FloorKind = "ceramic" | "wood" | "plain";
+export type FloorKind = "ceramic" | "wood" | "plain" | "salon";
 export type ObjectId = string;
 export type InteractionMode = "move" | "deform" | "explore";
-export type PropKind = "block" | "ramp";
+export type PropKind = "block" | "ramp" | "post";
 export type TransactionId = string;
 export type Vec3 = [number, number, number];
 export type MaterialParameters = {
@@ -29,6 +31,7 @@ export interface SceneObject {
   id: ObjectId;
   char: string;
   mascot?: true;
+  mascotShape?: MascotShape;
   prop?: PropKind;
   flavor: FlavorName;
   recipeId: RecipeId | "custom";
@@ -114,7 +117,8 @@ export interface RecipeDefinition {
 export type AppCommand =
   | { type: "addText"; text: string }
   | { type: "applyText"; text: string }
-  | { type: "addBlob"; mascot?: boolean; prop?: PropKind }
+  | { type: "addBlob"; mascot?: boolean; mascotShape?: MascotShape; prop?: PropKind }
+  | { type: "setMascotShape"; shape: MascotShape }
   | { type: "select"; ids: readonly ObjectId[] }
   | { type: "deleteSelection" }
   | { type: "duplicateSelection" }

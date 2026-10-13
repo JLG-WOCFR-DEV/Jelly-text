@@ -80,14 +80,16 @@ The toolbar uses a low two-layer shadow; the creation panel has a deeper two-lay
 
 ## Shapes
 
-Compact rounded rectangles distinguish controls from larger rounded surfaces. The mascot has one rounded body, two dark eyes, and a curved smile. Its facial geometry follows the body's deformation and is hidden by depth when viewed from behind.
+Compact rounded rectangles distinguish controls from larger rounded surfaces. The mascot has one rounded body, two dark eyes, a curved smile and discreet pink cheeks (#f59fae at 48% opacity). Joy opens a wider smile with a small pink tongue (#f3a6b9). These accents belong to the face; chrome retains the quiet green and ivory palette. Facial geometry follows the body's deformation and is hidden by depth when viewed from behind.
 
 ## Components
 
 - **Toolbar:** icon controls carry accessible French names. Move and deform expose their selected state; unavailable actions dim and disable. Keyboard focus has a visible two-pixel outline with an offset.
 - **Ajouter:** opens a labeled text field plus Goutte and Mascotte choices. Opening focuses the field; successful insertion closes the panel and returns focus to Ajouter. Escape closes it; an outside pointer closes it. Empty text cannot be submitted.
 - **Help:** provides short gesture instructions and a Compris action. Dismissal is remembered. Opening help closes Ajouter, and opening Ajouter closes help.
-- **Motion:** chrome changes state immediately. The mascot blinks on a 4.6-second cycle, with a 0.22-second blink and per-object phase. Grabbing narrows its eyes and opens its mouth. Reduced motion suppresses idle blinking and CSS transitions/animations; facial feedback during grabbing remains. Faces are rendered for the hybrid engine.
+- **Mascotte:** a dedicated settings panel targets one mascot, offers Rebondir, Malaxer and Explorer, and names the body's current reaction and material. The 72 px mark uses the same expression contours as the 3D face and the target's color. Insertion selects the new mascot and opens this panel. Play controls use the existing simulation and history; exploration follows the selected identity. Duo pairs a blue jelly with a smaller strawberry candy using distinct physical recipes and no fusion.
+- **Explorer controls:** a compact ivory pad appears only during exploration, clear of the character framing. Four 48 px directional buttons support held pointers, multiple touches, and keyboard activation; Sauter triggers one jump per press. Terminer returns to editing. Pause, cancellation, focus loss, hidden tabs and disposal release held controls. Keyboard movement stays independent of pointer releases.
+- **Motion:** chrome changes state immediately. The mascot blinks on a 4.7-second cycle: 75 ms close, 40 ms shut, 155 ms reopen, with per-object phase. Grabbing narrows its eyes and opens its mouth; descending looks down with a surprised mouth before impact; landing or releasing leads to a joyful open grin. Nine expressions share the simulation clock, interpolate from their current pose, and freeze in pause. Reduced motion suppresses idle blinking and CSS transitions/animations; facial feedback during grabbing remains. Faces are rendered for the hybrid engine.
 
 ## Do's and Don'ts
 
@@ -96,4 +98,3 @@ Compact rounded rectangles distinguish controls from larger rounded surfaces. Th
 - Do retain a single rounded mascot body with a small expressive face.
 - Don't give the mascot a bilobed body.
 - Don't leave Ajouter and Aide open together.
-

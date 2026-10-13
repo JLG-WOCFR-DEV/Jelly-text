@@ -166,4 +166,50 @@ const missing = (() => {
 })();
 assert(missing, "missing reportOcclusion is explicit for Codex");
 
+const focusRoot = el("div");
+document.body.append(focusRoot);
+const focusToolbar = el("div");
+const settingsButton = el("button", undefined, "Réglages");
+settingsButton.type = "button";
+const exportButton = el("button", undefined, "Exporter");
+exportButton.type = "button";
+exportButton.dataset.testid = "open-export";
+const moveButton = el("button", undefined, "Déplacer");
+moveButton.type = "button";
+focusToolbar.append(settingsButton, exportButton, moveButton);
+const exportContent = el("div");
+const insideExport = el("button", undefined, "Dans export");
+insideExport.type = "button";
+exportContent.append(insideExport);
+const { app: focusApp } = createMockApp();
+await focusApp.dispatch({ type: "select", ids: ["initial-blob"] });
+const focusSelection = [...focusApp.getState().presentation.selection];
+const focusShell = mountShell(focusRoot, {
+  app: focusApp,
+  toolbar: focusToolbar,
+  trigger: settingsButton,
+  panels: [
+    { id: "material", label: "Matière", content: el("div") },
+    { id: "export", label: "Export", content: exportContent },
+  ],
+});
+exportButton.focus();
+await focusApp.dispatch({ type: "openPanel", panel: "export" });
+assert(document.activeElement === focusShell.close, "opening from Exporter moves focus into the panel");
+assert(focusShell.panel.getAttribute("aria-label") === "Export", "the open panel is named for its section");
+insideExport.focus();
+await focusApp.dispatch({ type: "openPanel", panel: null });
+assert(focusShell.panel.hidden, "an external close hides the panel without the shell key handler");
+assert(document.activeElement === exportButton, "an external close restores the second toolbar button that opened the panel");
+assert(document.activeElement !== settingsButton, "an external close does not fall back to Réglages when Exporter opened the panel");
+assert(focusApp.getState().presentation.selection.join() === focusSelection.join(), "an external close keeps the selection");
+exportButton.focus();
+await focusApp.dispatch({ type: "openPanel", panel: "export" });
+moveButton.focus();
+await focusApp.dispatch({ type: "openPanel", panel: null });
+assert(document.activeElement === moveButton, "closing does not steal focus from another toolbar button");
+assert(focusApp.getState().presentation.selection.join() === focusSelection.join(), "a toolbar-focused close keeps the selection");
+focusShell.dispose();
+focusRoot.remove();
+
 console.log(`UI shell: ${assertions} assertions passed.`);

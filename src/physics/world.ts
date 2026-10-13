@@ -23,7 +23,10 @@ import {
 import { clamp, mix } from "../sdf/ops.ts";
 import { createCage, stepCage, settleCage, cageEnergy, type CageState } from "./cage.ts";
 import { resolveSolid, heightOnSolid, type SolidBody } from "./solids.ts";
-import { mascotDropBounds, mascotDropRadius } from "../sdf/mascot-profile.ts";
+import { yawWorldXZ, unyawWorldXZ } from "../sdf/mascot-profile.ts";
+import { mascotShapeBounds, type MascotShape } from "../sdf/mascot-shapes.ts";
+import type { SurfaceTouch } from "../gel-touch.ts";
+import { updateSolidContacts, type SolidDent } from "./solid-contact.ts";
 
 export type WorldConfig = {
   fusionMode: "off" | "contact" | "slow";
@@ -34,8 +37,9 @@ export const DEFAULT_WORLD_CONFIG: Readonly<WorldConfig> = Object.freeze({
   fusionMode: "contact", softness: .45, adhesion: .55, melt: .25, preserveLetters: .85,
   size: 1, spacing: LETTER.cursorGap, thickness: 1, roundness: 1,
 });
-export type BodyEventKind = "grab" | "release" | "impact" | "settled";
-export type BodyEvent = { type: BodyEventKind; id: number };
+export type BodyEventKind = "grab" | "release" | "impact" | "settled" | "crouch" | "launch";
+/** `speed` is the closing speed of an impact, in m/s. */
+export type BodyEvent = { type: BodyEventKind; id: number; speed?: number };
 export type BodySnapshot = Omit<JellyBody, "makeCage" | "toSample">;
 export type WorldSnapshot = {
   version: 1; bodies: BodySnapshot[]; links: Link[]; cursorX: number; time: number; nextId: number;
@@ -43,6 +47,9 @@ export type WorldSnapshot = {
 };
 
 let nextId = 1;
+/** Crouch before Faire rebondir, about the time a squash reaches its trough. */
+export const BOUNCE_WINDUP = 0.13;
+const BOUNCE_CROUCH = 0.84;
 
 export class JellyBody {
   readonly id: number;
@@ -74,9 +81,14 @@ export class JellyBody {
   mass: number;
   cage: CageState;
   mascot = false;
+  mascotShape: MascotShape = "drop";
   impactAge = 1;
+  /** Seconds left in a bounce crouch; the impulse leaves when it reaches zero. */
+  windup = 0;
+  windupStrength = 0;
   yaw = 0;
   walking = false;
+  dents: SolidDent[] = [];
   config: WorldConfig = {...DEFAULT_WORLD_CONFIG};
 
   constructor(char: string, flavor: FlavorName, x: number, y: number, z: number, reduced: boolean) {
@@ -96,11 +108,10 @@ export class JellyBody {
   makeCage(): CageState {
     const size = this.config.size;
     if (this.char === "blob" && this.mascot) {
-      const [lo, hi] = mascotDropBounds();
-      const halfR = mascotDropRadius() * LETTER.height * size;
-      const halfY = Math.max(-lo, hi) * LETTER.height * size;
-      this.radius = Math.max(halfR, halfY) * 1.15;
-      return createCage(halfR, halfY, halfR);
+      const bounds = mascotShapeBounds(this.mascotShape);
+      const half = bounds.max.map((value, i) => Math.max(value, -bounds.min[i]!) * LETTER.height * size);
+      this.radius = Math.max(...half) * 1.15;
+      return createCage(half[0]!, half[1]!, half[2]!);
     }
     return this.char === "blob"
       ? createCage(BLOB_RADIUS * size, BLOB_RADIUS * size, BLOB_RADIUS * size)
@@ -131,10 +142,13 @@ export class JellyBody {
       geometry: { size: this.config.size, thickness: this.config.thickness, roundness: this.config.roundness },
       shapeBlend: this.config.fusionMode === "off" ? 0 : .0005 + this.fusion * this.config.melt * (1-this.config.preserveLetters) * .035,
       mascot: this.mascot || undefined,
+      mascotShape: this.mascot ? this.mascotShape : undefined,
       vx: this.vx, vy: this.vy, vz: this.vz,
       impactAge: this.impactAge,
+      windup: this.windup > 0 ? this.windup : undefined,
       yaw: this.mascot ? this.yaw : undefined,
       walking: this.mascot && this.walking ? true : undefined,
+      dents: this.dents.length ? this.dents : undefined,
     };
   }
 }
@@ -293,9 +307,23 @@ export class JellyWorld {
     for (const body of this.bodies) {
       if (ids && !ids.includes(body.id)) continue;
       this.wake(body);
-      body.vy = Math.max(body.vy, 0) + strength;
-      body.squashV += 1.1;
+      if (body.windup > 0) continue;
+      // A grounded mascot crouches first: anticipation reads as intent, not a kick.
+      if (body.mascot && !body.grabbing && this.grounded(body)) {
+        body.windup = BOUNCE_WINDUP;
+        body.windupStrength = strength;
+        body.squashV -= 1.2;
+        this.emit({ type: "crouch", id: body.id });
+        continue;
+      }
+      this.launch(body, strength);
     }
+  }
+
+  private launch(body: JellyBody, strength: number): void {
+    body.vy = Math.max(body.vy, 0) + strength;
+    body.squashV += 1.1;
+    this.emit({ type: "launch", id: body.id });
   }
 
   grounded(body: JellyBody): boolean {
@@ -329,7 +357,7 @@ export class JellyWorld {
     }
   }
 
-  step(grab: GrabState | null, reduced: boolean): void {
+  step(grab: GrabState | null, reduced: boolean, touch: SurfaceTouch | null = null): void {
     const dt = PHYS.step;
     this.time += dt;
     const samples = this.samples();
@@ -348,10 +376,16 @@ export class JellyWorld {
         body.scale = mix(body.scale, 0.08, reduced ? 0.4 : 0.12);
         continue;
       }
+      const poked = !!touch && touch.bodyId === body.id && !(grab && grab.bodyId === body.id);
+      // A finger poke has to wake a sleeper, otherwise the cage never leans and never relaxes.
+      // No poke keeps the previous sleep skip.
       if (body.asleep && !(grab && grab.bodyId === body.id)) {
-        continue;
+        if (!poked && !body.dents.length) continue;
+        body.asleep = false;
+        body.sleepTimer = 0;
       }
 
+      const previousBottom=body.py-bodyHalfHeight(body.toSample());
       if (grab && grab.bodyId === body.id) {
         this.integrateGrab(body, grab, dt);
       } else {
@@ -368,19 +402,29 @@ export class JellyWorld {
       this.floorContact(body, dt);
       const beforeVy = body.vy;
       for (const solid of this.solids) {
-        if (resolveSolid(body, bodyHalfHeight(body.toSample()), solid) && beforeVy < -.035 && body.impactAge > 0.04) {
+        if (resolveSolid(body, bodyHalfHeight(body.toSample()), solid,previousBottom) && beforeVy < -.035 && body.impactAge > 0.04) {
           body.squashV += -beforeVy * 3.4;
           body.impactAge = 0;
-          this.emit({ type: "impact", id: body.id });
+          this.emit({ type: "impact", id: body.id, speed: -beforeVy });
         }
       }
       body.impactAge = Math.min(4, body.impactAge + dt);
+      if (body.windup > 0) {
+        body.windup = body.grabbing ? 0 : body.windup - dt;
+        // Reduced motion skips the crouch; the bounce itself still happens.
+        if (!body.grabbing && (body.windup <= 1e-9 || reduced)) {
+          body.windup = 0;
+          this.launch(body, body.windupStrength);
+          body.squashV += .6;
+        }
+      }
       this.integrateSquash(body, dt, reduced);
       this.integrateScale(body, dt, reduced);
       stepCage(body.cage, dt, body.config, body.grabbing ? {
         point: [body.grabLocalX,body.grabLocalY,body.grabLocalZ],
         displacement: [body.grabDispX,body.grabDispY,body.grabDispZ],
-      } : undefined);
+      } : poked && touch ? { point: touch.point, displacement: touch.displacement } : undefined);
+      updateSolidContacts(body,this.solids,dt,reduced);
       this.sleepCheck(body, grab);
     }
 
@@ -389,12 +433,18 @@ export class JellyWorld {
     this.links = this.links.filter((l) => live.has(l.a) && live.has(l.b));
   }
 
+  /** Authoring drags also conform while paused; this changes no simulation time. */
+  previewSolidContacts():void{for(const body of this.bodies)updateSolidContacts(body,this.solids,0,true);}
+
   private integrateGrab(body: JellyBody, grab: GrabState, dt: number): void {
     const sy = Math.max(0.42, body.squash);
     const sxz = Math.sqrt(sy);
-    const desiredX = grab.targetX - body.grabLocalX / sxz;
+    // Centre motion follows the rest anchor. Cage displacement is driven by
+    // the remaining pull below; including it here would feed it back twice.
+    const [anchorX, anchorZ] = yawWorldXZ(body.grabLocalX / sxz, body.grabLocalZ / sxz, body.yaw);
+    const desiredX = grab.targetX - anchorX;
     const desiredY = Math.max(bodyHalfHeight(body.toSample()), grab.targetY - body.grabLocalY * sy);
-    const desiredZ = grab.targetZ - body.grabLocalZ / sxz;
+    const desiredZ = grab.targetZ - anchorZ;
     const dx = desiredX - body.px;
     const dy = desiredY - body.py;
     const dz = desiredZ - body.pz;
@@ -409,9 +459,10 @@ export class JellyWorld {
     body.vz = grab.velZ;
     const stretch = 1 - leap * 0.84;
     const deformation = .15 + body.config.softness * .65;
-    body.grabDispX = clamp((dx * stretch + grab.velX * dt * 1.6)*deformation,-.08,.08);
-    body.grabDispY = clamp((dy * stretch + grab.velY * dt * 1.6)*deformation,-.08,.08);
-    body.grabDispZ = clamp((dz * stretch + grab.velZ * dt * 1.6)*deformation,-.08,.08);
+    const [localX, localZ] = unyawWorldXZ(dx * stretch + grab.velX * dt * 1.6, dz * stretch + grab.velZ * dt * 1.6, body.yaw);
+    body.grabDispX = clamp(localX * sxz * deformation,-.08,.08);
+    body.grabDispY = clamp((dy * stretch + grab.velY * dt * 1.6) / sy * deformation,-.08,.08);
+    body.grabDispZ = clamp(localZ * sxz * deformation,-.08,.08);
     body.asleep = false;
   }
 
@@ -424,7 +475,7 @@ export class JellyWorld {
         if (body.vy < -.035) {
           body.squashV += -body.vy * 4.2;
           body.impactAge = 0;
-          this.emit({ type: "impact", id: body.id });
+          this.emit({ type: "impact", id: body.id, speed: -body.vy });
         }
         const bounce = mix(PHYS.restitution + 0.28, 0.06, body.config.melt);
         body.vy = Math.abs(body.vy) < .035 ? 0 : -body.vy * bounce;
@@ -441,7 +492,8 @@ export class JellyWorld {
       body.squashV = 0;
       return;
     }
-    const target = 1;
+    // The bounce crouch holds a lower rest, then the release springs past it.
+    const target = body.windup > 0 ? BOUNCE_CROUCH : 1;
     body.squashV += (target - body.squash) * mix(240,75,body.config.softness) * dt;
     body.squashV *= Math.exp(-(mix(11,7,body.config.softness)+body.config.melt*8) * dt);
     body.squash += body.squashV * dt;
@@ -467,7 +519,7 @@ export class JellyWorld {
     }
     const speed = Math.hypot(body.vx, body.vy, body.vz);
     const grounded = body.py - bodyHalfHeight(body.toSample()) <= PHYS.floor + 0.003;
-    if (grounded && speed < PHYS.sleepSpeed && Math.abs(body.squashV) < .04 && Math.abs(body.scaleV) < .04 && cageEnergy(body.cage) < .0001) {
+    if (grounded && !body.dents.length && speed < PHYS.sleepSpeed && Math.abs(body.squashV) < .04 && Math.abs(body.scaleV) < .04 && cageEnergy(body.cage) < .0001) {
       body.sleepTimer += PHYS.step;
       if (body.sleepTimer > PHYS.sleepTime) {
         body.asleep = true;
@@ -493,6 +545,15 @@ export class JellyWorld {
     body.sleepTimer = 0;
   }
 
+  setMascotShape(id: number, shape: MascotShape): void {
+    const body = this.bodies.find(value => value.id === id);
+    if (!body?.mascot || body.mascotShape === shape) return;
+    const bottom = body.py - bodyHalfHeight(body.toSample());
+    body.mascotShape = shape; body.cage = body.makeCage(); body.dents = [];
+    body.py = Math.max(0, bottom) + bodyHalfHeight(body.toSample());
+    body.asleep = false; body.sleepTimer = 0; this.dropLinks(id); this.contactCache.clear();
+  }
+
   /** Immutable JSON-safe checkpoint; no references to mutable live arrays. */
   snapshot(): WorldSnapshot {
     return structuredClone({version:1 as const,bodies:this.bodies,links:this.links,cursorX:this.cursorX,time:this.time,nextId,
@@ -509,6 +570,10 @@ export class JellyWorld {
     for (const body of this.bodies) {
       if (!Number.isFinite(body.yaw)) body.yaw = 0;
       body.walking = body.walking === true;
+      body.windup = Number.isFinite(body.windup) ? body.windup : 0;
+      body.windupStrength = Number.isFinite(body.windupStrength) ? body.windupStrength : 0;
+      body.dents ??= [];
+      body.mascotShape ??= "drop";
     }
     this.links=copy.links;this.cursorX=copy.cursorX;this.time=copy.time;nextId=copy.nextId;
     this.contactCache.clear();
@@ -562,8 +627,7 @@ export class JellyWorld {
         const enabled=bodyA.config.fusionMode!=='off'&&bodyB.config.fusionMode!=='off'&&identities&&!stacked;
         const mascotMix=!!bodyA.mascot||!!bodyB.mascot;
         const melting=Math.min(bodyA.config.melt*(1-bodyA.config.preserveLetters),bodyB.config.melt*(1-bodyB.config.preserveLetters));
-        const mixSpan=Math.max(a.radius,b.radius);
-        const soak=enabled?(mascotMix?(linked?mixSpan*1.28:mixSpan*1.08):(linked?melting*.012:0)):0;
+        const soak=enabled&&linked?melting*.012:0;
         this.resolveContact(bodyA,bodyB,contact,soak);
         if(contact.gap>.003)continue;
         currentContact.add(key);

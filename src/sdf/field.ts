@@ -14,7 +14,9 @@ import { getGlyph, type GlyphDef, type LetterDef } from "./glyphs.ts";
 import type { FlavorName } from "../flavors.ts";
 import { JELLY_FLAVORS, attenuationRgb } from "../flavors.ts";
 import { inverseCage, type CageSample } from "../physics/cage.ts";
-import { sdMascotDrop, mascotDropBounds, unyawWorldXZ } from "./mascot-profile.ts";
+import { unyawWorldXZ } from "./mascot-profile.ts";
+import { sdMascotUnit, mascotShapeBounds, type MascotShape } from "./mascot-shapes.ts";
+import { inverseDents, type SurfaceDent } from "../physics/dents.ts";
 
 export type BodySample = {
   id: number;
@@ -40,14 +42,18 @@ export type BodySample = {
   /** Explicit smoothing width in metres; zero gives hard union (fusion off). */
   shapeBlend?: number;
   mascot?: boolean;
+  mascotShape?: MascotShape;
   vx?: number;
   vy?: number;
   vz?: number;
   impactAge?: number;
+  /** Bounce crouch still pending, in seconds. */
+  windup?: number;
   /** Radians around Y. Face sits on local +Z. */
   yaw?: number;
   /** Keyboard or clip walk this step, even before speed crosses the glance threshold. */
   walking?: boolean;
+  dents?: readonly SurfaceDent[];
 };
 
 export type Tether = {
@@ -123,6 +129,7 @@ function bodyLocal(
   ly /= sy;
   lx *= sxz;
   lz *= sxz;
+  if (body.dents?.length) [lx, ly, lz] = inverseDents(body.dents, lx, ly, lz);
   if (body.cage) {
     [lx, ly, lz] = inverseCage(body.cage, lx, ly, lz);
   } else if (body.grabbing) {
@@ -141,7 +148,7 @@ function bodyLocal(
 export function bodySdf(x: number, y: number, z: number, body: BodySample): number {
   const glyph = getGlyph(body.char);
   const { lx, ly, lz, h } = bodyLocal(x, y, z, body);
-  if (body.mascot) return sdMascotDrop(lx, ly, lz) * h;
+  if (body.mascot) return sdMascotUnit(lx, ly, lz, body.mascotShape) * h;
   return glyphSdfUnit(lx, ly, lz, glyph, body.geometry?.thickness ?? 1, body.geometry?.roundness ?? 1) * h;
 }
 
@@ -163,7 +170,7 @@ export function glyphVerticalBounds(char:string):readonly [number,number] {
 export function bodyHalfHeight(body: BodySample): number {
   const h=LETTER.height*(body.geometry?.size??1)*Math.max(.04,body.scale*(1-body.slurp*.88));
   const sy=Math.max(.42,body.squash);
-  let bottom=body.mascot?mascotDropBounds()[0]:glyphVerticalBounds(body.char)[0]*h;
+  let bottom=body.mascot?mascotShapeBounds(body.mascotShape).min[1]:glyphVerticalBounds(body.char)[0]*h;
   if(body.mascot)bottom*=h;
   if(body.char!=='blob')bottom-=UNIT_ROUND*(body.geometry?.roundness??1)*h;
   if(body.cage){let down=0;for(let i=0;i<8;i++)down=Math.min(down,body.cage.displacements[i*3+1]!);bottom+=down;}

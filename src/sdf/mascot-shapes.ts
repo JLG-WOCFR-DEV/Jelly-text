@@ -1,0 +1,140 @@
+import { BLOB_RADIUS, LETTER } from "../constants.ts";
+import { sdEllipsoid, smin } from "./ops.ts";
+import { MASCOT_DROP, mascotDropBounds, mascotDropRadius, mascotDropTaper, mascotRestFront, sdMascotDrop } from "./mascot-profile.ts";
+
+export const MASCOT_SHAPES = [
+  { id: "drop", label: "Goutte" },
+  { id: "mochi", label: "Mochi" },
+  { id: "cloud", label: "Nuage" },
+  { id: "bunny", label: "Lapin" },
+  { id: "star", label: "Étoile" },
+  { id: "ghost", label: "Petit fantôme" },
+] as const;
+export type MascotShape = typeof MASCOT_SHAPES[number]["id"];
+export function isMascotShape(value: unknown): value is MascotShape { return MASCOT_SHAPES.some(shape => shape.id === value); }
+export function mascotShapeCode(shape: MascotShape = "drop"): number { return MASCOT_SHAPES.findIndex(value => value.id === shape); }
+export function mascotShapeLabel(shape: MascotShape = "drop"): string { return MASCOT_SHAPES[mascotShapeCode(shape)]?.label ?? "Goutte"; }
+
+type Point = [number, number, number];
+type Lobe = { center: Point; radii: Point; angle: number; c: number; s: number };
+type Profile = { lobes: Lobe[]; blend: number; box?: { half: Point; round: number } };
+const lobe = (x: number, y: number, rx: number, ry: number, rz: number, angle = 0): Lobe => ({ center: [x, y, 0], radii: [rx, ry, rz], angle, c: Math.cos(angle), s: Math.sin(angle) });
+// All dimensions share one normalized radius. The same authored primitives
+// generate the CPU field, the GPU field and the smooth isolated skin.
+const PROFILES: Record<Exclude<MascotShape, "drop">, Profile> = {
+  mochi: { lobes: [], blend: .18, box: { half: [.72, .62, .55], round: .42 } },
+  cloud: { blend: .20, lobes: [lobe(0, .15, .72, 1, .85), lobe(-.78, -.15, .72, .62, .68), lobe(.78, -.15, .72, .62, .68), lobe(0, -.32, 1.20, .50, .68)] },
+  bunny: { blend: .18, lobes: [lobe(0, -.12, 1.10, .95, .86), lobe(-.48, .85, .29, .88, .37, .14), lobe(.48, .85, .29, .88, .37, -.14)] },
+  star: { blend: .20, lobes: [lobe(0, 0, .85, .85, .70), ...Array.from({ length: 5 }, (_, i) => {
+    const angle = Math.PI / 2 + i * Math.PI * 2 / 5;
+    return lobe(Math.cos(angle) * .72, Math.sin(angle) * .72, .44, .64, .64, angle - Math.PI / 2);
+  })] },
+  ghost: { blend: .12, lobes: [lobe(0, .24, .98, 1.02, .80), lobe(0, -.38, 1.05, .62, .76), lobe(-.70, -.70, .43, .34, .63), lobe(0, -.76, .42, .30, .66), lobe(.70, -.70, .43, .34, .63)] },
+};
+const R = BLOB_RADIUS / LETTER.height;
+
+function profileDistance(x: number, y: number, z: number, profile: Profile): number {
+  if (profile.box) {
+    const q = [Math.abs(x) - profile.box.half[0], Math.abs(y) - profile.box.half[1], Math.abs(z) - profile.box.half[2]];
+    return Math.hypot(...q.map(value => Math.max(0, value))) + Math.min(Math.max(...q), 0) - profile.box.round;
+  }
+  let d = 1000;
+  for (const part of profile.lobes) {
+    const dx = x - part.center[0], dy = y - part.center[1], c = part.c, s = part.s;
+    d = smin(d, sdEllipsoid(dx * c + dy * s, -dx * s + dy * c, z, ...part.radii), profile.blend);
+  }
+  return d;
+}
+
+/** Distances in letter-height units; legacy scenes without a shape retain the drop. */
+export function sdMascotUnit(x: number, y: number, z: number, shape: MascotShape = "drop"): number {
+  return shape === "drop" ? sdMascotDrop(x, y, z) : profileDistance(x / R, y / R, z / R, PROFILES[shape]) * R;
+}
+
+export type MascotBounds = { min: Point; max: Point };
+const boundsCache = new Map<MascotShape, MascotBounds>();
+export function mascotShapeBounds(shape: MascotShape = "drop"): MascotBounds {
+  const cached = boundsCache.get(shape); if (cached) return cached;
+  if (shape === "drop") {
+    const [lo, hi] = mascotDropBounds(), radius = mascotDropRadius();
+    const bounds: MascotBounds = { min: [-radius, lo, -radius], max: [radius, hi, radius] };
+    boundsCache.set(shape, bounds); return bounds;
+  }
+  const profile = PROFILES[shape];
+  const min: Point = [Infinity, Infinity, Infinity], max: Point = [-Infinity, -Infinity, -Infinity];
+  if (profile.box) for (let k = 0; k < 3; k++) { max[k] = profile.box.half[k]! + profile.box.round; min[k] = -max[k]!; }
+  else for (const part of profile.lobes) {
+    const c = part.c, s = part.s;
+    const extents = [Math.hypot(part.radii[0] * c, part.radii[1] * s), Math.hypot(part.radii[0] * s, part.radii[1] * c), part.radii[2]];
+    for (let k = 0; k < 3; k++) {
+      const pad = profile.blend * profile.lobes.length / 4;
+      min[k] = Math.min(min[k]!, part.center[k]! - extents[k]! - pad);
+      max[k] = Math.max(max[k]!, part.center[k]! + extents[k]! + pad);
+    }
+  }
+  // Support height uses the visible underside, rather than meshing padding.
+  // Symmetric depth puts the lowest support on z=0. Refine each x slice once.
+  let bottom = Infinity;
+  for (let i = 0; i <= 256; i++) {
+    const x = min[0] + (max[0] - min[0]) * i / 256;
+    let inside = NaN;
+    for (let j = 0; j <= 24; j++) {
+      const y = min[1] + (max[1] - min[1]) * j / 24;
+      if (profileDistance(x, y, 0, profile) <= 0) { inside = y; break; }
+    }
+    if (!Number.isFinite(inside)) continue;
+    let low = min[1], high = inside;
+    for (let j = 0; j < 22; j++) { const y = (low + high) / 2; if (profileDistance(x, y, 0, profile) < 0) high = y; else low = y; }
+    bottom = Math.min(bottom, high);
+  }
+  const bounds: MascotBounds = { min: [min[0] * R, bottom * R, min[2] * R], max: max.map(value => value * R) as Point };
+  boundsCache.set(shape, bounds); return bounds;
+}
+
+/** Surface point for one unit-sphere direction; all profiles enclose their origin. */
+export function mascotRestPoint(x: number, y: number, z: number, shape: MascotShape = "drop"): Point {
+  if (shape === "drop") {
+    const py = BLOB_RADIUS * (MASCOT_DROP.lift + MASCOT_DROP.ry * y);
+    const radius = BLOB_RADIUS * MASCOT_DROP.rx * mascotDropTaper(py / BLOB_RADIUS);
+    return [x * radius, py, z * radius];
+  }
+  const bounds = mascotShapeBounds(shape);
+  let lo = 0, hi = Math.hypot(...bounds.max.map((value, k) => Math.max(value, -bounds.min[k]!))) * 1.1;
+  for (let i = 0; i < 24; i++) {
+    const t = (lo + hi) / 2;
+    if (sdMascotUnit(x * t, y * t, z * t, shape) < 0) lo = t; else hi = t;
+  }
+  const t = (lo + hi) / 2 * LETTER.height;
+  return [x * t, y * t, z * t];
+}
+
+/** Front surface in metres, shared by eyes, mouth and interior bubbles. */
+export function mascotShapeFront(x: number, y: number, depth = 0, shape: MascotShape = "drop"): Point {
+  if (shape === "drop") return mascotRestFront(x, y, depth);
+  let low = 0, high = mascotShapeBounds(shape).max[2];
+  const ux = x / LETTER.height, uy = y / LETTER.height;
+  if (sdMascotUnit(ux, uy, 0, shape) >= 0) return [x, y, depth];
+  for (let i = 0; i < 14; i++) { const mid = (low + high) / 2; if (sdMascotUnit(ux, uy, mid, shape) < 0) low = mid; else high = mid; }
+  return [x, y, (low + high) / 2 * LETTER.height + depth];
+}
+
+const f = (value: number) => Number.isInteger(value) ? `${value}.0` : String(value);
+const v = (point: Point) => `vec3f(${point.map(f).join(",")})`;
+/** Generated from the exact same primitive data as profileDistance. */
+export const MASCOT_VARIANTS_WGSL = /* wgsl */`
+fn mascotLobe(p:vec3f,center:vec3f,rad:vec3f,cs:vec2f)->f32 {
+  let t=p-center;let q=vec3f(t.x*cs.x+t.y*cs.y,-t.x*cs.y+t.y*cs.x,t.z);
+  let k0=length(q/rad);let k1=length(q/(rad*rad));
+  return select(-min(rad.x,min(rad.y,rad.z)),k0*(k0-1.0)/max(k1,0.000000000001),k1>=0.000000000001);
+}
+fn mascotSmooth(a:f32,b:f32,k:f32)->f32 {let h=max(k-abs(a-b),0.0)/k;return min(a,b)-h*h*k*0.25;}
+fn mascotVariant(p0:vec3f,shape:u32)->f32 {
+  let p=p0/${f(R)};
+  ${MASCOT_SHAPES.slice(1).map(({ id }, i) => {
+    const profile = PROFILES[id as Exclude<MascotShape, "drop">];
+    const body = profile.box ? `let q=abs(p)-${v(profile.box.half)};return (length(max(q,vec3f(0.0)))+min(max(q.x,max(q.y,q.z)),0.0)-${f(profile.box.round)})*${f(R)};`
+      : `var d=1000.0;${profile.lobes.map(part => `d=mascotSmooth(d,mascotLobe(p,${v(part.center)},${v(part.radii)},vec2f(${f(Math.cos(part.angle))},${f(Math.sin(part.angle))})),${f(profile.blend)});`).join("\n")}return d*${f(R)};`;
+    return `if(shape==${i + 1}u){${body}}`;
+  }).join("\n")}
+  return (length(p)-1.0)*${f(R)};
+}`;

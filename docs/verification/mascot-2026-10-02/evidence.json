@@ -1,0 +1,54 @@
+{
+  "date": "2026-10-02",
+  "scope": [
+    "joy-expression",
+    "blush-and-tongue",
+    "mascot-panel",
+    "targeted-exploration",
+    "new-mascot-selection"
+  ],
+  "checks": {
+    "full_check": "tmp_2d44244a: passed",
+    "final_geometry_ui_and_build": "tmp_303d6604: passed",
+    "new_ui_assertions": 25,
+    "diff_whitespace": "passed",
+    "browser_console_errors": 0
+  },
+  "browser": {
+    "url": "http://127.0.0.1:5273/",
+    "desktop": "1224x1228",
+    "mobile": "390x844",
+    "button_height_px": 44,
+    "mobile_content_width_px": 329,
+    "mobile_scroll_width_px": 329,
+    "selected_exploration": {
+      "first_x": -0.001,
+      "selected_second_x": 0.081,
+      "jump_y": 0.146,
+      "jump_face": "lift",
+      "grounded": false
+    },
+    "new_insertion": "selected Mascotte 2 and opened Mascotte panel",
+    "joy": "real bounce, settled expression frozen in pause, tongue visible"
+  },
+  "render": {
+    "body_shape": "single droplet preserved",
+    "face_parts_per_mascot": 10,
+    "unchanged_frames": "cached projection retained",
+    "tongue": "renderOrder 4, depth testing retained, 1.8 mm overlay",
+    "resources": "all four shared face materials disposed once"
+  },
+  "assets": {
+    "javascript_gzip_kb": 362.83,
+    "css_gzip_kb": 7.46,
+    "vite_existing_chunk_warning": true
+  },
+  "design_scan": {
+    "findings": 127,
+    "severity": "all advisory",
+    "new_component_findings": 0,
+    "new_css_advisory": "15px reaction label, intentional"
+  },
+  "final_screenshot": "08-final.png",
+  "mobile_screenshot": "04-mobile.png"
+}

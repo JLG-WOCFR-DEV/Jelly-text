@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="UTF-8"><title>Recette · personnages en mouvement</title>
+<style>
+html,body{margin:0;font:14px system-ui;background:#eeeae3;color:#203029}header{padding:12px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}label{display:flex;gap:6px}select,button{font:inherit}#stage{width:960px;height:540px;max-width:100vw}canvas{display:block;width:100%;height:100%}pre{padding:12px;white-space:pre-wrap}output{display:block;padding:12px}
+</style>
+<header>
+<label>Personnages <select id="count"><option>1</option><option>4</option><option selected>8</option></select></label>
+<label>Qualité <select id="quality"><option value="high">Élevée</option><option value="balanced">Équilibrée</option><option value="eco">Éco</option></select></label>
+<label>DPR demandé <select id="dpr"><option>1</option><option>2</option></select></label>
+<label>Scène <select id="motion"><option value="bounce">Rebonds continus</option><option value="rest">Repos</option><option value="pairs">Paires en contact</option></select></label>
+<button id="run">Mesurer 15 secondes</button><button id="stop">Arrêter</button>
+</header>
+<div id="stage"></div><output id="status">Préparation…</output><pre id="result"></pre>
+<script type="module" src="./review-crowd.ts"></script>
+</html>

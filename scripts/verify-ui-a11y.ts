@@ -1,7 +1,9 @@
 import { installMiniDom, MiniEvent, MiniWindow } from "./verify-ui-shell-dom.ts";
 installMiniDom();
 
+import * as THREE from "three/webgpu";
 import { createMockApp } from "../src/app/index.ts";
+import { PlayInput } from "../src/input.ts";
 import { el } from "../src/ui/controls.ts";
 import { mountMenu } from "../src/ui/menu.ts";
 import { mountShell } from "../src/ui/shell.ts";
@@ -156,6 +158,48 @@ assert(document.documentElement.style.getPropertyValue("--keyboard-inset") === "
 assert(document.documentElement.style.getPropertyValue("--panel-height") === "704px", "sheet reserve includes panel height plus keyboard");
 keyboard.shell.dispose();
 keyboard.root.remove();
+
+resize(390, 844);
+const escapeSheet = fixture();
+escapeSheet.trigger.focus();
+await escapeSheet.app.dispatch({ type: "openPanel", panel: "material" });
+const selectedIds = [...escapeSheet.app.getState().presentation.selection];
+const objectCount = escapeSheet.app.getState().document.objects.length;
+const canvas = el("canvas");
+document.body.append(canvas);
+const camera = new THREE.PerspectiveCamera(36, 390 / 844, 0.01, 10);
+const play = new PlayInput(camera, canvas as unknown as HTMLCanvasElement);
+let sceneEscapes = 0;
+play.onEscape = () => {
+  sceneEscapes += 1;
+  void escapeSheet.app.dispatch({ type: "openPanel", panel: null });
+};
+const sheetTrigger = escapeSheet.root.querySelector('[data-testid="tc-menu-trigger"]') as HTMLButtonElement;
+sheetTrigger.click();
+const menuItem = document.activeElement as HTMLElement;
+assert(escapeSheet.root.querySelector('[data-testid="tc-menu-popup"]') === null, "section menu popup is portalled out of the sheet");
+assert(!(document.querySelector('[data-testid="tc-menu-popup"]') as HTMLElement).hidden, "section menu is open on the sheet");
+menuItem.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Escape" }) as unknown as KeyboardEvent);
+assert(sceneEscapes === 0, "PlayInput does not take Escape from the open section menu");
+assert((document.querySelector('[data-testid="tc-menu-popup"]') as HTMLElement).hidden, "Escape closes only the section menu");
+assert(escapeSheet.app.getState().presentation.panel === "material", "the sheet stays open after the menu Escape");
+assert(document.activeElement === sheetTrigger, "menu Escape restores the section trigger");
+document.body.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Escape" }) as unknown as KeyboardEvent);
+await flush();
+assert(sceneEscapes === 1, "the next Escape reaches the scene handler");
+assert(escapeSheet.app.getState().presentation.panel === null, "the second Escape closes the sheet");
+assert(document.activeElement === escapeSheet.trigger, "the second Escape returns to the toolbar initiator");
+assert(escapeSheet.app.getState().presentation.selection.join() === selectedIds.join(), "menu Escape keeps the selection");
+assert(escapeSheet.app.getState().document.objects.length === objectCount, "menu Escape keeps the document");
+play.setMode("explore");
+canvas.focus();
+const duringExplore = sceneEscapes;
+canvas.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Escape" }) as unknown as KeyboardEvent);
+assert(sceneEscapes === duringExplore + 1, "Escape still leaves explore while the canvas keeps focus");
+play.dispose();
+canvas.remove();
+escapeSheet.shell.dispose();
+escapeSheet.root.remove();
 
 resize(1280, 720);
 console.log(`UI a11y: ${assertions} assertions passed.`);

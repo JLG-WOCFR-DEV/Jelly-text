@@ -1,11 +1,12 @@
-import { JellyWorld, type GrabState, type BodyEvent } from '../src/physics/world.ts';
+import { JellyWorld, BOUNCE_WINDUP, type GrabState, type BodyEvent } from '../src/physics/world.ts';
 import { bodySdf, evalDistance, bodyHalfHeight, glyphVerticalBounds } from '../src/sdf/field.ts';
-import { surfaceContact } from '../src/sdf/topology.ts';
+import { surfaceContact, worldAnchor } from '../src/sdf/topology.ts';
+import { yawWorldXZ } from '../src/sdf/mascot-profile.ts';
 import { createCage,stepCage,cageVolume,cageEnergy } from '../src/physics/cage.ts';
 import { FixedStepper } from '../src/physics/fixed-step.ts';
 import { PHYS } from '../src/constants.ts';
 import { DEFAULT_FLAVOR } from '../src/flavors.ts';
-import { solidFromPosition } from '../src/physics/solids.ts';
+import { heightOnSolid, raycastSolid, solidFromPosition } from '../src/physics/solids.ts';
 import { applyWalk, EXPLORE_JUMP } from '../src/explore.ts';
 function assert(value:unknown,message:string):void {if(!value)throw new Error(message);}
 function close(a:number,b:number,tolerance:number,message:string){assert(Math.abs(a-b)<=tolerance,`${message}: ${a} vs ${b}`);}
@@ -17,6 +18,32 @@ function pair(mode:'off'|'contact'|'slow'='contact'){
   return {w,a,b};
 }
 const repeats=new JellyWorld();
+
+// The same rest-space grab must behave identically after turning the body.
+function rotatedGrab(yaw:number, pull:boolean, squash=1) {
+  const world=new JellyWorld();
+  const body=world.spawnBlob(DEFAULT_FLAVOR,true)!;
+  body.mascot=true;body.cage=body.makeCage();
+  body.px=0;body.py=.2;body.pz=0;body.scale=1;body.scaleV=0;
+  body.vx=body.vy=body.vz=0;body.squash=squash;body.squashV=0;body.yaw=yaw;
+  const hit=worldAnchor(body.toSample(),[.012,.008,.016]);
+  world.beginGrab(body.id,...hit);
+  const offset=yawWorldXZ(pull?.025:0,pull?.012:0,yaw);
+  const grab:GrabState={bodyId:body.id,targetX:hit[0]+offset[0],targetY:hit[1],targetZ:hit[2]+offset[1],velX:0,velY:0,velZ:0};
+  world.step(grab,false);
+  return body;
+}
+for(const yaw of [0,Math.PI/2,Math.PI,Math.PI*1.5]) {
+  const held=rotatedGrab(yaw,false);
+  close(Math.hypot(held.px,held.py-.2,held.pz),0,1e-9,`stationary grab does not shift a body at yaw ${yaw}`);
+  for(const squash of [1,.7,1.3]) {
+    const reference=rotatedGrab(0,true,squash),turned=rotatedGrab(yaw,true,squash);
+    const expected=yawWorldXZ(reference.px,reference.pz,yaw);
+    close(turned.px,expected[0],1e-9,'grab centre is rotation-equivariant (x)');
+    close(turned.pz,expected[1],1e-9,'grab centre is rotation-equivariant (z)');
+    turned.cage.displacements.forEach((value,i)=>close(value,reference.cage.displacements[i]!,1e-9,'local deformation follows the rotated grab'));
+  }
+}
 for(const char of 'JELLYAAAA')repeats.spawn(char,DEFAULT_FLAVOR,true);
 assert(repeats.bodies.map(b=>b.char).join('')==='JELLYAAAA','rapid identical letters are never debounced in world');
 assert(!repeats.spawn('💥',DEFAULT_FLAVOR,true),'unsupported glyph does not corrupt world');
@@ -65,6 +92,9 @@ for(let i=0;i<120;i++)stepCage(cage,PHYS.step,{softness:.8,preserveLetters:.7,me
 assert(cageEnergy(cage)>.0001,'grab deforms reduced XPBD cage');
 assert(cageVolume(cage)>0,'cage retains orientation');
 close(cageVolume(cage),originalVolume,originalVolume*.18,'cage enclosing volume remains bounded');
+const grabbedCage=[-0.006144158,-0.002057116,0.001817477,-0.006332467,-0.002675761,0.001397797,-0.00029755,-0.002582196,0.002037325,0.00896149,0.004916782,0.001670017,-0.006491057,-0.001988966,-0.001718921,-0.004974952,-0.001979715,-0.001381751,0.002388014,-0.001345519,-0.00200029,0.012890681,0.007712492,-0.001821654];
+grabbedCage.forEach((value,index)=>close(cage.displacements[index]!,value,1e-9,`grabbed cage node ${index}`));
+cage.velocities.forEach((value,index)=>close(value,0,1e-9,`grabbed cage velocity ${index}`));
 for(let i=0;i<1800;i++)stepCage(cage,PHYS.step,{softness:.8,preserveLetters:.7,melt:.1});
 assert(cageEnergy(cage)<.0001,'released cage relaxes to rest');
 assert(cage.displacements.every(Number.isFinite),'cage remains finite');
@@ -93,6 +123,37 @@ for(let i=0;i<500;i++){
   if(stroll.links.length>=1)break;
 }
 assert(stroll.links.length>=1,'walking through a letter fuses');
+function exploreFrame(world:JellyWorld,body:typeof walker,walk:{x:number;z:number}){
+  applyWalk(body,walk,false,world.grounded(body),1/60);
+  let acc=1/60,n=0;
+  while(acc>=PHYS.step-1e-10&&n<PHYS.maxSubsteps){world.step(null,false);acc-=PHYS.step;n++;}
+}
+function faceApproach(char:string){
+  const world=new JellyWorld();
+  const gel={fusionMode:'contact' as const,softness:.6,adhesion:.55,melt:.35,preserveLetters:.8,size:1,thickness:1,roundness:1};
+  world.configure(gel);
+  const hero=world.spawnBlob(DEFAULT_FLAVOR,true)!;hero.mascot=true;hero.cage=hero.makeCage();
+  const glyph=world.spawn(char,DEFAULT_FLAVOR,true)!;
+  world.configure(gel,[hero.id,glyph.id]);
+  glyph.px=0;glyph.pz=0;glyph.py=bodyHalfHeight(glyph.toSample())+0.002;
+  hero.px=0;hero.pz=0.14;hero.py=bodyHalfHeight(hero.toSample())+0.002;
+  hero.vx=hero.vy=hero.vz=0;
+  let linked=-1,minFront=Infinity,radius=0;
+  for(let i=0;i<300;i++){
+    exploreFrame(world,hero,{x:0,z:-1});
+    if(world.links.length&&linked<0)linked=i;
+    if(linked>=0)minFront=Math.min(minFront,hero.pz-glyph.pz);
+    for(const tether of world.tethers())radius=Math.max(radius,tether.radius);
+  }
+  assert(linked>=0&&linked<=120,`${char} face links within 2s (${linked})`);
+  assert(minFront>0.045,`${char} stays against the near face (${minFront})`);
+  assert(radius>=0.006,`${char} neck stays readable (${radius})`);
+  for(let i=0;i<200;i++)exploreFrame(world,hero,{x:0,z:1});
+  assert(world.links.length===0,`${char} walking back separates the joint`);
+  assert(hero.pz>0.08,`${char} separation leaves the letter (${hero.pz})`);
+}
+faceApproach('O');
+faceApproach('B');
 const twoFaces=new JellyWorld();
 const faceA=twoFaces.spawnBlob(DEFAULT_FLAVOR,true)!;faceA.mascot=true;faceA.cage=faceA.makeCage();
 const faceB=twoFaces.spawnBlob(DEFAULT_FLAVOR,true)!;faceB.mascot=true;faceB.cage=faceB.makeCage();
@@ -170,6 +231,22 @@ for(let i=0;i<3600;i++){
 assert(dropKinds.includes('impact'),'landing emits impact');
 assert(dropKinds.includes('settled'),'sleep emits settled');
 assert(Math.abs(falling.px)<0.01&&Math.abs(falling.pz)<0.01,'settled drop has no permanent drift');
+const wedge=solidFromPosition('ramp','ramp',[0,0.028,0]);
+close(heightOnSolid(wedge,wedge.px-wedge.hx,wedge.pz)??99,wedge.py-wedge.hy,1e-6,'ramp starts on its low edge');
+close(heightOnSolid(wedge,wedge.px,wedge.pz)??99,wedge.py,1e-6,'ramp midpoint matches the linear slope');
+close(heightOnSolid(wedge,wedge.px+wedge.hx,wedge.pz)??99,wedge.py+wedge.hy,1e-6,'ramp ends on its high edge');
+const lipWorld=new JellyWorld();
+const climber=lipWorld.spawnBlob(DEFAULT_FLAVOR,true)!;climber.mascot=true;climber.cage=climber.makeCage();
+climber.px=-0.22;climber.pz=0;climber.py=bodyHalfHeight(climber.toSample())+0.002;climber.vx=climber.vy=climber.vz=0;
+lipWorld.solids=[solidFromPosition('lip','ramp',[-0.08,0.028,0])];
+let climbPeak=climber.py;
+for(let i=0;i<400;i++){exploreFrame(lipWorld,climber,{x:1,z:0});if(climber.py>climbPeak)climbPeak=climber.py;}
+assert(climber.px>lipWorld.solids[0]!.px,`a walk crosses the ramp (${climber.px})`);
+assert(climbPeak>bodyHalfHeight(climber.toSample())+0.02,`a walk rises on the ramp (${climbPeak})`);
+const emptyAir=raycastSolid(-0.05,0.03,-0.2,0,0,1,[wedge],2);
+assert(!emptyAir,'a ray through the empty space above the ramp does not select it');
+const onSlope=raycastSolid(0,0.2,0,0,-1,0,[wedge],2);
+assert(onSlope&&Math.abs(onSlope.y-wedge.py)<1e-3,'a downward ray hits the ramp slope');
 const platform=new JellyWorld();const rider=platform.spawnBlob(DEFAULT_FLAVOR,true)!;
 platform.solids=[solidFromPosition('block','block',[0,.04,0])];
 rider.px=0;rider.pz=0;rider.py=.18;rider.vx=rider.vy=rider.vz=0;
@@ -207,4 +284,30 @@ const bounceTarget=new JellyWorld();const jumper=bounceTarget.spawnBlob(DEFAULT_
 jumper.py=.05;bounceTarget.bounce([jumper.id],.62);
 assert(jumper.vy>=.62,'Faire rebondir applies an upward impulse');
 
-console.log('verify-physics: ok (repeat input, rest, surface contact, local fusion, runtime rupture, cooldown, modes, checkpoint, XPBD, bounce)');
+{
+  // A grounded mascot crouches, then leaves; the crouch is part of the checkpoint.
+  const crouchWorld=new JellyWorld();const mascot=crouchWorld.spawnBlob(DEFAULT_FLAVOR,true)!;
+  mascot.mascot=true;mascot.cage=mascot.makeCage();mascot.px=mascot.pz=0;mascot.py=bodyHalfHeight(mascot.toSample());mascot.vy=0;
+  crouchWorld.bounce([mascot.id]);
+  assert(mascot.windup===BOUNCE_WINDUP&&mascot.vy===0,'the mascot crouches before the impulse');
+  assert(mascot.toSample().windup===BOUNCE_WINDUP,'the face sees the crouch');
+  crouchWorld.bounce([mascot.id]);
+  assert(mascot.windup===BOUNCE_WINDUP,'a second press during the crouch does not stack');
+  const pending=crouchWorld.snapshot();
+  let minSquash=1,steps=0;
+  while(mascot.windup>0&&steps<200){crouchWorld.step(null,false);minSquash=Math.min(minSquash,mascot.squash);steps++;}
+  assert(minSquash<.9,'the crouch visibly compresses the body');
+  assert(Math.abs(steps*PHYS.step-BOUNCE_WINDUP)<=PHYS.step*1.01,'the impulse leaves after the crouch');
+  assert(mascot.vy>.5,'the crouch ends in the same bounce impulse');
+  crouchWorld.restore(pending);
+  const restored=crouchWorld.bodies[0]!;
+  assert(restored.windup===BOUNCE_WINDUP,'undo/replay checkpoints keep a pending crouch');
+  crouchWorld.step(null,true);
+  assert(restored.windup===0&&restored.vy>.5,'reduced motion skips the crouch but keeps the bounce');
+  crouchWorld.restore(pending);
+  const held=crouchWorld.bodies[0]!;
+  held.grabbing=true;crouchWorld.step(null,false);
+  assert(held.windup===0&&held.vy<.3,'grabbing during the crouch cancels the bounce');
+}
+
+console.log('verify-physics: ok (repeat input, rest, surface contact, local fusion, runtime rupture, cooldown, modes, checkpoint, XPBD, bounce, crouch)');

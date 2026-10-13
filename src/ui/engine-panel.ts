@@ -50,14 +50,25 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
   const { run, onError, extraBusy } = options;
   const element = el("section", "engine-panel");
   element.dataset.testid = "engine-panel";
-  element.append(el("h3", undefined, "Moteur et qualité"));
+  element.append(el("h3", undefined, "Qualité du rendu"));
 
-  const hint = el("p", "control-hint", "Changer de moteur ou de profil de laboratoire repart de la composition initiale. Le laboratoire accepte trois objets au maximum. Léger est le défaut recetté ; Standard et Étendu sont un choix explicite. Auto ne change que le rendu, pas la matière.");
+  const qualityHint = el("p", "control-hint", "Auto, Éco, Équilibré ou Élevé ne changent que l’image. Auto suit l’écran : ce n’est pas le niveau le plus fin. Éco réduit les bulles internes. La matière ne bouge pas.");
+  const qualityNote = el("p", "control-hint");
+  qualityNote.dataset.testid = "quality-status";
+  qualityNote.hidden = true;
+  const pending = el("p", "control-hint");
+  pending.dataset.testid = "engine-pending";
+  pending.hidden = true;
+
   const count = el("p", "control-hint");
   count.dataset.testid = "engine-count";
   const resolution = el("p", "control-hint");
   resolution.dataset.testid = "engine-resolution";
   let observedResolution: string | null = null;
+  const engineNote = el("p", "control-hint");
+  engineNote.dataset.testid = "engine-error";
+  engineNote.setAttribute("role", "alert");
+  engineNote.hidden = true;
 
   const engines = el("div", "engine-choices");
   engines.setAttribute("role", "radiogroup");
@@ -80,10 +91,27 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
     return { mode, control };
   });
 
+  const restartWarning = el("p", "control-hint", "Repartir remplace la scène en cours par la composition initiale.");
+  restartWarning.dataset.testid = "engine-restart-warning";
   const restartEngine = createButton("Repartir avec ce moteur", async () => {
     const engine = engineDraft ?? app.getState().document.engine;
     const result = await run({ type: "setEngine", engine, restart: true });
-    if (result.ok) engineDraft = null;
+    const returnFocus = document.activeElement === restartEngine;
+    if (result.ok) {
+      engineDraft = null;
+      engineNote.hidden = true;
+      engineNote.textContent = "";
+    } else {
+      engineDraft = null;
+      engineNote.hidden = false;
+      engineNote.textContent = result.message;
+      openAdvanced();
+    }
+    render(app.getState());
+    if (returnFocus) {
+      const active = engineButtons.find((button) => button.mode === app.getState().document.engine)?.control;
+      active?.focus({ focusVisible: true } as FocusOptions);
+    }
   }, onError);
   restartEngine.dataset.testid = "apply-engine";
 
@@ -95,7 +123,14 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
   }
   quality.addEventListener("change", () => {
     void run({ type: "setQuality", quality: quality.value as QualityMode }).then((result) => {
-      if (!result.ok) quality.value = app.getState().document.quality;
+      if (!result.ok) {
+        quality.value = app.getState().document.quality;
+        qualityNote.hidden = false;
+        qualityNote.textContent = result.message;
+      } else {
+        qualityNote.hidden = true;
+        qualityNote.textContent = "";
+      }
     });
   });
 
@@ -106,10 +141,21 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
     profileDraft = next === app.getState().document.labProfile ? null : next;
     render(app.getState());
   });
+  const profileWarning = el("p", "control-hint", "Léger est le profil recetté. Standard et Étendu coûtent plus, se relancent, et ne sont pas qualifiés à 30 fps. Relancer repart aussi de la composition initiale.");
+  profileWarning.dataset.testid = "lab-profile-warning";
   const applyProfile = createButton("Relancer avec ce profil", async () => {
     const next = profileDraft ?? app.getState().document.labProfile;
     const result = await run({ type: "setLabProfile", profile: next, restart: true });
-    if (result.ok) profileDraft = null;
+    if (result.ok) {
+      profileDraft = null;
+      engineNote.hidden = true;
+      engineNote.textContent = "";
+    } else {
+      engineNote.hidden = false;
+      engineNote.textContent = result.message;
+      openAdvanced();
+    }
+    render(app.getState());
   }, onError);
   applyProfile.dataset.testid = "apply-lab-profile";
 
@@ -119,18 +165,60 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
   }, onError);
   pause.dataset.testid = "engine-pause";
 
-  element.append(
-    hint,
+  const advanced = el("details", "engine-advanced");
+  advanced.dataset.testid = "engine-advanced";
+  const summary = el("summary", undefined, "Réglages avancés");
+  summary.dataset.testid = "engine-advanced-summary";
+  const advancedBody = el("div", "engine-advanced-body");
+  advancedBody.dataset.testid = "engine-advanced-body";
+  advancedBody.inert = true;
+  advancedBody.hidden = true;
+  const engineLabel = el("span", "control-label", "Moteur");
+  advancedBody.append(
     count,
-    el("span", "control-label", "Moteur"),
+    engineLabel,
     engines,
+    restartWarning,
     restartEngine,
-    labeled("Qualité du rendu", quality, "Le mode Auto n’ajuste que le rendu. Les sliders de matière restent tels quels. Éco réduit les bulles internes."),
-    resolution,
-    labeled("Profil du laboratoire", profile),
+    labeled("Profil du laboratoire", profile, "Trois objets au maximum. Le profil ne s’applique qu’avec Relancer."),
+    profileWarning,
     applyProfile,
+    resolution,
+    engineNote,
     pause,
   );
+  advanced.append(summary, advancedBody);
+
+  function advancedOpen(): boolean {
+    return (advanced as HTMLDetailsElement).open === true;
+  }
+
+  function syncAdvanced(): void {
+    const open = advancedOpen();
+    advancedBody.hidden = !open;
+    advancedBody.inert = !open;
+  }
+
+  function openAdvanced(): void {
+    (advanced as HTMLDetailsElement).open = true;
+    syncAdvanced();
+  }
+
+  function toggleAdvanced(event: Event): void {
+    if (event.isTrusted) return;
+    event.preventDefault();
+    (advanced as HTMLDetailsElement).open = !advancedOpen();
+    syncAdvanced();
+  }
+
+  summary.addEventListener("click", toggleAdvanced);
+  summary.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    toggleAdvanced(event);
+  });
+  advanced.addEventListener("toggle", () => syncAdvanced());
+
+  element.append(qualityHint, labeled("Qualité", quality), qualityNote, pending, advanced);
 
   function showResolution(): void {
     resolution.textContent = observedResolution
@@ -172,6 +260,15 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
     pause.setAttribute("aria-pressed", String(paused));
     updateControlAvailability(pause, pauseOn);
     showResolution();
+    const waiting = !advancedOpen() && (!!engineDraft || !!profileDraft);
+    pending.hidden = !waiting;
+    const chosen = [
+      engineDraft ? (engineDraft === "hybrid" ? "Hybride" : "Laboratoire") : "",
+      profileDraft ? "un profil de laboratoire" : "",
+    ].filter(Boolean).join(" et ");
+    pending.textContent = waiting
+      ? `${chosen} est choisi, pas encore appliqué. Ouvrez Réglages avancés : l’application repart de la composition initiale.`
+      : "";
   }
 
   engines.addEventListener("keydown", (event) => {

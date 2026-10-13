@@ -1,12 +1,11 @@
 import {
-  SceneLibrary, LibraryError,
-  parseText, type AppCommand, type AppState, type CommandResult, type EngineCapabilities,
+  SceneLibrary,
+  type AppCommand, type AppState, type CommandResult, type EngineCapabilities,
   type JellyApp,
 } from "../app/index.ts";
 import { mountScenePicker } from "./scene-picker.ts";
 import { updateControlAvailability } from "./control-state.ts";
-import { animationExportResult } from "./animation-result.ts";
-import { createButton, createIconButton, el, labeled, section, select } from "./controls.ts";
+import { createButton, createIconButton, el, section } from "./controls.ts";
 import { mountShell, type ReportOcclusion } from "./shell.ts";
 import { mountToolbar } from "./toolbar.ts";
 import { mountMaterialPanel } from "./material-panel.ts";
@@ -16,13 +15,28 @@ import { mountEnginePanel } from "./engine-panel.ts";
 import { mountComparisonPanel } from "./comparison-panel.ts";
 import { HELP_STORAGE_KEY, mountHelp, type HelpHandle } from "./help.ts";
 import { mountColorPicker } from "./color-picker.ts";
-import { mountExpressionBoard } from "./expression-board.ts";
+import { mountMascotPanel } from "./mascot-panel.ts";
+import type { FaceSituation } from "../graphics/expression.ts";
+import { mountTextEditor } from "./text-editor.ts";
+import { mountSelectionActions } from "./selection-actions.ts";
+import { createStudioStorageLock, mountSaveDialog } from "./save-dialog.ts";
+import { mountImportDialog } from "./import-dialog.ts";
+import { mountLibraryPanel } from "./library-panel.ts";
+import { mountImageExportDialog } from "./image-export-dialog.ts";
+import { mountAnimationPanel } from "./animation-panel.ts";
 import type { InteractionMode } from "../app/types.ts";
+import { browserDraftStorage, readDraft, watchDraft } from "../services/draft.ts";
+import { mountObjectList } from "./object-list.ts";
+import { mountPositionEditor } from "./position-editor.ts";
+import { mountEditorShortcuts } from "./editor-shortcuts.ts";
+import { mountExplorePad } from "./explore-pad.ts";
+import type { ExploreControl } from "../explore.ts";
 
 export type ChromeOptions = {
   onModeChange?: (mode: InteractionMode) => void;
   onBounce?: () => void;
   onExploreReturn?: () => void;
+  onExploreControl?: (action: ExploreControl, pressed: boolean) => void;
   onGpuCheck?: () => Promise<unknown>;
   onDiagnosticExport?: () => unknown;
   reportOcclusion?: ReportOcclusion;
@@ -45,21 +59,18 @@ function observedResolutionFromReport(report: string): string | null {
 
 export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOptions = {}) {
   let disposed = false;
-  let current = app.getState();
-  let draftDirty = false;
-  let libraryBusy = false;
   let gpuCheckPending = false;
-  let imagePreviewUrl: string | null = null;
-  let lastImageBlob: Blob | null = null;
-  let lastImageFilename = "jelly-text.png";
-  let lastAnimationBlob: Blob | null = null;
-  let lastAnimationFilename = "jelly-animation.zip";
   const gates: Gate[] = [];
   const cleanups: (() => void)[] = [];
   let helpUi: HelpHandle | null = null;
   const objectUrls = new Set<string>();
-  const thumbnailUrls = new Set<string>();
   const library = new SceneLibrary();
+  const storageLock = createStudioStorageLock();
+  const exportComposition = (): void => {
+    void run({ type: "exportScene" }).then((result) => {
+      downloadResult(result, `${app.getState().document.name || "jelly-text"}.json`);
+    });
+  };
 
   let announce = (text: string, kind: "info" | "error" = "error"): void => { void text; void kind; };
   function message(text: string, kind: "info" | "error" = "error") { if (disposed) return; announce(text, kind); }
@@ -100,7 +111,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
 
   const toolbarUi = mountToolbar(app, {
     run, onError: reportError, extraBusy: () => gpuCheckPending,
-    onModeChange: options.onModeChange, onBounce: options.onBounce, onExploreReturn: options.onExploreReturn,
+    onModeChange: mode => { mascotUi.setMode(mode); padMode = mode; options.onModeChange?.(mode); render(app.getState()); }, onBounce: options.onBounce, onExploreReturn: options.onExploreReturn,
     onAddOpen: () => helpUi?.close(),
   });
   const toolbar = toolbarUi.element;
@@ -117,10 +128,18 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const studio = el("div", "panel-content");
   const resetScene = button("Réinitialiser la composition", () => run({ type: "reset" }), "reset");
   resetScene.dataset.testid = "reset";
-  studio.append(resetScene);
-  const expressionBoardUi = mountExpressionBoard();
-  studio.append(expressionBoardUi.element);
-  cleanups.push(() => expressionBoardUi.dispose());
+  const mascotUi = mountMascotPanel(app, {
+    run, onError: reportError, extraBusy: () => gpuCheckPending,
+    onModeChange: mode => { toolbarUi.setMode(mode); mascotUi.setMode(mode); padMode = mode; options.onModeChange?.(mode); render(app.getState()); },
+    onBounce: options.onBounce,
+  });
+  cleanups.push(() => mascotUi.dispose());
+  let padMode: InteractionMode = "move";
+  const explorePad = mountExplorePad({
+    onControl: options.onExploreControl,
+    onLeave: () => { toolbarUi.setMode("move"); mascotUi.setMode("move"); padMode = "move"; options.onModeChange?.("move"); render(app.getState()); },
+  });
+  cleanups.push(() => explorePad.dispose());
   const exportPanel = el("div", "panel-content");
   const diagnostics = el("div", "panel-content");
   const recipeUi = mountRecipePicker(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
@@ -141,125 +160,84 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   scenePanel.append(sceneUi.element);
   cleanups.push(() => sceneUi.dispose());
 
-  const editor = el("textarea", "text-editor"); editor.rows = 6; editor.value = current.document.text; editor.spellcheck = false;
-  const editorHint = el("p", "control-hint", "Les boules restent. Appliquer remplace les lettres et met la simulation en pause."); editorHint.id = "jelly-editor-hint"; editor.setAttribute("aria-describedby", editorHint.id);
-  editor.addEventListener("input", () => {
-    draftDirty = true;
-    try { const parsed = parseText(editor.value); editor.setAttribute("aria-invalid", String(!!parsed.unsupported.length)); editorHint.textContent = parsed.unsupported.length ? `Caractères non pris en charge : ${parsed.unsupported.join(" ")}` : `Capitales : ${parsed.text || "texte vide"}. Les boules restent. Appliquer remplace les lettres.`; }
-    catch (error) { editor.setAttribute("aria-invalid", "true"); editorHint.textContent = String(error); }
-  });
-  const applyText = button("Appliquer le texte", async () => { const result = await run({ type: "applyText", text: editor.value }); if (result.ok) { draftDirty = false; editor.value = app.getState().document.text; } }, "applyText"); applyText.dataset.testid = "apply-text";
-  const discardDraft = button("Annuler le brouillon", () => { draftDirty = false; editor.value = app.getState().document.text; editor.removeAttribute("aria-invalid"); });
-  studio.append(labeled("Composition", editor), editorHint, applyText, discardDraft);
-  gates.push({ control: editor, command: "applyText" });
-  const selectionActions = section("Sélection");
-  const duplicateSelection = button("Dupliquer", () => run({ type: "duplicateSelection" }), "duplicateSelection");
-  const deleteSelection = button("Supprimer", () => run({ type: "deleteSelection" }), "deleteSelection");
-  const recenter = button("Recentrer", () => run({ type: "recenter" }), "recenter");
-  gates.push({ control: duplicateSelection, available: (state) => state.presentation.selection.length > 0 });
-  gates.push({ control: deleteSelection, available: (state) => state.presentation.selection.length > 0 || state.document.objects.some((object) => object.char !== "blob") });
-  gates.push({ control: recenter, available: (state) => state.document.objects.length > 0 });
-  selectionActions.append(duplicateSelection, deleteSelection, recenter);
-  const align = button("Aligner en hauteur", () => run({ type: "alignSelection", axis: "y" }), "alignSelection");
-  gates.push({ control: align, available: (state) => state.presentation.selection.length >= 2 });
-  const redo = button("Rétablir", () => run({ type: "redo" })); gates.push({ control: redo, available: (state) => state.history.canRedo }); selectionActions.append(align, redo); studio.append(selectionActions);
+  const textUi = mountTextEditor(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  studio.append(textUi.element);
+  cleanups.push(() => textUi.dispose());
+  const objectListUi = mountObjectList(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  studio.append(objectListUi.element);
+  cleanups.push(() => objectListUi.dispose());
+  const selectionUi = mountSelectionActions(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  studio.append(selectionUi.element);
+  cleanups.push(() => selectionUi.dispose());
+  const positionUi = mountPositionEditor(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  studio.append(positionUi.element);
+  cleanups.push(() => positionUi.dispose());
 
   const storage = section("Bibliothèque locale", "Enregistre la composition et ses réglages dans ce navigateur. Les vitesses instantanées ne sont pas sauvegardées.");
-  const name = el("input"); name.type = "text"; name.maxLength = 120; name.value = current.document.name;
-  storage.append(labeled("Nom", name));
-  const libraryList = el("div", "library-list"); const libraryStatus = el("p", "control-hint"); libraryStatus.setAttribute("role", "status");
-  async function refreshLibrary() {
-    if (libraryBusy || disposed) return;
-    libraryBusy = true;
-    try {
-      const listing = await library.list(); if (disposed) return;
-      for (const url of thumbnailUrls) URL.revokeObjectURL(url); thumbnailUrls.clear();
-      for (let index = gates.length - 1; index >= 0; index--) if (libraryList.contains(gates[index]!.control)) gates.splice(index, 1);
-      libraryList.replaceChildren();
-      libraryStatus.textContent = listing.items.length ? `${listing.items.length} composition${listing.items.length > 1 ? "s" : ""}${listing.warnings.length ? ` · ${listing.warnings.length} fichier(s) invalide(s)` : ""}` : "Aucune composition enregistrée.";
-      for (const item of listing.items) {
-        const row = el("article", "library-row");
-        if (item.thumbnail) { const image = el("img"); image.src = createUrl(item.thumbnail, thumbnailUrls); image.alt = ""; row.append(image); }
-        const open = button(item.name, async () => { await run({ type: "loadScene", scene: await library.load(item.id) }); draftDirty = false; editor.value = app.getState().document.text; }, "loadScene");
-        open.classList.add("library-open"); row.append(open, el("small", "control-hint", `${new Date(item.modifiedAt).toLocaleDateString("fr-FR")} · ${item.engine}`));
-        const rename = el("input"); rename.type = "text"; rename.value = item.name; rename.maxLength = 120; rename.setAttribute("aria-label", `Nouveau nom de ${item.name}`); row.append(rename);
-        row.append(button("Renommer", async () => { await library.rename(item.id, rename.value); await refreshLibrary(); }), button("Dupliquer", async () => { await library.duplicate(item.id); await refreshLibrary(); }), button("Supprimer", async () => {
-          const removed = await library.remove(item.id); await refreshLibrary();
-          const restore = button("Annuler la suppression", async () => { await library.undoRemove(removed.recoveryId); restore.remove(); await refreshLibrary(); });
-          libraryList.prepend(restore);
-        }));
-        libraryList.append(row);
-      }
-      render(app.getState());
-    } catch (error) { libraryStatus.textContent = error instanceof LibraryError ? error.message : String(error); }
-    finally { libraryBusy = false; }
-  }
-  storage.append(button("Enregistrer une copie", async () => { await library.save({ name: name.value, document: app.getState().document }); await refreshLibrary(); message("Composition enregistrée dans ce navigateur."); }), button("Afficher mes compositions", refreshLibrary), libraryStatus, libraryList); studio.append(storage);
-
-  const files = section("Fichier", "JSON de composition, sans les vitesses instantanées.");
-  const importFile = el("input"); importFile.type = "file"; importFile.accept = ".json,application/json"; importFile.hidden = true;
-  importFile.addEventListener("change", () => {
-    const file = importFile.files?.[0]; importFile.value = ""; if (!file) return;
-    if (file.size > 2_000_000) { message("Fichier trop volumineux (2 Mo maximum)."); return; }
-    void file.text().then((scene) => run({ type: "loadScene", scene })).then((result) => { if (result.ok) { draftDirty = false; editor.value = app.getState().document.text; } }).catch(reportError);
+  const saveUi = mountSaveDialog(app, {
+    library,
+    lock: storageLock,
+    onError: reportError,
+    extraBusy: () => gpuCheckPending,
+    onSaved: () => { void libraryUi.refresh(); },
+    onExportJson: exportComposition,
   });
-  files.append(button("Importer un fichier", () => importFile.click(), "loadScene"), button("Exporter la composition", async () => downloadResult(await run({ type: "exportScene" }), `${name.value || "jelly-text"}.json`)), importFile);
-  exportPanel.append(files);
+  const libraryUi = mountLibraryPanel(app, {
+    library,
+    lock: storageLock,
+    run,
+    onError: reportError,
+    extraBusy: () => gpuCheckPending,
+    onLoaded: () => {
+      textUi.acceptDocument();
+      saveUi.acceptDocument();
+    },
+    onSaveRequest: () => {
+      const name = saveUi.name;
+      name.focus({ focusVisible: true } as FocusOptions);
+      name.select();
+    },
+  });
+  storage.append(saveUi.element, libraryUi.element);
+  studio.append(storage);
+  studio.append(resetScene);
+  cleanups.push(() => {
+    libraryUi.dispose();
+    saveUi.dispose();
+  });
 
-  const imageSection = section("Export image", "Fond inclus. Le cadrage est rendu à la taille choisie, sans les commandes.");
-  const size = select([{ value: "1080", label: "1080 px" }, { value: "2160", label: "2160 px" }]);
-  const ratio = select([{ value: "1", label: "Carré · 1:1" }, { value: String(4 / 3), label: "Paysage · 4:3" }, { value: String(16 / 9), label: "Paysage · 16:9" }, { value: String(9 / 16), label: "Portrait · 9:16" }]);
-  const imagePreview = el("figure", "export-preview"); imagePreview.hidden = true; imagePreview.style.margin = "10px 0";
-  const previewImage = el("img"); previewImage.alt = "Dernière image exportée";
-  previewImage.style.maxWidth = "100%"; previewImage.style.height = "auto"; previewImage.style.display = "block";
-  const previewCaption = el("figcaption", "control-hint"); previewCaption.setAttribute("role", "status");
-  const downloadImage = button("Télécharger cette image", () => { if (lastImageBlob) download(lastImageBlob, lastImageFilename); });
-  imagePreview.append(previewImage, previewCaption, downloadImage);
-  const exportImage = button("Exporter l’image", async () => {
-    const result = await run({ type: "exportImage", size: Number(size.value) as 1080 | 2160, ratio: Number(ratio.value) });
-    if (!result.ok || disposed) return;
-    const payload = result.data && typeof result.data === "object" ? result.data as { blob?: unknown; filename?: unknown; name?: unknown; cancelled?: boolean } : null;
-    if (payload?.cancelled) { message("Export annulé."); return; }
-    const blob = result.data instanceof Blob ? result.data : payload?.blob;
-    if (!(blob instanceof Blob) || blob.type !== "image/png") { message("Le service n’a pas retourné d’image PNG à afficher."); return; }
-    if (imagePreviewUrl) { URL.revokeObjectURL(imagePreviewUrl); objectUrls.delete(imagePreviewUrl); }
-    lastImageBlob = blob;
-    lastImageFilename = typeof payload?.filename === "string" ? payload.filename : typeof payload?.name === "string" ? payload.name : "jelly-text.png";
-    const url = createUrl(blob); imagePreviewUrl = url;
-    previewCaption.textContent = "PNG exporté · lecture des dimensions…";
-    previewImage.onload = () => {
-      if (!disposed && imagePreviewUrl === url) previewCaption.textContent = `${previewImage.naturalWidth} × ${previewImage.naturalHeight} px · PNG`;
-    };
-    previewImage.onerror = () => {
-      if (!disposed && imagePreviewUrl === url) previewCaption.textContent = "L’image exportée ne peut pas être affichée. Le fichier reste téléchargeable.";
-    };
-    previewImage.src = url; imagePreview.hidden = false;
-    download(blob, lastImageFilename);
-  }, "exportImage");
-  imageSection.append(labeled("Grand côté", size), labeled("Cadre", ratio), exportImage, imagePreview); exportPanel.append(imageSection);
-  const animation = section("Animation", "La lecture repart du début ; Arrêter revient à la scène interactive. Pendant la lecture, Pause et Reprendre restent disponibles.");
-  const playRecording = button("Lire depuis le début", () => run({ type: "playRecording" }), "playRecording");
-  const rewindRecording = button("Retour au début", () => run({ type: "rewindRecording" }), "rewindRecording");
-  const animationExportStatus = el("p", "control-hint"); animationExportStatus.hidden = true; animationExportStatus.setAttribute("role", "status"); animationExportStatus.dataset.testid = "animation-export-result";
-  const downloadAnimation = button("Télécharger la dernière archive ZIP", () => { if (lastAnimationBlob) download(lastAnimationBlob, lastAnimationFilename); }); downloadAnimation.hidden = true;
-  const exportAnimation = button("Exporter les images · 30 fps", async () => {
-    const result = await run({ type: "exportAnimation", size: 1080, fps: 30 });
-    if (disposed) return;
-    animationExportStatus.hidden = false;
-    if (!result.ok) { animationExportStatus.textContent = `Export non terminé : ${result.message}`; return; }
-    const completed = animationExportResult(result.data);
-    if (!completed) {
-      const cancelled = result.data && typeof result.data === "object" && "cancelled" in result.data && result.data.cancelled;
-      animationExportStatus.textContent = cancelled ? "Export annulé. Aucune nouvelle archive complète." : "Le résultat ne contient pas d’archive ZIP et de manifeste v1 valides. La réussite de cet export n’est pas confirmée.";
-      return;
-    }
-    lastAnimationBlob = completed.blob; lastAnimationFilename = completed.filename;
-    animationExportStatus.textContent = `Export terminé · ${completed.frameCount.toLocaleString("fr-FR")} images · ${completed.durationMs.toLocaleString("fr-FR")} ms de simulation · ${completed.width} × ${completed.height} px · ${completed.fps} images/s. Archive ZIP : ${completed.blob.size.toLocaleString("fr-FR")} octets (${(completed.blob.size / 1_048_576).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} Mio).`;
-    downloadAnimation.hidden = false;
-    download(completed.blob, completed.filename);
-  }, "exportAnimation");
-  animation.append(button("Enregistrer les gestes", () => run({ type: "startRecording" }), "startRecording"), button("Arrêter et exporter les gestes", async () => downloadResult(await run({ type: "stopRecording" }), "jelly-gestes.json"), "stopRecording"), playRecording, button("Arrêter la lecture", () => run({ type: "stopPlayback" }), "stopPlayback"), rewindRecording, exportAnimation, animationExportStatus, downloadAnimation);
-  exportPanel.append(animation);
+  const files = section("Fichier de composition", "Pour reprendre ou transférer une création avec ses réglages.");
+  const importUi = mountImportDialog(app, {
+    run,
+    lock: storageLock,
+    onError: reportError,
+    extraBusy: () => gpuCheckPending,
+    onLoaded: () => {
+      textUi.acceptDocument();
+      saveUi.acceptDocument();
+    },
+  });
+  files.append(importUi.element, button("Exporter la composition", exportComposition));
+  cleanups.push(() => importUi.dispose());
+
+  const exportImageUi = mountImageExportDialog(app, {
+    run,
+    onError: reportError,
+    extraBusy: () => gpuCheckPending,
+    onDownload: download,
+  });
+  exportPanel.append(exportImageUi.element);
+  cleanups.push(() => exportImageUi.dispose());
+  const animationUi = mountAnimationPanel(app, {
+    run,
+    onError: reportError,
+    extraBusy: () => gpuCheckPending,
+    onDownload: download,
+    onClip: (result) => downloadResult(result, "jelly-gestes.json"),
+  });
+  exportPanel.append(animationUi.element);
+  exportPanel.append(files);
+  cleanups.push(() => animationUi.dispose());
 
   diagnostics.append(el("p", "control-hint", "Mesures observées. Un temps CPU ne représente pas un temps GPU. Les données indisponibles restent indiquées comme telles."));
   const diagnosticText = el("pre", "diagnostic-report", "Mesures indisponibles.");
@@ -291,22 +269,23 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
 
   function render(state: Readonly<AppState>) {
     if (disposed) return;
-    current = state;
     const capabilities = app.getCapabilities();
-    const selected = state.document.objects.filter((object) => state.presentation.selection.includes(object.id));
-    duplicateSelection.title = selected.length ? "Dupliquer les objets sélectionnés." : "Sélectionner au moins un objet à dupliquer.";
-    deleteSelection.title = selected.length ? "Supprimer les objets sélectionnés." : "Supprimer la dernière lettre.";
-    recenter.title = selected.length ? "Recentrer les objets sélectionnés." : "Recentrer toute la scène.";
-    const isPlayback = state.presentation.operation === "playRecording";
-    playRecording.textContent = isPlayback ? "Lecture en cours" : "Lire depuis le début";
-    rewindRecording.title = isPlayback ? "Arrêter la lecture avant de revenir au début." : "Revenir au début de l’enregistrement.";
     recipeUi.render(state);
     lightUi.render(state);
     engineUi.render(state);
     sceneUi.render(state);
     comparisonUi.render(state);
-    if (!draftDirty && document.activeElement !== editor) editor.value = state.document.text;
-    if (document.activeElement !== name) name.value = state.document.name;
+    textUi.render(state);
+    selectionUi.render(state);
+    objectListUi.render(state);
+    positionUi.render(state);
+    mascotUi.render(state);
+    explorePad.render(padMode === "explore" && state.presentation.panel === null, !state.simulation.paused && state.simulation.status !== "busy" && state.simulation.status !== "error" && !gpuCheckPending);
+    saveUi.render(state);
+    libraryUi.render(state);
+    importUi.render(state);
+    exportImageUi.render(state);
+    animationUi.render(state);
     const decisions = new Map<Gate["control"], boolean>();
     for (const gate of gates) {
       const allowBusy = typeof gate.allowBusy === "function" ? gate.allowBusy(state) : gate.allowBusy;
@@ -314,7 +293,6 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       decisions.set(gate.control, (decisions.get(gate.control) ?? true) && !!available);
     }
     for (const [control, enabled] of decisions) updateControlAvailability(control, enabled);
-    redo.disabled = !state.history.canRedo || state.simulation.status === "busy";
     toolbarUi.render(state);
     colors.render(state);
     materialUi.render(state);
@@ -334,6 +312,10 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
         const box = helpUi.element.getBoundingClientRect();
         if (box.width > 0 && box.height > 0) published.push({ id: "help", x: box.x, y: box.y, width: box.width, height: box.height });
       }
+      if (!explorePad.element.hidden) {
+        const box = explorePad.element.getBoundingClientRect();
+        if (box.width > 0 && box.height > 0) published.push({ id: "explore-pad", x: box.x, y: box.y, width: box.width, height: box.height });
+      }
       options.reportOcclusion?.(published);
     },
     title: "Jelly Text",
@@ -342,6 +324,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       { id: "light", label: "Lumière", icon: "light", content: lightPanel },
       { id: "scenes", label: "Scènes", icon: "scenes", content: scenePanel },
       { id: "studio", label: "Studio", icon: "studio", content: studio },
+      { id: "mascot", label: "Mascotte", icon: "mascot", content: mascotUi.element },
       { id: "export", label: "Export", icon: "export", content: exportPanel },
       { id: "diagnostics", label: "Debug", icon: "debug", content: diagnostics },
     ],
@@ -378,6 +361,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     onState: render,
   });
   shell.dock.append(cancelOperation);
+  shell.root.append(explorePad.element);
 
   let helpStorage: Pick<Storage, "getItem" | "setItem"> | null = null;
   try {
@@ -396,24 +380,37 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   helpUi.attach();
   const helpButton = createIconButton("Aide", "help", () => {
     toolbarUi.closeAdd();
-    helpUi?.open();
-    window.dispatchEvent(new Event("resize"));
+    helpUi?.open(helpButton);
   }, reportError);
   helpButton.dataset.testid = "open-help";
   settings.parentElement?.insertBefore(helpButton, settings);
   cleanups.push(() => { helpUi?.dispose(); });
 
   announce = (text, kind) => { shell.setLocalMessage(text, kind); };
-  capture.setAttribute("aria-describedby", shell.status.id);
+  capture.setAttribute("aria-describedby", `jelly-add-text-hint ${shell.status.id}`);
+  const draftStorage = browserDraftStorage();
+  const recovered = readDraft(draftStorage);
+  if (recovered) toolbarUi.setDraftStatus("saved");
+  if (!draftStorage) toolbarUi.setDraftStatus("unavailable");
+  const draft = watchDraft(app, { storage: draftStorage, onStatus: status => toolbarUi.setDraftStatus(status) });
+  const flushDraft = () => draft.flush();
+  window.addEventListener("pagehide", flushDraft);
+  const onVisibility = () => { if (document.hidden) draft.flush(); };
+  document.addEventListener("visibilitychange", onVisibility);
+  cleanups.push(() => { window.removeEventListener("pagehide", flushDraft); document.removeEventListener("visibilitychange", onVisibility); draft.dispose(); });
+  cleanups.push(mountEditorShortcuts(app, {
+    run,
+    save: () => draft.flush(true),
+    isExploring: () => toolbar.dataset.tool === "explore",
+    extraBusy: () => gpuCheckPending,
+    onError: reportError,
+  }));
   render(app.getState());
 
   return {
     dispose() {
       disposed = true; cleanups.forEach((cleanup) => cleanup());
-      previewImage.onload = null; previewImage.onerror = null; previewImage.removeAttribute("src");
-      lastImageBlob = null; imagePreviewUrl = null;
-      lastAnimationBlob = null;
-      for (const url of [...objectUrls, ...thumbnailUrls]) URL.revokeObjectURL(url);
+      for (const url of objectUrls) URL.revokeObjectURL(url);
       shell.dispose();
     },
     setDiagnostics(report: string) {
@@ -424,6 +421,8 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     setProgress(text: string) {
       message(text, "info");
       comparisonUi.noteProgress(text);
+      exportImageUi.noteProgress(text);
+      animationUi.noteProgress(text);
     },
     focusCapture() { toolbarUi.focusCapture(); },
     closeHelp() {
@@ -431,6 +430,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       helpUi.close();
       return true;
     },
-    setToolMode(mode: InteractionMode) { toolbarUi.setMode(mode); },
+    setToolMode(mode: InteractionMode) { toolbarUi.setMode(mode); mascotUi.setMode(mode); padMode = mode; render(app.getState()); },
+    setMascotFaces(faces: readonly { id: string; situation: FaceSituation }[]) { mascotUi.setFaces(faces); },
   };
 }

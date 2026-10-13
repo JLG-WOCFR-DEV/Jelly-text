@@ -41,6 +41,7 @@ const azimuth = panel.element.querySelector('[data-testid="slider-azimuth"]') as
 const elevation = panel.element.querySelector('[data-testid="slider-elevation"]') as HTMLInputElement;
 const intensity = panel.element.querySelector('[data-testid="slider-intensity"]') as HTMLInputElement;
 const floor = panel.element.querySelector('[data-testid="floor"]') as HTMLSelectElement;
+assert([...floor.querySelectorAll("option")].some(option => (option as HTMLOptionElement).value === "salon" && option.textContent?.includes("Salon")), "the room is a named selectable decor");
 const beforeLetters = letters(app);
 const beforeCamera = camera(app);
 
@@ -110,7 +111,7 @@ assert(JSON.stringify(app.getState().document.light) === JSON.stringify(LIGHT_PR
 assert(letters(app) === beforeLetters, "the floor leaves letters identical");
 await app.dispatch({ type: "undo" });
 panel.render(app.getState());
-assert(app.getState().document.floor === "wood", "undo restores the previous floor");
+assert(app.getState().document.floor === "salon", "undo restores the salon after a floor change");
 
 await app.dispatch({ type: "setLight", value: { azimuth: 12, elevation: 33, intensity: 2.25 } });
 panel.render(app.getState());

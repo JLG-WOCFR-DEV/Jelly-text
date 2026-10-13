@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-02",
+  "preview": "http://127.0.0.1:5273/",
+  "features": [
+    "Held directional controls, jump and exit in Explorer",
+    "Descending facial reaction before impact",
+    "Duo with independent jelly and candy mascots and fusion disabled",
+    "Target-specific material labels and face preview color"
+  ],
+  "validation": {
+    "suite": {
+      "portlyJob": "tmp_8f172847",
+      "allTestsCompleted": true,
+      "exploreAssertions": 55,
+      "explorePadAssertions": 22,
+      "expressionBoardAssertions": 50,
+      "physicalGrabReleaseCycles": 30,
+      "observedPhysicalSituations": ["grab", "lift", "fall", "impact", "joy"],
+      "note": "The build then reported a nullable Duo test access; it was corrected and the scene test, TypeScript, production build and dist verification passed in the subsequent job."
+    },
+    "buildAndSceneTest": { "portlyJob": "tmp_9f849ae6", "exitCode": 0, "sceneAssertions": 77, "javascriptGzipKB": 364.67 },
+    "designScan": { "portlyJob": "tmp_03141daa", "target": "src/ui/explore-pad.ts", "findings": [] },
+    "gitDiffCheck": "passed",
+    "browserConsoleErrors": []
+  },
+  "browser": {
+    "selectedMascot": "duo-candy",
+    "desktopMovement": { "before": "0.055,0.024,0.000,0.000", "after": "0.064,0.024,-0.002,1.427", "buttonReleased": true },
+    "jump": { "situations": "rest fall", "pose": "0.065,0.110,-0.002,1.427" },
+    "mobileViewport": { "width": 390, "height": 844 },
+    "mobilePad": { "x": 16, "y": 656, "width": 320, "height": 172 },
+    "directionButtonSize": { "width": 48, "height": 48 },
+    "jumpButtonSize": { "width": 88, "height": 54 },
+    "pause": { "paused": true, "jumpEnabled": false, "rightPressed": false },
+    "exit": { "padVisible": false, "tool": "move" },
+    "viewportReset": true,
+    "screenshots": ["02-duo-fit.png", "03-explore-desktop.png", "04-explore-mobile.png", "05-duo-final.png", "06-explore-final.png"]
+  },
+  "repairs": [
+    "Move Duo fixture camera back so both bodies fit with the dock open",
+    "Compare rejected scene loads against the actual current snapshot",
+    "Support document event dispatch in the MiniDom test fixture",
+    "Guard the nullable Duo scene in the material test"
+  ]
+}

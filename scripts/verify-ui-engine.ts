@@ -80,11 +80,16 @@ await flush();
 panel.render(lab.getState());
 assert(laboratory.getAttribute("aria-checked") === "true", "Laboratoire can be drafted");
 assert(!applyEngine.disabled, "an explicit restart is required to leave hybrid");
+applyEngine.focus();
 applyEngine.click();
 await flush();
 panel.render(lab.getState());
 assert(lab.getState().document.engine === "hybrid", "four objects are refused by the laboratory");
 assert(scene(lab) === beforeLimit, "a refused laboratory switch leaves the scene intact");
+assert(hybrid.getAttribute("aria-checked") === "true", "a refused draft returns to the engine still in use");
+assert(laboratory.getAttribute("aria-checked") === "false", "Laboratoire is not left selected after a refusal");
+assert(panel.element.querySelector('[data-testid="engine-error"]')?.textContent?.includes("3"), "the laboratory limit is explained");
+assert(document.activeElement === hybrid, "focus returns to the engine still in use");
 
 await lab.dispatch({ type: "deleteSelection" });
 panel.render(lab.getState());
@@ -143,5 +148,47 @@ panel.render(lab.getState());
 assert(!pause.disabled, "pause remains after the overload clears");
 
 assert(panel.cancelDraft() === false, "cancelDraft is quiet when idle");
+
+const advanced = panel.element.querySelector('[data-testid="engine-advanced"]') as HTMLDetailsElement;
+const summary = panel.element.querySelector('[data-testid="engine-advanced-summary"]') as HTMLElement;
+const advancedBody = panel.element.querySelector('[data-testid="engine-advanced-body"]') as HTMLElement;
+const heading = panel.element.querySelector("h3");
+assert(heading?.textContent === "Qualité du rendu", "quality is the visible heading");
+assert(qualityHintPrecedesAdvanced(panel.element), "quality controls come before the advanced disclosure");
+if (advanced.open) summary.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Enter" }) as unknown as KeyboardEvent);
+assert(advancedBody.hidden && advancedBody.inert, "a folded advanced section leaves its controls out of tab order");
+assert((panel.element.querySelector('[data-testid="engine-restart-warning"]') as HTMLElement).textContent?.includes("composition initiale"), "the restart effect is stated before it can be applied");
+assert((panel.element.querySelector('[data-testid="lab-profile-warning"]') as HTMLElement).textContent?.includes("30 fps"), "unqualified profiles stay described as such");
+const acceptedEngine = lab.getState().document.engine;
+summary.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Enter" }) as unknown as KeyboardEvent);
+assert(advanced.open === true && !advancedBody.hidden && !advancedBody.inert, "Enter opens the advanced section");
+assert(lab.getState().document.engine === acceptedEngine, "opening the section does not apply a command");
+summary.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Enter" }) as unknown as KeyboardEvent);
+assert(advanced.open !== true && advancedBody.hidden && advancedBody.inert, "Enter folds the section again");
+assert(laboratory.getAttribute("aria-checked") === "true", "the accepted engine survives folding");
+assert(lab.getState().document.engine === acceptedEngine, "folding does not change the accepted engine");
+
+const refused = mountEnginePanel(lab, {
+  run: async (command) => command.type === "setQuality"
+    ? { ok: false, code: "unavailable", message: "Qualité refusée." }
+    : lab.dispatch(command),
+});
+document.body.append(refused.element);
+const refusedQuality = refused.element.querySelector('[data-testid="quality"]') as HTMLSelectElement;
+const refusedStatus = refused.element.querySelector('[data-testid="quality-status"]') as HTMLElement;
+refusedQuality.value = "high";
+refusedQuality.dispatchEvent(new MiniEvent("change", { bubbles: true }) as unknown as Event);
+await flush();
+assert(refusedQuality.value === lab.getState().document.quality, "a refused quality returns to the accepted value");
+assert(!refusedStatus.hidden && refusedStatus.textContent === "Qualité refusée.", "the refusal stays next to the quality control");
+refused.dispose();
+
 panel.dispose();
 console.log(`verify-ui-engine: ${assertions} assertions passed`);
+
+function qualityHintPrecedesAdvanced(root: HTMLElement): boolean {
+  const nodes = [...root.querySelectorAll("[data-testid]")];
+  const qualityAt = nodes.findIndex((node) => (node as HTMLElement).dataset.testid === "quality");
+  const advancedAt = nodes.findIndex((node) => (node as HTMLElement).dataset.testid === "engine-advanced");
+  return qualityAt >= 0 && advancedAt > qualityAt;
+}

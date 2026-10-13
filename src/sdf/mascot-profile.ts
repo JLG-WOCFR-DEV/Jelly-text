@@ -4,15 +4,15 @@ import { sdEllipsoid } from "./ops.ts";
 /** Shared mascot silhouette: one drop, flattened base, soft tip. Units: letter height. */
 export const MASCOT_DROP = {
   radius: BLOB_RADIUS / LETTER.height,
-  rx: 1.2,
-  ry: 1.08,
+  rx: 1.28,
+  ry: 1.04,
   lift: 0.22,
-  taper: 0.46,
+  taper: 0.34,
   taperMin: 0.38,
 } as const;
 
 export function mascotDropTaper(ny: number): number {
-  return Math.max(MASCOT_DROP.taperMin, 1 - MASCOT_DROP.taper * Math.max(0, ny));
+  return Math.max(MASCOT_DROP.taperMin, 1 - MASCOT_DROP.taper * (.5 * (ny + Math.sqrt(ny * ny + .04))));
 }
 
 export function sdMascotDrop(x: number, y: number, z: number): number {

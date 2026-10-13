@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="UTF-8">
+<title>Recette du personnage</title>
+<style>
+html,body{margin:0;height:100%;font:14px system-ui;background:#f4f4f2;color:#172331}header{padding:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}label{display:flex;gap:6px;align-items:center}select,button,input{font:inherit}#stage{height:calc(100% - 110px)}canvas{display:block}output{font-variant-numeric:tabular-nums;padding:10px;display:block}
+</style>
+<header>
+<label>Surface <select id="surface"><option value="smooth">Lisse</option><option value="coarse">Grille 5,4 mm</option></select></label>
+<label>Personnages <select id="count"><option>1</option><option>4</option><option>8</option></select></label>
+<label>Bulles <select id="bubbles"><option value="auto">Production</option><option>6</option><option>16</option><option>32</option><option>64</option></select></label>
+<label>Taille <select id="size"><option>1</option><option>0.5</option><option>2</option></select></label>
+<label>Vue <select id="view"><option value="0">Face</option><option value="0.7">Trois-quarts</option><option value="1.57">Profil</option></select></label>
+<label>Yeux <select id="eyes"><option value="open">Ouverts</option><option value="half">Mi-clos</option><option value="closed">Fermés</option><option value="blink">Clignement</option><option value="play">Clignement lent</option></select></label>
+<label>Réaction <select id="reaction"><option value="rest">Repos</option><option value="grab">Effort</option><option value="lift">Décollage</option><option value="impact">Impact</option><option value="joy">Joie</option><option value="chain">Chaîne lente</option></select></label>
+<label><input id="grid" type="checkbox">Grille derrière</label>
+<label><input id="deform" type="checkbox">Compression lente</label>
+<label><input id="eco" type="checkbox">Éco</label>
+</header>
+<div id="stage"></div><output id="metrics">Préparation…</output>
+<script type="module" src="./review-mascot.ts"></script>
+</html>

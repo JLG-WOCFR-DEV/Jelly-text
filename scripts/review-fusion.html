@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="UTF-8">
+<title>Recette de fusion</title>
+<style>
+html,body{margin:0;height:100%;font:14px system-ui;background:#f4f4f2;color:#172331}header{padding:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}label{display:flex;gap:6px;align-items:center}select,button,input{font:inherit}#stage{height:calc(100% - 110px)}canvas{display:block}output{font-variant-numeric:tabular-nums;padding:10px;display:block}
+</style>
+<header>
+<label>Écart <select id="distance"><option>0.16</option><option>0.125</option><option>0.12</option><option>0.105</option><option>0.09</option><option>0.075</option><option>0.06</option></select></label>
+<label>Voisin <select id="neighbor"><option value="mascot">Mascotte</option><option value="letter">Lettre B</option></select></label>
+<label><input id="approach" type="checkbox">Aller-retour</label>
+<label>Bulles <select id="bubbles"><option value="auto">Production</option><option>6</option><option>16</option><option>32</option><option>64</option></select></label>
+<label>Taille <select id="size"><option>1</option><option>0.5</option><option>2</option></select></label>
+<label>Vue <select id="view"><option value="0">Face</option><option value="0.7">Trois-quarts</option><option value="1.57">Profil</option></select></label>
+<label>Yeux <select id="eyes"><option value="open">Ouverts</option><option value="half">Mi-clos</option><option value="closed">Fermés</option><option value="play">Clignement lent</option></select></label>
+<label><input id="grid" type="checkbox">Grille derrière</label>
+<label><input id="deform" type="checkbox">Compression lente</label>
+<label><input id="eco" type="checkbox">Éco</label>
+<button id="capacity">Vérifier la capacité GPU</button>
+<button id="inspect">Vérifier le maillage GPU</button>
+</header>
+<div id="stage"></div><output id="metrics">Préparation…</output>
+<pre id="capacity-result" style="white-space:pre-wrap"></pre>
+<pre id="inspection" style="white-space:pre-wrap"></pre>
+<script type="module" src="./review-fusion.ts"></script>
+</html>

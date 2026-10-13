@@ -1,16 +1,19 @@
 import * as THREE from "three/webgpu";
-import { Fn, float, floor, fract, min, mix, positionWorld, sin, smoothstep, texture, uniform, vec2, vec3 } from "three/tsl";
+import { color, float, mix, normalMap, positionWorld, sin, smoothstep, texture, uniform, vec2, vec3 } from "three/tsl";
 
 import type { CausticField } from "./caustics.ts";
+import type { FloorKind } from "../app/types.ts";
+import type { FloorTextures } from "./floor-textures.ts";
 
-export function createTable(caustics: CausticField): {
+export function createTable(caustics: CausticField, textures: FloorTextures): {
   mesh: THREE.Mesh;
   dispose: () => void;
-  setKind: (kind: "plain" | "ceramic" | "wood") => void;
+  setKind: (kind: FloorKind) => void;
 } {
-  const floorKind = uniform(1);
+  const floorKind = uniform(3);
   const geometry = new THREE.PlaneGeometry(4, 4, 1, 1);
   geometry.rotateX(-Math.PI / 2);
+  geometry.computeTangents();
 
   const material = new THREE.MeshPhysicalNodeMaterial();
   material.metalness = 0;
@@ -18,37 +21,41 @@ export function createTable(caustics: CausticField): {
   material.clearcoat = 0.02;
   material.clearcoatRoughness = 0.9;
 
-  const wood = Fn(() => {
-    const p = positionWorld;
-    const boards = float(7.0);
-    const plank = fract(p.z.mul(boards).add(sin(p.x.mul(0.22)).mul(0.14)).add(sin(p.z.mul(0.9)).mul(0.03)));
-    const edge = min(plank, float(1.0).sub(plank));
-    const seam = float(1.0).sub(smoothstep(float(0.018), float(0.07), edge));
-    const plankId = floor(p.z.mul(boards));
-    const along = p.x
-      .mul(4.6)
-      .add(sin(p.x.mul(0.62)).mul(1.35))
-      .add(sin(p.z.mul(0.28)).mul(0.55))
-      .add(plankId.mul(2.4));
-    const grain = sin(along)
-      .mul(0.12)
-      .add(sin(along.mul(2.15)).mul(0.05))
-      .add(sin(along.mul(6.4).add(plankId.mul(0.9))).mul(0.02));
-    const knot = smoothstep(float(0.92), float(0.992), sin(p.x.mul(1.15).add(plankId.mul(1.7))).mul(sin(p.z.mul(3.4))));
-    const light = vec3(0.78, 0.66, 0.5);
-    const dark = vec3(0.55, 0.44, 0.32);
-    const board = mix(dark, light, grain.add(0.58));
-    const seamCol = vec3(0.42, 0.32, 0.22);
-    const knotted = mix(board, vec3(0.48, 0.36, 0.24), knot.mul(0.2));
-    return mix(knotted, seamCol, seam.mul(0.42));
-  })();
+  // Match the rotated plane's tangent frame: +U is +X, +V is -Z.
+  // A 32 cm patch keeps veins and plank grain readable in the miniature scene.
+  const surfaceUv = vec2(positionWorld.x, positionWorld.z.negate()).div(.32);
+  const stone = textures.maps.travertine;
+  const oak = textures.maps.parquet;
+  const mineral = texture(stone.color, surfaceUv).rgb;
+  const parquet = texture(oak.color, surfaceUv).rgb;
+  const stoneRoughness = texture(stone.roughness, surfaceUv).g.clamp(.55, .95);
+  const woodRoughness = texture(oak.roughness, surfaceUv).g.mul(.38).add(.48).clamp(.48, .9);
+  const stoneNormal = texture(stone.normal, surfaceUv).rgb;
+  const woodNormal = texture(oak.normal, surfaceUv).rgb;
+  const stoneAo = mix(float(1), texture(stone.ao, surfaceUv).r, .65);
+  const woodAo = mix(float(1), texture(oak.ao, surfaceUv).r, .65);
 
   const bounds = caustics.bounds;
   const causticUv = vec2(positionWorld.x.sub(bounds.x).div(bounds.z), float(1).sub(positionWorld.z.sub(bounds.y).div(bounds.w)));
   const inBounds = causticUv.x.greaterThanEqual(0).and(causticUv.x.lessThanEqual(1)).and(causticUv.y.greaterThanEqual(0)).and(causticUv.y.lessThanEqual(1));
   const caustic = texture(caustics.texture, causticUv).rgb.mul(inBounds.select(2.2,0));
   const ceramic = vec3(.74,.62,.48).mul(sin(positionWorld.x.mul(1200)).mul(sin(positionWorld.z.mul(1100))).mul(.012).add(1));
-  material.colorNode = floorKind.equal(2).select(wood, floorKind.equal(1).select(ceramic,vec3(.7,.64,.56)));
+  const p = positionWorld;
+  // The rug shares the exact y=0 contact plane: there is no floating overlay to catch a grab.
+  const rugDistance = vec2(p.x.sub(.12).div(.43), p.z.sub(.012).div(.245)).length();
+  const rugMask = float(1).sub(smoothstep(.992, 1.008, rugDistance));
+  const border = smoothstep(.88, .90, rugDistance).mul(float(1).sub(smoothstep(.935, .95, rugDistance)));
+  const weave = sin(p.x.mul(3400)).mul(sin(p.z.mul(2900))).mul(.018).add(1);
+  const linen = mix(color(new THREE.Color("#e4d9c4")), color(new THREE.Color("#c7b89b")), border.mul(.65)).mul(weave);
+  const salon = mix(parquet, linen, rugMask);
+  material.colorNode = floorKind.equal(3).select(salon, floorKind.equal(2).select(parquet, floorKind.equal(1).select(ceramic, mineral)));
+  material.roughnessNode = floorKind.equal(3).select(mix(woodRoughness, float(.98), rugMask), floorKind.equal(2).select(woodRoughness, floorKind.equal(0).select(stoneRoughness, float(.78))));
+  const flatNormal = vec3(.5, .5, 1);
+  const salonNormal = mix(woodNormal, flatNormal, rugMask);
+  const surfaceNormal = floorKind.equal(3).select(salonNormal, floorKind.equal(2).select(woodNormal, floorKind.equal(0).select(stoneNormal, flatNormal)));
+  material.normalNode = normalMap(surfaceNormal, vec2(.6));
+  material.aoNode = floorKind.equal(3).select(mix(woodAo, float(1), rugMask), floorKind.equal(2).select(woodAo, floorKind.equal(0).select(stoneAo, float(1))));
+  material.clearcoatNode = floorKind.equal(2).select(float(.04), float(0));
   material.emissiveNode = caustic;
 
   const mesh = new THREE.Mesh(geometry, material);
@@ -57,13 +64,18 @@ export function createTable(caustics: CausticField): {
   mesh.name = "table";
   mesh.layers.set(0);
   mesh.frustumCulled = false;
+  let disposed = false;
 
   return {
     mesh,
-    setKind: (kind) => {floorKind.value = kind === "wood" ? 2 : kind === "ceramic" ? 1 : 0;},
+    setKind: (kind) => {floorKind.value = kind === "salon" ? 3 : kind === "wood" ? 2 : kind === "ceramic" ? 1 : 0;},
     dispose: () => {
+      if (disposed) return;
+      disposed = true;
+      mesh.removeFromParent();
       geometry.dispose();
       material.dispose();
+      textures.dispose();
     },
   };
 }

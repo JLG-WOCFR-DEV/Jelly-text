@@ -1,5 +1,9 @@
 # Lots Grok — transmission exécutable, contrat v1
 
+Passation actuelle, validée par le propriétaire : [personnage — performances et qualification, 25 septembre](relais-2026-09-25-personnage.md). Lanceur : `lancer-personnage-2026-09-25.sh` (aperçu par défaut, `--execute` pour la transmission autorisée). Voir le [journal de lancement](lancement-personnage-2026-09-25.md) pour l’état effectivement observé de Grok.
+
+Les relais G12–G16 ci-dessous restent historiques. Ne pas reprendre automatiquement l’ancien prompt G16 : son composant et ses tests existent déjà. Le nouveau relais définit une exception limitée pour `src/graphics/mascot.ts` ; la réservation générale du moteur ci-dessous continue de s’appliquer aux autres fichiers.
+
 Ces lots sont des travaux d’interface à réaliser après intégration des capacités dont ils dépendent. Le contrat public est documenté dans [`../contracts.md`](../contracts.md). Les types et les services existent dans `src/app/index.ts`. La présence d’un type pour une fonction future ne prouve pas que le runtime l’implémente.
 
 Une **interface de référence** est maintenant livrée dans `src/ui/chrome.ts` et `src/style.css` pour exercer les fondations : barre principale, panneau fermé par défaut, recettes, paramètres, lumière, profils, fixtures, brouillon texte, bibliothèque, import/export et commandes d’animation/diagnostic. Elle ne clôt pas les lots G01–G18 : Grok reprend les composants, états avancés, previews, finitions et parcours après recette réelle. Les fonctions non annoncées par le runtime sont désactivées. `src/ui/fixtures.ts` convertit explicitement les fixtures de diagnostic vers SceneDocument v1.
@@ -27,11 +31,14 @@ Une **interface de référence** est maintenant livrée dans `src/ui/chrome.ts` 
 | G08 | Commande compare et interruption | Protocole, mesures et captures réelles |
 | G09 | Chargement de scène validé | Fixtures et vignettes qualifiées par Codex |
 | G10 | Contrat indépendant du viewport | Gestes réels, cadrage et caméra adaptés |
-| G11, G12 | Texte, géométrie, sélection multiple, transactions | Reconstruction et checkpoints runtime fidèles |
-| G13, G14 | Format v1, IndexedDB, bibliothèque et récupération | Recette sur navigateur réel, quotas et vignettes |
-| G15 | Commande d’export validée | Service de rendu produisant un vrai fichier |
-| G16 | Commandes et interruption | Enregistrement/relecture/capture réellement branchés |
-| G17, G18 | Types, libellés et scénarios de service | Toute promesse doit suivre les capacités intégrées |
+| G11 | Texte, géométrie, `applyText` | Fait — `src/ui/text-editor.ts`, recette `docs/verification/g11-text.md` |
+| G12 | Sélection, duplication, historique | Fait — `src/ui/selection-actions.ts`, recette live `docs/verification/g12-selection.md` |
+| G13 | Format v1, sauvegarde et import | Fait — `src/ui/save-dialog.ts`, `src/ui/import-dialog.ts`, recette live IndexedDB `docs/verification/g13-save.md` |
+| G14 | Bibliothèque locale et récupération | Fait — `src/ui/library-panel.ts`, recette live IndexedDB `docs/verification/g14-library.md` |
+| G15 | Commande d’export validée | Fait — `src/ui/image-export-dialog.ts`, recette live WebGPU `docs/verification/g15-export.md` |
+| G16 | Commandes et interruption | Fait — `src/ui/animation-panel.ts`, recette `docs/verification/g16-animation.md` |
+| G17 | Libellés d’aide | Fait — `src/ui/help.ts`, recette `docs/verification/g17-help.md` |
+| G18 | Recette de livraison | Fait — `docs/verification/g18-livraison.md`, Chrome `tmp_1a40813f` |
 
 ## G01 — Structure de l’interface · 3 points
 

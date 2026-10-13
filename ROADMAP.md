@@ -1,6 +1,8 @@
 # Jelly Text — vers une mascotte proche de Softie
 
-Mise à jour : 15 septembre 2026. Brief de transmission à Cursor / Grok. Ordre proposé : fiabilité → silhouette, sol et lumière → rebonds → exploration au clavier → expressions → finition. Les lots ci-dessous sont à réaliser, sauf les éléments explicitement marqués faits.
+**Brief prioritaire du 25 septembre 2026 : [roadmap personnage, IA / effort](/Volumes/Dev/Code/Jelly-text/plans/004-personnage-softie-ia-effort.md).** Améliorer le gel, les bulles internes et les transitions des yeux d’après Softie ; visage limité aux yeux, bouche et sourcils, sans joues ni accessoires. Ce cycle est implémenté et recetté localement : [résultats et limites](docs/verification/personnage-softie-2026-09-25.md). Les lots ci-dessous conservent leur rôle historique.
+
+Mise à jour : 16 septembre 2026. Brief de transmission à Cursor / Grok. Ordre proposé : fiabilité → silhouette, sol et lumière → rebonds → exploration au clavier → expressions → finition. Les lots 0 à 5 sont faits.
 
 ## Direction retenue
 
@@ -22,6 +24,10 @@ Référence : [démo Softie](https://softie.520ai.site/) et [code Softie WebGPU]
 - **Vérifié navigateur (lot 2) :** scène Un visage ; Faire rebondir (pic y 0,097, visage lift puis impact, `bodyEvent` impact/settled, Annuler : Faire rebondir) ; Espace hors champ crée la même entrée d’historique ; Espace dans Ajouter → Texte n’ajoute pas de rebond ; clic Malaxer sélectionne la goutte. Le drag Malaxer complet n’a pas été recetté (le pointeur agent décale les clics canevas). Tests CPU du lot 2 verts.
 - **Fait, lot 3 :** un `FaceController` par mascotte ; planche à 8 situations (Repos, Curieux, Marche, Effort, Décollage, Impact, Joie, Sommeil) ; joie après impact hors prise ; regard de marche en espace local (yaw) ; un pas clavier marque `walking` dès le premier cadre ; `dt` 0 à la pause ; bouches bornées sur la SDF.
 - **Vérifié navigateur (lot 3) :** Studio → planche, 8 visages identifiables ; Un visage, Faire rebondir : `curious` → `lift` → `impact` → `joy` ; pause hitch fige le visage. Le visage `walk` en Explorer a été vu se déplacer ; le dataset `walk` après le marqueur clavier n’a pas été re-échantillonné (rechargement WebGPU). Deux mascottes : tests CPU. Pas de publication.
+- **Fait, lot 4 :** un nuage de bulles instancié ; `resolvedQuality` suit le budget Auto ; rugosité rasant et plancher d’épaisseur optique ; qualité Éco réduit les bulles.
+- **Vérifié navigateur (lot 4) :** Un visage high 6 bulles, Éco 3 ; Huit visages high 16, Éco 0. Réduction des animations → 0. p95 17,6 ms / médiane 16,7 ms. Mobile 30 i/s non mesuré.
+- **Fait, lot 5 :** barre de composition morte retirée ; admission, locomotion, visage et rendu mascotte dans des modules testables ; aide Obstacles ; contrats Myrtille/bois/obstacles ; `dist/` en chemins relatifs, preview HTTP et HTTPS.
+- **Vérifié navigateur (lot 5) :** Promenade + Bloc ; marche Z, saut, visage `walk`/`lift`/`impact` ; PNG 1080×1080 ; clip 1,5 s relu. Preview HTTP compilé. HTTPS : HTTP/2 200 (`curl`), le navigateur agent refuse le certificat auto-signé. Archive ZIP 30 i/s non recettée en live. Pas de publication.
 
 ## Lot 0 — rendre les gestes fiables · priorité bloquante
 
@@ -111,7 +117,7 @@ Les directions sont relatives à la caméra, projetées sur le plan du sol. Pren
 
 **Acceptation.** Comparaison visuelle avec/sans bulles, 1 puis 8 mascottes. Profil GPU après échauffement : viser 60 i/s sur l’ordinateur de référence et 30 i/s sur un mobile WebGPU identifié, avec réduction progressive des détails. Mesurer temps de frame p95, mémoire et allocations ; ne pas extrapoler les performances d’une machine à tous les appareils. Aucun accroissement continu des ressources après ajout/suppression répétés.
 
-## Lot 5 — nettoyage et porte de sortie avant publication
+## Lot 5 — nettoyage et porte de sortie avant publication · fait
 
 Retirer les anciens chemins de saisie/composition devenus inutilisés après inventaire des imports ; séparer admission des gestes, locomotion, orchestration du visage et rendu dans des modules testables. Mettre à jour aide et contrats de scène, y compris les obstacles. Vérifier les anciens fichiers sauvegardés, le bleu et le sol bois des nouvelles scènes, le clavier AZERTY, le tactile d’édition, le focus et les erreurs récupérables.
 
@@ -119,10 +125,10 @@ Faire passer les tests CPU, TypeScript et le build ; rejouer les vérifications 
 
 ## Prochaine étape concrète
 
-Le **lot 4** (matière, petites bulles, performance) est livré. Enchaîner le **lot 5** (nettoyage et porte de sortie avant publication). L’Explorer ZQSD existe déjà ; ne pas le reconstruire. Pas de publication tant que le lot 5 n’a pas refermé la porte.
+Les lots mascotte 0–5 ont refermé la porte de sortie. **G11–G18** sont faits (`docs/verification/g11-text.md`, `g12-selection.md`, `g13-save.md`, `g14-library.md`, `g15-export.md`, `g16-animation.md`, `g17-help.md`, `g18-livraison.md`). Publication seulement sur demande explicite. Le drag Malaxer au pointeur de test est fait (`docs/verification/malaxer-drag-2026-09-28.md`). Restes : 30 i/s mobile, HTTPS dans le navigateur agent (certificat auto-signé).
 
 ## Consignes de transmission à Cursor / Grok
 
 Lire `AGENTS.md`, cette roadmap et les contrats existants avant d’implémenter. Le dépôt contient déjà des modifications non commitées : les préserver et ne pas repartir d’une version qui les efface. Utiliser Portly pour les serveurs, builds et tests, conformément à `AGENTS.md`.
 
-Traiter les lots dans l’ordre, avec leurs critères d’acceptation. Distinguer clairement ce qui est implémenté, vérifié dans le navigateur ou seulement prévu. Les lots 0 et 1 sont livrés. Pour chaque lot livré, noter les fichiers modifiés, les vérifications exécutées et les limites encore ouvertes.
+Traiter les lots dans l’ordre, avec leurs critères d’acceptation. Distinguer clairement ce qui est implémenté, vérifié dans le navigateur ou seulement prévu. Les lots 0 à 5 sont livrés. Pour chaque lot livré, noter les fichiers modifiés, les vérifications exécutées et les limites encore ouvertes.

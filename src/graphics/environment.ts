@@ -2,9 +2,9 @@ import * as THREE from "three/webgpu";
 import { float, uv } from "three/tsl";
 
 /** Baked softboxes adapted from Softie (MIT); attribution in THIRD_PARTY.md. */
-export function createEnvironment(renderer: THREE.WebGPURenderer, scene: THREE.Scene): { dispose: () => void } {
-  scene.background = new THREE.Color(0xd6d7d8);
-  scene.fog = new THREE.Fog(0xd6d7d8, 1.55, 3.4);
+export function createEnvironment(renderer: THREE.WebGPURenderer, scene: THREE.Scene): { setSalon: (active: boolean) => void; dispose: () => void } {
+  scene.background = new THREE.Color("#E9ECE7");
+  scene.fog = new THREE.Fog("#E9ECE7", 1.55, 3.4);
   const studio = new THREE.Scene(); studio.background = new THREE.Color(0x8e98a4);
   const cards: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial>[] = [];
   const card = (x: number, y: number, z: number, width: number, height: number, strength: number) => {
@@ -26,5 +26,13 @@ export function createEnvironment(renderer: THREE.WebGPURenderer, scene: THREE.S
   cards.forEach(mesh => { mesh.geometry.dispose(); mesh.material.dispose(); });
   scene.environment = target.texture; scene.environmentIntensity = .82;
   const hemi = new THREE.HemisphereLight(0xf4f7fb, 0x6d6e74, .13); scene.add(hemi);
-  return { dispose() { scene.remove(hemi); target.dispose(); pmrem.dispose(); } };
+  return {
+    setSalon(active) {
+      scene.background = new THREE.Color(active ? "#e7dece" : "#E9ECE7");
+      scene.fog = new THREE.Fog(active ? "#e7dece" : "#E9ECE7", 1.55, 3.4);
+      hemi.color.set(active ? "#fff3de" : "#f4f7fb");
+      hemi.groundColor.set(active ? "#9a8267" : "#6d6e74");
+    },
+    dispose() { scene.remove(hemi); target.dispose(); pmrem.dispose(); }
+  };
 }

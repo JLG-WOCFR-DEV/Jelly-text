@@ -1,10 +1,13 @@
 import type { WebGPURenderer } from 'three/webgpu';
 import { ThreeGpuAdapter } from '../graphics/gpu-adapter.ts';
 import { FIELD_WGSL, SCENE_FLOATS, packGpuScene } from '../sdf/gpu-field.ts';
-import { evalDistance, evalField, FLAVOR_OPTICS, type BodySample, type Tether } from '../sdf/field.ts';
+import { bodySdf, evalDistance, evalField, FLAVOR_OPTICS, type BodySample, type Tether } from '../sdf/field.ts';
 import { createCage } from '../physics/cage.ts';
-import { MESH } from '../constants.ts';
+import { MESH, SMOOTH } from '../constants.ts';
+import { smin } from '../sdf/ops.ts';
 import { BRICK_CELLS } from '../sdf/bricks.ts';
+import { mascotGelColor } from '../sdf/mascot-optics.ts';
+import { MASCOT_SHAPES } from '../sdf/mascot-shapes.ts';
 
 type Vec3=[number,number,number];
 export type GpuFieldCheckScene={name:string;samples:number;surfaceSamples:number;maxDistanceError:number;maxOpticalError:number;finite:boolean;seamError:number;passed:boolean};
@@ -38,6 +41,19 @@ function fixtures():{name:string;bodies:BodySample[];links:Tether[]}[]{
     {name:'brick-shared-boundary',bodies:[body(1,'O',MESH.cell*BRICK_CELLS)],links:[]},
     {name:'mascot-drop',bodies:[body(1,'blob',0,{mascot:true})],links:[]},
     {name:'mascot-yaw',bodies:[body(1,'blob',0,{mascot:true,yaw:Math.PI/2})],links:[]},
+    ...MASCOT_SHAPES.slice(1).flatMap(({id})=>[
+      {name:`shape-${id}`,bodies:[body(1,'blob',0,{mascot:true,mascotShape:id})],links:[]},
+      {name:`shape-${id}-deformed`,bodies:[body(1,'blob',0,{mascot:true,mascotShape:id,squash:.72,yaw:.8,cage,dents:[{point:[-.035,0,0] as const,normal:[1,0,0] as const,radius:.038,depth:.01}]})],links:[]},
+      {name:`shape-${id}-fusion`,bodies:[body(1,'blob',0,{mascot:true,mascotShape:id,shapeBlend:.012}),body(2,'O',.04,{shapeBlend:.012})],links:[]},
+    ]),
+    ...[0,Math.PI/2].map(yaw=>({name:`obstacle-pressure-${yaw}`,bodies:[body(1,'blob',0,{mascot:true,yaw,dents:[
+      {point:[-.042,0,0] as const,normal:[1,0,0] as const,radius:.04,depth:.014},
+      {point:[.042,0,0] as const,normal:[-1,0,0] as const,radius:.04,depth:.014},
+    ]})],links:[]})),
+    {name:'one-side-recovered',bodies:[body(1,'blob',0,{mascot:true,dents:[
+      {point:[-.042,0,0],normal:[1,0,0],radius:.04,depth:0},
+      {point:[.042,0,0],normal:[-1,0,0],radius:.04,depth:.009},
+    ]})],links:[]},
   ];
 }
 function samplePositions(bodies:BodySample[]):Vec3[]{
@@ -51,6 +67,19 @@ function samplePositions(bodies:BodySample[]):Vec3[]{
   return points.map(p=>p.map(Math.fround) as Vec3);
 }
 /** Explicit diagnostic readback. The normal renderer never needs these buffers. */
+function bodyPigmentReference(p:Vec3,bodies:BodySample[]):number[]{
+  let distance=1e9,color=[1,1,1],atten=[1,1,1];
+  for(const body of bodies){
+    if(body.slurp>=.98)continue;
+    const d=bodySdf(...p,body),k=body.shapeBlend??SMOOTH.kMin+(SMOOTH.kMax-SMOOTH.kMin)*body.fusion;
+    const weight=k>=.000001?Math.max(0,Math.min(1,.5+.5*(distance-d)/k)):(d<=distance?1:0);
+    const optics=FLAVOR_OPTICS[body.flavor],pigment=body.mascot?mascotGelColor(optics.color):optics.color;
+    color=color.map((value,i)=>value+(pigment[i]!-value)*weight);
+    atten=atten.map((value,i)=>value+(optics.absorption[i]!-value)*weight);
+    distance=smin(distance,d,k);
+  }
+  return [...color,...atten];
+}
 export async function verifyGpuField(renderer:WebGPURenderer):Promise<GpuFieldCheckReport>{
   const report:GpuFieldCheckReport={schemaVersion:1,kind:'gpu-field-validation',passed:false,startedAt:new Date().toISOString(),finishedAt:'',device:null,distanceTolerance:DISTANCE_TOLERANCE,opticalTolerance:OPTICAL_TOLERANCE,scenes:[],errors:[]};
   const buffers:GPUBuffer[]=[];let readback:GPUBuffer|undefined;
@@ -87,7 +116,8 @@ export async function verifyGpuField(renderer:WebGPURenderer):Promise<GpuFieldCh
         const distance=evalDistance(...p,fixture.bodies,fixture.links);maxDistanceError=Math.max(maxDistanceError,Math.abs(actual[i*8]!-distance));
         if(Math.abs(distance)<.012){surfaceSamples++;
           const hit=evalField(...p,fixture.bodies,fixture.links);
-          const expected=fixture.bodies.length===1&&fixture.links.length===0?[...FLAVOR_OPTICS[fixture.bodies[0]!.flavor].color,...FLAVOR_OPTICS[fixture.bodies[0]!.flavor].absorption]:[hit.colorR,hit.colorG,hit.colorB,hit.attenR,hit.attenG,hit.attenB];
+          // Mascot pigment has headroom before blending, including mixed unions.
+          const expected=fixture.links.length===0&&fixture.bodies.some(body=>body.mascot)?bodyPigmentReference(p,fixture.bodies):[hit.colorR,hit.colorG,hit.colorB,hit.attenR,hit.attenG,hit.attenB];
           expected.forEach((value,k)=>{maxOpticalError=Math.max(maxOpticalError,Math.abs(actual[i*8+k+1]!-value));});
         }
       });

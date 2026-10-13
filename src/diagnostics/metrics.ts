@@ -18,6 +18,8 @@ export interface FrameMeasurement {
   vertices?: number;
   bricks?: number;
   particles?: number;
+  /** Interactive clock admission; frameMs always retains the real callback gap. */
+  simulation?: {requestedSeconds:number;acceptedSeconds:number;discardedSeconds:number;substeps:number;remainderSeconds:number};
   /** Retain this real callback gap before terminating a benchmark; no simulation/render work is implied. */
   haltError?: string;
 }

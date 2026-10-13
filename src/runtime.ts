@@ -2,6 +2,11 @@ import * as THREE from "three/webgpu";
 import { createRenderer } from "./graphics/renderer.ts";
 import { createEnvironment } from "./graphics/environment.ts";
 import { createTable } from "./graphics/table.ts";
+import { loadFloorTextures } from "./graphics/floor-textures.ts";
+import { FLOOR_TEXTURE_URLS } from "./graphics/floor-assets.ts";
+import { loadSalon } from "./graphics/salon.ts";
+import { SalonContactShadows } from "./graphics/contact-shadows.ts";
+import salonUrl from "./assets/salon.glb?url";
 import { createJellyMaterial } from "./graphics/jelly-material.ts";
 import { createComposite } from "./graphics/composite.ts";
 import { CausticField } from "./graphics/caustics.ts";
@@ -28,12 +33,19 @@ import type { GrabState } from "./physics/world.ts";
 import { bodyHalfHeight } from "./sdf/field.ts";
 import { MascotFaces } from "./graphics/mascot.ts";
 import { MascotBubbles } from "./graphics/bubbles.ts";
+import { InclusionField } from "./graphics/inclusions.ts";
+import { presentMascotGraphics } from "./mascot-present.ts";
+import { breathingSamples } from "./graphics/mascot-breath.ts";
 import { PropMeshes } from "./graphics/props.ts";
 import { ExploreInput, walkVector, applyWalk } from "./explore.ts";
-import { followLookHeight, recoverExplorePose, walkRecordingDelta } from "./explore-session.ts";
+import { EXPLORE_NEED_MASCOT, exploreMascotId, followLookHeight, recoverExplorePose, walkRecordingDelta } from "./explore-session.ts";
+import { surfaceTouch, type SurfaceTouch } from "./gel-touch.ts";
+import { JellyVoice, jellyCue, soundEnabled, type JellyCueKind } from "./jelly-sound.ts";
+import type { BodyEvent } from "./physics/world.ts";
+import { TICKLE } from "./graphics/expression.ts";
 
 const BASE_COMMANDS=["setEngine","setLabProfile","setColor","applyRecipe","setLight","setFloor","setCamera","setQuality","setPaused","frameAll","reset","loadScene","exportImage","compare","cancelOperation","startRecording","stopRecording","playRecording","stopPlayback","rewindRecording","exportAnimation"] as const;
-const HYBRID_COMMANDS=[...BASE_COMMANDS,"addText","applyText","addBlob","deleteSelection","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
+const HYBRID_COMMANDS=[...BASE_COMMANDS,"addText","applyText","addBlob","setMascotShape","deleteSelection","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
 const success=(data?:unknown):CommandResult=>({ok:true,data});
 const fail=(message:string):CommandResult=>({ok:false,code:"recoverable-error",message});
 const pngUrl=(blob:Blob):Promise<string>=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
@@ -44,18 +56,66 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let running=true,disposed=false,paused=false,simTime=0,manual=false,hidden=document.hidden;
   let simulationError:string|null=null;
   let fatalHandler=(error:Error)=>onFatal(error);
+  onStage("Préparation des textures du décor…");
+  const floorTextures=await loadFloorTextures(FLOOR_TEXTURE_URLS);
+  onStage("Installation du salon…");
+  const salon=await loadSalon(salonUrl).catch(error=>{floorTextures.dispose();throw error;});
   onStage("Initialisation WebGPU…");
-  const rendererHandle=await createRenderer(viewport,error=>fatalHandler(error));
+  const rendererHandle=await createRenderer(viewport,error=>fatalHandler(error)).catch(error=>{salon.dispose();floorTextures.dispose();throw error;});
   const {renderer,camera}=rendererHandle;
-  const scene=new THREE.Scene(),env=createEnvironment(renderer,scene),caustics=new CausticField(),table=createTable(caustics),lighting=new SceneLighting(scene,caustics);
-  scene.add(table.mesh);
+  const scene=new THREE.Scene(),env=createEnvironment(renderer,scene),caustics=new CausticField(),table=createTable(caustics,floorTextures),lighting=new SceneLighting(scene,caustics);
+  const contactShadows=new SalonContactShadows();
+  scene.add(table.mesh,salon.group,contactShadows.mesh);
   const material=createJellyMaterial(),composite=createComposite(renderer,scene,camera);
   const mascotFaces=new MascotFaces();scene.add(mascotFaces.group);
   const mascotBubbles=new MascotBubbles();scene.add(mascotBubbles.group);
+  const inclusions=new InclusionField();scene.add(inclusions.group);
   const props=new PropMeshes();scene.add(props.group);
   const reducedQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
   const host=new EngineHost(renderer,scene,material,()=>reducedQuery.matches);
   const input=new PlayInput(camera,renderer.domElement);input.controls.enableDamping=!reducedQuery.matches;input.controls.maxDistance=Math.max(CAMERA.maxDistance*1.75,1.22);
+  const voice=new JellyVoice();
+  const aimPoint=new THREE.Vector3();
+  let liveTouch:SurfaceTouch|null=null;
+  let hoverMark:{x:number;y:number}|null=null;
+  const clearStroke=()=>{hoverMark=null;};
+  // Clips, exports and hidden tabs stay silent; a live gesture or impact is heard.
+  const ring=(id:number,kind:JellyCueKind,speed?:number)=>{
+    if(hidden||operation||playing||!soundEnabled())return;
+    const body=host.hybrid?.world.bodies.find(body=>body.id===id);
+    // Letters dropping into a new scene would clatter; only mascots voice impacts.
+    if(kind==="impact"&&!body?.mascot)return;
+    voice.play(jellyCue(kind,{softness:body?.config.softness??.45,size:body?.config.size,mascot:body?.mascot,speed}));
+  };
+  // Taps and petting, per physical id, on the simulation clock the face uses.
+  const pokes=new Map<number,number[]>();
+  let lastPurr=-1;
+  const poke=(id:number)=>{
+    const taps=(pokes.get(id)??[]).filter(tap=>simTime-tap<=TICKLE.window);taps.push(simTime);pokes.set(id,taps);
+    const mascot=!!host.hybrid?.world.bodies.find(body=>body.id===id)?.mascot;
+    ring(id,mascot&&taps.length>=TICKLE.taps?"giggle":"tap");
+  };
+  const onBodyEvent=(event:BodyEvent)=>{
+    if(event.type==="settled")return;
+    ring(event.id,event.type,event.speed);
+  };
+  const currentTouch=():SurfaceTouch|null=>{
+    if(!host.hybrid||input.mode==="explore"||input.grab||playing){clearStroke();return null;}
+    const world=host.hybrid.world;
+    camera.updateMatrixWorld();
+    const basis=camera.matrixWorld.elements;
+    const right:[number,number,number]=[basis[0]!,basis[1]!,basis[2]!];
+    const up:[number,number,number]=[basis[4]!,basis[5]!,basis[6]!];
+    const bodies=world.samples().map(sample=>{
+      aimPoint.set(sample.px,sample.py,sample.pz).project(camera);
+      return {sample,screenX:aimPoint.x,screenY:aimPoint.y,behind:aimPoint.z>1,softness:world.bodies.find(body=>body.id===sample.id)?.config.softness??.45};
+    });
+    const held=input.pressedBody();
+    const hover=input.hoverNdc;
+    const stroke=hover&&hoverMark?{x:hover.x-hoverMark.x,y:hover.y-hoverMark.y}:null;
+    hoverMark=hover?{x:hover.x,y:hover.y}:null;
+    return surfaceTouch({bodies,hover,press:held?{bodyId:held.id,x:held.x,y:held.y,z:held.z}:null,right,up,reduced:reducedQuery.matches,imprint:input.mode==="deform",stroke});
+  };
   const initial=initialDocument;
   let liveDocument:Readonly<SceneDocument>=initial;
   let operation:AbortController|null=null,recording:GestureRecorder<SceneDocument>|null=null,clip:RecordedClip<SceneDocument>|null=null;
@@ -75,6 +135,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let moveLatest: AppCommand | null = null;
   let moveFlush: Promise<void> = Promise.resolve();
   let exploreTx: TransactionId | null = null;
+  let exploreObjectId: string | null = null;
   let exploreStart: { px: number; py: number; pz: number } | null = null;
   const exploreKeys = new ExploreInput();
   input.explore = exploreKeys;
@@ -96,15 +157,23 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const frameSamples:number[]=[];
   const applyPresentation=(doc:Readonly<SceneDocument>,previous?:Readonly<SceneDocument>):void=>{
     if(!previous||JSON.stringify(previous.light)!==JSON.stringify(doc.light))lighting.apply(doc.light);
-    if(!previous||previous.floor!==doc.floor)table.setKind(doc.floor);
+    if(!previous||previous.floor!==doc.floor){
+      table.setKind(doc.floor);salon.setActive(doc.floor==="salon");env.setSalon(doc.floor==="salon");
+      lighting.light.shadow.intensity=doc.floor==="salon"?.28:.14;
+      lighting.invalidateShadow();
+      renderer.domElement.setAttribute("aria-label",`${doc.floor==="salon"?"Salon":"Plateau"} de gelée. Utilise Ajouter pour créer du texte ou une mascotte, puis Déplacer ou Malaxer pour jouer.`);
+    }
     if(input.mode!=="explore"&&(!previous||JSON.stringify(previous.camera)!==JSON.stringify(doc.camera))){
       camera.position.fromArray(doc.camera.position);input.controls.target.fromArray(doc.camera.target);camera.lookAt(input.controls.target);input.controls.update();
     }
     if(!previous||previous.quality!==doc.quality){const q=quality.setMode(doc.quality);rendererHandle.setPixelBudget(q.pixelBudget);caustics.setSize(q.causticSize);}
-    if(host.hybrid)host.hybrid.world.solids=props.update(doc);
+    if(host.hybrid){
+      host.hybrid.world.solids=props.update(doc);
+      if(previous&&JSON.stringify(previous.objects.map(o=>[o.id,o.prop,o.position,o.geometry]))!==JSON.stringify(doc.objects.map(o=>[o.id,o.prop,o.position,o.geometry])))host.hybrid.world.previewSolidContacts();
+    }
     caustics.invalidate();
   };
-  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());frameSamples.length=0;delete renderer.domElement.dataset.p95;delete renderer.domElement.dataset.median;delete renderer.domElement.dataset.bodyEvent;};
+  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());frameSamples.length=0;delete renderer.domElement.dataset.p95;delete renderer.domElement.dataset.median;delete renderer.domElement.dataset.bodyEvent;};
   const beginGpuFrame=(timestamp:number):void=>{
     measuredTimestamp=timestamp;
     const target=collector,listener=benchmarkGpuListener;
@@ -112,35 +181,53 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     host.hybrid?.surface.beginTiming(measuredTimestamp,attach);host.laboratory?.beginTiming(measuredTimestamp,attach);
   };
   const render=(cpu:StageDurations={}):void=>{
+    const reduced=reducedQuery.matches;
+    if(host.hybrid&&host.hybrid.world.onBodyEvent!==onBodyEvent)host.hybrid.world.onBodyEvent=onBodyEvent;
+    host.hybrid?.surface.setPresentation(simTime,reduced);
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
-    mascotFaces.update(liveDocument,host.samples(),id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:paused?0:undefined});
-    mascotBubbles.update(liveDocument,host.samples(),id=>host.physicalId(id),reducedQuery.matches,quality.getSettings());
+    const isolated=host.hybrid?.surface.isolatedMascots;
+    const samples=breathingSamples(host.samples(),simTime,reduced,id=>!!isolated?.has(id));
+    const caressing=liveTouch?.caress&&samples.some(body=>body.id===liveTouch!.bodyId&&body.mascot)?liveTouch.bodyId:null;
+    if(caressing!==null&&!paused&&performance.now()-lastPurr>900){lastPurr=performance.now();ring(caressing,"purr");}
+    presentMascotGraphics({faces:mascotFaces,bubbles:mascotBubbles},liveDocument,samples,id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:paused?0:undefined,caressing,pokes},quality.getSettings());
+    inclusions.update(liveDocument,samples,id=>host.physicalId(id));
     if(host.hybrid)host.hybrid.world.solids=props.update(liveDocument);
+    contactShadows.update(host.hybrid?samples:[],liveDocument.floor==="salon",host.hybrid?.world.solids??[]);
     if(changed){caustics.updateBounds(host.bounds());lighting.invalidateShadow();}
     if(host.mesh)measureCPU(cpu,"caustics",()=>caustics.render(renderer,scene,host.mesh!));
     measureCPU(cpu,"composition",()=>composite.render());
   };
   const mascotBody=()=>{
-    const mascot=liveDocument.objects.find(object=>object.mascot);
-    return mascot?host.hybrid?.world.bodies.find(item=>host.objectId(item.id)===mascot.id)??null:null;
+    const mascot=exploreObjectId ?? exploreMascotId(liveDocument.objects);
+    return mascot?host.hybrid?.world.bodies.find(item=>host.objectId(item.id)===mascot)??null:null;
   };
   const paintCanvasDataset=():void=>{
     const metrics=host.metrics();
     renderer.domElement.dataset.mesher="gpu";renderer.domElement.dataset.engine=liveDocument.engine;renderer.domElement.dataset.bodyCount=String(liveDocument.objects.length);renderer.domElement.dataset.grabbing=input.grab?"1":"0";
+    if(liveTouch)renderer.domElement.dataset.reach=String(liveTouch.bodyId);else delete renderer.domElement.dataset.reach;
+    if(liveTouch?.caress)renderer.domElement.dataset.caress="1";else delete renderer.domElement.dataset.caress;
     renderer.domElement.dataset.bricks=String(metrics?.bricks??0);renderer.domElement.dataset.dirtyBricks=String(metrics?.dirtyBricks??0);renderer.domElement.dataset.simulationTime=simTime.toFixed(3);
     renderer.domElement.dataset.paused=paused?"1":"0";
+    renderer.domElement.dataset.floor=liveDocument.floor;
+    renderer.domElement.dataset.decorMeshes=String(salon.group.visible?salon.meshCount:0);
+    renderer.domElement.dataset.contactShadows=String(contactShadows.mesh.count);
     const pose=mascotBody();
     if(pose){
       renderer.domElement.dataset.mascot=`${pose.px.toFixed(3)},${pose.py.toFixed(3)},${pose.pz.toFixed(3)},${pose.yaw.toFixed(3)}`;
+      renderer.domElement.dataset.solidContacts=String(pose.dents.length);
+      renderer.domElement.dataset.contactDepth=pose.dents.reduce((sum,dent)=>sum+dent.depth,0).toFixed(5);
       renderer.domElement.dataset.grounded=host.hybrid?.world.grounded(pose)?"1":"0";
     }else{
       delete renderer.domElement.dataset.mascot;
+      delete renderer.domElement.dataset.solidContacts;delete renderer.domElement.dataset.contactDepth;
       delete renderer.domElement.dataset.grounded;
     }
     const faces=mascotFaces.report();
+    ui?.setMascotFaces(faces);
     if(faces.length)renderer.domElement.dataset.face=faces.map(item=>item.situation).join(" ");
     else delete renderer.domElement.dataset.face;
     renderer.domElement.dataset.bubbles=String(mascotBubbles.liveCount());
+    renderer.domElement.dataset.inclusions=String(inclusions.liveCount());
     const renderQuality=quality.getSettings();
     renderer.domElement.dataset.quality=liveDocument.quality;
     renderer.domElement.dataset.caustic=String(renderQuality.causticSize);
@@ -165,9 +252,13 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     try{return await fn(controller.signal);}finally{try{if(!disposed){if(retainEngine){liveDocument=document;paused=checkpoint.paused;simTime=checkpoint.time;rendererHandle.resize();caustics.invalidate();}else await restore(checkpoint,document);}}finally{operation=null;manual=false;playing=false;if(!disposed){input.controls.enabled=true;rendererHandle.suspendResize(false);}last=performance.now();if(!disposed)app.reportSimulation({paused,status:paused?"paused":"running"});ui?.setProgress("");}}
   };
   const frameAll=()=>{
-    // Body AABBs only. The GPU mesh bbox is the brick volume, which zooms the camera into the fog.
+    // Playable objects only. The GPU bbox is the brick volume; the salon remains background decor.
     const b=host.bounds();
     const min=new THREE.Vector3(...b.min),max=new THREE.Vector3(...b.max);
+    for(const solid of props.solids(liveDocument)){
+      min.min(new THREE.Vector3(solid.px-solid.hx,solid.py-solid.hy,solid.pz-solid.hz));
+      max.max(new THREE.Vector3(solid.px+solid.hx,solid.py+solid.hy,solid.pz+solid.hz));
+    }
     min.addScalar(-0.018);max.addScalar(0.018);
     const center=min.clone().add(max).multiplyScalar(.5);
     const angle=THREE.MathUtils.degToRad(camera.fov)*.5;
@@ -175,7 +266,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const right=new THREE.Vector3().crossVectors(camera.up,direction).normalize();
     const up=new THREE.Vector3().crossVectors(direction,right).normalize();
     const tanY=Math.tan(angle)*.82,tanX=tanY*Math.max(.25,camera.aspect);
-    let fitted=input.controls.minDistance;
+    let fitted=liveDocument.floor==="salon"?Math.max(input.controls.minDistance,camera.aspect<.8?.78:.72):input.controls.minDistance;
     for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
       const offset=new THREE.Vector3(x,y,z).sub(center),depth=offset.dot(direction);
       fitted=Math.max(fitted,depth+Math.abs(offset.dot(right))/tanX,depth+Math.abs(offset.dot(up))/tanY);
@@ -252,6 +343,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
           host.refresh();
         }
         applyPresentation(next,previous);liveDocument=next;
+        if(command.type==="setFloor"&&next.floor==="salon"&&previous.floor!=="salon"){
+          camera.position.copy(input.controls.target).add(new THREE.Vector3(.38,.265,.84));input.controls.update();
+        }
       }finally{manual=false;last=performance.now();}
       playClock=null;collector=new DiagnosticsCollector(reportEnvironment());
       if(["applyText","loadScene","setEngine","setLabProfile"].includes(command.type)||(command.type==="setParameter"&&command.restart)){paused=true;simTime=0;simulationError=null;}
@@ -288,10 +382,12 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
           const source=clip;
           return success(await runExclusive("Lecture de l’enregistrement…",async signal=>{
             await prepare(source.scene);playClock=newClock(source);playTime=0;playing=true;paused=false;
-            let previous=performance.now();
+            // Both stamps come from the frame clock. performance.now() just before the
+            // request can sit ahead of that frame and make the first target step backwards.
+            let previous=await nextAnimationFrame(signal);
             try {
               while(!playClock.complete){
-                const now=await nextAnimationFrame(signal),dt=(now-previous)/1000;previous=now;
+                const now=await nextAnimationFrame(signal),dt=Math.max(0,(now-previous)/1000);previous=now;
                 if(!paused){playTime=Math.min(source.durationMs,playTime+dt*1000);await playClock.advanceTo(playTime,signal);}
                 render();paintCanvasDataset();app.reportSimulation({time:playTime/1000,paused,status:"busy"});
                 ui?.setProgress(`Lecture · ${(playTime/1000).toFixed(1)} / ${(source.durationMs/1000).toFixed(1)} s`);
@@ -348,7 +444,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       }
     },
   };
-  try{onStage("Préparation de la surface GPU…");await prepare(initial);}catch(error){host.dispose();input.dispose();table.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();mascotBubbles.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
+  try{onStage("Préparation de la surface GPU…");await prepare(initial);}catch(error){host.dispose();input.dispose();voice.dispose();table.dispose();salon.dispose();contactShadows.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();mascotBubbles.dispose();inclusions.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
   const app=createJellyApp(adapter,initial);
   // Local facade edits (name, frame-all) also belong to the document. A temporary
   // replay owns its own document until the interactive checkpoint is restored.
@@ -380,6 +476,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const leaveExplore=():void=>{
     flushRecordedWalk();
     exploreKeys.enabled=false;exploreKeys.clear();
+    exploreObjectId=null;
     input.controls.enableDamping=!reducedQuery.matches;
     if(exploreTx){
       const transaction=exploreTx;exploreTx=null;
@@ -428,8 +525,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   ui=mountChrome(chromeRoot,app,{
     onModeChange: mode => {
       if(mode==="explore"){
-        const mascot=app.getState().document.objects.find(object=>object.mascot);
-        if(!mascot){ui?.setProgress("Ajoute une mascotte pour explorer.");ui?.setToolMode("move");input.setMode("move");return;}
+        const mascot=exploreMascotId(app.getState().document.objects,app.getState().presentation.selection);
+        if(!mascot){ui?.setProgress(EXPLORE_NEED_MASCOT);ui?.setToolMode("move");input.setMode("move");return;}
+        exploreObjectId=mascot;
         exploreKeys.enabled=true;exploreKeys.clear();input.setMode("explore");input.controls.enableDamping=false;
         renderer.domElement.tabIndex=-1;
         renderer.domElement.focus({preventScroll:true});
@@ -458,6 +556,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       input.setMode(mode);
     },
     onBounce:()=>{void bounceSelection();},
+    onExploreControl:(action,pressed)=>{exploreKeys.control(action,pressed&&!paused&&!manual&&!playing&&input.mode==="explore");},
     onExploreReturn:()=>{
       if(!exploreTx||!host.hybrid)return;
       const id=exploreTx;exploreTx=null;
@@ -508,6 +607,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   };
   input.onBounce=()=>{void bounceSelection();};
   input.onSelect=(id,additive,objectId)=>{
+    if(typeof id==="number"&&id>=0&&!objectId&&!input.grab&&input.mode!=="explore")poke(id);
     const selected=objectId??(id===null||id<0?null:host.objectId(id));
     const current=app.getState().presentation.selection;
     dispatch({type:"select",ids:selected?additive?(current.includes(selected)?current.filter(x=>x!==selected):[...current,selected]):[selected]:[]});
@@ -584,7 +684,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   function documentHidden(){return document.hidden;}
   const stop=()=>{
     if(disposed)return;disposed=true;running=false;operation?.abort();renderer.setAnimationLoop(null);document.removeEventListener("visibilitychange",onVisibility);reducedQuery.removeEventListener("change",onReduced);
-    unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();ui?.dispose();host.dispose();table.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();mascotBubbles.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
+    unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();mascotBubbles.dispose();inclusions.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
   };
   fatalHandler=error=>{running=false;renderer.setAnimationLoop(null);paused=true;app.reportSimulation({paused:true,status:"error",error:error.message});onFatal(error,structuredClone(liveDocument));};
   const frame=async(now:number)=>{
@@ -594,23 +694,29 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     framePending=true;
     try{
       const dt=Math.max(0,frameMs/1000),cpu:StageDurations={};
+      let simulation:FrameMeasurement["simulation"];
       const collectDiagnostics=diagnosticUrl||app.getState().presentation.panel==="diagnostics";
       if(collectDiagnostics&&!wasCollectingDiagnostics)collector=new DiagnosticsCollector(reportEnvironment());
       wasCollectingDiagnostics=collectDiagnostics;
       const bootHitch=loopOrigin!==0&&now-loopOrigin<1500;
       if(!paused&&dt>.5&&!bootHitch){paused=true;exploreKeys.clear();ui?.setProgress("Simulation mise en pause après une interruption supérieure à 500 ms. Reprends, choisis un profil moins coûteux ou relance en hybride.");}
       if(collectDiagnostics)beginGpuFrame(now);
-      if(playing&&playClock&&clip){playTime=Math.min(clip.durationMs,playTime+dt*1000);await playClock.advanceTo(playTime);if(playClock.complete){playing=false;paused=true;}}
+      if(playing&&playClock&&clip){liveTouch=null;clearStroke();playTime=Math.min(clip.durationMs,playTime+dt*1000);await playClock.advanceTo(playTime);if(playClock.complete){playing=false;paused=true;}}
       else if(!paused)measureCPU(cpu,"physics",()=>{
-        if(input.mode==="explore")applyExploreIntent(dt);
-        host.step(dt,input.mode==="explore"?null:input.grab);simTime+=dt;if(recording)recordingTimeline.advance(dt);
+        const grab=input.mode==="explore"?null:input.grab;
+        liveTouch=currentTouch();
+        if(host.hybrid)simulation=host.hybrid.stepInteractive(dt,grab,input.mode==="explore"?applyExploreIntent:undefined,liveTouch);
+        else {liveTouch=null;clearStroke();host.step(dt,grab);}
+        const acceptedDt=simulation?.acceptedSeconds??dt;
+        simTime+=acceptedDt;if(recording)recordingTimeline.advance(acceptedDt);
         if(input.mode==="explore")recoverAndFollow();
       });
+      else {liveTouch=null;clearStroke();}
       if(recording&&grabObject&&input.grab)record({type:"grab-move",objectId:grabObject,target:[input.grab.targetX,input.grab.targetY,input.grab.targetZ]});
       if(recording&&recordingTimeline.complete){flushRecordedWalk();clip=recording.finish(120000);recording=null;ui?.setProgress("Enregistrement arrêté à 120 s.");}
       measuredTimestamp=now;input.update();render(cpu);
       const queuedMetrics=host.metrics();
-      const measurement:FrameMeasurement={timestampMs:now,frameMs,cpuMs:cpu,phase:paused?"paused":"steady",allocatedBufferBytes:queuedMetrics?.allocatedBufferBytes,vertices:queuedMetrics?.vertices??undefined,bricks:queuedMetrics?.bricks,particles:queuedMetrics?.particles};
+      const measurement:FrameMeasurement={timestampMs:now,frameMs,cpuMs:cpu,simulation,phase:paused?"paused":"steady",allocatedBufferBytes:queuedMetrics?.allocatedBufferBytes,vertices:queuedMetrics?.vertices??undefined,bricks:queuedMetrics?.bricks,particles:queuedMetrics?.particles};
       // Record before awaiting GPU completion so delayed timestamp queries can attach to this frame.
       if(collectDiagnostics)collector.recordFrame(measurement);
       // Bound queued volumetric work. A slow GPU must not accumulate unbounded simulated frames.

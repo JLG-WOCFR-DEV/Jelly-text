@@ -40,7 +40,17 @@ function snapshot(document: ReturnType<typeof createDefaultDocument>) {
   });
 }
 
-const requiredIntents = ["Lettres lisibles", "Fusion lente", "Étirement", "Deux couleurs", "Jeu de lumière", "Un visage", "Huit visages", "Promenade", "Scène laboratoire"];
+const requiredLines = [
+  "Un visage à déplacer, malaxer et faire rebondir.",
+  "Le mot JELLY, pour lire les formes et les rapprocher.",
+  "Une goutte seule, à éclairer et à étirer.",
+  "Deux lettres qui se touchent",
+  "ZQSD marche",
+  "Approche le personnage sur le côté d’une lettre.",
+  "Monte la rampe",
+  "Huit visages, pour la charge",
+  "Trois lettres GEL",
+];
 
 const { app } = createMockApp();
 const picker = mountScenePicker(app, { run: (command) => app.dispatch(command) });
@@ -50,14 +60,33 @@ picker.render(app.getState());
 assert(picker.element.querySelector('[data-testid="scene-replace-warning"]')?.textContent?.includes("remplace"), "loading warns that the current composition is replaced");
 assert(spoken(picker.element).includes("Annuler"), "hybrid undo is explained");
 assert(!picker.element.querySelector("img"), "missing Codex thumbnails stay without a photographic img");
-for (const intent of requiredIntents) {
-  assert(spoken(picker.element).includes(intent), `demo catalog includes ${intent}`);
+for (const line of requiredLines) {
+  assert(spoken(picker.element).includes(line), `scene catalog includes ${line}`);
 }
+const discoveryIds = [...picker.element.querySelectorAll('[data-testid="scene-discovery"] button')].map((node) => (node as HTMLElement).dataset.scene);
+assert(discoveryIds.slice(0,4).join() === "mascot,duo,jelly,blob" && discoveryIds.includes("squeeze") && discoveryIds.includes("shapes"), "discovery scenes keep their first four choices and expose the family and narrow passage");
+const tests = picker.element.querySelector('[data-testid="scene-tests"]') as HTMLElement;
+const testsToggle = picker.element.querySelector('[data-testid="scene-tests-toggle"]') as HTMLButtonElement;
+assert(tests.hidden && tests.inert && testsToggle.getAttribute("aria-expanded") === "false", "load tests start folded");
+assert(!!tests.querySelector('[data-testid="scene-ten"]')?.closest("[hidden]"), "folded tests stay out of the tab order");
+testsToggle.click();
+assert(!tests.hidden && testsToggle.getAttribute("aria-expanded") === "true", "the tests section opens");
 assert(UI_SCENES.every((fixture) => picker.element.querySelector(`[data-testid="scene-${fixture.id}"]`)), "every Codex UI scene has a card");
 assert(sceneForUI("unknown-fixture") === null, "an unknown fixture does not become a document");
 const oneMascot = sceneForUI("mascot");
+const duo = sceneForUI("duo");
+assert(duo?.objects.length === 2 && duo.objects.every(object => object.mascot) && duo.objects[0]?.id !== duo.objects[1]?.id, "Duo has two independent mascot identities");
+assert(duo?.fusionMode === "off" && duo.objects[0]?.recipeId === "jelly" && duo.objects[1]?.recipeId === "bonbon" && duo.objects[0]?.flavor !== duo.objects[1]?.flavor, "Duo preserves two colors and distinct materials without fusion");
+assert(duo !== null && duo.objects[0]?.parameters.softness !== duo.objects[1]?.parameters.softness, "Duo uses real recipe parameters rather than a cosmetic label");
 assert(oneMascot?.objects.length === 1 && oneMascot.objects[0]?.mascot === true && oneMascot.quality === "high", "one-mascot demo is a high-quality hybrid drop");
 assert(oneMascot?.floor === "wood" && oneMascot.light.preset === "soft", "the témoin keeps wood and Studio bleu");
+const fusion = sceneForUI("fusion");
+assert(fusion?.floor === "plain" && fusion.objects.filter((object) => object.mascot).length === 1 && fusion.objects.filter((object) => object.char !== "blob").length === 2, "the fusion scene is a mineral mascot with two letters");
+const garden = sceneForUI("garden");
+const squeeze = sceneForUI("squeeze");
+assert(squeeze?.objects.filter(object=>object.prop==="post").length===2 && squeeze.fusionMode==="off", "the passage demo contains two posts without fusion");
+assert(picker.element.querySelector('[data-testid="scene-squeeze"]')!==null,"the passage is available in the scene picker");
+assert(garden?.floor === "plain" && garden.objects.some((object) => object.prop === "ramp") && garden.objects.filter((object) => object.prop).length === 5, "the garden keeps its ramp and stones");
 assert(oneMascot?.objects[0]?.flavor === "blueberry", "the témoin is blueberry");
 const eightMascots = sceneForUI("mascots");
 assert(eightMascots?.objects.length === 8 && eightMascots.objects.every((object) => object.mascot === true), "eight-mascot demo keeps eight identities");
@@ -98,9 +127,10 @@ for (const fixture of UI_SCENES) {
   assert(snapshot(app.getState().document) === snapshot(expected!), `${fixture.id} loads exactly the represented scene`);
 }
 
+const beforeRefused = snapshot(app.getState().document);
 const refused = await app.dispatch({ type: "loadScene", scene: { format: "not-jelly", version: 9 } });
 assert(!refused.ok && refused.code === "invalid-value", "an invalid fixture is refused");
-assert(snapshot(app.getState().document) === snapshot(sceneForUI("lab")!), "a refused load leaves the current scene intact");
+assert(snapshot(app.getState().document) === beforeRefused, "a refused load leaves the current scene intact");
 
 picker.dispose();
 

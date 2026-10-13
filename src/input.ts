@@ -16,8 +16,15 @@ function isThenable<T>(value: unknown): value is PromiseLike<T> {
   return typeof value === "object" && value !== null && "then" in value && typeof (value as PromiseLike<T>).then === "function";
 }
 
+function isHtmlInput(editor: Element | null): editor is HTMLInputElement {
+  if (!editor) return false;
+  const Input = globalThis.HTMLInputElement;
+  if (typeof Input !== "function") return editor.tagName === "INPUT";
+  return editor instanceof Input;
+}
+
 function emptySceneCaptureShortcut(editor: Element | null, event: KeyboardEvent): boolean {
-  return editor instanceof HTMLInputElement
+  return isHtmlInput(editor)
     && editor.dataset.jellyTextCapture === "true"
     && editor.value === ""
     && (event.key === "Backspace" || event.key === "Escape");
@@ -37,6 +44,34 @@ export function editableKeyboardContext(event: KeyboardEvent): boolean {
   for (const candidate of candidates) {
     if (!(candidate instanceof Element)) continue;
     if (candidate.closest("input,textarea,select,[contenteditable]")) return true;
+  }
+  return false;
+}
+
+function nodeHidden(node: Element): boolean {
+  if (node.hasAttribute("hidden")) return true;
+  return "hidden" in node && (node as HTMLElement).hidden === true;
+}
+
+function ancestorOpenMenu(node: Element): boolean {
+  let current: Element | null = node;
+  while (current) {
+    if (current.getAttribute("role") === "menu" && !nodeHidden(current)) return true;
+    current = current.parentElement;
+  }
+  return false;
+}
+
+/** A visible menu popup owns Escape. Query covers a menu left open after focus falls to the page. */
+export function openMenuOwnsEscape(event: KeyboardEvent): boolean {
+  const query = typeof document.querySelectorAll === "function" ? document.querySelectorAll.bind(document) : null;
+  if (query) {
+    for (const node of query('[role="menu"]')) {
+      if (node instanceof Element && !nodeHidden(node)) return true;
+    }
+  }
+  for (const candidate of keyboardCandidates(event)) {
+    if (candidate instanceof Element && ancestorOpenMenu(candidate)) return true;
   }
   return false;
 }
@@ -133,6 +168,13 @@ export class PlayInput {
     this.mode = mode;
     this.canvas.dataset.tool = mode;
     this.paintGesture();
+  }
+
+  /** Hit held inside the 3 px deadzone, before a grab or a move owns the pointer. */
+  pressedBody(): { id: number; x: number; y: number; z: number } | null {
+    const hit = this.pending?.hit;
+    if (!hit || this.grab || hit.nearest < 0 || hit.solidId) return null;
+    return { id: hit.nearest, x: hit.x, y: hit.y, z: hit.z };
   }
 
   /** True from the object click through admission, including the 3 px deadzone. */
@@ -338,11 +380,21 @@ export class PlayInput {
     }
   }
 
+  /** Explorer still owns Escape while its canvas or toolbar command is focused. */
+  private exploreCommandHasFocus(): boolean {
+    if (this.mode !== "explore") return false;
+    const active = document.activeElement;
+    if (active === this.canvas) return true;
+    return active instanceof Element && active.getAttribute("data-testid") === "tool-explore";
+  }
+
   private onKeyDown = (event: KeyboardEvent): void => {
     if(event.defaultPrevented||event.isComposing||event.keyCode===229)return;
     if(editableKeyboardContext(event)){this.explore?.clear();return;}
     if(event.key==='Escape'){
-      if(this.pending||this.grab||this.onEscape){event.preventDefault();this.escape();}
+      if(this.pending||this.grab){event.preventDefault();this.finishPointer(true);return;}
+      if(!this.exploreCommandHasFocus()&&openMenuOwnsEscape(event))return;
+      if(this.onEscape){event.preventDefault();this.onEscape();}
       return;
     }
     if(event.altKey)return;

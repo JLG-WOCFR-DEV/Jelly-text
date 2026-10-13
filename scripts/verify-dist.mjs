@@ -14,4 +14,13 @@ assert(/src="(?:\.\/)?assets\//.test(html), "script assets live next to index.ht
 const assets = existsSync(join("dist", "assets")) ? readdirSync(join("dist", "assets")) : [];
 assert(assets.some((name) => name.endsWith(".js")), "the bundle includes a JS module");
 assert(assets.some((name) => name.endsWith(".css")), "the bundle includes CSS");
+assert(assets.some((name) => name.startsWith("salon-") && name.endsWith(".glb")), "the production build includes the authored salon model");
+const js = assets.filter(name => name.endsWith(".js")).map(name => readFileSync(join("dist", "assets", name), "utf8")).join("\n");
+for (const material of ["travertine", "parquet"]) for (const map of ["color", "normal", "roughness", "ao"]) {
+  const prefix = `${material}-${map}-`;
+  const file = assets.find(name => name.startsWith(prefix) && name.endsWith(".webp"));
+  // Vite may inline the small AO map. Both forms are local and work offline.
+  const inline = !file && readFileSync(join("src", "assets", "floors", `${material}-${map}.webp`)).toString("base64");
+  assert(file ? js.includes(file) : js.includes(`data:image/webp;base64,${inline}`), `production includes ${material}/${map}`);
+}
 console.log(`verify-dist: ${assets.length} assets, relative URLs ok`);

@@ -1,0 +1,121 @@
+import type { ExploreControl } from "../explore.ts";
+import { bindSceneIsolation, createButton, el } from "./controls.ts";
+
+/** Hold controls: pointer capture, keyboard activation, and assistive click share the same admission. */
+export function mountExplorePad(options: {
+  onControl?: (action: ExploreControl, pressed: boolean) => void;
+  onLeave: () => void;
+}) {
+  const element = el("section", "explore-pad");
+  element.dataset.testid = "explore-pad";
+  element.setAttribute("aria-label", "Commandes de la mascotte");
+  element.hidden = element.inert = true;
+  const head = el("div", "explore-pad-head");
+  const hint = el("p", "control-hint", "Maintiens une flèche pour marcher.");
+  hint.id = "explore-pad-hint";
+  const leave = createButton("Terminer", options.onLeave);
+  leave.dataset.testid = "explore-leave";
+  head.append(hint, leave);
+  const controls = el("div", "explore-pad-controls");
+  const directions = el("div", "explore-directions");
+  directions.setAttribute("role", "group"); directions.setAttribute("aria-label", "Marcher");
+  controls.append(directions);
+  const nodes = new Map<ExploreControl, HTMLButtonElement>();
+  const owners = new Map<ExploreControl, Set<string>>();
+  const captures = new Map<number, HTMLButtonElement>();
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const cleanups: (() => void)[] = [bindSceneIsolation(element)];
+  let enabled = false;
+  let disposed = false;
+  const hold = (action: ExploreControl, owner: string, pressed: boolean) => {
+    const held = owners.get(action)!;
+    const was = held.size > 0;
+    if (pressed) { if (!enabled || disposed) return; held.add(owner); }
+    else held.delete(owner);
+    const active = held.size > 0;
+    nodes.get(action)!.setAttribute("aria-pressed", String(active));
+    if (was !== active) options.onControl?.(action, active);
+  };
+  const clear = () => {
+    for (const [action, held] of owners) for (const owner of [...held]) hold(action, owner, false);
+    for (const [id, node] of captures) {
+      try { if (node.hasPointerCapture?.(id)) node.releasePointerCapture(id); } catch { /* cancelled by browser */ }
+    }
+    captures.clear();
+    for (const timer of timers) clearTimeout(timer);
+    timers.clear();
+  };
+  const names: Record<ExploreControl, string> = { forward: "Avancer", back: "Reculer", left: "Aller à gauche", right: "Aller à droite", jump: "Faire sauter la mascotte" };
+  for (const action of ["forward", "left", "back", "right", "jump"] as const) {
+    const node = el("button", action === "jump" ? "chrome-button explore-jump" : "chrome-button explore-direction");
+    node.type = "button"; node.dataset.testid = `explore-${action}`; node.dataset.direction = action;
+    node.setAttribute("aria-label", names[action]); node.setAttribute("aria-pressed", "false");
+    node.setAttribute("aria-describedby", hint.id);
+    if (action === "jump") node.textContent = "Sauter";
+    else {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+      svg.innerHTML = '<path d="M12 19V5m-5 5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+      node.append(svg);
+    }
+    nodes.set(action, node); owners.set(action, new Set());
+    const down = (event: PointerEvent) => {
+      if (!enabled || node.disabled || event.button !== 0) return;
+      event.preventDefault();
+      captures.set(event.pointerId, node);
+      try { node.setPointerCapture?.(event.pointerId); } catch { /* window pointerup remains a fallback */ }
+      hold(action, `pointer-${event.pointerId}`, true);
+    };
+    const up = (event: PointerEvent) => {
+      hold(action, `pointer-${event.pointerId}`, false);
+      if (captures.get(event.pointerId) === node) captures.delete(event.pointerId);
+    };
+    const keyDown = (event: KeyboardEvent) => {
+      if (event.key !== " " && event.key !== "Enter") return;
+      event.preventDefault(); event.stopPropagation();
+      if (!event.repeat) hold(action, `key-${event.key}`, true);
+    };
+    const keyUp = (event: KeyboardEvent) => {
+      if (event.key !== " " && event.key !== "Enter") return;
+      event.preventDefault(); event.stopPropagation(); hold(action, `key-${event.key}`, false);
+    };
+    const click = (event: MouseEvent) => {
+      if (event.detail !== 0 || !enabled || node.disabled) return;
+      // Screen-reader activation has no held pointer: one short, cancellable step.
+      hold(action, "activation", true);
+      const timer = setTimeout(() => { timers.delete(timer); hold(action, "activation", false); }, 240);
+      timers.add(timer);
+    };
+    const blur = () => { for (const owner of [...owners.get(action)!]) if (owner.startsWith("key-")) hold(action, owner, false); };
+    node.addEventListener("pointerdown", down);
+    node.addEventListener("pointerup", up); node.addEventListener("pointercancel", up);
+    node.addEventListener("lostpointercapture", up);
+    node.addEventListener("keydown", keyDown); node.addEventListener("keyup", keyUp);
+    node.addEventListener("click", click); node.addEventListener("blur", blur);
+    window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+    cleanups.push(() => {
+      node.removeEventListener("pointerdown", down); node.removeEventListener("lostpointercapture", up);
+      node.removeEventListener("pointerup", up); node.removeEventListener("pointercancel", up);
+      node.removeEventListener("keydown", keyDown); node.removeEventListener("keyup", keyUp);
+      node.removeEventListener("click", click); node.removeEventListener("blur", blur);
+      window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+    });
+    if (action === "jump") controls.append(node); else directions.append(node);
+  }
+  element.append(head, controls);
+  const visibility = () => { if (document.hidden) clear(); };
+  window.addEventListener("blur", clear); document.addEventListener("visibilitychange", visibility);
+  return {
+    element,
+    render(active: boolean, available: boolean) {
+      if (disposed) return;
+      const next = active && available && !!options.onControl;
+      if (!next) clear();
+      enabled = next;
+      element.hidden = element.inert = !active;
+      for (const node of nodes.values()) node.disabled = !enabled;
+      hint.textContent = available ? "Maintiens une flèche pour marcher." : "Commandes suspendues · reprends pour jouer.";
+    },
+    dispose() { clear(); disposed = true; cleanups.forEach(cleanup => cleanup()); window.removeEventListener("blur", clear); document.removeEventListener("visibilitychange", visibility); element.remove(); },
+  };
+}

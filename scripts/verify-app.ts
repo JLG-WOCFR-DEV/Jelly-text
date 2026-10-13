@@ -12,7 +12,8 @@ function refused(result: CommandResult, code: string, message: string): void { a
 function throws(fn: () => unknown, message: string): void { let caught = false; try { fn(); } catch { caught = true; } assert(caught, message); }
 
 equal(createDefaultDocument().labProfile, "light", "laboratory defaults to the recetté Light profile");
-equal(createDefaultDocument().floor, "wood", "new scenes start on wood");
+equal(createDefaultDocument().floor, "salon", "new scenes start in the salon");
+equal(decodeScene(encodeScene(createDefaultDocument())).floor, "salon", "the salon survives scene export and import");
 equal(createDefaultDocument().defaults.flavor, "blueberry", "new scenes insert blueberry");
 const ceramicScene = createDefaultDocument();
 ceramicScene.floor = "ceramic";
@@ -27,6 +28,12 @@ equal(legacy.fusionMode, "contact", "old files without fusionMode keep contact")
 equal(legacy.floor, "wood", "old files without a floor become wood");
 equal(legacy.labProfile, "light", "old files without a laboratory profile stay light");
 equal(legacy.quality, "auto", "old files without a quality mode stay auto");
+throws(() => {
+  const raw = JSON.parse(encodeScene(createDefaultDocument())) as Record<string, unknown>;
+  const objects = raw.objects as Record<string, unknown>[];
+  delete objects[0]!.flavor;
+  decodeScene(JSON.stringify(raw));
+}, "an object without flavor is refused");
 equal(createWelcomeDocument().text, "JELLY", "the live welcome scene spells JELLY");
 assert(createWelcomeDocument().objects.some((object) => object.char === "blob"), "the welcome scene keeps the drop");
 assert(createWelcomeDocument().objects.every((object) => object.mascot !== true), "the welcome drop is not a mascot");
@@ -38,6 +45,10 @@ equal(app.getState().document.objects.at(-1)?.prop, "block", "block is stored on
 accepted(await app.dispatch({ type: "addBlob", prop: "ramp" }), "ramp obstacle is accepted");
 equal(app.getState().history.undoLabel, "Ajouter une rampe", "ramp history uses a distinct label");
 equal(decodeScene(encodeScene(app.getState().document)).objects.filter((object) => object.prop).map((object) => object.prop), ["block", "ramp"], "obstacles survive encode/load");
+accepted(await app.dispatch({type:"addBlob",prop:"post"}),"cylindrical obstacle is accepted");
+equal(decodeScene(encodeScene(app.getState().document)).objects.at(-1)?.prop,"post","posts survive save/load");
+equal(app.getState().history.undoLabel,"Ajouter un poteau","post insertion is independently undoable");
+await app.dispatch({type:"undo"});
 refused(await app.dispatch({ type: "addBlob", mascot: true, prop: "block" }), "invalid-value", "a mascot cannot also be an obstacle");
 await app.dispatch({ type: "undo" });
 await app.dispatch({ type: "undo" });

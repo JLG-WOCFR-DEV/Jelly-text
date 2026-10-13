@@ -190,6 +190,7 @@ export class MiniNode {
     this.append(...nodes);
   }
   remove(): void { this.parentNode?.removeChild(this); }
+  getRootNode(): MiniDocument { return this.ownerDocument; }
   contains(node: MiniNode | null): boolean {
     if (!node) return false;
     let current: MiniNode | null = node;
@@ -334,6 +335,14 @@ class MiniDocument {
   createElementNS(_ns: string, tag: string): MiniNode { return this.createElement(tag); }
   querySelector(selector: string): MiniNode | null { return this.documentElement.querySelector(selector); }
   querySelectorAll(selector: string): MiniNode[] { return this.documentElement.querySelectorAll(selector); }
+  dispatchEvent(event: MiniEvent): boolean {
+    event.target ??= this as unknown as MiniNode;
+    this.defaultView?.fire(event, true);
+    if (!event.propagationStopped) this.fire(event, true);
+    if (!event.propagationStopped) this.fire(event, false);
+    if (!event.propagationStopped && event.bubbles) this.defaultView?.fire(event, false);
+    return !event.defaultPrevented;
+  }
   addEventListener(type: string, listener: Listener, options?: boolean | { capture?: boolean }): void {
     const list = this.listeners.get(type) ?? [];
     list.push({ fn: listener, capture: captureFlag(options) });

@@ -7,15 +7,21 @@ export type HelpItem = { title: string; text: string; id?: string };
 export const HELP_ITEMS: readonly HelpItem[] = [
   { title: "Saisir", text: "Ajouter → Texte, puis valide ton mot." },
   { title: "Sélectionner", text: "Clique une forme, Maj-clic pour en ajouter." },
+  { title: "Studio", text: "Clique le nom de la composition en haut. Recherche et sélectionne les objets, puis règle leur position en centimètres." },
+  { title: "Raccourcis", text: "Cmd ou Ctrl+A sélectionne tout, +D duplique, +S sauvegarde ici. Cmd ou Ctrl+Maj+E ouvre l’export. Hors des champs de saisie." },
+  { title: "Reprendre", text: "La composition se sauvegarde automatiquement dans ce navigateur et revient au rechargement. Les mouvements instantanés ne sont pas conservés. Export permet d’emporter un fichier." },
   { title: "Déplacer", text: "L’outil flèches déplace une forme, même en pause." },
-  { title: "Malaxer", text: "L’outil main étire la gelée en lecture. Échap annule." },
+  { title: "Malaxer", text: "Attrape avec l’outil main, étire en lecture, puis relâche. Échap annule." },
+  { title: "Matière", text: "Dans Matière : Souplesse et Fonte. Adhérence s’y ajoute en Hybride. Elles suivent la sélection, sinon les prochaines formes." },
+  { title: "Couleur", text: "Yuzu, cassis, cola et tofu soyeux gardent une inclusion visible à travers la gelée : un quartier, des baies, un cube, un bloc." },
   { title: "Rebondir", text: "Espace, hors d’un champ, fait rebondir la sélection." },
   { title: "Explorer", text: "ZQSD ou flèches pour marcher, Espace saute, Échap quitte. Le clavier marche même si Explorer a encore le focus. Tu peux entrer dans les lettres." },
-  { title: "Visage", text: "Le visage cligne, regarde et réagit à la marche, à la prise, au saut et au rebond." },
+  { title: "Obstacles", text: "Ajouter → Bloc ou Rampe. Collision solide, sans gelée ni fusion." },
+  { title: "Visage", text: "Le visage cligne, regarde et réagit à la marche, à la prise, au saut et au rebond. Au survol, la gelée se penche vers le pointeur. Un passage léger envoie une onde. Au relâchement, elle sonne, plus aiguë si elle est ferme." },
   { title: "Fusionner", text: "Rapproche deux formes, ou marche dedans en Explorer. Deux visages restent distincts." },
   { title: "Hybride", text: "Lettres souples. Cmd ou Ctrl+Z annule. La qualité Éco réduit les bulles internes." },
   { id: "laboratory", title: "Laboratoire", text: "Trois formes max. Léger est le profil proposé." },
-  { title: "Limites", text: "Pas de vidéo, pas de fond transparent. Promenade tactile plus tard." },
+  { title: "Limites", text: "Pas de vidéo, pas de fond transparent. Promenade tactile plus tard. Une erreur reste visible jusqu’au prochain geste." },
 ];
 
 export function helpItems(laboratory: boolean): readonly HelpItem[] {
@@ -32,7 +38,7 @@ export type HelpOptions = {
 
 export type HelpHandle = {
   element: HTMLElement;
-  open(): void;
+  open(trigger?: HTMLElement): void;
   close(): void;
   isOpen(): boolean;
   attach(): void;
@@ -56,20 +62,38 @@ function persist(storage: HelpStorage | null | undefined): void {
   }
 }
 
+const WELCOME: readonly HelpItem[] = [
+  { title: "Ajouter", text: "Un mot, une goutte ou une mascotte." },
+  { title: "Déplacer", text: "Pose les formes, même en pause." },
+  { title: "Malaxer", text: "Étire la gelée pendant la lecture." },
+];
+
+type HelpMode = "closed" | "compact" | "full";
+
 export function mountHelp(options: HelpOptions = {}): HelpHandle {
   const storage = options.storage;
   const isMobile = options.isMobile ?? (() => window.matchMedia("(max-width: 800px)").matches);
 
   const element = el("aside", "help-card");
   element.dataset.testid = "help-card";
+  element.dataset.mode = "closed";
   element.setAttribute("role", "note");
   element.setAttribute("aria-labelledby", "jelly-help-title");
   element.style.pointerEvents = "auto";
 
-  const title = el("h2", undefined, "Premiers gestes");
+  const title = el("h2", undefined, "Pour commencer");
   title.id = "jelly-help-title";
 
-  const list = el("ul", "help-list");
+  const compact = el("ul", "help-list help-compact");
+  compact.dataset.testid = "help-compact";
+  for (const item of WELCOME) {
+    const row = el("li");
+    row.append(el("strong", undefined, item.title), el("span", undefined, ` · ${item.text}`));
+    compact.append(row);
+  }
+
+  const list = el("ul", "help-list help-full");
+  list.dataset.testid = "help-full";
   const rows = new Map<string, HTMLLIElement>();
   for (const item of HELP_ITEMS) {
     const row = el("li");
@@ -81,56 +105,89 @@ export function mountHelp(options: HelpOptions = {}): HelpHandle {
     list.append(row);
   }
 
-  const dismiss = el("button", "chrome-button help-dismiss", "Compris");
+  const actions = el("div", "help-actions");
+  const expand = el("button", "chrome-button help-expand", "Aide complète");
+  expand.type = "button";
+  expand.dataset.testid = "help-expand";
+  const dismiss = el("button", "chrome-button help-dismiss", "Fermer");
   dismiss.type = "button";
   dismiss.dataset.testid = "help-dismiss";
+  actions.append(expand, dismiss);
+  element.append(title, compact, list, actions);
 
-  element.append(title, list, dismiss);
-
-  let open = false;
+  let mode: HelpMode = "closed";
   let disposed = false;
   let laboratory = options.laboratory ?? true;
+  let returnFocus: HTMLElement | null = null;
 
   function paintLaboratory(): void {
     const lab = rows.get("laboratory");
     if (!lab) return;
     lab.hidden = !laboratory;
+    lab.inert = !laboratory;
   }
 
-  function setOpen(next: boolean, persistDismiss = false): void {
-    if (disposed) return;
-    open = next;
-    element.hidden = !next;
-    element.inert = !next;
-    if (next) focusDismiss();
-    else if (persistDismiss) persist(storage);
+  function hideBlock(node: HTMLElement, hidden: boolean): void {
+    node.hidden = hidden;
+    node.inert = hidden;
+  }
+
+  function publishFrame(): void {
+    window.dispatchEvent(new Event("resize"));
   }
 
   function focusDismiss(): void {
-    if (!open || disposed || !element.isConnected || isMobile()) return;
+    if (mode === "closed" || disposed || !element.isConnected || isMobile()) return;
     dismiss.focus({ preventScroll: true });
   }
 
-  const onDismiss = (): void => { setOpen(false, true); };
+  function present(next: HelpMode, persistDismiss = false, focus = false): void {
+    if (disposed) return;
+    mode = next;
+    const open = next !== "closed";
+    element.hidden = !open;
+    element.inert = !open;
+    element.dataset.mode = next;
+    title.textContent = next === "full" ? "Gestes et limites" : "Pour commencer";
+    hideBlock(compact, next !== "compact");
+    hideBlock(list, next !== "full");
+    hideBlock(expand, next !== "compact");
+    if (!open && persistDismiss) persist(storage);
+    if (open && focus) focusDismiss();
+    else if (!open) {
+      const back = returnFocus;
+      returnFocus = null;
+      const active = document.activeElement;
+      if (back?.isConnected && !element.contains(back)) back.focus({ preventScroll: true });
+      else if (active instanceof HTMLElement && element.contains(active)) active.blur();
+    }
+    publishFrame();
+  }
+
+  const onDismiss = (): void => { present("closed", true); };
   dismiss.addEventListener("click", onDismiss);
+  expand.addEventListener("click", () => { present("full", false, true); });
 
   const onKey = (event: KeyboardEvent): void => {
-    if (!open || event.key !== "Escape") return;
+    if (mode === "closed" || event.key !== "Escape") return;
     event.preventDefault();
     event.stopPropagation();
-    setOpen(false, true);
+    present("closed", true);
   };
   element.addEventListener("keydown", onKey);
 
   paintLaboratory();
-  setOpen(!remember(storage), false);
+  present(remember(storage) ? "closed" : "compact");
 
   return {
     element,
-    open() { setOpen(true); },
-    close() { setOpen(false, true); },
-    isOpen() { return open; },
-    attach() { focusDismiss(); },
+    open(trigger?: HTMLElement) {
+      if (trigger && !element.contains(trigger)) returnFocus = trigger;
+      present("full", false, true);
+    },
+    close() { present("closed", true); },
+    isOpen() { return mode !== "closed"; },
+    attach() { /* L’accueil compact ne prend pas le focus. */ },
     setLaboratory(available: boolean) {
       laboratory = available;
       paintLaboratory();

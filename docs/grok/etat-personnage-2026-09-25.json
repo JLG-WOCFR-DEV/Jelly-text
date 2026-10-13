@@ -1,0 +1,225 @@
+{
+  "purpose": "Inventaire de reprise en lecture seule, pas une sauvegarde ni une autorisation de restauration.",
+  "capturedAt": "2026-09-25T14:56:26.790175+00:00",
+  "repository": "/Volumes/Dev/Code/Jelly-text",
+  "branch": "codex/grok-g10-a11y",
+  "head": "573d35825faa7437326d601eda87198c43485ce6",
+  "warning": "HEAD ne contient pas les modifications locales livrées. Ne jamais repartir de HEAD seul.",
+  "referenceFiles": {
+    "AGENTS.md": {
+      "sha256": "61623770a70455c99ddffd2a70e45b2fe0d400765c0a410e703c43d7e448d952",
+      "bytes": 1078
+    },
+    "package.json": {
+      "sha256": "98fa4e8e8439ded380f38929ac7d4051f3d31cf06443117fa8a854dd425458cb",
+      "bytes": 2960
+    },
+    "package-lock.json": {
+      "sha256": "c557aa6316085bc190f6de4bff5554b58ecaff57953031401edf65239e350afb",
+      "bytes": 38678
+    },
+    "src/runtime.ts": {
+      "sha256": "9c9189836275708483564d570e03c747a07a922950f94f21ebf758326f1349a9",
+      "bytes": 46654
+    },
+    "src/graphics/mascot.ts": {
+      "sha256": "5087d36a8a33f44e31652a9e94cd8dd028588cdf59ceaee54b4abcd16fba4e85",
+      "bytes": 8616
+    },
+    "src/graphics/expression.ts": {
+      "sha256": "018274a51c5945628591861b80db83742f5f2feaa23cee1453ad375eea9ca59f",
+      "bytes": 10628
+    },
+    "src/graphics/mascot-surface.ts": {
+      "sha256": "fe5e9ad46a2e8ad6be2940f8d01cb23d63b1b9780115c357df697eb3eafcd020",
+      "bytes": 7774
+    },
+    "src/graphics/bubbles.ts": {
+      "sha256": "60e6e52e14139fccf204ff54835959843e722e4072b3d1a6d0c2dc014030b1fe",
+      "bytes": 5774
+    },
+    "src/graphics/jelly-material.ts": {
+      "sha256": "d89c07bcc7e9ba4f51b643d462fdb045d593e8b49a881e9c05eac9ea502e8caa",
+      "bytes": 3827
+    },
+    "src/graphics/caustics.ts": {
+      "sha256": "802b9f96497d0bb8d6759b0303b8ac3648b5b10f07f532c74f4584ea1d0dc478",
+      "bytes": 8118
+    },
+    "src/sdf/gpu-mesher.ts": {
+      "sha256": "1d9f650a1371ff2de3025cf2f148062a90baded3f4b3b20ac2e3532377f406c3",
+      "bytes": 17611
+    },
+    "src/sdf/gpu-field.ts": {
+      "sha256": "d369c8494d123dbe9eee67cd55d032eeaecb10c1316b3b52546af257e8d6e09d",
+      "bytes": 7380
+    },
+    "src/sdf/mesher.ts": {
+      "sha256": "28c2003db9ec1fe7616efab18c90fef7a3dbba6b3c325b9e741faaec7f6eed13",
+      "bytes": 2547
+    },
+    "src/sdf/bricks.ts": {
+      "sha256": "aeb5f074d3731d8d0e66b1d474bddba03caaa83868e19417240f8a1502f59107",
+      "bytes": 5066
+    },
+    "src/physics/world.ts": {
+      "sha256": "f82f48ffc1e20d86851540fcf6e6b0edb61d5b0371a558f3698ffcca11ce4e54",
+      "bytes": 27825
+    },
+    "src/services/quality.ts": {
+      "sha256": "6c6d00cc8222c53a7d47da9598c41fa8b26d10212524e5b7d3f0856d28094c97",
+      "bytes": 4365
+    },
+    "scripts/verify-mascot.ts": {
+      "sha256": "c11258988bda5e9c8585c8e70272268634589341f0a33950ab0bda0b2df3fed1",
+      "bytes": 15671
+    },
+    "scripts/verify-expression.ts": {
+      "sha256": "a6610824527df74fe5c6df5a1223006232f6323e4981c647d60326d642bf2b3c",
+      "bytes": 7628
+    },
+    "scripts/verify-bubbles.ts": {
+      "sha256": "e1004be89781a59182877ca1bac8437081ab4d0cca33778fec2d735125edd7f4",
+      "bytes": 8494
+    },
+    "scripts/review-crowd.html": {
+      "sha256": "fd6a1489588ea1f356754346590527396fec8ca5e0597b02f391fc5a15b0dbe4",
+      "bytes": 1309
+    },
+    "scripts/review-crowd.ts": {
+      "sha256": "bff7ffe396749d211701007e61ac0bc10db8503c0d5c98c00d01c125db571761",
+      "bytes": 8294
+    },
+    "scripts/inspect-surface.ts": {
+      "sha256": "bf1aeaedd99fb6c4c9d63809bf5477a0f863536bc2276eb7ebe93fed1aa8b82f",
+      "bytes": 6890
+    },
+    "plans/004-personnage-softie-ia-effort.md": {
+      "sha256": "4b0e88986d8b0fa836d18f9a5f4b457e5663edab0c3d119bc615d9bdddd21976",
+      "bytes": 15841
+    },
+    "docs/verification/personnages-mouvement-2026-09-25.md": {
+      "sha256": "6ac81e09fb2749eedef07ddde519f336d4390350202d49fd13e5e28bcae6e226",
+      "bytes": 5622
+    },
+    "docs/verification/qualite-personnage-2026-09-25.md": {
+      "sha256": "2b280ebe1d3501c57681d46becc3026fb95e1bac1b14b9fc660826cb524dfbec",
+      "bytes": 3335
+    },
+    "docs/verification/subdivision-fusion-2026-09-25.md": {
+      "sha256": "a50ca836e0576e15430cac7635076f7f6f01d35f0824d4b6e68f11292d6f7009",
+      "bytes": 4710
+    },
+    "docs/verification/personnage-softie-2026-09-25.md": {
+      "sha256": "d5a62cf5990d5d88e5a539953ce6868165158cfe7c31ab140b559f921e014019",
+      "bytes": 10840
+    }
+  },
+  "statusAtHandoffPreparation": [
+    " M README.md",
+    " M ROADMAP.md",
+    " M THIRD_PARTY.md",
+    " M docs/contracts.md",
+    " M docs/grok/README.md",
+    " M docs/hybrid-physics.md",
+    " M docs/verification/interface-mascot.md",
+    " M package-lock.json",
+    " M package.json",
+    " M scripts/verify-app.ts",
+    " M scripts/verify-bricks.ts",
+    " M scripts/verify-bubbles.ts",
+    " M scripts/verify-engine.ts",
+    " M scripts/verify-explore.ts",
+    " M scripts/verify-expression.ts",
+    " M scripts/verify-gpu-lifecycle.ts",
+    " M scripts/verify-mascot.ts",
+    " M scripts/verify-physics.ts",
+    " M scripts/verify-services.ts",
+    " D scripts/verify-ui-composer.ts",
+    " M scripts/verify-ui-expression.ts",
+    " M scripts/verify-ui-help.ts",
+    " M src/diagnostics/metrics.ts",
+    " M src/engines/host.ts",
+    " M src/engines/hybrid.ts",
+    " M src/explore-session.ts",
+    " M src/graphics/bubbles.ts",
+    " M src/graphics/caustics.ts",
+    " M src/graphics/expression.ts",
+    " M src/graphics/jelly-material.ts",
+    " M src/graphics/mascot.ts",
+    " M src/physics/world.ts",
+    " M src/runtime.ts",
+    " M src/sdf/bricks.ts",
+    " M src/sdf/gpu-field.ts",
+    " M src/sdf/gpu-mesher.ts",
+    " M src/sdf/mascot-profile.ts",
+    " M src/sdf/mesher.ts",
+    " M src/services/quality.ts",
+    " M src/style.css",
+    " M src/ui/chrome.ts",
+    " D src/ui/composer.ts",
+    " M src/ui/expression-board.ts",
+    " M src/ui/help.ts",
+    "?? .impeccable/review/g11-apply-aaaa.png",
+    "?? .impeccable/review/g12-studio-selection.png",
+    "?? .impeccable/review/g13-save-studio.png",
+    "?? .impeccable/review/g14-library-empty.png",
+    "?? .impeccable/review/g14-library-list.png",
+    "?? .impeccable/review/g14-library-reload.png",
+    "?? .impeccable/review/g14-library-studio.png",
+    "?? .impeccable/review/g14-library-undo.png",
+    "?? .impeccable/review/g15-export-preview.png",
+    "?? .impeccable/review/g15-export-settings.png",
+    "?? .impeccable/review/g16-animation-clip.png",
+    "?? .impeccable/review/g16-animation-export.png",
+    "?? .impeccable/review/g16-animation-idle.png",
+    "?? .impeccable/review/lot5-preview-http.png",
+    "?? .impeccable/review/lot5-promenade-walk.png",
+    "?? docs/grok/lancer-g14.sh",
+    "?? docs/grok/lancer-personnage-2026-09-25.sh",
+    "?? docs/grok/relais-2026-09-19-g14.md",
+    "?? docs/grok/relais-2026-09-19-g15.md",
+    "?? docs/grok/relais-2026-09-19-g16.md",
+    "?? docs/grok/relais-2026-09-19.md",
+    "?? docs/grok/relais-2026-09-25-personnage.md",
+    "?? docs/verification/fondations-2026-09-19.md",
+    "?? docs/verification/g11-text.md",
+    "?? docs/verification/g12-selection.md",
+    "?? docs/verification/g13-save.md",
+    "?? docs/verification/g14-library.md",
+    "?? docs/verification/g15-export.md",
+    "?? docs/verification/personnage-softie-2026-09-25.md",
+    "?? docs/verification/personnages-mouvement-2026-09-25.md",
+    "?? docs/verification/qualite-personnage-2026-09-25.md",
+    "?? docs/verification/subdivision-fusion-2026-09-25.md",
+    "?? plans/",
+    "?? scripts/inspect-surface.ts",
+    "?? scripts/review-crowd.html",
+    "?? scripts/review-crowd.ts",
+    "?? scripts/review-fusion.html",
+    "?? scripts/review-fusion.ts",
+    "?? scripts/review-mascot.html",
+    "?? scripts/review-mascot.ts",
+    "?? scripts/verify-ui-animation.ts",
+    "?? scripts/verify-ui-export.ts",
+    "?? scripts/verify-ui-library.ts",
+    "?? scripts/verify-ui-save.ts",
+    "?? scripts/verify-ui-selection.ts",
+    "?? scripts/verify-ui-text.ts",
+    "?? src/graphics/mascot-surface.ts",
+    "?? src/mascot-present.ts",
+    "?? src/sdf/mascot-optics.ts",
+    "?? src/ui/animation-panel.ts",
+    "?? src/ui/image-export-dialog.ts",
+    "?? src/ui/import-dialog.ts",
+    "?? src/ui/library-panel.ts",
+    "?? src/ui/save-dialog.ts",
+    "?? src/ui/selection-actions.ts",
+    "?? src/ui/text-editor.ts"
+  ],
+  "handoffFilesExcludedFromSourceFingerprint": [
+    "docs/grok/relais-2026-09-25-personnage.md",
+    "docs/grok/lancer-personnage-2026-09-25.sh",
+    "docs/grok/etat-personnage-2026-09-25.json"
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "date": "2026-10-11",
+  "reference": "https://cgw334.mount.jp/",
+  "request": "Déformation des personnages quand ils passent entre des obstacles, inspirée de la référence.",
+  "preview": "http://127.0.0.1:5273/",
+  "features": [
+    "Empreintes locales sous pression et gonflement autour du contact, communs à la peau, aux visages, aux inclusions et au champ SDF",
+    "Retour élastique après la sortie; budget de quatre empreintes par gelée",
+    "Réponse du centre dans les ouvertures impassables et conservation des supports/rampes",
+    "Contacts pendant le glisser-déposer en pause, sans avancer le temps de simulation",
+    "Poteaux cylindriques sélectionnables et scène Passage étroit dans Scènes",
+    "État des empreintes conservé dans les checkpoints d’annulation et de replay",
+    "Tout cadrer inclut les obstacles de jeu, y compris au rechargement"
+  ],
+  "validation": {
+    "fullCheck": {
+      "portlyJob": "tmp_784a3744",
+      "command": "npm run check",
+      "exitCode": 0
+    },
+    "contactFastPathAndBuild": {
+      "portlyJob": "tmp_425737f9",
+      "exitCode": 0
+    },
+    "solidContactAssertions": 4721,
+    "sceneAssertions": 81,
+    "appAssertions": 149,
+    "toolbarAssertions": 28,
+    "skinToSdfMaxErrorMetres": 2.461863077770257e-06,
+    "measuredPostPenetrationMetres": 0,
+    "nativeGpu": {
+      "passed": true,
+      "scenes": 22,
+      "pressureOrientations": [
+        0,
+        1.5707963267948966
+      ],
+      "maxDistanceErrorMetres": 2.2212912127728135e-08,
+      "report": "gpu-field.json",
+      "oneSideRecoveredPassed": true
+    },
+    "production": {
+      "javascriptGzipKB": 395.31,
+      "relativeURLs": true
+    },
+    "note": "Le premier contrôle global a révélé un test de catalogue qui attendait la liste avant l’ajout de Passage étroit. Ce test a été mis à jour; le contrôle global suivant est entièrement passé.",
+    "finalBuild": {
+      "portlyJob": "tmp_84f68e16",
+      "exitCode": 0
+    },
+    "framingBuild": {
+      "portlyJob": "tmp_4436d54b",
+      "exitCode": 0
+    },
+    "gitDiffCheck": "passed"
+  },
+  "browser": {
+    "composition": "Passage étroit",
+    "pausedPressure": {
+      "pose": "0.000,0.028,0.000,0.000",
+      "contacts": 2,
+      "totalDepthMetres": 0.03078
+    },
+    "pausedDrag": {
+      "pose": "-0.010,0.028,0.030,0.000",
+      "contacts": 1,
+      "totalDepthMetres": 0.01422
+    },
+    "undo": {
+      "restoredContacts": 2,
+      "restoredDepthMetres": 0.03078
+    },
+    "walkingExit": {
+      "pose": "0.044,0.028,0.132,0.326",
+      "contacts": 0,
+      "totalDepthMetres": 0
+    },
+    "screenshots": [
+      "desktop-pressure.jpg",
+      "desktop-recovered.jpg",
+      "mobile-pressure.jpg"
+    ],
+    "desktopViewport": [
+      1084,
+      1228
+    ],
+    "mobileViewport": [
+      390,
+      844
+    ],
+    "viewportReset": true,
+    "historicalConsoleMessage": "Une ancienne erreur de connexion websocket Vite était présente avant le rechargement du serveur. Aucun échec de shader de contact n’a été observé; la qualification GPU native est passée.",
+    "finalReloadPressure": {
+      "contacts": 2,
+      "totalDepthMetres": 0.03258,
+      "paused": true,
+      "postsRemainVisible": true
+    }
+  },
+  "limits": [
+    "Déformation artistique bornée ajoutée au modèle hybride; aucune simulation FEM ni conservation exacte du volume n’est annoncée",
+    "Les rampes gardent leur solver de pente; les empreintes latérales concernent les blocs et poteaux",
+    "Les vitesses et empreintes instantanées ne sont pas stockées dans le document v1; les checkpoints de physique les conservent"
+  ]
+}

@@ -175,6 +175,26 @@ feed(100, 30_000, true);
 equal(adaptive.getSettings(), beforeBenchmark, "benchmark freezes adaptive quality");
 adaptive.setMode("high"); feed(100, 15_000);
 equal(adaptive.getSettings(), { pixelBudget: 4_000_000, causticSize: 1024 }, "manual quality is not adapted");
+// A 60 Hz presentation clock can have symmetric callback jitter without
+// sustained load. Recovery must tolerate it, while rejecting a slower cadence.
+const jitterRecovery = new AdaptiveQualityController();
+let jitterNow = 0;
+function feedCadence(cadence: readonly number[], durationMs: number): void {
+  const end = jitterNow + durationMs;
+  for (let i = 0; jitterNow < end; i++) {
+    const ms = cadence[i % cadence.length]!;
+    jitterNow += ms;
+    jitterRecovery.observe(ms, jitterNow);
+  }
+}
+feedCadence([30], 6500);
+assert(jitterRecovery.getSettings().causticSize === 256, "recovery fixture first experiences real pressure");
+feedCadence([18], 20_000);
+assert(jitterRecovery.getSettings().causticSize === 256, "a sustained 55 Hz cadence does not justify raising quality");
+feedCadence([16.7, 16.7, 16.7, 16.7, 16.7, 16.7, 16.7, 16.7, 16.7, 21], 20_000);
+assert(jitterRecovery.getSettings().causticSize === 256, "a healthy median with recurring late frames does not justify raising quality");
+feedCadence([15.7, 16.7, 16.7, 16.7, 16.7, 16.7, 16.7, 16.7, 16.7, 17.7], 20_000);
+assert(jitterRecovery.getSettings().causticSize === 512, "stable 60 Hz with callback jitter restores the balanced detail budget");
 assert(renderPixelRatio(2000, 1000, 2, 2_000_000) === 1, "pixel budget caps device ratio");
 assert(resolvedQuality("eco") === "eco" && resolvedQuality("auto") === "balanced", "auto without a sample stays balanced");
 assert(resolvedQuality("auto", { pixelBudget: 1_000_000, causticSize: 256 }) === "eco", "auto follows the eco budget");

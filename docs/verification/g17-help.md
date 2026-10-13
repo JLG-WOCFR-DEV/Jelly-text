@@ -1,41 +1,33 @@
-# G17 — Aide, saisie unique, cadrage
+# G17 — Aide
 
-Date : 11 septembre 2026. Branche : `codex/grok-g10-a11y`. Runtime réel : `src/runtime.ts` + façade `src/app/index.ts`.
+28 septembre 2026. Branche `codex/grok-g10-a11y`, HEAD `573d358`. Serveur réutilisé : `Jelly Text/dev`, `http://127.0.0.1:5273/`. Chrome headless, profil temporaire vide. Pas de commit.
 
-## Contrôles
+L’accueil et la liste existaient déjà. Il manquait les trois réglages de matière réellement affichés, et Malaxer ne disait pas attraper puis relâcher.
 
-| Contrôle | Commande Portly | Code |
-| --- | --- | --- |
-| Suite `npm run check` | `tmp_6a7e3cf4` | 0 · 25 programmes, tsc, Vite |
-| Recette navigateur | `Jelly Text/dev` · http://127.0.0.1:5273 · healthy | Chromium embarqué Cursor |
+## Texte
 
-## Recette navigateur
+`src/ui/help.ts`. Malaxer : « Attrape avec l’outil main, étire en lecture, puis relâche. Échap annule. » Matière : « Dans Matière : Souplesse et Fonte. Adhérence s’y ajoute en Hybride. Elles suivent la sélection, sinon les prochaines formes. »
 
-Navigateur : Chromium embarqué Cursor. Premier lancement : `localStorage` `jelly-text-help-dismissed` vidé puis reload.
+Adhérence n’est pas annoncée pour le laboratoire : le registre ne l’offre qu’en hybride. Pas de coupe, de police, de marbrure, ni d’export transparent présenté comme disponible. La ligne Laboratoire reste masquée quand ce moteur n’est pas annoncé.
 
-| Scénario | Attendu | Observé |
-| --- | --- | --- |
-| Accueil | Mot JELLY + goutte, 6 jetons | 6 jetons, lettres visibles au-dessus du dock |
-| Aide premier lancement | Carte `role=note`, pas de dialogue | Carte « Premiers gestes », Compris focalisé (desktop) |
-| Compris | Ferme et mémorise | Carte `hidden`, Aide reste dans la barre |
-| Aide | Réouvre la même carte | Compris revient, Laboratoire listé (moteur volumétrique annoncé) |
-| Échap | Ferme l’aide | Carte `hidden` + `inert` |
-| Saisie Écrire | Une lettre par touche | `input` sur le champ : +1 X. Le `browser_type` lent du harnais envoie aussi un keydown scène et double (outil, pas le clavier réel) |
-| Clavier scène | Une lettre hors champ | keydown sur `window` après blur : +1 Q |
-| Cadrage accueil | Mot entier visible | JELLY cadré, pas de lettre coupée |
-| `addText` / `addBlob` | `frameAll` | Tests Node : caméra écrite. `loadScene` / `reset` ne recadrent pas |
-| Mobile 390×844 | Feuille, pas d’autofocus aide | `layout=sheet`, Aide rouverte sans focus Compris |
+## MiniDOM
 
-## Fichiers
+`scripts/verify-ui-help.ts`, 39 assertions, Portly `tmp_f11c876a`, exit 0. L’accueil reste à trois lignes et ne prend pas le focus. La liste complète contient les trois noms et le geste attraper/relâcher.
 
-- `src/ui/help.ts`, `src/ui/chrome.ts`, `src/style.css`
-- `src/input.ts`, `src/runtime.ts`, `src/app/controller.ts`, `src/app/scene.ts`
-- `scripts/verify-ui-help.ts`, `scripts/verify-input.ts`, `scripts/verify-app.ts`
-- `package.json` (`verify-ui-help`)
+## Navigateur
 
-## Limites
+Portly `tmp_34d1b11f`, exit 0. Captures dans `artifacts/g17-help/`.
 
-- Hitch > 500 ms toujours possible au boot (pause simulation) : hors trio.
-- `reportOcclusion` toujours non branché.
-- Cadrage auto après une lettre ajoutée à droite de JELLY : le mesh GPU peut laguer d’une frame ; « Tout cadrer » reste disponible.
-- `browser_type` lent n’est pas une recette clavier réelle.
+| Scénario | Observé |
+| --- | --- |
+| Première visite | Carte compacte, Ajouter, Déplacer, Malaxer. Liste complète cachée. Focus sur `BODY`. |
+| Aide complète | Focus sur Fermer. Le texte contient Souplesse, Adhérence, Fonte et Attrape. |
+| Panneau Matière | Les trois libellés sont ceux des curseurs affichés. |
+| 390×844 | `clientWidth` et `scrollWidth` valent 390. Rouvrir ne déplace pas le focus vers Fermer : il reste sur Aide. |
+| Bureau, fermer puis rouvrir | Mode complet, focus sur Fermer. |
+
+`npm run check`, Portly `tmp_6065ded0`, exit 0. Chunk `dist/assets/index-Bb5IHl4n.js`, 1 228,57 kB. Avertissement de taille Vite connu.
+
+## Hors de cette passe
+
+Téléphone physique. Lecteur d’écran. Ce n’est pas une certification.

@@ -5,6 +5,7 @@ export type ExploreButtons = {
   right: boolean;
   jump: boolean;
 };
+export type ExploreControl = keyof ExploreButtons;
 
 const FORWARD = new Set(["z", "w", "arrowup"]);
 const BACK = new Set(["s", "arrowdown"]);
@@ -29,16 +30,25 @@ export function exploreConsumes(event: KeyboardEvent): boolean {
 export class ExploreInput {
   private held = new Set<"forward" | "back" | "left" | "right">();
   private jumpPressed = false;
+  private controls = new Set<ExploreControl>();
   enabled = false;
 
   buttons(): ExploreButtons {
     return {
-      forward: this.held.has("forward"),
-      back: this.held.has("back"),
-      left: this.held.has("left"),
-      right: this.held.has("right"),
+      forward: this.held.has("forward") || this.controls.has("forward"),
+      back: this.held.has("back") || this.controls.has("back"),
+      left: this.held.has("left") || this.controls.has("left"),
+      right: this.held.has("right") || this.controls.has("right"),
       jump: this.jumpPressed,
     };
+  }
+
+  /** Pointer controls stay independent of keyboard releases. Jump is an edge, never auto-repeat. */
+  control(action: ExploreControl, pressed: boolean): void {
+    if (!pressed) { this.controls.delete(action); return; }
+    if (!this.enabled || this.controls.has(action)) return;
+    this.controls.add(action);
+    if (action === "jump") this.jumpPressed = true;
   }
 
   down(event: KeyboardEvent): boolean {
@@ -67,6 +77,7 @@ export class ExploreInput {
 
   clear(): void {
     this.held.clear();
+    this.controls.clear();
     this.jumpPressed = false;
   }
 }

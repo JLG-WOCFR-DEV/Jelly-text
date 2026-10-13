@@ -2,8 +2,10 @@ import { LETTER, MESH, SMOOTH } from "../constants.ts";
 import { bodyHalfHeight, bodySdf, evalDistance, type BodySample, type Tether, NO_TETHERS } from "./field.ts";
 import { getGlyph } from "./glyphs.ts";
 import { cageDisplacement, inverseCage } from "../physics/cage.ts";
+import { dentDisplacement, inverseDents } from "../physics/dents.ts";
 import { clamp } from "./ops.ts";
 import { unyawWorldXZ, yawWorldXZ } from "./mascot-profile.ts";
+import { mascotRestPoint, type MascotShape } from "./mascot-shapes.ts";
 
 export type Point3 = [number, number, number];
 export type Link = {
@@ -51,16 +53,29 @@ export function localAnchor(body:BodySample,p:Point3):Point3 {
   const sy=Math.max(.42,body.squash),sxz=Math.sqrt(sy);
   let dx=p[0]-body.px, dz=p[2]-body.pz;
   if (body.yaw && Math.abs(body.yaw) > 1e-4) [dx, dz] = unyawWorldXZ(dx, dz, body.yaw);
-  const local:Point3=[dx*sxz,(p[1]-body.py)/sy,dz*sxz];
+  let local:Point3=[dx*sxz,(p[1]-body.py)/sy,dz*sxz];
+  if(body.dents?.length)local=inverseDents(body.dents,...local);
   return body.cage?inverseCage(body.cage,...local):local;
 }
 export function worldAnchor(body:BodySample,p:Point3):Point3 {
   const sy=Math.max(.42,body.squash),sxz=Math.sqrt(sy),d=body.cage?cageDisplacement(body.cage,...p):[0,0,0];
-  let wx=(p[0]+d[0]!)/sxz, wz=(p[2]+d[2]!)/sxz;
+  const local:Point3=[p[0]+d[0]!,p[1]+d[1]!,p[2]+d[2]!];
+  if(body.dents?.length){const dent=dentDisplacement(body.dents,...local);for(let i=0;i<3;i++)local[i]!+=dent[i]!;}
+  let wx=local[0]/sxz, wz=local[2]/sxz;
   if (body.yaw && Math.abs(body.yaw) > 1e-4) [wx, wz] = yawWorldXZ(wx, wz, body.yaw);
-  return [body.px+wx,body.py+(p[1]+d[1]!)*sy,body.pz+wz];
+  return [body.px+wx,body.py+local[1]*sy,body.pz+wz];
 }
 const sampleCache=new Map<string,Point3[]>();
+/** Rest-space samples on the mascot drop, not the narrower sphere used for plain blobs. */
+function mascotUnitSeeds(shape: MascotShape = "drop"):Point3[]{
+  const key=`mascot-${shape}`,existing=sampleCache.get(key);if(existing)return existing;
+  const seeds:Point3[]=[];
+  for(let i=0;i<64;i++){
+    const ny=1-2*(i+.5)/64,theta=i*2.399963229728653,ring=Math.sqrt(Math.max(0,1-ny*ny));
+    seeds.push(mascotRestPoint(Math.cos(theta)*ring,ny,Math.sin(theta)*ring,shape).map(value=>value/LETTER.height) as Point3);
+  }
+  sampleCache.set(key,seeds);return seeds;
+}
 function unitSeeds(char:string):Point3[]{
   const existing=sampleCache.get(char);if(existing)return existing;
   const glyph=getGlyph(char),seeds:Point3[]=[];
@@ -87,7 +102,7 @@ function project(body:BodySample,p:Point3):Point3 {
 }
 /** Bounded approximate closest-surface query, never an anchor at a glyph's centre. */
 export function surfaceContact(a:BodySample,b:BodySample):SurfaceContact {
-  const sample=(body:BodySample)=>unitSeeds(body.char).map(p=>{
+  const sample=(body:BodySample)=>(body.mascot?mascotUnitSeeds(body.mascotShape):unitSeeds(body.char)).map(p=>{
     const h=LETTER.height*(body.geometry?.size??1)*Math.max(.04,body.scale*(1-body.slurp*.88));
     return worldAnchor(body,[p[0]*h,p[1]*h,p[2]*h]);
   });

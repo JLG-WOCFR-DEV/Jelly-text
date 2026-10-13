@@ -13,7 +13,8 @@ portly temp 'npm run dev -- --port 5274' --name jelly-preview --path /Volumes/De
 Prévisualisation du build compilé (HTTP, puis HTTPS auto-signé, autre port que le serveur de développement) :
 
 ```sh
-npm run build
+build_id="$(portly temp 'npm run build' --path /Volumes/Dev/Code/Jelly-text --timeout 30m)"
+portly wait "$build_id"
 job_id="$(portly temp 'npm run preview' --name jelly-preview --path /Volumes/Dev/Code/Jelly-text --port 5274 --timeout 30m)"
 portly wait "$job_id"
 ```
@@ -23,7 +24,7 @@ job_id="$(portly temp 'npm run preview:https' --name jelly-preview-https --path 
 portly wait "$job_id"
 ```
 
-Le dossier `dist/` se sert tel quel (chemins relatifs). Aucune publication tant que le lot 5 n’a pas refermé la porte de sortie.
+Le dossier `dist/` se sert tel quel (chemins relatifs). Le lot 5 a refermé la porte de sortie ; aucune publication automatique.
 
 Vérification complète bornée :
 
@@ -37,11 +38,22 @@ portly wait "$job_id"
 ## Utilisation
 
 - La barre centrée en haut regroupe annuler/rétablir, Déplacer/Malaxer, cadrage, pause, aide et réglages.
-- **Ajouter → Texte** permet de saisir puis valider un texte. **Goutte** et **Mascotte** ajoutent des objets ; la mascotte sourit et cligne des yeux.
+- Les nouvelles compositions démarrent dans un salon miniature : canapé sauge, fenêtre, plante, lampe, parquet PBR et tapis clair. **Réglages → Lumière → Sol et décor** permet de choisir Salon, Céramique, Parquet miel ou Travertin crème. Le travertin remplace automatiquement l’ancien plateau gris dans les scènes Minéral. Le décor et son cadrage s’annulent ensemble ; les créations déjà enregistrées conservent leur choix de sol.
+- **Ajouter → Texte** permet de saisir puis valider un texte. **Goutte** et **Mascotte** ajoutent des objets en gelée ; **Bloc** et **Rampe** sont des obstacles solides. La mascotte sourit et cligne des yeux.
+- **Ajouter → Forme du personnage** propose Mochi, Nuage, Lapin, Étoile et Petit fantôme, ainsi que la goutte d’origine. Le panneau **Mascotte → Forme du personnage** transforme le personnage sélectionné et conserve son visage, sa couleur et sa matière. La scène **Petite famille** présente les cinq nouvelles formes. Les silhouettes suivent les cages de déformation, les contacts, les bulles et les fichiers de composition ; leurs changements s’annulent et se rejouent dans les clips.
+- **Réglages → Mascotte** réunit Rebondir, Malaxer et Explorer, le choix d’une mascotte et sa réaction actuelle, avec sa couleur et sa matière. Ajouter une mascotte la sélectionne et ouvre ce panneau. Explorer accompagne la mascotte sélectionnée ; maintiens une flèche à l’écran pour marcher, touche **Sauter**, puis **Terminer** pour revenir à l’édition. Flèches ou ZQSD, Espace et Échap restent disponibles au clavier.
+- Le visage suit la déformation du corps : joues discrètes, sourire ouvert et petite langue après un rebond ou un relâchement. Pendant la chute, son regard descend et sa bouche s’ouvre avant l’impact. Le panneau montre ses neuf expressions. La pause fige les expressions et suspend les commandes ; réduire les animations coupe le clignement et les mouvements de repos.
+- **Réglages → Scènes → Duo** propose une gelée bleue et un petit bonbon rose, avec deux recettes physiques distinctes et la fusion désactivée. Choisis celle que tu accompagnes dans le panneau Mascotte.
+- **Réglages → Scènes → Passage étroit** place une mascotte devant deux poteaux. **Déplacer** permet de la presser entre eux, même en pause ; **Explorer** permet de traverser le passage en marchant. La peau se creuse aux contacts et regonfle en sortant. **Ajouter → Poteau** crée un obstacle cylindrique ; les blocs produisent aussi ces empreintes. La souplesse détermine la compression possible.
 - **Déplacer** positionne un objet par glisser-déposer, même en pause. **Malaxer** étire sa gelée pendant la simulation. Maj-clic permet une sélection multiple ; cliquer le fond désélectionne. Un déplacement complet s’annule en une seule étape.
 - La couleur et les réglages visent la sélection ; sans sélection, ils règlent les prochains objets.
 - Échap annule un geste ou ferme le panneau. Retour arrière supprime une sélection, sinon la dernière lettre ; dans un champ, il reste une édition normale.
 - Les commandes de Studio éditent un brouillon, sauvegardent localement et exportent la composition ou une image PNG.
+- Cliquer le nom de la composition ouvre directement **Studio**. Sa liste **Objets** permet de rechercher une forme et de la sélectionner même lorsqu’elle est masquée. Maj-clic ajoute ou retire un objet.
+- **Position** règle les coordonnées en centimètres et met la scène en pause. Pour une sélection multiple, le centre du groupe se déplace en conservant les écarts. Les alignements sont disponibles sur X, Y et Z.
+- Hors des champs : **Cmd/Ctrl+A** sélectionne tout, **Cmd/Ctrl+D** duplique, **Cmd/Ctrl+S** sauvegarde le brouillon local et **Cmd/Ctrl+Maj+E** ouvre Export.
+- La composition appliquée est sauvegardée automatiquement et reprise au rechargement dans ce navigateur. Un seul brouillon est partagé entre les onglets ; conserver les créations nommées dans la bibliothèque ou les exporter en fichier. Les vitesses instantanées et les champs non appliqués ne sont pas repris.
+- L’ajout de texte annonce les caractères refusés et la place disponible avant validation. L’export PNG propose aussi le portrait **4:5**.
 - Le laboratoire se choisit explicitement dans Lumière → Moteur. Trois objets maximum, sans mascotte, recettes Gelée/Sirop, domaine borné ; les recettes personnalisées doivent être remplacées explicitement avant le lancement.
 - L’enregistrement repart de la composition initiale. La lecture et la capture utilisent les gestes horodatés. Le premier format d’animation est une archive de PNG et son manifeste, limitée à 256 Mio. Aucun encodeur vidéo ou fond transparent n’est annoncé.
 
@@ -54,5 +66,17 @@ portly wait "$job_id"
 - [Laboratoire volumétrique](docs/laboratory.md)
 - [État de livraison et qualification](docs/implementation.md)
 - [Qualité des caractères et vérifications CPU/WebGPU](docs/verification/glyph-quality.md)
+- [Comparaison produit et améliorations réalisées](docs/verification/improvements-2026-10-02.md)
 
 L’interface passe par `src/app/index.ts`. Le runtime et les moteurs conservent la propriété de la physique, des shaders, des ressources GPU et des transactions. L’interface de référence permet de vérifier ces services ; les lots de finition Grok restent séparés.
+
+## Modifier le salon
+
+Le mobilier est modelé dans [assets/salon/salon.blend](assets/salon/salon.blend). [scripts/build-salon.py](scripts/build-salon.py) régénère ce fichier et le GLB embarqué (`src/assets/salon.glb`) avec Blender. Le parquet et le travertin emploient quatre cartes PBR 1K : couleur sRGB, normales OpenGL, rugosité et occlusion. Elles sont locales, filtrées par mipmaps et anisotropie, et libérées avec la scène. Les références et licences sont dans [THIRD_PARTY.md](THIRD_PARTY.md). Le sol et le tapis partagent le plan de contact physique ; sur chaque sol, les ombres de contact suivent les gelées et les obstacles, puis s’estompent pendant leurs sauts ou leur soulèvement.
+
+```sh
+job_id="$(portly temp '/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python scripts/build-salon.py' --path /Volumes/Dev/Code/Jelly-text --timeout 30m)"
+portly wait "$job_id"
+```
+
+Le modèle fusionne le décor en treize meshes par matériau, sans textures externes. Les captures et la validation sont conservées dans [docs/verification/salon-2026-10-02](docs/verification/salon-2026-10-02).

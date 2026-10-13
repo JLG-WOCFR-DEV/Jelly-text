@@ -63,10 +63,14 @@ export class AdaptiveQualityController {
     if (nowMs - this.windowStart < 3_000) return null;
     const sorted = this.samples.sort((a, b) => a - b);
     const p95 = sorted[Math.max(0, Math.ceil(sorted.length * 0.95) - 1)];
+    const median = (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.ceil((sorted.length - 1) / 2)]) / 2;
     this.samples = [];
     this.windowStart = nowMs;
     this.slowWindows = p95 > 22 ? this.slowWindows + 1 : 0;
-    this.fastWindows = p95 < 17.5 ? this.fastWindows + 1 : 0;
+    // A 60 Hz callback clock has scheduling jitter even with ample render
+    // headroom. Require both a healthy typical cadence and a bounded tail;
+    // simply relaxing p95 would also promote a consistently slower 55 Hz scene.
+    this.fastWindows = median < 17.5 && p95 < 18.5 ? this.fastWindows + 1 : 0;
     if (nowMs - this.lastChange < 6_000) return null;
     let next = this.level;
     if (this.slowWindows >= 2) next = Math.min(AUTO_LEVELS.length - 1, this.level + 1);

@@ -1,5 +1,6 @@
 import { ExploreInput, exploreKey, walkVector, applyWalk, faceYaw, lerpAngle, EXPLORE_SPEED, EXPLORE_JUMP } from "../src/explore.ts";
-import { followLookHeight, recoverExplorePose, walkRecordingDelta } from "../src/explore-session.ts";
+import { EXPLORE_NEED_MASCOT, exploreMascotId, followLookHeight, recoverExplorePose, walkRecordingDelta } from "../src/explore-session.ts";
+import { presentMascotGraphics } from "../src/mascot-present.ts";
 import { bounceTargetIds, movedPosition } from "../src/object-gestures.ts";
 import { LETTER, PHYS } from "../src/constants.ts";
 
@@ -43,6 +44,20 @@ assert(input.down(key(" ", { repeat: true })) && !input.consumeJump(), "auto-rep
 input.down(key("z"));
 input.clear();
 assert(!input.buttons().forward && !input.consumeJump(), "clear drops held keys after blur or pause");
+input.control("forward", true); input.down(key("z")); input.up(key("z"));
+assert(input.buttons().forward, "keyboard release cannot cancel a held touch direction");
+input.down(key("z")); input.control("forward", false);
+assert(input.buttons().forward, "touch release cannot cancel a held keyboard direction");
+input.up(key("z"));
+input.control("jump", true); input.control("jump", true);
+assert(input.consumeJump() && !input.consumeJump(), "holding a touch jump queues one impulse");
+input.control("jump", false); input.control("jump", true);
+assert(input.consumeJump(), "a fresh touch can jump again");
+input.control("left", true); input.clear();
+assert(!input.buttons().left && !input.buttons().forward, "pause clears both keyboard and touch sources");
+input.enabled = false; input.control("right", true);
+assert(!input.buttons().right, "disabled exploration ignores touch admission");
+input.enabled = true;
 
 close(faceYaw(1, 0), Math.PI / 2, 1e-9, "faceYaw π/2 looks along +X");
 close(lerpAngle(Math.PI - 0.05, -Math.PI + 0.05, 0.5), Math.PI, 1e-9, "lerpAngle takes the short wrap");
@@ -82,5 +97,22 @@ close(moved[2], -0.01, 1e-12, "drag keeps Z");
 assert(bounceTargetIds(["a"], [{ id: "a" }, { id: "b", prop: "block" }], (id) => id === "a" ? 7 : null)[0] === 7, "bounce uses the selection");
 assert(bounceTargetIds([], [{ id: "block", prop: "block" }, { id: "drop" }], (id) => id === "drop" ? 3 : 9)[0] === 3, "bounce without selection uses the last jelly object");
 assert(bounceTargetIds(["block"], [{ id: "block", prop: "block" }], () => 4).length === 1, "an explicit obstacle selection still resolves if it has a physical id");
+assert(exploreMascotId([{ id: "drop" }, { id: "hero", mascot: true }]) === "hero", "explore owns the first mascot");
+assert(exploreMascotId([{ id: "first", mascot: true }, { id: "chosen", mascot: true }], ["chosen"]) === "chosen", "explore follows the selected mascot");
+assert(exploreMascotId([{ id: "drop" }, { id: "hero", mascot: true }], ["drop", "missing"]) === "hero", "non-mascot and stale selection fall back safely");
+assert(exploreMascotId([{ id: "drop" }]) === null, "explore without a mascot stays empty");
+assert(EXPLORE_NEED_MASCOT.includes("mascotte"), "missing mascot keeps a recoverable prompt");
+let faces = 0, bubbles = 0;
+presentMascotGraphics(
+  { faces: { update() { faces += 1; } }, bubbles: { update() { bubbles += 1; } } },
+  { engine: "hybrid", objects: [] } as never,
+  [],
+  () => null,
+  0,
+  false,
+  {},
+  { pixelBudget: 1_000_000, causticSize: 256 },
+);
+assert(faces === 1 && bubbles === 1, "one frame presents face then bubbles");
 
 console.log(`verify-explore: ${assertions} assertions passed`);

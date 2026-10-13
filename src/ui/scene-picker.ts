@@ -23,29 +23,32 @@ export type ScenePickerHandle = {
   render(state: Readonly<AppState>): void;
 };
 
-/** UI labels for Codex fixtures. No extra physics is introduced here. */
-const DEMO_INTENT: Record<string, string> = {
-  jelly: "Lettres lisibles",
-  oo: "Fusion lente",
-  spread: "Étirement",
-  b8: "Deux couleurs",
-  blob: "Jeu de lumière",
-  mascot: "Un visage",
-  mascots: "Huit visages",
-  walk: "Promenade",
-  lab: "Scène laboratoire",
-  ten: "Charge",
+/** Editorial labels only. The fixture documents stay the source of the scene. */
+const SCENE_COPY: Record<string, { title: string; line: string }> = {
+  mascot: { title: "Mascotte", line: "Un visage à déplacer, malaxer et faire rebondir." },
+  shapes: { title: "Petite famille", line: "Mochi, Nuage, Lapin, Étoile et Petit fantôme. Cinq formes à rencontrer." },
+  duo: { title: "Duo", line: "Une gelée souple et un petit bonbon. Choisis celui que tu accompagnes." },
+  jelly: { title: "Lettres", line: "Le mot JELLY, pour lire les formes et les rapprocher." },
+  blob: { title: "Matière", line: "Une goutte seule, à éclairer et à étirer." },
+  oo: { title: "Contact", line: "Deux lettres qui se touchent et gardent leurs ouvertures." },
+  spread: { title: "Écartées", line: "Trois lettres loin l’une de l’autre, pour un détail local." },
+  b8: { title: "Petites ouvertures", line: "B et 8, pour voir les trous de la gelée." },
+  walk: { title: "Promenade", line: "Une mascotte devant JELLY. ZQSD marche, Espace saute." },
+  fusion: { title: "Fusion", line: "Approche le personnage sur le côté d’une lettre." },
+  garden: { title: "Petit jardin", line: "Monte la rampe, puis va vers les lettres." },
+  squeeze: { title: "Passage étroit", line: "Fais passer la mascotte entre les poteaux : la gelée se resserre puis reprend sa forme." },
+  mascots: { title: "Huit mascottes", line: "Huit visages, pour la charge et les bulles." },
+  ten: { title: "Dix lettres", line: "Une longue rangée, pour la charge." },
+  lab: { title: "Laboratoire", line: "Trois lettres GEL, dans la limite du laboratoire." },
 };
 
-const DEMO_ORDER = ["jelly", "oo", "spread", "b8", "blob", "mascot", "mascots", "walk", "lab", "ten"] as const;
-const DEMO_INDEX = new Set<string>(DEMO_ORDER);
+const DISCOVERY_IDS = ["mascot", "duo", "jelly", "blob", "shapes", "squeeze", "fusion", "garden"] as const;
+const TEST_IDS = ["mascots", "ten", "lab"] as const;
 
-function catalog() {
-  const ordered = DEMO_ORDER.map((id) => UI_SCENES.find((fixture) => fixture.id === id)).filter(
+function byIds(ids: readonly string[]) {
+  return ids.map((id) => UI_SCENES.find((fixture) => fixture.id === id)).filter(
     (fixture): fixture is (typeof UI_SCENES)[number] => fixture !== undefined,
   );
-  const extras = UI_SCENES.filter((fixture) => !DEMO_INDEX.has(fixture.id));
-  return [...ordered, ...extras];
 }
 
 function fingerprint(document: SceneDocument): string {
@@ -57,6 +60,7 @@ function fingerprint(document: SceneDocument): string {
       char: object.char,
       flavor: object.flavor,
       mascot: object.mascot === true,
+      mascotShape: object.mascotShape,
       position: object.position,
     })),
   });
@@ -74,7 +78,6 @@ export function mountScenePicker(app: JellyApp, options: ScenePickerOptions): Sc
   const { run, onError, extraBusy } = options;
   const element = el("section", "scene-picker");
   element.dataset.testid = "scene-picker";
-  element.append(el("h3", undefined, "Démonstrations"));
 
   const warning = el("p", "control-hint");
   warning.dataset.testid = "scene-replace-warning";
@@ -86,8 +89,29 @@ export function mountScenePicker(app: JellyApp, options: ScenePickerOptions): Sc
   const current = el("p", "control-hint");
   current.dataset.testid = "scene-current";
 
-  const list = el("div", "scene-list");
-  list.setAttribute("aria-label", "Scènes de démonstration");
+  const discoveryList = el("div", "scene-list");
+  discoveryList.dataset.testid = "scene-discovery";
+  discoveryList.setAttribute("aria-label", "Scènes pour commencer");
+  const otherList = el("div", "scene-list");
+  otherList.dataset.testid = "scene-other";
+  otherList.setAttribute("aria-label", "Autres scènes");
+  const testsList = el("div", "scene-list scene-tests");
+  testsList.id = "scene-tests";
+  testsList.dataset.testid = "scene-tests";
+  testsList.hidden = true;
+  testsList.inert = true;
+  testsList.setAttribute("aria-label", "Tests et laboratoire");
+  const testsToggle = el("button", "chrome-button scene-tests-toggle", "Tests et laboratoire");
+  testsToggle.type = "button";
+  testsToggle.dataset.testid = "scene-tests-toggle";
+  testsToggle.setAttribute("aria-expanded", "false");
+  testsToggle.setAttribute("aria-controls", "scene-tests");
+  testsToggle.addEventListener("click", () => {
+    const open = testsList.hidden;
+    testsList.hidden = !open;
+    testsList.inert = !open;
+    testsToggle.setAttribute("aria-expanded", String(open));
+  });
 
   let lastCommand: Promise<unknown> = Promise.resolve();
   const track = (work: Promise<unknown>): Promise<unknown> => {
@@ -95,7 +119,13 @@ export function mountScenePicker(app: JellyApp, options: ScenePickerOptions): Sc
     return work;
   };
 
-  const cards = catalog().map((fixture) => {
+  const placed = new Set<string>([...DISCOVERY_IDS, ...TEST_IDS]);
+  const groups = [
+    { fixtures: byIds(DISCOVERY_IDS), list: discoveryList },
+    { fixtures: UI_SCENES.filter((fixture) => !placed.has(fixture.id)), list: otherList },
+    { fixtures: byIds(TEST_IDS), list: testsList },
+  ];
+  const cards = groups.flatMap(({ fixtures, list }) => fixtures.map((fixture) => {
     const card = el("button", "scene-card");
     card.type = "button";
     card.dataset.testid = `scene-${fixture.id}`;
@@ -115,16 +145,17 @@ export function mountScenePicker(app: JellyApp, options: ScenePickerOptions): Sc
     }
 
     const copy = el("span", "scene-copy");
-    const intent = DEMO_INTENT[fixture.id];
-    const name = el("span", "scene-name", fixture.title);
-    const intention = el("span", "scene-intention", intent ?? fixture.description);
+    const editorial = SCENE_COPY[fixture.id];
+    const name = el("span", "scene-name", editorial?.title ?? fixture.title);
+    const line = editorial?.line ?? fixture.description;
+    const intention = el("span", "scene-intention", line);
     intention.dataset.testid = `scene-intention-${fixture.id}`;
     const engine = el("span", "scene-engine");
     engine.dataset.testid = `scene-engine-${fixture.id}`;
-    copy.append(name, intention, el("span", "scene-description", fixture.description), engine);
+    copy.append(name, intention, engine);
 
     card.append(preview, copy);
-    card.setAttribute("aria-label", `${intent ? `${intent}. ` : ""}${fixture.title}. ${fixture.description}`);
+    card.setAttribute("aria-label", `${name.textContent}. ${line}`);
 
     card.addEventListener("click", () => {
       if (card.disabled) return;
@@ -146,9 +177,15 @@ export function mountScenePicker(app: JellyApp, options: ScenePickerOptions): Sc
 
     list.append(card);
     return { fixture, card, engine };
-  });
+  }));
 
-  element.append(warning, history, current, list);
+  const discovery = el("div", "scene-group");
+  discovery.append(el("h3", undefined, "Pour commencer"), discoveryList);
+  const others = el("div", "scene-group");
+  if (otherList.childNodes.length) others.append(el("h3", undefined, "Autres scènes"), otherList);
+  const tests = el("div", "scene-group");
+  if (testsList.childNodes.length) tests.append(testsToggle, testsList);
+  element.append(warning, history, current, discovery, others, tests);
 
   function render(state: Readonly<AppState>): void {
     const capabilities: Readonly<EngineCapabilities> = app.getCapabilities();

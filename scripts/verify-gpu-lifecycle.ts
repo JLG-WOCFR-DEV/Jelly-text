@@ -32,15 +32,16 @@ function harness(failAttributeAt=Infinity,compileError=false,maxStorage=8){
   const buffers:BufferDouble[]=[],data=new Map<THREE.BufferAttribute,{buffer:BufferDouble}>();
   const uniforms=new Map<object,BufferDouble>();
   let attributeCreates=0;
-  const pass={setPipeline(){},setBindGroup(){},dispatchWorkgroups(){},dispatchWorkgroupsIndirect(){},end(){}};
+  const dispatches:{name:string,x:number,y:number}[]=[];let pipelineName="";let clears=0;
+  const pass={setPipeline(p:{name:string}){pipelineName=p.name;},setBindGroup(){},dispatchWorkgroups(x:number,y:number){dispatches.push({name:pipelineName,x,y});},dispatchWorkgroupsIndirect(){},end(){}};
   const device={
     features:new Set<string>(),limits:{maxStorageBuffersPerShaderStage:maxStorage,maxBufferSize:2**30,maxStorageBufferBindingSize:2**30},
     createBuffer(descriptor:{size:number}){const buffer=new BufferDouble(descriptor.size);buffers.push(buffer);return buffer;},
     queue:{writeBuffer(){},submit(){},async onSubmittedWorkDone(){}},
     createBindGroupLayout(){return{};},createBindGroup(){return{};},createPipelineLayout(){return{};},
     createShaderModule(){return{async getCompilationInfo(){return{messages:compileError?[{type:'error',lineNum:1,message:'injected compilation failure'}]:[]};}};},
-    async createComputePipelineAsync(){return{};},
-    createCommandEncoder(){return{beginComputePass(){return pass;},clearBuffer(){},copyBufferToBuffer(){},finish(){return{};}};},
+    async createComputePipelineAsync(d:{compute:{entryPoint:string}}){return{name:d.compute.entryPoint};},
+    createCommandEncoder(){return{beginComputePass(){return pass;},clearBuffer(){clears++;},copyBufferToBuffer(){},finish(){return{};}};},
   };
   const backend={device,
     createStorageAttribute(attribute:THREE.BufferAttribute){
@@ -104,7 +105,7 @@ function harness(failAttributeAt=Infinity,compileError=false,maxStorage=8){
     assert((info as unknown as {memoryMap:Map<unknown,unknown>}).memoryMap.size===0,`${label}: renderer memory registry retains strong references`);
     assert(objects.createRenderObject===originalFactory,`${label}: factory hook removed after last owner`);
   }
-  return{renderer,render,unrelatedPass,clean};
+  return{renderer,render,unrelatedPass,clean,dispatches,get clears(){return clears;}};
 }
 const shared=harness();
 for(let cycle=0;cycle<20;cycle++){
@@ -128,3 +129,24 @@ for(const kind of ['hybrid','volumetric'] as const){
   }
 }
 console.log('verify-gpu-lifecycle: 20 alternating real engine cycles with real Three r185 RenderObjects, Bindings and shadow-first disposal; native handles, uniforms, shared groups, material listeners, strong registries and indirect attributes released exactly once; unrelated passes preserved (device doubled, no GPU timing claim)');
+
+
+// Validate host-side pass selection and transitions using the actual mesher.
+const transition = harness(), mesher = new GpuMesher();
+await mesher.init(transition.renderer);
+const sample = { id: 1, char: "blob", flavor: "blueberry" as const, mascot: true, px: 0, py: .04, pz: 0, squash: 1, scale: 1, slurp: 0, grabbing: false, grabLocalX: 0, grabLocalY: 0, grabLocalZ: 0, grabDispX: 0, grabDispY: 0, grabDispZ: 0, fusion: 0, shapeBlend: .001, radius: .034 };
+assert(mesher.update([sample], []), "first refined surface updates");
+assert(transition.dispatches.map(p=>p.name).join(",") === "reset,sampleField,countTriangles,allocate,polygonize,finalize", "refined pass dependencies");
+const calls = transition.dispatches.length;
+assert(!mesher.update([sample], []) && transition.dispatches.length === calls, "resting union performs no work");
+const clears = transition.clears;
+assert(mesher.update([], []), "leaving refinement for empty surface is a real update");
+assert(transition.clears > clears && (mesher.geometry.indirectOffset as number[]).length === 0, "empty transition clears ghost draws");
+transition.dispatches.length = 0;
+assert(mesher.update([{ ...sample, mascot: false }], []), "ordinary surface restored");
+assert(transition.dispatches.map(p=>p.name).join(",") === "reset,sampleField,polygonize,finalize", "letter-only path retains incremental passes");
+let rejected = false;
+try { mesher.update([{ ...sample, geometry: { size: 100, thickness: 1, roundness: 1 } }], []); } catch { rejected = true; }
+assert(rejected && !mesher.update([{ ...sample, mascot: false }], []), "failed mode change preserves accepted planner");
+mesher.dispose();transition.clean("refinement transitions");
+console.log("verify-gpu-lifecycle: refinement passes, stable idle, empty transition and capacity rollback passed");

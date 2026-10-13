@@ -14,11 +14,15 @@ const poses = expressionBoard(1.2);
 const marks = FACE_BOARD.map((situation) => faceMark(poses[situation]));
 assert(new Set(marks).size === FACE_BOARD.length, "each situation draws a distinct face");
 assert(FACE_LABELS.rest === "Repos" && FACE_LABELS.walk === "Marche" && FACE_LABELS.impact === "Impact", "the board uses short French labels");
-assert(marks[FACE_BOARD.indexOf("impact")]!.includes("ry=") && poses.impact.eyeOpen < poses.rest.eyeOpen, "impact lowers the lids");
+assert(marks[FACE_BOARD.indexOf("impact")]!.includes('data-feature="eye"') && poses.impact.eyeOpen < poses.rest.eyeOpen, "impact lowers the lids");
 assert(poses.joy.smile > poses.grab.smile, "joy is not the effort mouth");
 assert(poses.walk.lookY > poses.rest.lookY && poses.walk.smile < poses.joy.smile, "walk is not rest or joy");
-const restMouth = marks[FACE_BOARD.indexOf("rest")]!.match(/<path d="M ([^"]+)" fill="none"/)?.[1]?.split(" L ").map((pair) => pair.split(",").map(Number)) ?? [];
-assert(restMouth.length >= 5 && restMouth[0]![1]! < restMouth[4]![1]!, "the rest smile is a U on the board");
+for (const mark of marks) {
+  assert((mark.match(/data-feature="brow"/g) ?? []).length === 2, "each pose has exactly two brows");
+  assert((mark.match(/data-feature="eye"/g) ?? []).length === 2, "each pose has exactly two eyes");
+  assert((mark.match(/data-feature="mouth"/g) ?? []).length === 1 && (mark.match(/data-feature="cheek"/g) ?? []).length === 2, "one mouth and two restrained cheeks");
+}
+assert(marks[FACE_BOARD.indexOf("joy")]!.includes('data-feature="tongue"') && !marks[FACE_BOARD.indexOf("grab")]!.includes('data-feature="tongue"'), "the happy mouth has a tongue while effort stays distinct");
 
 const board = mountExpressionBoard();
 document.body.append(board.element);
@@ -26,7 +30,7 @@ assert(board.element.dataset.testid === "expression-board", "the board is addres
 assert(board.element.getAttribute("role") === "group", "the board is a labelled group, not a toolbar");
 assert(board.element.getAttribute("aria-label") === "Planche d’expressions", "the board is named for assistive tech");
 const cells = [...board.element.querySelectorAll("figure")];
-assert(cells.length === 8, "eight situations are shown");
+assert(cells.length === 11, "eleven situations are shown including the falling reaction");
 assert(FACE_LABELS.walk === "Marche", "walk has a short French label");
 assert(cells.every((cell, index) => cell.getAttribute("data-situation") === FACE_BOARD[index]), "cells follow the board order");
 assert(cells.every((cell) => cell.querySelector("svg") && cell.querySelector("figcaption")), "each cell has a mark and a caption");

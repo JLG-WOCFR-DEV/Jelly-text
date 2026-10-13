@@ -143,11 +143,12 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
   hideFromTabOrder(panel, true);
 
   const panelHead = el("div", "panel-head");
-  panelHead.append(el("h2", undefined, options.title ?? "Jelly Text"));
+  const panelTitle = el("h2", undefined, options.title ?? "Jelly Text");
+  panelHead.append(panelTitle);
   const close = createIconButton("Fermer", "close", async () => {
     const result = await app.dispatch({ type: "openPanel", panel: null });
     if (commandFailed(result)) setLocalMessage(result.message, "error");
-    else trigger?.focus({ preventScroll: true });
+    else (returnFocus ?? trigger)?.focus({ preventScroll: true });
   });
   close.dataset.testid = "chrome-close";
 
@@ -210,6 +211,7 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
   let disposed = false;
   let local: { text: string; kind: LocalStatusKind } | null = null;
   let previousPanel: string | null = null;
+  let returnFocus: HTMLElement | null = null;
   let lastRects: OcclusionRect[] = [];
   const isolations = [bindSceneIsolation(dock), bindSceneIsolation(panel)];
 
@@ -240,6 +242,20 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
 
   function applyPanel(state: Readonly<AppState>): void {
     const open = state.presentation.panel;
+    const currentLabel = panels.find((definition) => definition.id === open)?.label;
+    panelTitle.textContent = currentLabel ?? options.title ?? "Jelly Text";
+    panel.setAttribute("aria-label", currentLabel ?? options.title ?? "Réglages et studio");
+    if (open && open !== previousPanel) {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && toolbar.contains(active)) returnFocus = active;
+      panel.scrollTop = 0;
+    }
+    // Window-level Escape can close the panel before this shell's key handler runs.
+    // Restore only while focus is still inside, so a toolbar click keeps its target.
+    const activeBefore = document.activeElement;
+    const focusInsidePanel = !open && previousPanel !== null
+      && activeBefore instanceof HTMLElement
+      && panel.contains(activeBefore);
     hideFromTabOrder(panel, !open);
     trigger?.setAttribute("aria-expanded", String(!!open));
     for (const [id, content] of contents) {
@@ -253,6 +269,11 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
     else menu.render();
     applyLayout();
     if (open && !previousPanel) close.focus({ preventScroll: true });
+    else if (focusInsidePanel) {
+      const now = document.activeElement;
+      const keptToolbarFocus = now instanceof HTMLElement && toolbar.contains(now) && !panel.contains(now);
+      if (!keptToolbarFocus) (returnFocus ?? trigger)?.focus({ preventScroll: true });
+    }
     previousPanel = open;
   }
 
@@ -305,7 +326,7 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
     event.stopPropagation();
     void app.dispatch({ type: "openPanel", panel: null }).then((result) => {
       if (commandFailed(result)) setLocalMessage(result.message, "error");
-      else trigger?.focus({ preventScroll: true });
+      else (returnFocus ?? trigger)?.focus({ preventScroll: true });
     });
   };
   root.addEventListener("keydown", onKey);

@@ -1,4 +1,5 @@
 import { LIGHT_PRESETS, PARAMETERS } from "./registry.ts";
+import { isMascotShape } from "../sdf/mascot-shapes.ts";
 import { allocateObjectId, appendText, clone, createDefaultDocument, decodeScene, encodeScene, freeze, getParameter, getRecipe, isFlavor, MAX_SCENE_OBJECTS, parseText, validateScene } from "./scene.ts";
 import type { AppCommand, AppState, CommandResult, EngineCapabilities, JellyApp, JellyRuntimeAdapter, MaterialParameters, ObjectId, RuntimeAction, SceneDocument, SimulationState, TransactionId } from "./types.ts";
 
@@ -8,10 +9,10 @@ type Transaction = { id: TransactionId; label: string; before: Snapshot; closing
 
 const localCommands = new Set(["select", "openPanel", "dismissMessage", "undo", "redo", "exportScene", "renameScene"]);
 const actionCommands = new Set(["exportImage", "compare", "cancelOperation", "startRecording", "stopRecording", "playRecording", "stopPlayback", "rewindRecording", "exportAnimation"]);
-const autoFrameCommands = new Set(["addText", "addBlob", "applyText"]);
+const autoFrameCommands = new Set(["addText", "addBlob", "applyText", "setMascotShape"]);
 const labels: Partial<Record<AppCommand["type"], string>> = {
   addText: "Ajouter du texte", applyText: "Modifier le texte", addBlob: "Ajouter une goutte", deleteSelection: "Supprimer", duplicateSelection: "Dupliquer",
-  setColor: "Changer la couleur", applyRecipe: "Changer la recette", setParameter: "Modifier un réglage", moveObjects: "Déplacer", alignSelection: "Aligner",
+  setColor: "Changer la couleur", setMascotShape: "Changer la forme du personnage", applyRecipe: "Changer la recette", setParameter: "Modifier un réglage", moveObjects: "Déplacer", alignSelection: "Aligner",
   recenter: "Recentrer", reset: "Réinitialiser", loadScene: "Charger une scène", renameScene: "Renommer la scène", setLight: "Changer la lumière",
 };
 export const TRANSACTION_BUSY_MESSAGE = "Attendre la fin de la commande ou transaction précédente.";
@@ -301,11 +302,19 @@ export class JellyAppController implements JellyApp {
       }
       case "addBlob": {
         if (command.mascot !== undefined && typeof command.mascot !== "boolean") return failure("invalid-value", "Type de mascotte invalide.");
-        if (command.prop !== undefined && command.prop !== "block" && command.prop !== "ramp") return failure("invalid-value", "Obstacle invalide.");
+        if (command.prop !== undefined && command.prop !== "block" && command.prop !== "ramp" && command.prop !== "post") return failure("invalid-value", "Obstacle invalide.");
         if (command.mascot && command.prop) return failure("invalid-value", "Une mascotte n’est pas un obstacle.");
+        if (command.mascotShape !== undefined && (!command.mascot || !isMascotShape(command.mascotShape))) return failure("invalid-value", "Forme de mascotte invalide.");
         const id = allocateObjectId(next);
-        next.objects.push({ id, char: "blob", ...(command.mascot ? { mascot: true as const } : {}), ...(command.prop ? { prop: command.prop } : {}), flavor: next.defaults.flavor, recipeId: next.defaults.recipeId, position: [next.cursorX, command.prop === "ramp" ? 0.03 : command.prop ? 0.04 : 0.18, 0], geometry: clone(next.defaults.geometry), parameters: clone(next.defaults.parameters) });
+        next.objects.push({ id, char: "blob", ...(command.mascot ? { mascot: true as const } : {}), ...(command.mascotShape ? { mascotShape: command.mascotShape } : {}), ...(command.prop ? { prop: command.prop } : {}), flavor: next.defaults.flavor, recipeId: next.defaults.recipeId, position: [next.cursorX, command.prop === "post" ? .06 : command.prop === "ramp" ? 0.03 : command.prop ? 0.04 : 0.18, 0], geometry: clone(next.defaults.geometry), parameters: clone(next.defaults.parameters) });
         next.cursorX += command.prop ? 0.12 : 0.09; resultData = { ids: [id] }; break;
+      }
+      case "setMascotShape": {
+        if (!isMascotShape(command.shape)) return failure("invalid-value", "Forme de mascotte invalide.");
+        const selected = targets().filter(object => object.mascot);
+        if (!selected.length) return failure("invalid-value", "Sélectionne une mascotte pour changer sa forme.");
+        for (const object of selected) object.mascotShape = command.shape;
+        break;
       }
       case "deleteSelection": {
         const ids = nextSelection.length ? nextSelection : next.objects.filter((object) => object.char !== "blob").slice(-1).map((object) => object.id);
@@ -411,7 +420,7 @@ export class JellyAppController implements JellyApp {
     try {
       const applied = command.type === "renameScene" ? undefined : await this.adapter.applyDocument(command, freeze(clone(next)), freeze(clone(this.document)));
       if (applied && !applied.ok) { await this.adapter.restoreCheckpoint(before.checkpoint, freeze(clone(before.document))); return applied; }
-      if (autoFrameCommands.has(command.type)) {
+      if (autoFrameCommands.has(command.type) || command.type === "setFloor" && next.floor === "salon") {
         const framed = await this.adapter.perform({ type: "frameAll" });
         const camera = framed.ok && framed.data && typeof framed.data === "object" ? (framed.data as { camera?: SceneDocument["camera"] }).camera : undefined;
         if (camera) next.camera = camera;
@@ -427,7 +436,7 @@ export class JellyAppController implements JellyApp {
       if (command.type === "loadScene") this.initial = clone(next);
       this.objectSequence = Math.max(this.objectSequence, next.nextObjectId);
       if (command.type === "setEngine") { this.undoStack.length = 0; this.redoStack.length = 0; }
-      else if (!this.transaction) this.pushHistory({ label: command.type === "addBlob" && command.mascot ? "Ajouter une mascotte" : command.type === "addBlob" && command.prop === "block" ? "Ajouter un bloc" : command.type === "addBlob" && command.prop === "ramp" ? "Ajouter une rampe" : labels[command.type] ?? "Modifier la scène", before, after: this.capture() });
+      else if (!this.transaction) this.pushHistory({ label: command.type === "addBlob" && command.mascot ? "Ajouter une mascotte" : command.type === "addBlob" && command.prop === "post" ? "Ajouter un poteau" : command.type === "addBlob" && command.prop === "block" ? "Ajouter un bloc" : command.type === "addBlob" && command.prop === "ramp" ? "Ajouter une rampe" : labels[command.type] ?? "Modifier la scène", before, after: this.capture() });
       this.revision += 1;
       this.publish();
       return ok(data);

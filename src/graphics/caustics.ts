@@ -91,17 +91,17 @@ export class CausticField {
     this.floorCamera.left=-(maxX-minX)/2;this.floorCamera.right=(maxX-minX)/2;this.floorCamera.top=(maxZ-minZ)/2;this.floorCamera.bottom=-(maxZ-minZ)/2;this.floorCamera.updateProjectionMatrix();this.dirty=true;
   }
   invalidate():void{this.dirty=true;}
-  render(renderer:THREE.WebGPURenderer,scene:THREE.Scene,jelly:THREE.Mesh,force=false):void{
+  render(renderer:THREE.WebGPURenderer,scene:THREE.Scene,_jelly:THREE.Mesh,force=false):void{
     if(!this.dirty&&!force)return;
-    const material=jelly.material,background=scene.background,fog=scene.fog,target=renderer.getRenderTarget(),currentMrt=renderer.getMRT();
+    const override=scene.overrideMaterial,background=scene.background,fog=scene.fog,target=renderer.getRenderTarget(),currentMrt=renderer.getMRT();
     const color=renderer.getClearColor(new THREE.Color()),alpha=renderer.getClearAlpha();
     try {
       scene.background=null;scene.fog=null;renderer.setClearColor(0,0);renderer.setMRT(null);
-      jelly.material=this.front;renderer.setRenderTarget(this.entry);renderer.clear();renderer.render(scene,this.lightCamera);
-      jelly.material=this.back;renderer.setRenderTarget(this.exit);renderer.clear();renderer.render(scene,this.lightCamera);
+      scene.overrideMaterial=this.front;renderer.setRenderTarget(this.entry);renderer.clear();renderer.render(scene,this.lightCamera);
+      scene.overrideMaterial=this.back;renderer.setRenderTarget(this.exit);renderer.clear();renderer.render(scene,this.lightCamera);
       renderer.setRenderTarget(this.target);renderer.clear();renderer.render(this.projectionScene,this.floorCamera);
       this.dirty=false;
-    }finally{jelly.material=material;scene.background=background;scene.fog=fog;renderer.setMRT(currentMrt);renderer.setRenderTarget(target);renderer.setClearColor(color,alpha);}
+    }finally{scene.overrideMaterial=override;scene.background=background;scene.fog=fog;renderer.setMRT(currentMrt);renderer.setRenderTarget(target);renderer.setClearColor(color,alpha);}
   }
   dispose():void{this.target.dispose();this.entry.dispose();this.exit.dispose();this.front.dispose();this.back.dispose();this.projection.geometry.dispose();this.projectionMaterial.dispose();}
 }

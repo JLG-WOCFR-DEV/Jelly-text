@@ -15,25 +15,46 @@ const storage = {
   setItem(key: string, value: string) { memory.set(key, value); },
 };
 
+let resizes = 0;
+window.addEventListener("resize", () => { resizes += 1; });
+const beforeFocus = document.activeElement;
 const first = mountHelp({ storage, isMobile: () => false });
 document.body.append(first.element);
 first.attach();
-assert(first.isOpen() && !first.element.hidden, "first launch shows the short help");
+assert(first.isOpen() && !first.element.hidden && first.element.dataset.mode === "compact", "first launch shows the compact welcome");
+assert(document.activeElement === beforeFocus, "the welcome does not take focus");
 assert(first.element.getAttribute("role") === "note", "help does not block the scene as a modal");
+assert((first.element.querySelector('[data-testid="help-compact"]') as HTMLElement).querySelectorAll("li").length === 3, "the welcome keeps three hints");
+const welcomeTitles = [...(first.element.querySelector('[data-testid="help-compact"]') as HTMLElement).querySelectorAll("strong")].map((node) => node.textContent);
+assert(welcomeTitles.join() === "Ajouter,Déplacer,Malaxer", "the welcome names Ajouter, Déplacer and Malaxer");
+assert((first.element.querySelector('[data-testid="help-full"]') as HTMLElement).hidden, "the full gesture list stays out of the welcome");
 assert(HELP_ITEMS.length >= 5, "help covers the first gestures and engine limits");
 assert(HELP_ITEMS.some((item) => item.text.includes("Pas de vidéo")), "limits mention the missing video export");
 assert(HELP_ITEMS.some((item) => item.text.includes("Ajouter") && item.text.includes("Texte")), "help describes explicit text insertion");
 assert(HELP_ITEMS.some((item) => item.title === "Explorer" && item.text.includes("ZQSD")), "help documents AZERTY exploration");
 assert(HELP_ITEMS.some((item) => item.title === "Explorer" && item.text.includes("entrer dans les lettres")), "help mentions walking into letters");
+assert(HELP_ITEMS.some((item) => item.title === "Obstacles" && item.text.includes("Bloc") && item.text.includes("Rampe")), "help documents solid obstacles");
+assert(HELP_ITEMS.some((item) => item.title === "Limites" && item.text.includes("erreur")), "help mentions recoverable errors");
 assert(HELP_ITEMS.some((item) => item.title === "Explorer" && item.text.includes("focus")), "help says locomotion works while Explorer keeps focus");
 assert(HELP_ITEMS.some((item) => item.title === "Fusionner" && item.text.includes("Deux visages")), "help keeps two faces distinct");
 assert(HELP_ITEMS.some((item) => item.title === "Rebondir" && item.text.includes("Espace")), "help documents bounce on Space");
 assert(HELP_ITEMS.some((item) => item.title === "Visage" && item.text.includes("cligne") && item.text.includes("marche")), "help mentions the reacting face");
+assert(HELP_ITEMS.some((item) => item.title === "Visage" && item.text.includes("se penche") && item.text.includes("sonne")), "help mentions the lean and the ring");
+assert(HELP_ITEMS.some((item) => item.title === "Visage" && item.text.includes("onde")), "help mentions the caress wave");
+assert(HELP_ITEMS.some((item) => item.title === "Couleur" && item.text.includes("Yuzu") && item.text.includes("inclusion") && item.text.includes("tofu")), "help names the inclusions");
 assert(HELP_ITEMS.some((item) => item.title === "Hybride" && item.text.includes("bulles")), "help mentions quality dropping bubbles");
+assert(HELP_ITEMS.some((item) => item.title === "Matière" && item.text.includes("Souplesse") && item.text.includes("Fonte") && item.text.includes("Adhérence")), "help names the three primary material controls");
+assert(HELP_ITEMS.some((item) => item.title === "Malaxer" && item.text.includes("Attrape") && item.text.includes("relâche")), "help names grab, stretch and release");
+assert(!HELP_ITEMS.some((item) => /coupe|police|marbrure/i.test(`${item.title} ${item.text}`)), "help does not announce undelivered cuts, fonts or marbling");
 assert(helpItems(true).some((item) => item.id === "laboratory"), "laboratory copy exists when the engine is advertised");
 assert(helpItems(false).every((item) => item.id !== "laboratory"), "laboratory copy is omitted when the engine is absent");
 assert(first.element.querySelector('[data-testid="help-laboratory"]'), "hybrid vs laboratory is explained");
-assert(document.activeElement === first.element.querySelector('[data-testid="help-dismiss"]'), "desktop open focuses dismiss, not the typing field");
+assert(document.activeElement !== first.element.querySelector('[data-testid="help-dismiss"]'), "the automatic welcome does not focus Fermer");
+(first.element.querySelector('[data-testid="help-expand"]') as HTMLButtonElement).click();
+assert(first.element.dataset.mode === "full" && !(first.element.querySelector('[data-testid="help-full"]') as HTMLElement).hidden, "Aide complète reveals every gesture");
+assert((first.element.querySelector('[data-testid="help-compact"]') as HTMLElement).hidden, "the welcome hints leave the tab order");
+assert(document.activeElement === first.element.querySelector('[data-testid="help-dismiss"]'), "opening the full help from the welcome focuses Fermer");
+assert(resizes > 0, "compact and full publish a resize so occlusion can follow the card");
 first.setLaboratory(false);
 assert((first.element.querySelector('[data-testid="help-laboratory"]') as HTMLElement).hidden, "unavailable laboratory is hidden");
 first.setLaboratory(true);
@@ -47,12 +68,28 @@ first.dispose();
 const returning = mountHelp({ storage, isMobile: () => true });
 document.body.append(returning.element);
 assert(!returning.isOpen() && returning.element.hidden, "a returning visit stays on the scene");
+const aide = document.createElement("button");
+aide.type = "button";
+document.body.append(aide);
+aide.focus();
 const activeBeforeOpen = document.activeElement;
-returning.open();
-assert(returning.isOpen(), "Aide reopens the same card");
+returning.open(aide);
+assert(returning.isOpen() && returning.element.dataset.mode === "full", "Aide opens the full card");
 assert(document.activeElement === activeBeforeOpen, "mobile reopen does not autofocus");
 (returning.element.querySelector('[data-testid="help-dismiss"]') as HTMLButtonElement).click();
-assert(!returning.isOpen(), "Compris closes the card");
+assert(!returning.isOpen() && document.activeElement === aide, "Fermer returns focus to Aide");
 returning.dispose();
+aide.remove();
+
+const broken = {
+  getItem(): string | null { throw new Error("stockage illisible"); },
+  setItem(): void { throw new Error("stockage refusé"); },
+};
+const failed = mountHelp({ storage: broken, isMobile: () => false });
+document.body.append(failed.element);
+assert(failed.isOpen() && failed.element.dataset.mode === "compact", "a broken read still shows the welcome");
+failed.element.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Escape" }) as unknown as KeyboardEvent);
+assert(!failed.isOpen(), "a broken write still closes the card");
+failed.dispose();
 
 console.log(`verify-ui-help: ${assertions} assertions passed`);

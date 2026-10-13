@@ -28,6 +28,12 @@ export function followLookHeight(py: number): number {
   return Math.max(0.02, py);
 }
 
+export const EXPLORE_NEED_MASCOT = "Ajoute une mascotte pour explorer.";
+
+export function exploreMascotId(objects: readonly { id: string; mascot?: boolean }[], selection: readonly string[] = []): string | null {
+  return objects.find(object => object.mascot && selection.includes(object.id))?.id ?? objects.find((object) => object.mascot)?.id ?? null;
+}
+
 export function walkSignature(walk: { x: number; z: number }): string {
   return `${walk.x},${walk.z}`;
 }

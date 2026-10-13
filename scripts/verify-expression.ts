@@ -22,7 +22,12 @@ import {
 
 const rest: FaceCues = { time: 1.2, grabbing: false, reduced: false };
 const board = expressionBoard(1.2);
-assert.equal(FACE_BOARD.length, 8, "the board lists every situation");
+assert.equal(FACE_BOARD.length, 11, "the board lists every situation including fall anticipation");
+assert.equal(pickSituation({ ...rest, vy: -.6 }, 3, 1), "fall", "falling interrupts a recovery smile");
+assert.equal(pickSituation({ ...rest, vy: -.6, grabbing: true }, 3, 1), "grab", "a held body keeps the effort expression");
+assert.equal(pickSituation({ ...rest, vy: -.6, impactAge: 0 }, 3, 1), "impact", "actual contact interrupts falling anticipation");
+assert.equal(pickSituation({ ...rest, vy: -.1 }, 0, 1), "rest", "small resting vertical drift is not a fall");
+assert.ok(board.fall.lookY < board.lift.lookY && board.fall.mouthOpen > .4, "falling looks toward the ground with an open mouth");
 assert.ok(FACE_BOARD[0] === "rest" && FACE_BOARD.includes("walk") && FACE_BOARD.includes("drowsy"), "the board starts at rest");
 assert.ok(board.impact.eyeOpen < 0.15 && board.grab.mouthOpen === 1, "impact and grab stay readable on the board");
 assert.ok(board.lift.mouthOpen > 0.4 && board.lift.eyeOpen === 1, "lift is a small open-mouthed surprise");
@@ -38,7 +43,7 @@ assert.equal(pickSituation(rest, 2, 1.2), "joy");
 assert.equal(pickSituation({ ...rest, pointer: { x: 0.2, y: 0 } }, 0, 1.2), "curious");
 assert.equal(pickSituation(rest, 0, 1.2), "rest");
 assert.equal(pickSituation({ ...rest, time: 10 }, 0, 1), "drowsy");
-assert.equal(pickSituation({ ...rest, reduced: true, grabbing: true, impactAge: 0 }, 0, 0), "rest");
+assert.equal(pickSituation({ ...rest, reduced: true, grabbing: true, impactAge: 0 }, 0, 0), "impact");
 
 const held = new FaceController("held");
 for (let i = 0; i < 8; i++) held.step({ ...rest, time: i * 0.05, grabbing: true }, 0.05);
@@ -116,3 +121,39 @@ const liftCues = faceCuesFromBody({ grabbing: false, radius: 0.04, vy: 0.5 }, 1,
 assert.equal(pickSituation(liftCues, 0, 1), "lift");
 
 console.log("verify-expression: board, priority, independence, blink, pause, rewind, walk look and mouth clamp passed");
+
+// The controller, not just its target pose, must actually close at all cadences.
+for (const hz of [30, 60, 120]) {
+  const controller = new FaceController("blink");
+  let minimum = 1;
+  let maxStep = 0;
+  let previousEye = 1;
+  for (let frame = 0; frame < hz * 5; frame++) {
+    const pose = controller.step({ ...rest, time: frame / hz }, 1 / hz);
+    minimum = Math.min(minimum, pose.eyeOpen);
+    maxStep = Math.max(maxStep, Math.abs(pose.eyeOpen - previousEye));
+    previousEye = pose.eyeOpen;
+    assert.ok(Object.values(pose).every(Number.isFinite), "all interpolated traits are finite");
+  }
+  assert.equal(minimum, 0, `${hz} Hz reaches a fully closed eyelid`);
+  // Smoothstep peaks at 1.5. The 75 ms close is the steep side: 20 per second.
+  assert.ok(maxStep <= 20 / hz + 1e-9, `${hz} Hz eyelid step stays on the blink slope (${maxStep})`);
+}
+const envelope = Array.from({ length: 280 }, (_, ms) => blinkWeight(4.38 + ms / 1000, 0));
+const shutAt = envelope.findIndex((weight) => weight === 1);
+const openAgain = envelope.findIndex((weight, index) => index > shutAt && weight === 0);
+assert.equal(shutAt, 75, "the retained close lasts 75 ms");
+assert.equal(envelope.lastIndexOf(1), 115, "the retained shut hold ends at 115 ms");
+assert.equal(openAgain, 270, "the retained reopen ends at 270 ms");
+assert.ok(openAgain - 115 > shutAt, "reopening stays softer than the close");
+const interrupt = new FaceController("interrupted");
+interrupt.step({ ...rest, time: 1 }, 1 / 60);
+const beforeInterrupt = { ...interrupt.pose };
+interrupt.step({ ...rest, time: 1 + 1 / 120, grabbing: true, stretch: 1 }, 1 / 120);
+assert.ok(Math.abs(interrupt.pose.eyeOpen - beforeInterrupt.eyeOpen) < .15, "a new effort starts from the current eyes");
+assert.ok(interrupt.pose.mouthOpen > beforeInterrupt.mouthOpen && interrupt.pose.mouthOpen < .3, "the mouth retargets without snapping");
+assert.ok(!("cheek" in interrupt.pose), "blush follows the smile without a separate animation clock");
+
+const softImpact = situationPose("impact", { ...rest, compression: .1 });
+const hardImpact = situationPose("impact", { ...rest, compression: .9 });
+assert.ok(hardImpact.mouthOpen > softImpact.mouthOpen && hardImpact.browHeight < softImpact.browHeight, "impact follows actual body compression");

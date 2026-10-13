@@ -1,6 +1,6 @@
 # Moteur hybride : fonctionnement, contrats et limites
 
-Le moteur hybride simule une translation et une cage déformable par objet, puis une surface implicite commune. Il s’agit d’un modèle artistique borné. La cage ne représente pas un maillage volumétrique du matériau : sa conservation de volume porte sur son enveloppe, pas sur le volume exact des traits typographiques.
+Le moteur hybride simule une translation et une cage déformable par objet, puis une surface implicite commune. Depuis le cycle personnage du 25 septembre, une mascotte isolée utilise une surface paramétrique lisse suivant la même cage et le même profil SDF ; elle retrouve la surface commune en proximité ou en fusion. Les deux surfaces partagent désormais la teinte et le diamètre optique du gel ; la surface commune interpole le matériau de mascotte et affine ses intersections et normales, tout en conservant la grille de 5,4 mm. Une subdivision ×4 des triangles lisse ensuite les contours, avec allocation compacte et repli uniforme au facteur ×1 si le pool de sommets est insuffisant ; voir la [recette de subdivision](verification/subdivision-fusion-2026-09-25.md). Voir la [recette et ses limites](verification/personnage-softie-2026-09-25.md). Il s’agit d’un modèle artistique borné. La cage ne représente pas un maillage volumétrique du matériau : sa conservation de volume porte sur son enveloppe, pas sur le volume exact des traits typographiques.
 
 ## Répartition des responsabilités
 
@@ -24,8 +24,10 @@ world.beginGrab(id: number, hitX: number, hitY: number, hitZ: number): void;
 world.endGrab(grab: GrabState | null): void;
 world.cancelGrab(grab: GrabState | null): void;
 world.bounce(ids?: readonly number[], strength?: number): void;
-world.step(grab: GrabState | null, reduced: boolean): void;
+world.step(grab: GrabState | null, reduced: boolean, touch?: SurfaceTouch | null): void;
 ```
+
+`step` sans `touch` suit le contrat précédent. Un `touch` pousse la cage au point donné, sans déplacer le centre. Le survol s’en sert pour pencher la gelée vers le pointeur ; un passage du pointeur approfondit cette penche, et au centre il pousse la surface dans le sens du geste. Un appui Malaxer encore sous le seuil de 3 px creuse. Le mouvement réduit ignore le survol et le passage, et garde l’appui.
 
 `endGrab` borne la vitesse de relâchement (0,52 m/s, `vy` minimum −0,2) et allonge la cage au décollage si `vy > 0,08`. `cancelGrab` remet les vitesses à zéro et n’émet pas `release` : une annulation ne lance pas l’objet. `bounce` (Faire rebondir) ajoute une impulsion verticale et un squash, sans passer par une prise. Les événements `grab`, `release`, `impact` et `settled` sont exposés via `onBodyEvent` et `lastEvent` ; le visage les consomme par `grabbing`, `impactAge`, `vy` et le yaw. Après un impact hors prise, il passe à la joie (retour au calme) puis au repos. Le regard de marche suit la vitesse locale, pas l’axe monde.
 
@@ -95,7 +97,9 @@ Un clic inférieur à trois pixels sélectionne. Au-delà, le runtime ouvre d’
 
 `onGrabEnd(cancelled)` est appelé une seule fois, avec `input.grab` encore disponible. Le runtime restaure le checkpoint si `cancelled` est vrai. `pointercancel`, perte de capture, perte de focus de la fenêtre et Escape annulent. Une libération provenant d’un autre pointeur est ignorée. Escape ne réinitialise jamais toute la scène.
 
-`consumeTextInput` possède l’insertion native dans le champ de capture : texte entier, collage et composition. Le gestionnaire global possède uniquement les raccourcis de scène autorisés. Il inspecte la cible, le focus, les ancêtres éditables et le chemin composé de l’événement. Retour arrière n’agit sur la scène depuis le champ dédié que lorsque celui-ci est vide. Aucun filtre temporel ne supprime les lettres identiques.
+L’insertion de texte du chrome est un formulaire Ajouter → Texte : le mot entier est validé, collé ou composé nativement, puis envoyé en une commande `addText`. `consumeTextInput` reste le helper IME du champ dédié (tests) : il possède frappe, collage et composition, et vide le champ après flush. Le gestionnaire global possède uniquement les raccourcis de scène autorisés. Il inspecte la cible, le focus, les ancêtres éditables et le chemin composé de l’événement. Retour arrière n’agit sur la scène depuis le champ dédié que lorsque celui-ci est vide. Aucun filtre temporel ne supprime les lettres identiques.
+
+Admission, locomotion, visage et rendu mascotte sont des modules séparés : `gestures.ts` (admission de transaction), `object-gestures.ts` (Déplacer / rebond), `explore.ts` (ZQSD, saut), `explore-session.ts` (récupération, suivi, enregistrement de marche), `graphics/expression.ts` + `graphics/mascot.ts` (visage), `graphics/bubbles.ts` + `mascot-present.ts` (un cadre : visage puis bulles).
 
 ## Checkpoints
 
@@ -115,6 +119,10 @@ Toutes les commandes passent par Portly selon `AGENTS.md`.
 
 - `scripts/verify-bubbles.ts` : un seul nuage instancié, positions stables à l’intérieur (y compris squash), qualité Éco, auto qui suit le budget, cycle d’ajout/suppression sans fuite.
 - `scripts/verify-services.ts` : `resolvedQuality` mappe Auto sur le budget adapté.
+
+- `scripts/verify-explore.ts` : ZQSD/WASD, saut, récupération hors décor, enregistrement des changements de direction, cibles de rebond, mascotte explorée, un cadre présente visage puis bulles.
+- `scripts/verify-ui-help.ts` : aide Obstacles (Bloc/Rampe) et erreurs récupérables.
+- `scripts/verify-app.ts` : Myrtille et bois des nouvelles scènes, fichiers v1 sans `fusionMode`/`floor`/`quality`/`labProfile`, objet sans couleur refusé, obstacles persistés.
 
 Les bulles internes sont un `InstancedMesh` unique. Leur nombre suit la qualité résolue : Éco les réduit, et les retire à huit mascottes. Les normales GPU utilisent un pas de 0,85 cellule ; l’épaisseur optique a un plancher pour éviter le scintillement des S. La rugosité augmente en rasant, le speculaire diminue.
 

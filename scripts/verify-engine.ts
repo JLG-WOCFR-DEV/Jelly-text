@@ -4,6 +4,8 @@ import { createDefaultDocument, appendText, createJellyApp, PARAMETERS } from '.
 import type { AppCommand, CommandResult, JellyRuntimeAdapter, SceneDocument } from '../src/app/types.ts';
 import type { GrabState } from '../src/physics/world.ts';
 import { cageEnergy } from '../src/physics/cage.ts';
+import { PHYS } from '../src/constants.ts';
+import { RecordingTimeline } from '../src/app/index.ts';
 function assert(value:unknown,message:string):void{if(!value)throw new Error(message);}
 function canonical(value:unknown):unknown{if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([key,entry])=>[key,canonical(entry)]));return value;}
 function equal(a:unknown,b:unknown,message:string):void{assert(JSON.stringify(canonical(a))===JSON.stringify(canonical(b)),`${message}\nactual: ${JSON.stringify(a)}\nexpected: ${JSON.stringify(b)}`);}
@@ -26,6 +28,28 @@ const adapter:JellyRuntimeAdapter={
 };
 engine.load(initial);const app=createJellyApp(adapter,initial);
 try{
+  const clockStart=engine.capture();
+  for(const hitch of [.1,.25,.4]){
+    engine.restore(clockStart);
+    const timeline=new RecordingTimeline();let movementSeconds=0;
+    const tick=engine.stepInteractive(hitch,null,seconds=>{movementSeconds=seconds;});
+    timeline.advance(tick.acceptedSeconds);
+    assert(tick.substeps<=PHYS.maxSubsteps,`${hitch}s hitch must stay within ${PHYS.maxSubsteps} interactive substeps; got ${tick.substeps}`);
+    assert(Math.abs(engine.capture().world.time-clockStart.world.time-tick.substeps*PHYS.step)<1e-9,'reported substeps measure real world progress');
+    assert(movementSeconds===tick.acceptedSeconds&&Math.abs(timeline.elapsedMs-tick.acceptedSeconds*1000)<1e-8,'movement and recording use admitted simulation time');
+    assert(Math.abs(tick.acceptedSeconds+tick.discardedSeconds-hitch)<1e-9,'discarded real time is accounted for');
+    const following=engine.stepInteractive(1/60,null);
+    assert(following.substeps===4,'discarded hitch time never becomes next-frame debt');
+  }
+  engine.restore(clockStart);
+  const exactSteps=engine.step(.4,null);
+  assert(exactSteps===96,'exact replay/capture path still simulates all 400ms');
+  for(const hz of [30,60,90,120,144]){
+    engine.restore(clockStart);
+    for(let frame=0;frame<hz;frame++)engine.stepInteractive(1/hz,null);
+    assert(Math.abs(engine.capture().world.time-clockStart.world.time-1)<1e-9,`${hz}Hz retains fractional steps`);
+  }
+  engine.restore(clockStart);
   const initialEngine=engine.capture(),initialDocument=JSON.stringify(app.getState().document);
   engine.step(.55,null);
   assert(engine.world.bodies[1]!.py<initial.objects[1]!.position[1]-.04,'real body falls under gravity');
@@ -86,7 +110,11 @@ try{
   const beforeBounce=engine.capture();
   const bounceTx=app.beginTransaction('Faire rebondir');
   engine.world.bounce([id]);
-  assert(bounceBody.vy>=.62,'bounce impulse is live before commit');
+  if(bounceBody.mascot){
+    assert(bounceBody.windup>0&&bounceBody.vy<.1,'a grounded mascot crouches before leaving');
+    for(let i=0;i<60&&bounceBody.windup>0;i++)engine.world.step(null,false);
+  }
+  assert(bounceBody.vy>=.5,'bounce impulse is live before commit');
   await app.commitTransaction(bounceTx);
   assert(app.getState().history.undoLabel==='Faire rebondir','bounce is one named history entry');
   ok(await app.dispatch({type:'undo'}),'undo bounce');

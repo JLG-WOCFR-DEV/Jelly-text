@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 1,
+  "kind": "gpu-field-validation",
+  "passed": true,
+  "startedAt": "2026-10-11T16:06:51.708Z",
+  "finishedAt": "2026-10-11T16:06:51.832Z",
+  "device": "",
+  "distanceTolerance": 0.000003,
+  "opticalTolerance": 0.0002,
+  "scenes": [
+    {
+      "name": "glyph-blob",
+      "samples": 186,
+      "surfaceSamples": 90,
+      "maxDistanceError": 5.73951597707123e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "glyph-O",
+      "samples": 186,
+      "surfaceSamples": 138,
+      "maxDistanceError": 4.3001942319487174e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "glyph-B",
+      "samples": 186,
+      "surfaceSamples": 150,
+      "maxDistanceError": 6.073681918516982e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "glyph-8",
+      "samples": 186,
+      "surfaceSamples": 116,
+      "maxDistanceError": 6.358641155279621e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "glyph-J",
+      "samples": 186,
+      "surfaceSamples": 96,
+      "maxDistanceError": 4.4187009407350986e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "glyph-S",
+      "samples": 186,
+      "surfaceSamples": 114,
+      "maxDistanceError": 5.0476705853313986e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "glyph-2",
+      "samples": 186,
+      "surfaceSamples": 114,
+      "maxDistanceError": 7.430283385095882e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "glyph-?",
+      "samples": 186,
+      "surfaceSamples": 94,
+      "maxDistanceError": 7.710260624405052e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "glyph-!",
+      "samples": 186,
+      "surfaceSamples": 72,
+      "maxDistanceError": 4.178265254617397e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "glyph-É",
+      "samples": 186,
+      "surfaceSamples": 120,
+      "maxDistanceError": 4.428532644762395e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "glyph-Ç",
+      "samples": 186,
+      "surfaceSamples": 108,
+      "maxDistanceError": 7.10694290917413e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "geometry-and-squash",
+      "samples": 186,
+      "surfaceSamples": 170,
+      "maxDistanceError": 6.7295495131264316e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "cage-inverse",
+      "samples": 186,
+      "surfaceSamples": 130,
+      "maxDistanceError": 6.369577146975169e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "grab-fallback",
+      "samples": 186,
+      "surfaceSamples": 118,
+      "maxDistanceError": 5.466458390113171e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "smooth-optical-union",
+      "samples": 186,
+      "surfaceSamples": 182,
+      "maxDistanceError": 4.221217382582854e-9,
+      "maxOpticalError": 3.177313478985866e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "tether-optical-projection",
+      "samples": 186,
+      "surfaceSamples": 182,
+      "maxDistanceError": 4.221217382582854e-9,
+      "maxOpticalError": 6.260120222201238e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "brick-shared-boundary",
+      "samples": 186,
+      "surfaceSamples": 132,
+      "maxDistanceError": 4.692605953121598e-9,
+      "maxOpticalError": 2.870214943495597e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "mascot-drop",
+      "samples": 186,
+      "surfaceSamples": 98,
+      "maxDistanceError": 1.5830622659973592e-8,
+      "maxOpticalError": 2.2551827849603967e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "mascot-yaw",
+      "samples": 186,
+      "surfaceSamples": 98,
+      "maxDistanceError": 1.5830622666912486e-8,
+      "maxOpticalError": 2.2551827849603967e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "obstacle-pressure-0",
+      "samples": 186,
+      "surfaceSamples": 56,
+      "maxDistanceError": 2.2212912127728135e-8,
+      "maxOpticalError": 2.2551827849603967e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "obstacle-pressure-1.5707963267948966",
+      "samples": 186,
+      "surfaceSamples": 98,
+      "maxDistanceError": 1.2780823912227068e-8,
+      "maxOpticalError": 2.2551827849603967e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    },
+    {
+      "name": "one-side-recovered",
+      "samples": 186,
+      "surfaceSamples": 76,
+      "maxDistanceError": 1.7207048293166327e-8,
+      "maxOpticalError": 2.2551827849603967e-8,
+      "finite": true,
+      "seamError": 0,
+      "passed": true
+    }
+  ],
+  "errors": []
+}

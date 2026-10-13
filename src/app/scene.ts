@@ -3,6 +3,7 @@ import type { FlavorName } from "../flavors.ts";
 import { glyphAdvance, normalizeChar } from "../sdf/glyphs.ts";
 import { DEFAULT_GEOMETRY, DEFAULT_MATERIAL, LIGHT_PRESETS, PARAMETERS, RECIPES } from "./registry.ts";
 import type { GeometryParameters, MaterialParameters, RecipeId, SceneDocument, SceneObject, Vec3 } from "./types.ts";
+import { MASCOT_SHAPES, isMascotShape } from "../sdf/mascot-shapes.ts";
 
 export const MAX_SCENE_OBJECTS = 128;
 export const MAX_TEXT_LENGTH = 4096;
@@ -25,8 +26,8 @@ export function createDefaultDocument(): SceneDocument {
     engine: "hybrid", quality: "auto", fusionMode: "contact",
     defaults: { flavor: DEFAULT_FLAVOR, recipeId: "jelly", geometry: { ...DEFAULT_GEOMETRY }, parameters: { ...DEFAULT_MATERIAL } },
     objects: [{ id: "initial-blob", char: "blob", flavor: DEFAULT_FLAVOR, recipeId: "jelly", position: [-0.046, 0.18, 0], geometry: { ...DEFAULT_GEOMETRY }, parameters: { ...DEFAULT_MATERIAL } }],
-    light: { ...LIGHT_PRESETS.soft }, floor: "wood",
-    camera: { position: [0.23, 0.155, 0.38], target: [0, 0.038, 0] }, labProfile: "light",
+    light: { ...LIGHT_PRESETS.soft }, floor: "salon",
+    camera: { position: [.42, .32, .75], target: [.04, .055, -.09] }, labProfile: "light",
   };
 }
 
@@ -121,10 +122,12 @@ export function validateScene(input: unknown): SceneDocument {
     const char = string(object.char, "Caractère", 8);
     if (char !== "blob" && (normalizeChar(char) !== char || char === " ")) throw new Error(`Caractère non pris en charge : ${char}.`);
     if (object.mascot !== undefined && (object.mascot !== true || char !== "blob" || object.prop)) throw new Error("Une mascotte doit être un objet en gelée.");
-    if (object.prop !== undefined && (object.prop !== "block" && object.prop !== "ramp" || char !== "blob" || object.mascot)) throw new Error("Un obstacle doit être un bloc ou une rampe distincts de la gelée.");
+    if (object.mascotShape !== undefined && (!object.mascot || !isMascotShape(object.mascotShape))) throw new Error("Forme de mascotte invalide.");
+    if (object.prop !== undefined && (object.prop !== "block" && object.prop !== "ramp" && object.prop !== "post" || char !== "blob" || object.mascot)) throw new Error("Un obstacle doit être un bloc, une rampe ou un poteau distincts de la gelée.");
     return { id, char, flavor: choice(object.flavor, FLAVOR_ORDER, "Couleur"), recipeId: choice(object.recipeId, recipeIds, "Recette"),
       ...(object.mascot ? { mascot: true as const } : {}),
-      ...(object.prop === "block" || object.prop === "ramp" ? { prop: object.prop } : {}),
+      ...(object.mascotShape !== undefined ? { mascotShape: choice(object.mascotShape, MASCOT_SHAPES.map(shape => shape.id), "Forme de mascotte") } : {}),
+      ...(object.prop === "block" || object.prop === "ramp" || object.prop === "post" ? { prop: object.prop } : {}),
       position: vector(object.position, "Position"), geometry: geometry(object.geometry), parameters: parameters(object.parameters) };
   });
   const defaults = record(raw.defaults, "Réglages par défaut");
@@ -145,7 +148,7 @@ export function validateScene(input: unknown): SceneDocument {
     quality: choice(raw.quality ?? "auto", ["auto", "eco", "balanced", "high"], "Qualité"), fusionMode: choice(raw.fusionMode ?? "contact", ["off", "contact", "slow"], "Fusion"),
     defaults: { flavor: choice(defaults.flavor, FLAVOR_ORDER, "Couleur"), recipeId: choice(defaults.recipeId, recipeIds, "Recette"), geometry: geometry(defaults.geometry), parameters: parameters(defaults.parameters) },
     light: { preset: choice(light.preset, ["soft", "side", "back", "custom"], "Éclairage"), azimuth: number(light.azimuth, "Azimut", -180, 180), elevation: number(light.elevation, "Hauteur lumière", 5, 89), intensity: number(light.intensity, "Intensité", 0, 5) },
-    floor: choice(raw.floor ?? "wood", ["plain", "ceramic", "wood"], "Sol"), camera: { position, target }, labProfile: choice(raw.labProfile ?? "light", ["light", "standard", "extended"], "Profil laboratoire"),
+    floor: choice(raw.floor ?? "wood", ["plain", "ceramic", "wood", "salon"], "Sol"), camera: { position, target }, labProfile: choice(raw.labProfile ?? "light", ["light", "standard", "extended"], "Profil laboratoire"),
   };
 }
 

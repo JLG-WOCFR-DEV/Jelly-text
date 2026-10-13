@@ -1,8 +1,15 @@
 import { JELLY_FLAVORS } from "../flavors.ts";
+import type { FlavorName } from "../flavors.ts";
 import {
   FACE_BOARD,
   expressionBoard,
   mouthCurveY,
+  mouthOpening,
+  mouthWidth,
+  cheekWarmth,
+  tongueReveal,
+  eyebrowY,
+  eyelidCurveY,
   type FacePose,
   type FaceSituation,
 } from "../graphics/expression.ts";
@@ -14,36 +21,38 @@ export const FACE_LABELS: Record<FaceSituation, string> = {
   walk: "Marche",
   grab: "Effort",
   lift: "Décollage",
+  fall: "Chute",
   impact: "Impact",
   joy: "Joie",
+  boop: "Boop",
+  cuddle: "Câlin",
   drowsy: "Sommeil",
 };
 
-export function faceMark(pose: FacePose): string {
-  const lid = Math.max(0.12, pose.eyeOpen);
-  const cheek = 0.7 + pose.cheek * 0.55;
-  const eyes = [-11, 11].map((cx) => {
-    const ex = 32 + cx + pose.lookX * 3.2 + pose.sway * 0.6;
-    const ey = 27 + pose.lookY * 1.6;
-    const px = 32 + cx + pose.lookX * 4 + pose.sway * 0.6;
-    const py = 27.2 + pose.lookY * 2.4;
-    return `<ellipse cx="${ex.toFixed(2)}" cy="${ey.toFixed(2)}" rx="4.1" ry="${(6.4 * lid).toFixed(2)}" fill="#18211b"/>
-      <ellipse cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" rx="${(1.8 * pose.pupil).toFixed(2)}" ry="${(2.1 * lid * pose.pupil).toFixed(2)}" fill="#0a120e"/>`;
+export function faceMark(pose: FacePose, flavor: FlavorName = "blueberry"): string {
+  const project = (x: number, y: number) => `${(32 + x * 1050).toFixed(2)},${(34 - y * 1050).toFixed(2)}`;
+  const path = (feature: string, points: string[], filled = false) => `<path data-feature="${feature}" d="M ${points.join(" L ")}${filled ? " Z" : ""}" fill="${filled ? "#101c29" : "none"}" stroke="#101c29" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const eyes = [-.0105, .0105].map(center => {
+    const points = Array.from({ length: 40 }, (_, i) => {
+      const a = i / 40 * Math.PI * 2, x = Math.cos(a) * .0035;
+      return project(center + x + pose.lookX * .0022, .0062 + Math.sin(a) * .0055 * (.075 + .925 * pose.eyeOpen) + eyelidCurveY(x, pose.eyeOpen) + pose.lookY * .0011);
+    });
+    return path("eye", points, true);
   }).join("");
-  const cheeks = [-8.4, 8.4].map((cx) => {
-    const x = 32 + cx + pose.sway * 0.8 * Math.sign(cx);
-    return `<ellipse cx="${x.toFixed(2)}" cy="${(41.2).toFixed(2)}" rx="${(2.4 * cheek).toFixed(2)}" ry="${(1.7 * cheek).toFixed(2)}" fill="#7a4a58" opacity="${(0.18 + pose.cheek * 0.35).toFixed(2)}"/>`;
-  }).join("");
-  const mouth = Array.from({ length: 9 }, (_, i) => {
-    const x = (i / 8 * 2 - 1) * 0.0065;
-    const y = mouthCurveY(x, -0.0058, pose);
-    const sx = 32 + x / 0.0065 * 12;
-    const sy = 46 + (-0.0058 - y) / 0.006 * 22;
-    return `${sx.toFixed(2)},${sy.toFixed(2)}`;
-  });
-  return `<path d="M32 7.5 C46 14 54 30 50 48 C47 61 17 61 14 48 C10 30 18 14 32 7.5Z" fill="${JELLY_FLAVORS.blueberry.surface}"/>
-    ${eyes}${cheeks}
-    <path d="M ${mouth.join(" L ")}" fill="none" stroke="#18211b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const brows = [-1, 1].map(side => path("brow", Array.from({ length: 13 }, (_, i) => {
+    const x = (i / 12 * 2 - 1) * .0042;
+    return project(side * .0105 + x, eyebrowY(x, side, pose));
+  }))).join("");
+  const mouth = path("mouth", Array.from({ length: 40 }, (_, i) => {
+    const a = i / 40 * Math.PI * 2, x = Math.cos(a) * .0065;
+    return project(x * mouthWidth(pose), mouthCurveY(x, -.0068, pose) + Math.sin(a) * (.00055 + .0036 * mouthOpening(pose)));
+  }), true);
+  const cheeks = [-.017, .017].map(center => `<ellipse data-feature="cheek" cx="${32 + center * 1050}" cy="${34 - (-.0018 + pose.smile * .0006) * 1050}" rx="${.0027 * cheekWarmth(pose) * 1050}" ry="${.00135 * cheekWarmth(pose) * 1050}" fill="#f59fae" opacity=".48"/>`).join("");
+  const tongue = tongueReveal(pose);
+  const tongueMark = tongue > .01 ? `<ellipse data-feature="tongue" cx="32" cy="${34 + (.0068 + .0022 * mouthOpening(pose)) * 1050}" rx="${.0027 * tongue * 1050}" ry="${.0009 * tongue * 1050}" fill="#f3a6b9"/>` : "";
+  const highlights = pose.eyeOpen > .22 ? [-.0105, .0105].map(center => `<ellipse data-feature="pupil" cx="${32 + (center - .00065 + pose.lookX * .0022) * 1050}" cy="${34 - (.0076 + pose.lookY * .0011) * 1050}" rx=".68" ry="${.9 * pose.eyeOpen}" fill="#e5f2ff"/><ellipse data-feature="glint" cx="${32 + (center + .0012 + pose.lookX * .0022) * 1050}" cy="${34 - (.0047 + pose.lookY * .0011) * 1050}" rx=".36" ry="${.44 * pose.eyeOpen}" fill="#e5f2ff"/>`).join("") : "";
+  return `<path d="M32 7.5 C46 14 54 30 50 48 C47 61 17 61 14 48 C10 30 18 14 32 7.5Z" fill="${JELLY_FLAVORS[flavor].surface}"/>${cheeks}${eyes}${highlights}${brows}${mouth}${tongueMark}`;
+
 }
 
 export type ExpressionBoardHandle = {
@@ -57,7 +66,7 @@ export function mountExpressionBoard(): ExpressionBoardHandle {
   element.setAttribute("role", "group");
   element.setAttribute("aria-label", "Planche d’expressions");
   element.append(el("h3", undefined, "Visage"));
-  element.append(el("p", "control-hint", "Chaque réaction a sa place. L’impact coupe le reste ; le clignement s’arrête si tu réduis les animations."));
+  element.append(el("p", "control-hint", "Le visage réagit à tes gestes : effort quand tu tires, surprise au décollage, joie après le rebond."));
   const grid = el("div", "expression-board-grid");
   const poses = expressionBoard(1.2);
   for (const situation of FACE_BOARD) {

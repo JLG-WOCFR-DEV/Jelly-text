@@ -99,6 +99,12 @@ export function createParameterSlider(options: ParameterSliderOptions): Paramete
     void begin();
   };
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === "Escape" && editing) {
+      event.preventDefault();
+      event.stopPropagation();
+      finish(true);
+      return;
+    }
     if (!GESTURE_KEYS.includes(event.key)) return;
     void begin();
   };

@@ -1,5 +1,5 @@
 import { BRICK_CELLS, MAX_BRICKS, BrickPlanner, bodyBounds } from '../src/sdf/bricks.ts';
-import { GPU_MAX_BODIES, GPU_MAX_LINKS, SCENE_FLOATS, packGpuScene } from '../src/sdf/gpu-field.ts';
+import { GPU_MAX_BODIES, GPU_MAX_LINKS, SCENE_FLOATS, BRICK_OFFSET, DIRTY_OFFSET, packGpuScene } from '../src/sdf/gpu-field.ts';
 import { MESH } from '../src/constants.ts';
 import type { BodySample,Tether } from '../src/sdf/field.ts';
 function assert(value:unknown,message:string):void{if(!value)throw new Error(message);}
@@ -37,3 +37,12 @@ throws(()=>packGpuScene(staging,[a],Array.from({length:GPU_MAX_LINKS+1},()=>teth
 const deformed=body(1);deformed.cage={halfX:.04,halfY:.04,halfZ:.04,displacements:Array.from({length:24},(_,i)=>i%3===0?.02:0)};
 assert(bodyBounds(deformed).max[0]>bodyBounds(a).max[0]+.015,'cage deformation expands dirty bounds');
 console.log('verify-bricks: ok (stable resolution, old/new dirty regions, deletion, capacity rejection, deformation bounds)');
+
+// Compact allocation scans all slots, including inactive holes and reused slots.
+packGpuScene(staging,[a],[],[{key:"0,0,0",slot:17,origin:[0,0,0]}],[]);
+assert(staging[BRICK_OFFSET+17*4+3]===1,"active brick flag is packed");
+packGpuScene(staging,[b],[],[{key:"1,0,0",slot:2,origin:[.0432,0,0]}],[]);
+assert(staging[BRICK_OFFSET+17*4+3]===0&&staging[BRICK_OFFSET+2*4+3]===1,"removed brick cannot participate in compact allocation");
+packGpuScene(staging,[],[],[],[]);
+assert(staging.slice(BRICK_OFFSET,DIRTY_OFFSET).every(v=>v===0),"empty scene clears all slot occupancy");
+console.log("verify-bricks: compact allocation occupancy and slot reuse passed");

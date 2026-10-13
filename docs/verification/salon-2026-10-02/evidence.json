@@ -1,0 +1,60 @@
+{
+  "date": "2026-10-02",
+  "request": "Changer la surface par défaut pour créer un salon; Blender disponible pour le mobilier.",
+  "preview": "http://127.0.0.1:5273/",
+  "features": [
+    "Salon par défaut pour les nouvelles compositions, avec parquet et tapis sur le plan de contact physique",
+    "Canapé sauge, coussins, fenêtre et rideaux, plante, table, livres, tasse, lampe et tableau modelés dans Blender",
+    "Choix Salon ajouté dans Lumière → Sol et décor; anciens sols et anciens fichiers conservés",
+    "Cadrage plus ouvert à l’entrée dans le salon, compris dans la transaction annulable",
+    "Ombres de contact du mobilier et des gelées, atténuées lorsque celles-ci quittent le sol"
+  ],
+  "asset": {
+    "source": "assets/salon/salon.blend",
+    "generator": "scripts/build-salon.py",
+    "runtime": "src/assets/salon.glb",
+    "bytes": 396824,
+    "meshes": 13,
+    "triangles": 13956,
+    "externalTextures": 0,
+    "generationPortlyJob": "tmp_0f674088"
+  },
+  "validation": {
+    "fullCheck": { "portlyJob": "tmp_a9e0761f", "command": "npm run check", "exitCode": 0 },
+    "sceneAssertions": 146,
+    "lightPanelAssertions": 39,
+    "salonAssertions": 32,
+    "contactShadowAssertions": 14,
+    "contactResourceLifecycle": "Shared geometry, material and instance buffers disposed once; switching surfaces reuses resources; idle does not upload unchanged buffers",
+    "legacyCompatibility": "Absent floor in older files remains wood; salon survives encode/decode",
+    "production": { "includesSalonGLB": true, "relativeAssetURLs": true, "javascriptGzipKB": 389.85 },
+    "gitDiffCheck": "passed",
+    "browserConsoleErrors": []
+  },
+  "browser": {
+    "composition": "Duo · Gelée et bonbon",
+    "floor": "salon",
+    "bodyCount": 2,
+    "decorMeshes": 13,
+    "contactShadows": 11,
+    "mobileDrag": { "before": "-0.055,0.028,0.000,0.000", "after": "-0.032,0.028,-0.000,0.000", "undoRestored": true },
+    "floorChange": { "woodDecorMeshes": 0, "undoRestoredSalonMeshes": 13, "bodyCountPreserved": true },
+    "captures": [
+      { "path": "desktop.png", "width": 1224, "height": 1228 },
+      { "path": "mobile.png", "width": 390, "height": 844 }
+    ],
+    "viewportReset": true
+  },
+  "finishReview": {
+    "initialDisposition": "fix",
+    "materialFix": "Readable soft contact shadows under jelly and at furniture contact points while preserving bright room lighting",
+    "verdictPass": "resolved",
+    "finalDisposition": "ship",
+    "visualRounds": 2
+  },
+  "documentation": {
+    "readmeUpdated": true,
+    "designSystemBoundary": "Ordinary extension; incumbent DESIGN.md and .impeccable/design.json preserved",
+    "report": "design-fit.md"
+  }
+}

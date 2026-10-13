@@ -1,0 +1,64 @@
+{
+  "date": "2026-10-12",
+  "scene": "Petite famille",
+  "characters": [
+    "Mochi",
+    "Nuage",
+    "Lapin",
+    "Étoile",
+    "Petit fantôme"
+  ],
+  "excluded": "Haricot",
+  "check": {
+    "command": "npm run check",
+    "portlyJob": "tmp_28251093",
+    "exitCode": 0
+  },
+  "gpu": {
+    "passed": true,
+    "total": 37,
+    "errors": []
+  },
+  "desktop": {
+    "allocated": "78991004",
+    "bodyCount": "5",
+    "bricks": "0",
+    "bubbles": "80",
+    "caustic": "1024",
+    "contactDepth": "0.00000",
+    "contactShadows": "5",
+    "decorMeshes": "0",
+    "dirtyBricks": "0",
+    "engine": "hybrid",
+    "face": "rest rest rest rest rest",
+    "floor": "plain",
+    "frameSamples": "180",
+    "geometries": "68",
+    "gesture": "rest",
+    "grabbing": "0",
+    "grounded": "1",
+    "inclusions": "0",
+    "mascot": "-0.150,0.035,-0.095,0.000",
+    "median": "16.7",
+    "mesher": "gpu",
+    "p95": "18.4",
+    "paused": "1",
+    "quality": "high",
+    "simulationTime": "97.698",
+    "solidContacts": "0",
+    "testid": "jelly-canvas",
+    "tethers": "0",
+    "textures": "41",
+    "tool": "move",
+    "transaction": ""
+  },
+  "mobile": {
+    "bodyWidth": 390,
+    "documentWidth": 390,
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  "console": []
+}

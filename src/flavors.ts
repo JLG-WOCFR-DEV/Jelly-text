@@ -5,7 +5,15 @@ export type JellyFlavor = {
   readonly absorption: readonly [number, number, number];
 };
 
-export type FlavorName = "lime" | "strawberry" | "blueberry" | "lemon";
+export type FlavorName =
+  | "lime"
+  | "strawberry"
+  | "blueberry"
+  | "lemon"
+  | "yuzu"
+  | "cassis"
+  | "cola"
+  | "tofu";
 
 export const JELLY_FLAVORS: Record<FlavorName, JellyFlavor> = {
   lime: {
@@ -32,6 +40,31 @@ export const JELLY_FLAVORS: Record<FlavorName, JellyFlavor> = {
     surface: "#fff06a",
     absorption: [8, 8, 112],
   },
+  // Pale gels. The named piece inside is drawn by the inclusion field, not by this wash.
+  yuzu: {
+    name: "yuzu",
+    label: "Yuzu",
+    surface: "#fff3c9",
+    absorption: [5, 8, 22],
+  },
+  cassis: {
+    name: "cassis",
+    label: "Cassis",
+    surface: "#f6d0e6",
+    absorption: [7, 18, 12],
+  },
+  cola: {
+    name: "cola",
+    label: "Cola",
+    surface: "#f8e2bc",
+    absorption: [7, 14, 30],
+  },
+  tofu: {
+    name: "tofu",
+    label: "Tofu soyeux",
+    surface: "#f6f3ec",
+    absorption: [3, 4, 6],
+  },
 };
 
 export const FLAVOR_ORDER: readonly FlavorName[] = [
@@ -39,6 +72,10 @@ export const FLAVOR_ORDER: readonly FlavorName[] = [
   "strawberry",
   "blueberry",
   "lemon",
+  "yuzu",
+  "cassis",
+  "cola",
+  "tofu",
 ];
 
 export const DEFAULT_FLAVOR: FlavorName = "blueberry";

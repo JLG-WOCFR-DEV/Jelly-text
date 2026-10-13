@@ -1,4 +1,5 @@
 import * as THREE from "three/webgpu";
+import { syncJellyEnvironment } from "../graphics/jelly-material.ts";
 import { HybridEngine, type HybridCheckpoint } from "./hybrid.ts";
 import { MpmLaboratory, type LabGrab } from "../lab/laboratory.ts";
 import { seedLaboratory, LAB_DOMAIN } from "../lab/seed.ts";
@@ -29,6 +30,7 @@ export class EngineHost {
         await laboratory.init(this.renderer,doc,{profile:doc.labProfile});
         this.mesh=new THREE.Mesh(laboratory.geometry,this.material);this.mesh.frustumCulled=false;this.mesh.name="volumetric-surface";laboratory.updateSurface();
       }
+      this.mesh.onBeforeRender=(_renderer,scene)=>syncJellyEnvironment(this.material,scene);
       this.mesh.castShadow=true;this.mesh.layers.enable(1);this.scene.add(this.mesh);
     }catch(error){this.dispose();throw error;}
   }

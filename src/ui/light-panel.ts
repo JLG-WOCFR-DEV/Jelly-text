@@ -34,9 +34,10 @@ const PRESETS = [
 ] as const satisfies ReadonlyArray<{ value: Exclude<LightPreset, "custom">; label: string }>;
 
 const FLOORS: ReadonlyArray<{ value: FloorKind; label: string }> = [
+  { value: "salon", label: "Salon · parquet et tapis" },
   { value: "ceramic", label: "Céramique" },
-  { value: "wood", label: "Bois" },
-  { value: "plain", label: "Clair" },
+  { value: "wood", label: "Parquet miel" },
+  { value: "plain", label: "Travertin crème" },
 ];
 
 const LIGHT_SLIDERS: ReadonlyArray<SliderSpec & { id: "azimuth" | "elevation" | "intensity" }> = [
@@ -194,7 +195,7 @@ export function mountLightPanel(app: JellyApp, options: LightPanelOptions): Ligh
     presets,
     restore,
     ...sliders.map((row) => row.slider.element),
-    labeled("Sol", floor),
+    labeled("Sol et décor", floor),
   );
 
   return {
