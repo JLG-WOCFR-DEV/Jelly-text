@@ -5,7 +5,7 @@ import type { AppCommand, JellyApp, JellyRuntimeAdapter, SceneDocument } from ".
 
 const REPLAYABLE_COMMANDS = new Set<AppCommand["type"]>([
   "addText", "applyText", "addBlob", "setMascotShape", "select", "deleteSelection", "swallowLetter", "duplicateSelection", "setColor", "applyRecipe", "setParameter",
-  "setFusionMode", "setQuality", "setEngine", "setLabProfile", "setLight", "setFloor", "setCamera", "setPaused", "moveObjects", "alignSelection", "recenter", "reset", "loadScene", "renameScene",
+  "setFusionMode", "setQuality", "setEngine", "setLabProfile", "setLight", "setFloor", "setWaveMachine", "setCamera", "setPaused", "moveObjects", "alignSelection", "recenter", "reset", "loadScene", "renameScene",
 ]);
 
 export class ReplayCommandError extends Error {

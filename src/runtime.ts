@@ -49,7 +49,7 @@ import { TICKLE } from "./graphics/expression.ts";
 import { MoodTracker } from "./graphics/mascot-mood.ts";
 
 const BASE_COMMANDS=["setEngine","setLabProfile","setColor","applyRecipe","setLight","setFloor","setCamera","setQuality","setPaused","frameAll","reset","loadScene","exportImage","compare","cancelOperation","startRecording","stopRecording","playRecording","stopPlayback","rewindRecording","exportAnimation"] as const;
-const HYBRID_COMMANDS=[...BASE_COMMANDS,"addText","applyText","addBlob","setMascotShape","deleteSelection","swallowLetter","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
+const HYBRID_COMMANDS=[...BASE_COMMANDS,"setWaveMachine","addText","applyText","addBlob","setMascotShape","deleteSelection","swallowLetter","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
 const success=(data?:unknown):CommandResult=>({ok:true,data});
 const fail=(message:string):CommandResult=>({ok:false,code:"recoverable-error",message});
 const pngUrl=(blob:Blob):Promise<string>=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
@@ -119,7 +119,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(body){body.swallowedBy=0;body.swallow=0;body.slurp=0;body.asleep=false;}
   };
   const onBodyEvent=(event:BodyEvent)=>{
-    if(event.type==="settled")return;
+    if(event.type==="settled"||event.type==="waveLift"||event.type==="waveHit"||event.type==="waterEnter")return;
     if(event.type==="swallow"){
       // Clips and exports replay the recorded document command instead.
       if(!playing&&!operation&&event.letter!==undefined)void swallow(event.id,event.letter);

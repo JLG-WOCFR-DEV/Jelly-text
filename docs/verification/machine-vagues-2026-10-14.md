@@ -18,3 +18,12 @@ Travail isolé dans `Jelly-text-wt-vagues`, branche `codex/machine-vagues`, depu
 - Supprimé : `WaterRipples` et ses anneaux purement décoratifs. La pause fige le champ ; un déplacement en pause agit lors du prochain pas physique.
 - Tests CPU : CFL **0,225 / 0,148** (< 1), impulsion arrivant au mur puis revenant au centre, énergie décroissante sans source, dix minutes finies en haute et Éco, instantanés exacts, 30/60/120 Hz identiques, sillage mesurable, six formes toujours flottantes (593 assertions bassin, 22 assertions champ). La lisibilité visuelle du sillage reste à qualifier avec le rendu du lot 3.
 - Suite complète `npm run check` verte : Portly `tmp_a9a69f3f`, [journal](machine-vagues-2026-10-14/lot-1-check.log). Recette Chrome sans erreur JS : `tmp_4d5e9eb8`, [captures intermédiaires](machine-vagues-2026-10-14/field/review.json).
+
+## Lot 2 — Document, commande et source
+
+- Implémenté : `waveMachine` optionnel et validé, absence conservée à l’import, commande `setWaveMachine`, historique « Machine à vagues », enregistrement/relecture. Refus sans bassin et en laboratoire ; retirer le bassin retire son réglage (annulable).
+- Pale physique au bord −X : bande forcée, périodes 1,8 / 1,4 / 1,0 s, amplitudes source 2 / 4 / 7 mm. Montée 1,5 s, arrêt 2 s, phase et départ dans l’instantané. Mode effectif plafonné à Douce en mouvement réduit. Limite dissipative à ±14 mm, soit 5 mm sous le rebord ; aucun débordement.
+- Événements par corps `waveLift`, `waveHit`, `waterEnter`, intensité et cadence bornée sur l’horloge physique. Réactions branchées au lot 5.
+- Tests CPU : annuler/rétablir et deux relectures de 10 s donnent des instantanés **strictement identiques**, donc positions à mieux que 1e−6. Après 40 s, dérive vers +X de **1,33 / 3,48 / 56,78 mm** (Douce / Houle / Tempête), sans passage de paroi ; crêtes observées **2,51 / 5,17 / 6,52 mm**. Les interférences modulent la hauteur hors de la source.
+- Ce lot qualifie le comportement CPU, pas encore l’aspect de la machine ni la lecture visuelle des vagues.
+- `npm run check` vert, Portly `tmp_3a092f5c` ; 7 437 assertions machine. [Journal](machine-vagues-2026-10-14/lot-2-check.log).

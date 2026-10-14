@@ -24,6 +24,7 @@ import { clamp, mix } from "../sdf/ops.ts";
 import { createCage, stepCage, settleCage, cageEnergy, type CageState } from "./cage.ts";
 import { resolveSolid, heightOnSolid, type SolidBody } from "./solids.ts";
 import { BASIN, applyBuoyancy, basinFloor, inBasin, resolveBasin, submergedFraction } from "./water.ts";
+import { WaveMachine, type WaveMachineSnapshot, type WaveMode } from "./wave-machine.ts";
 import { WaterField, type WaterFieldSnapshot } from "./water-field.ts";
 import { yawWorldXZ, unyawWorldXZ } from "../sdf/mascot-profile.ts";
 import { mascotShapeBounds, type MascotShape } from "../sdf/mascot-shapes.ts";
@@ -39,14 +40,14 @@ export const DEFAULT_WORLD_CONFIG: Readonly<WorldConfig> = Object.freeze({
   fusionMode: "contact", softness: .45, adhesion: .55, melt: .25, preserveLetters: .85,
   size: 1, spacing: LETTER.cursorGap, thickness: 1, roundness: 1,
 });
-export type BodyEventKind = "grab" | "release" | "impact" | "settled" | "crouch" | "launch" | "gulp" | "swallow";
+export type BodyEventKind = "grab" | "release" | "impact" | "settled" | "crouch" | "launch" | "gulp" | "swallow" | "waveLift" | "waveHit" | "waterEnter";
 /** `speed` is the closing speed of an impact, in m/s. `letter` is the body a mascot gulps or swallowed. */
-export type BodyEvent = { type: BodyEventKind; id: number; speed?: number; letter?: number };
+export type BodyEvent = { type: BodyEventKind; id: number; speed?: number; intensity?: number; letter?: number };
 export type BodySnapshot = Omit<JellyBody, "makeCage" | "toSample">;
 export type WorldSnapshot = {
   version: 1; bodies: BodySnapshot[]; links: Link[]; cursorX: number; time: number; nextId: number;
   config: WorldConfig; cooldowns: [string,number][]; contactAges: [string,number][]; topologyTime: number;
-  basin?: boolean; water?: WaterFieldSnapshot; waterTracks?: [number, WaterTrack][];
+  basin?: boolean; water?: WaterFieldSnapshot; waterTracks?: [number, WaterTrack][]; waveMachine?: WaveMachineSnapshot;
 };
 
 let nextId = 1;
@@ -174,7 +175,7 @@ export type GrabState = {
   velZ: number;
 };
 
-type WaterTrack = { x: number; z: number; fraction: number };
+type WaterTrack = { x: number; z: number; fraction: number; crestAt: number; entryAt: number };
 
 export class JellyWorld {
   bodies: JellyBody[] = [];
@@ -189,6 +190,7 @@ export class JellyWorld {
   solids: SolidBody[] = [];
   basin = false;
   water: WaterField | null = null;
+  waveMachine = new WaveMachine();
   private waterTracks = new Map<number, WaterTrack>();
   lastEvent: BodyEvent | null = null;
   onBodyEvent: ((event: BodyEvent) => void) | null = null;
@@ -197,8 +199,13 @@ export class JellyWorld {
     if (this.basin === active) return;
     this.basin = active;
     this.water = active ? new WaterField() : null;
-    this.waterTracks.clear();
+    this.waterTracks.clear(); this.waveMachine = new WaveMachine();
     for (const body of this.bodies) this.wake(body);
+  }
+
+  setWaveMachine(mode: WaveMode, reduced = false): void {
+    if (!this.basin) throw new Error("La machine nécessite le bassin.");
+    this.waveMachine.setMode(mode, this.time, reduced);
   }
 
   setWaterQuality(quality: string): void {
@@ -228,7 +235,17 @@ export class JellyWorld {
         const amount = (volume * .025 + travel * .9 * fraction) * (reduced ? .35 : 1);
         if (Math.abs(amount) > 1e-8) water.addImpulse(old.x, old.z, Math.min(.065, Math.max(.025, body.radius * 1.2)), amount);
       }
-      this.waterTracks.set(body.id, { x: body.px, z: body.pz, fraction });
+      let crestAt = old?.crestAt ?? -10, entryAt = old?.entryAt ?? -10;
+      if (fraction > .01 && old && old.fraction <= .01 && this.time - entryAt > .6) {
+        entryAt = this.time; this.emit({ type: "waterEnter", id: body.id, intensity: Math.min(1, Math.abs(body.vy) / .4) });
+      }
+      const sample = water.sample(body.px, body.pz);
+      if (fraction > .03 && !body.grabbing && sample.height > BASIN.level + .00015 && sample.vy > .0008 && this.time - crestAt > .8) {
+        crestAt = this.time;
+        const intensity = Math.min(1, sample.vy / .04);
+        this.emit({ type: sample.vy > .018 && !reduced ? "waveHit" : "waveLift", id: body.id, intensity, speed: sample.vy * 12 });
+      }
+      this.waterTracks.set(body.id, { x: body.px, z: body.pz, fraction, crestAt, entryAt });
     }
     for (const id of this.waterTracks.keys()) if (!live.has(id)) this.waterTracks.delete(id);
   }
@@ -313,7 +330,7 @@ export class JellyWorld {
     this.links = [];
     this.cursorX = 0.08;
     this.time = 0;
-    this.water = this.basin ? new WaterField() : null; this.waterTracks.clear();
+    this.water = this.basin ? new WaterField() : null; this.waterTracks.clear(); this.waveMachine = new WaveMachine();
     this.topologyTime = 0;
     this.cooldowns.clear();
     this.contactAges.clear();
@@ -420,6 +437,7 @@ export class JellyWorld {
     if (this.water) {
       this.coupleWater(reduced);
       if (!reduced) this.water.addImpulse(-.23, -.04, .045, Math.sin(this.time * 1.1) * .000003);
+      this.waveMachine.step(this.water, this.time, reduced);
       this.water.step();
     }
     const samples = this.samples();
@@ -643,7 +661,7 @@ export class JellyWorld {
   snapshot(): WorldSnapshot {
     return structuredClone({version:1 as const,bodies:this.bodies,links:this.links,cursorX:this.cursorX,time:this.time,nextId,
       config:this.config,cooldowns:[...this.cooldowns],contactAges:[...this.contactAges],topologyTime:this.topologyTime,basin:this.basin,
-      ...(this.water ? { water:this.water.snapshot(), waterTracks:[...this.waterTracks] } : {})});
+      ...(this.water ? { water:this.water.snapshot(), waterTracks:[...this.waterTracks], waveMachine:this.waveMachine.snapshot() } : {})});
   }
 
   captureSnapshot(): WorldSnapshot { return this.snapshot(); }
@@ -669,6 +687,7 @@ export class JellyWorld {
     this.water = this.basin ? new WaterField(copy.water?.nx === 64 ? "eco" : "high", copy.water?.reflection, copy.water?.damping) : null;
     if (this.water && copy.water) this.water.restore(copy.water);
     this.waterTracks = new Map(copy.waterTracks ?? []);
+    this.waveMachine = new WaveMachine(); if (copy.waveMachine) this.waveMachine.restore(copy.waveMachine);
     this.contactCache.clear();
     this.config=copy.config;this.cooldowns=new Map(copy.cooldowns);this.contactAges=new Map(copy.contactAges);this.topologyTime=copy.topologyTime;
     this.lastEvent=null;

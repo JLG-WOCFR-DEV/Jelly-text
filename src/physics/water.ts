@@ -55,7 +55,7 @@ export function applyBuoyancy(body: FloatingBody, dt: number, time: number, redu
   body.vy += PHYS.gravity * fraction / BASIN.densityRatio * dt;
   const drag = Math.exp(-2.8 * fraction * dt), vertical = Math.exp(-7 * fraction * dt);
   // Pressure follows the local slope; travelling crests carry a small Stokes drift.
-  const driftX = -water.dx * water.vy * 2, driftZ = -water.dz * water.vy * 2;
+  const driftX = -water.dx * water.vy * 24, driftZ = -water.dz * water.vy * 24;
   body.vx = body.vx * drag + (-water.dx * .10 + driftX) * fraction * dt;
   body.vz = body.vz * drag + (-water.dz * .10 + driftZ) * fraction * dt;
   body.vy = water.vy * .35 + (body.vy - water.vy * .35) * vertical;

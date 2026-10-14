@@ -11,6 +11,7 @@ const localCommands = new Set(["select", "openPanel", "dismissMessage", "undo", 
 const actionCommands = new Set(["exportImage", "compare", "cancelOperation", "startRecording", "stopRecording", "playRecording", "stopPlayback", "rewindRecording", "exportAnimation"]);
 const autoFrameCommands = new Set(["addText", "addBlob", "applyText", "setMascotShape"]);
 const labels: Partial<Record<AppCommand["type"], string>> = {
+  setWaveMachine: "Machine à vagues",
   addText: "Ajouter du texte", applyText: "Modifier le texte", addBlob: "Ajouter une goutte", deleteSelection: "Supprimer", swallowLetter: "Avaler une lettre", duplicateSelection: "Dupliquer",
   setColor: "Changer la couleur", setMascotShape: "Changer la forme du personnage", applyRecipe: "Changer la recette", setParameter: "Modifier un réglage", moveObjects: "Déplacer", alignSelection: "Aligner",
   recenter: "Recentrer", reset: "Réinitialiser", loadScene: "Charger une scène", renameScene: "Renommer la scène", setLight: "Changer la lumière",
@@ -216,6 +217,7 @@ export class JellyAppController implements JellyApp {
 
   private checkDocument(document: SceneDocument): Extract<CommandResult, { ok: false }> | null {
     if (document.engine === "volumetric" && document.objects.some(object => object.mascot || object.prop)) return failure("unavailable", "Les mascottes et obstacles utilisent le moteur hybride. Retire-les avant de passer au laboratoire.") as Extract<CommandResult, { ok: false }>;
+    if (document.waveMachine && document.waveMachine.mode !== "off" && (document.engine !== "hybrid" || document.floor !== "pool")) return failure("unavailable", "La machine à vagues nécessite le bassin et le moteur hybride.") as Extract<CommandResult, { ok: false }>;
     if (document.engine === "volumetric" && document.floor === "pool") return failure("unavailable", "Le bassin utilise le moteur hybride. Choisis un autre décor avant de passer au laboratoire.") as Extract<CommandResult, { ok: false }>;
     const capabilities = this.adapter.getCapabilities(document.engine);
     if (!capabilities.availableEngines.includes(document.engine)) return { ok: false, code: "unavailable", message: "Ce moteur n’est pas disponible dans cette version." };
@@ -390,7 +392,13 @@ export class JellyAppController implements JellyApp {
         if (!preset && Object.keys(command.value).length) next.light.preset = "custom";
         break;
       }
-      case "setFloor": next.floor = command.floor; break;
+      case "setFloor":
+        next.floor = command.floor;
+        if (command.floor !== "pool") delete next.waveMachine;
+        break;
+      case "setWaveMachine":
+        if (next.engine !== "hybrid" || next.floor !== "pool") return failure("unavailable", "La machine à vagues nécessite le bassin et le moteur hybride.");
+        next.waveMachine = { mode: command.mode }; break;
       case "setCamera": next.camera = { position: command.position, target: command.target }; break;
       case "moveObjects":
         if (!Array.isArray(command.positions) || new Set(command.positions.map((move) => move.id)).size !== command.positions.length) return failure("invalid-value", "Déplacement invalide.");
