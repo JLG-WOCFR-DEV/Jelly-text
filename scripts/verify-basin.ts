@@ -4,7 +4,7 @@ import { BASIN, applyBuoyancy, basinRadius, inBasin, resolveBasin, submergedFrac
 import { PHYS } from "../src/constants.ts";
 import { bodyHalfHeight } from "../src/sdf/field.ts";
 import { MASCOT_SHAPES } from "../src/sdf/mascot-shapes.ts";
-import { WaterRipples } from "../src/graphics/water-ripples.ts";
+import { WaterField } from "../src/physics/water-field.ts";
 import { Basin } from "../src/graphics/basin.ts";
 import { createMockApp, decodeScene, encodeScene } from "../src/app/index.ts";
 import { sceneForUI } from "../src/ui/fixtures.ts";
@@ -41,19 +41,6 @@ for (const time of [0,.5,3,200]) for (const [x,z] of [[0,0],[.1,.05],[BASIN.rx,0
   assert(Object.values(sample).every(Number.isFinite) && Math.abs(sample.height-BASIN.level)<.003, "wave heights and normals remain finite and small");
   assert(waterSample(x!,z!,time,true).height === BASIN.level, "reduced motion removes ambient waves");
 }
-const wakes = new WaterRipples(); body.px = 0; body.py = .15; wakes.update([body.toSample()],0,false);
-body.py = BASIN.level; wakes.update([body.toSample()],.1,false);
-assert(wakes.ripples.length === 1, "entering the water launches a ring");
-const paused = JSON.stringify(wakes.sample(.015,.02,.1,false)); wakes.update([body.toSample()],.1,false);
-assert(wakes.ripples.length === 1 && JSON.stringify(wakes.sample(.015,.02,.1,false)) === paused, "pause freezes the wakes");
-body.px = .05; wakes.update([body.toSample()],.1,false);
-assert(wakes.ripples.length === 2 && wakes.ripples[1]!.x === 0, "manual movement at a paused clock leaves a wake behind the body");
-body.vx = .2;
-for (let i=1;i<50;i++) wakes.update([body.toSample()],.1+i*.15,false);
-assert(wakes.ripples.length <= 12, "wake storage is bounded during a long swim");
-wakes.update([],12,false); assert(wakes.ripples.length === 0, "old rings decay without orphan bodies");
-wakes.update([body.toSample()],0,false); assert(wakes.ripples.length === 0, "rewinding clears waves from the future");
-
 const pool = sceneForUI("pool")!;
 assert(pool.floor === "pool" && pool.objects.length === 3 && pool.objects.every(object=>object.mascot), "the demonstration has three real floating companions");
 assert(decodeScene(encodeScene(pool)).floor === "pool", "water is retained by export and import");
@@ -63,14 +50,19 @@ await app.dispatch({type:"undo"}); assert(app.getState().document.floor === orig
 await app.dispatch({type:"redo"}); assert(app.getState().document.floor === "pool", "redo restores it");
 
 const basin = new Basin(), scene = new THREE.Scene(); scene.add(basin.group); basin.setActive(true);
-basin.update([body.toSample()],1,false,"high");
+const field = new WaterField(); field.addImpulse(0,0,.04,.02); field.step();
+basin.update([body.toSample()],1,false,"high",field);
 assert(basin.water.material.ior === 1.333 && basin.water.material.transmission > .9, "water uses refractive physical optics");
-assert(basin.water.layers.mask === 1 && basin.group.children.length === 4, "water and ceramic stay out of the jelly caustic capture");
+assert(basin.water.layers.mask === 1 && basin.group.children.length === 5, "water and ceramic stay out of the jelly caustic capture");
 const normal = basin.water.geometry.getAttribute("normal"), position = basin.water.geometry.getAttribute("position") as THREE.BufferAttribute;
 for (let i=0;i<position.count;i+=20) assert(Math.abs(Math.hypot(normal.getX(i),normal.getY(i),normal.getZ(i))-1)<1e-6, "animated water normals stay normalized");
-const version = position.version; basin.update([body.toSample()],1,false,"high"); assert(position.version === version, "paused water does not upload unchanged vertex buffers");
+const version = position.version; basin.update([body.toSample()],1,false,"high",field); assert(position.version === version, "paused water does not upload unchanged vertex buffers");
 basin.update([],1,true,"eco");
-assert(Math.abs(position.getY(150)-BASIN.level)<1e-7 && position.version>version, "changing reduced motion while paused flattens ambient waves immediately");
+const ecoPosition = basin.water.geometry.getAttribute("position") as THREE.BufferAttribute;
+assert(Math.abs(ecoPosition.getY(150)-BASIN.level)<1e-7 && ecoPosition.count < position.count, "Éco reduces vertices and a missing field renders still water");
+const waterState = new JellyWorld(); waterState.setBasin(true); waterState.setWaveMachine("swell"); advance(waterState, 2);
+basin.update([],2,false,"high",waterState.water,waterState.waveMachine.state);
+assert(Math.abs(basin.machine.paddle.rotation.z-Math.sin(waterState.waveMachine.state.phase)*waterState.waveMachine.state.amplitude*30)<1e-12, "the visible paddle reads the exact physical phase");
 let releases=0; basin.water.geometry.addEventListener("dispose",()=>releases++);
 basin.setActive(false); basin.setActive(true); assert(releases===0, "decor changes reuse the water resources");
 basin.dispose(); basin.dispose(); assert(releases===1 && !scene.children.includes(basin.group), "owned water resources are released exactly once");

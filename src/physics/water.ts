@@ -1,31 +1,16 @@
+import type { WaterField, WaterSample } from "./water-field.ts";
 import { BLOB_RADIUS, LETTER, PHYS } from "../constants.ts";
 import { bodyHalfHeight, type BodySample } from "../sdf/field.ts";
 import { mascotShapeBounds, sdMascotUnit, type MascotShape } from "../sdf/mascot-shapes.ts";
 
 /** Metres. Rendering and physics use the same bowl, waterline and clock. */
 export const BASIN = Object.freeze({ rx: .30, rz: .215, outer: 1.13, bottom: .012, rim: .096, level: .077, densityRatio: .32 });
-const WAVES = [
-  { x: 47, z: 22, speed: 1.25, amplitude: .0011 },
-  { x: -31, z: 68, speed: 1.65, amplitude: .0007 },
-  { x: 93, z: -54, speed: 2.1, amplitude: .00025 },
-] as const;
 export function basinRadius(x: number, z: number): number { return Math.hypot(x / BASIN.rx, z / BASIN.rz); }
 export function inBasin(x: number, z: number): boolean { return basinRadius(x, z) < 1; }
 
-/** Height and analytic slope; finite at the centre and pinned to the inner wall. */
-export function waterSample(x: number, z: number, time: number, reduced = false): { height: number; dx: number; dz: number } {
-  const radius = basinRadius(x, z), u = Math.max(0, Math.min(1, (radius - .90) / .10));
-  const edge = 1 - u * u * (3 - 2 * u);
-  let h = 0, dx = 0, dz = 0;
-  if (!reduced) for (const wave of WAVES) {
-    const phase = x * wave.x + z * wave.z - time * wave.speed;
-    h += Math.sin(phase) * wave.amplitude;
-    dx += Math.cos(phase) * wave.amplitude * wave.x;
-    dz += Math.cos(phase) * wave.amplitude * wave.z;
-  }
-  const derivative = -6 * u * (1 - u) / .10;
-  const inv = radius > 1e-8 ? 1 / radius : 0;
-  return { height: BASIN.level + h * edge, dx: dx * edge + h * derivative * x / (BASIN.rx ** 2) * inv, dz: dz * edge + h * derivative * z / (BASIN.rz ** 2) * inv };
+/** Shared surface for physics and rendering. Old callers without a field get still water. */
+export function waterSample(x: number, z: number, _time: number, _reduced = false, field?: WaterField | null): WaterSample {
+  return field?.sample(x, z) ?? { height: BASIN.level, dx: 0, dz: 0, vy: 0 };
 }
 
 type VolumeTable = { min: number; span: number; cumulative: number[] };
@@ -62,13 +47,18 @@ export function submergedFraction(body: BodySample, level: number = BASIN.level)
 }
 
 type FloatingBody = { px: number; py: number; pz: number; vx: number; vy: number; vz: number; toSample(): BodySample };
-export function applyBuoyancy(body: FloatingBody, dt: number, time: number, reduced: boolean): number {
+export function applyBuoyancy(body: FloatingBody, dt: number, time: number, reduced: boolean, field?: WaterField | null): number {
   if (!inBasin(body.px, body.pz)) return 0;
-  const fraction = submergedFraction(body.toSample(), waterSample(body.px, body.pz, time, reduced).height);
+  const water = waterSample(body.px, body.pz, time, reduced, field);
+  const fraction = submergedFraction(body.toSample(), water.height);
   if (fraction <= 0) return 0;
   body.vy += PHYS.gravity * fraction / BASIN.densityRatio * dt;
   const drag = Math.exp(-2.8 * fraction * dt), vertical = Math.exp(-7 * fraction * dt);
-  body.vx *= drag; body.vz *= drag; body.vy *= vertical;
+  // Pressure follows the local slope; travelling crests carry a small Stokes drift.
+  const driftX = -water.dx * water.vy * 24, driftZ = -water.dz * water.vy * 24;
+  body.vx = body.vx * drag + (-water.dx * .10 + driftX) * fraction * dt;
+  body.vz = body.vz * drag + (-water.dz * .10 + driftZ) * fraction * dt;
+  body.vy = water.vy * .35 + (body.vy - water.vy * .35) * vertical;
   return fraction;
 }
 

@@ -625,3 +625,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .shell[data-layout="sheet"] .panel-head h2 { display: none; }
   .add-popover { max-width: calc(100vw - 32px); padding: 20px; }
 }
+
+.wave-controls { display: grid; gap: 8px; }
+.wave-controls[hidden] { display: none; }
+.wave-modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.wave-modes .chrome-button { min-height: 44px; padding: 0 6px; }
+.wave-modes .chrome-button.is-selected { background: var(--studio-selected); border-color: #c7d2bd; }
+.wave-controls .control-hint { margin: 0; }

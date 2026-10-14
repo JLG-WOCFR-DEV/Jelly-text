@@ -2,6 +2,9 @@ import type { FlavorName } from "../flavors.ts";
 import type { MascotShape } from "../sdf/mascot-shapes.ts";
 export type { MascotShape } from "../sdf/mascot-shapes.ts";
 
+import type { WaveMode } from "../physics/wave-machine.ts";
+export type { WaveMode } from "../physics/wave-machine.ts";
+
 export type EngineMode = "hybrid" | "volumetric";
 export type QualityMode = "auto" | "eco" | "balanced" | "high";
 export type FusionMode = "off" | "contact" | "slow";
@@ -66,6 +69,7 @@ export interface SceneDocument {
   };
   light: { preset: LightPreset; azimuth: number; elevation: number; intensity: number };
   floor: FloorKind;
+  waveMachine?: { mode: WaveMode };
   camera: { position: Vec3; target: Vec3 };
   labProfile: "light" | "standard" | "extended";
 }
@@ -138,6 +142,7 @@ export type AppCommand =
   | { type: "setLabProfile"; profile: SceneDocument["labProfile"]; restart?: boolean }
   | { type: "setLight"; value: Partial<SceneDocument["light"]> }
   | { type: "setFloor"; floor: FloorKind }
+  | { type: "setWaveMachine"; mode: WaveMode }
   | { type: "setCamera"; position: Vec3; target: Vec3 }
   | { type: "moveObjects"; positions: readonly { id: ObjectId; position: Vec3 }[] }
   | { type: "alignSelection"; axis: "x" | "y" | "z" }

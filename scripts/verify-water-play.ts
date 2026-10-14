@@ -1,0 +1,51 @@
+import { PHYS } from "../src/constants.ts";
+import { JellyWorld, type BodyEvent } from "../src/physics/world.ts";
+import { BASIN, submergedFraction } from "../src/physics/water.ts";
+import { bodyHalfHeight } from "../src/sdf/field.ts";
+import { MoodTracker } from "../src/graphics/mascot-mood.ts";
+import { jellyCue, jellyPitch } from "../src/jelly-sound.ts";
+import { waterReaction, WaterSoundCadence } from "../src/water-reactions.ts";
+import { sceneForUI } from "../src/ui/fixtures.ts";
+
+let assertions = 0;
+function assert(value: unknown, message: string): void { assertions++; if (!value) throw new Error(message); }
+const demo = sceneForUI("waves")!;
+assert(demo.waveMachine?.mode === "swell" && demo.floor === "pool", "demo starts with Houle");
+assert(new Set(demo.objects.filter(o => o.mascot).map(o => o.mascotShape)).size === 3 && demo.objects.filter(o => !o.mascot).length === 1, "three shapes and one letter");
+const moods = new MoodTracker(); moods.step([1], 0, null);
+const before = { ...moods.mood(1)! };
+moods.stimulate(1, waterReaction({ type: "waveLift", id: 1, intensity: .2 }, false)!.stimulus!);
+assert(moods.mood(1)!.joy > before.joy && moods.mood(1)!.energy > before.energy, "real mood API responds joyfully to lift");
+moods.stimulate(1, waterReaction({ type: "waveHit", id: 1, intensity: .8 }, false)!.stimulus!);
+assert(moods.mood(1)!.fright > .35 && moods.look(1)!.tremble > 0, "strong crest startles via existing impact API");
+assert(waterReaction({ type: "waveHit", id: 1, intensity: 1 }, true)!.stimulus!.type === "launch", "reduced never requests fright");
+assert(waterReaction({ type: "waterEnter", id: 1 }, false)!.cue === "splash", "water entry selects splash");
+const voice = { softness: .6, size: 1, mascot: true };
+const wave = jellyCue("wave", voice)!, splash = jellyCue("splash", voice)!;
+assert(wave.from < jellyPitch(voice) && wave.gain < .04 && wave.seconds < .4, "wave is low, soft and short");
+assert(splash.from > splash.to && splash.seconds < .2, "splash is a short descending glide");
+const cadence = new WaterSoundCadence();
+assert(cadence.allow(1) && !cadence.allow(1) && !cadence.allow(1.1) && cadence.allow(1.2), "simultaneous bodies cannot stack water sounds");
+assert(cadence.allow(0), "restarted simulation can sound immediately");
+
+const world = new JellyWorld(); world.setBasin(true); world.setWaveMachine("swell");
+const mascot = world.spawnBlob("blueberry", true)!;
+mascot.mascot = true; mascot.cage = mascot.makeCage(); mascot.config.fusionMode = "off";
+mascot.px = .08; mascot.pz = 0; mascot.py = BASIN.level + .04;
+const letter = world.spawn("A", "yuzu", true)!;
+letter.config.size = .65; letter.cage = letter.makeCage(); letter.config.fusionMode = "off";
+letter.px = -.12; letter.pz = .08; letter.py = .17;
+const events: BodyEvent[] = []; world.onBodyEvent = event => events.push(event);
+const step = (seconds: number) => { for (let i = 0; i < Math.round(seconds / PHYS.step); i++) world.step(null, false); };
+step(8);
+assert(events.some(e => e.type === "waterEnter" && e.id === letter.id), "a falling letter enters the water");
+assert(submergedFraction(letter.toSample()) > .1 && submergedFraction(letter.toSample()) < .9 && !letter.swallowedBy, "letter floats independently before top contact");
+assert(events.some(e => e.type === "waveLift" || e.type === "waveHit"), "live crests emit reactions");
+// Move the already floating letter over the head, as a user dropping it there.
+letter.px = mascot.px; letter.pz = mascot.pz;
+letter.py = mascot.py + bodyHalfHeight(mascot.toSample()) + bodyHalfHeight(letter.toSample()) + .005;
+letter.vx = letter.vy = letter.vz = 0; letter.asleep = false;
+step(3);
+assert(events.some(e => e.type === "gulp" && e.letter === letter.id), "existing trySwallow catches the letter at the top in water");
+assert(events.filter(e => e.type === "swallow" && e.letter === letter.id).length === 1 && letter.slurp >= .98, "existing swallow completes exactly once");
+console.log(JSON.stringify({ kind: "water-play-verification", assertions, waveEvents: events.filter(e => ["waveLift", "waveHit", "waterEnter", "gulp", "swallow"].includes(e.type)).map(e => e.type) }));

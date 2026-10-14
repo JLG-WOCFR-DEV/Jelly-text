@@ -5,7 +5,7 @@ import type { AppCommand, CommandResult, CommandType, EngineCapabilities, Engine
 
 const DOCUMENT_COMMANDS: readonly CommandType[] = [
   "addText", "applyText", "addBlob", "setMascotShape", "deleteSelection", "swallowLetter", "duplicateSelection", "setColor", "applyRecipe", "setParameter", "setFusionMode", "setQuality",
-  "setEngine", "setLabProfile", "setLight", "setFloor", "setCamera", "moveObjects", "alignSelection", "recenter", "setPaused", "frameAll", "reset", "loadScene",
+  "setEngine", "setLabProfile", "setLight", "setFloor", "setWaveMachine", "setCamera", "moveObjects", "alignSelection", "recenter", "setPaused", "frameAll", "reset", "loadScene",
 ];
 
 export interface MockCheckpoint {

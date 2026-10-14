@@ -1,6 +1,6 @@
 # 007 — Bassin avec machine à vagues
 
-14 octobre 2026 · Statut : **PLAN À RESPECTER**, confié à Codex (GPT-6 Astra, effort xhigh). Feuille de route d’ensemble : [008](008-roadmap-mascotte-eau.md).
+14 octobre 2026 · Statut : **IMPLÉMENTÉ — QUALIFICATION PARTIELLE** (lots 0–5 réalisés ; lot 6 livré avec réserve de performance et recette visuelle restante). Voir la [recette et les preuves](../docs/verification/machine-vagues-2026-10-14.md). Travail confié à Codex (GPT-6 Astra, effort xhigh). Feuille de route d’ensemble : [008](008-roadmap-mascotte-eau.md).
 
 ## Objectif
 

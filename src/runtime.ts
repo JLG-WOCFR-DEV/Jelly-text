@@ -2,6 +2,7 @@ import * as THREE from "three/webgpu";
 import { createRenderer } from "./graphics/renderer.ts";
 import { createEnvironment } from "./graphics/environment.ts";
 import { createTable } from "./graphics/table.ts";
+import { nextWaveMode } from "./physics/wave-machine.ts";
 import { Basin } from "./graphics/basin.ts";
 import { BASIN, inBasin, submergedFraction } from "./physics/water.ts";
 import { loadFloorTextures } from "./graphics/floor-textures.ts";
@@ -20,7 +21,7 @@ import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
 import { bounceTargetIds, movedPosition } from "./object-gestures.ts";
 import { mountChrome } from "./ui/chrome.ts";
 import { createWelcomeDocument, createJellyApp, captureRecordedCommand, createDocumentCommandReplay, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
-import { AdaptiveQualityController } from "./services/quality.ts";
+import { AdaptiveQualityController, resolvedQuality } from "./services/quality.ts";
 import { DiagnosticsCollector, browserEnvironment, diagnosticsEnabled, distribution, measureCPU, type FrameMeasurement, type StageDurations } from "./diagnostics/metrics.ts";
 import { runComparison, checkAbort, type BenchmarkGpuSampleListener } from "./services/comparison.ts";
 import { GestureRecorder, ReplayClock, type RecordedClip, type RecordedIntent } from "./services/recording.ts";
@@ -30,7 +31,7 @@ import { verifyLaboratoryGPU } from "./lab/verify-gpu.ts";
 import { seedLaboratory } from "./lab/seed.ts";
 import { createComparisonClip } from "./services/app-scenarios.ts";
 import { verifyGpuField } from "./diagnostics/gpu-checks.ts";
-import { CAMERA } from "./constants.ts";
+import { CAMERA, PHYS } from "./constants.ts";
 import type { GrabState } from "./physics/world.ts";
 import { bodyHalfHeight } from "./sdf/field.ts";
 import { MascotFaces } from "./graphics/mascot.ts";
@@ -44,12 +45,13 @@ import { ExploreInput, walkVector, applyWalk } from "./explore.ts";
 import { EXPLORE_NEED_MASCOT, exploreMascotId, followLookHeight, recoverExplorePose, walkRecordingDelta } from "./explore-session.ts";
 import { surfaceTouch, type SurfaceTouch } from "./gel-touch.ts";
 import { JellyVoice, jellyCue, soundEnabled, type JellyCueKind } from "./jelly-sound.ts";
+import { waterReaction, WaterSoundCadence } from "./water-reactions.ts";
 import type { BodyEvent } from "./physics/world.ts";
 import { TICKLE } from "./graphics/expression.ts";
 import { MoodTracker } from "./graphics/mascot-mood.ts";
 
 const BASE_COMMANDS=["setEngine","setLabProfile","setColor","applyRecipe","setLight","setFloor","setCamera","setQuality","setPaused","frameAll","reset","loadScene","exportImage","compare","cancelOperation","startRecording","stopRecording","playRecording","stopPlayback","rewindRecording","exportAnimation"] as const;
-const HYBRID_COMMANDS=[...BASE_COMMANDS,"addText","applyText","addBlob","setMascotShape","deleteSelection","swallowLetter","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
+const HYBRID_COMMANDS=[...BASE_COMMANDS,"setWaveMachine","addText","applyText","addBlob","setMascotShape","deleteSelection","swallowLetter","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
 const success=(data?:unknown):CommandResult=>({ok:true,data});
 const fail=(message:string):CommandResult=>({ok:false,code:"recoverable-error",message});
 const pngUrl=(blob:Blob):Promise<string>=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
@@ -81,6 +83,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const host=new EngineHost(renderer,scene,material,()=>reducedQuery.matches);
   const input=new PlayInput(camera,renderer.domElement);input.controls.enableDamping=!reducedQuery.matches;input.controls.maxDistance=Math.max(CAMERA.maxDistance*1.75,1.22);
   const voice=new JellyVoice();
+  const waterSound=new WaterSoundCadence();
   const aimPoint=new THREE.Vector3();
   let liveTouch:SurfaceTouch|null=null;
   let hoverMark:{x:number;y:number}|null=null;
@@ -120,6 +123,13 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   };
   const onBodyEvent=(event:BodyEvent)=>{
     if(event.type==="settled")return;
+    const reaction=waterReaction(event,reducedQuery.matches);
+    if(reaction){
+      if(reaction.stimulus&&host.hybrid?.world.bodies.find(body=>body.id===event.id)?.mascot)moods.stimulate(event.id,reaction.stimulus);
+      if(waterSound.allow((host.hybrid?.world.water?.ticks??0)*PHYS.step))ring(event.id,reaction.cue);
+      return;
+    }
+    if(event.type==="waveLift"||event.type==="waveHit"||event.type==="waterEnter")return;
     if(event.type==="swallow"){
       // Clips and exports replay the recorded document command instead.
       if(!playing&&!operation&&event.letter!==undefined)void swallow(event.id,event.letter);
@@ -206,7 +216,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }
     caustics.invalidate();
   };
-  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();moodTime=0;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());frameSamples.length=0;delete renderer.domElement.dataset.p95;delete renderer.domElement.dataset.median;delete renderer.domElement.dataset.bodyEvent;};
+  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();waterSound.clear();moodTime=0;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());frameSamples.length=0;delete renderer.domElement.dataset.p95;delete renderer.domElement.dataset.median;delete renderer.domElement.dataset.bodyEvent;};
   const beginGpuFrame=(timestamp:number):void=>{
     measuredTimestamp=timestamp;
     const target=collector,listener=benchmarkGpuListener;
@@ -224,7 +234,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
     const isolated=host.hybrid?.surface.isolatedMascots;
     const samples=breathingSamples(host.samples(),simTime,reduced,id=>!!isolated?.has(id),breath);
-    basin.update(samples,simTime,reduced,liveDocument.quality);
+    if(basin.update(samples,simTime,reduced,resolvedQuality(liveDocument.quality,quality.getSettings()),host.hybrid?.world.water,host.hybrid?.world.waveMachine.state))lighting.invalidateShadow();
     if(caressing!==null&&!paused&&performance.now()-lastPurr>900){lastPurr=performance.now();ring(caressing,"purr");}
     presentMascotGraphics({faces:mascotFaces,bubbles:mascotBubbles},liveDocument,samples,id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:paused?0:undefined,caressing,pokes,moodOf:id=>moods.mood(id)},quality.getSettings(),id=>moods.rise(id));
     inclusions.update(liveDocument,samples,id=>host.physicalId(id));
@@ -248,7 +258,11 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     renderer.domElement.dataset.paused=paused?"1":"0";
     renderer.domElement.dataset.floor=liveDocument.floor;
     renderer.domElement.dataset.floating=String(liveDocument.floor==="pool"?host.samples().filter(body=>inBasin(body.px,body.pz)&&submergedFraction(body)>.01).length:0);
-    renderer.domElement.dataset.waterRipples=String(basin.wakes.ripples.length);
+    const waveState=host.hybrid?.world.waveMachine.state;
+    renderer.domElement.dataset.waveMode=waveState?.effective??"off";
+    renderer.domElement.dataset.wavePhase=String(waveState?.phase??0);
+    renderer.domElement.dataset.waveAmplitude=String(waveState?.amplitude??0);
+    renderer.domElement.dataset.waterEnergy=String(host.hybrid?.world.water?.energy()??0);
     renderer.domElement.dataset.decorMeshes=String(salon.group.visible?salon.meshCount:0);
     renderer.domElement.dataset.contactShadows=String(contactShadows.mesh.count);
     const pose=mascotBody();
@@ -667,6 +681,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const transaction=app.getState().presentation.transaction;if(transaction)void app.cancelTransaction(transaction.id);else dispatch({type:"openPanel",panel:null});
   };
   input.onBounce=()=>{void bounceSelection();};
+  input.pickDecoration=raycaster=>liveDocument.floor==="pool"&&basin.machine.hit(raycaster)?"wave-machine":null;
+  input.onDecorationTap=()=>{if(!manual&&!playing&&!operation)dispatch({type:"setWaveMachine",mode:nextWaveMode(liveDocument.waveMachine?.mode??"off",reducedQuery.matches)});};
   input.onTap=id=>{if(input.mode!=="explore")poke(id);};
   input.onSelect=(id,additive,objectId)=>{
     const selected=objectId??(id===null||id<0?null:host.objectId(id));

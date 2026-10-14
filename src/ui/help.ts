@@ -17,6 +17,7 @@ export const HELP_ITEMS: readonly HelpItem[] = [
   { title: "Rebondir", text: "Espace, hors d’un champ, fait rebondir la sélection." },
   { title: "Explorer", text: "ZQSD ou flèches pour marcher, Espace saute, Échap quitte. Le clavier marche même si Explorer a encore le focus. Tu peux entrer dans les lettres." },
   { title: "Obstacles", text: "Ajouter → Bloc ou Rampe. Collision solide, sans gelée ni fusion." },
+  { title: "Machine à vagues", text: "Choisis le Bassin d’eau dans Réglages → Lumière, puis Arrêt, Douce, Houle ou Tempête. Toucher le caisson change aussi le mode. En mouvement réduit, la machine est limitée à Douce." },
   { title: "Visage", text: "Le visage cligne, regarde et réagit à la marche, à la prise, au saut et au rebond. Au survol, la gelée se penche vers le pointeur. Un passage léger envoie une onde. Au relâchement, elle sonne, plus aiguë si elle est ferme." },
   { title: "Fusionner", text: "Rapproche deux formes, ou marche dedans en Explorer. Deux visages restent distincts." },
   { title: "Hybride", text: "Lettres souples. Cmd ou Ctrl+Z annule. La qualité Éco réduit les bulles internes." },

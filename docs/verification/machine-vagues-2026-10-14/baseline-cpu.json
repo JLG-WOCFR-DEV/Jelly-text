@@ -1,0 +1,29 @@
+{
+  "kind": "water-cpu-benchmark",
+  "frames": 780,
+  "warmup": 120,
+  "results": [
+    {
+      "bodies": 3,
+      "basinUpdate": {
+        "medianMs": 1.7179160000000593,
+        "p95Ms": 9.245916999999736
+      },
+      "buoyancyPerStep": {
+        "medianMs": 0.005375000000185537,
+        "p95Ms": 0.015207999999802269
+      }
+    },
+    {
+      "bodies": 8,
+      "basinUpdate": {
+        "medianMs": 1.604417000000467,
+        "p95Ms": 8.690708000000086
+      },
+      "buoyancyPerStep": {
+        "medianMs": 0.005874999999832653,
+        "p95Ms": 0.017832999999882304
+      }
+    }
+  ]
+}

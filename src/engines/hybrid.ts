@@ -22,7 +22,8 @@ export class HybridEngine {
   load(doc:Readonly<SceneDocument>):void{
     this.world.reset(true);this.world.removeBodies(this.world.bodies.map(b=>b.id));this.ids.clear();this.accumulator=0;
     this.world.configureDefaults({...doc.defaults.parameters,...doc.defaults.geometry,fusionMode:doc.fusionMode});
-    this.world.setBasin(doc.floor === "pool");
+    this.world.setBasin(doc.floor === "pool");this.world.setWaterQuality(doc.quality);
+    if(this.world.basin)this.world.setWaveMachine(doc.waveMachine?.mode??"off",this.reduced());
     for(const object of doc.objects)if(!object.prop)this.add(object,doc.fusionMode);
     this.world.cursorX=doc.cursorX;this.surface.invalidate();this.refresh();
   }
@@ -36,7 +37,8 @@ export class HybridEngine {
     [b.px,b.py,b.pz]=object.position;b.scale=1;b.vx=b.vy=b.vz=0;
   }
   applyDocument(next:Readonly<SceneDocument>,previous:Readonly<SceneDocument>):void{
-    this.world.setBasin(next.floor === "pool");
+    this.world.setBasin(next.floor === "pool");this.world.setWaterQuality(next.quality);
+    if(this.world.basin)this.world.setWaveMachine(next.waveMachine?.mode??"off",this.reduced());
     const live=new Set(next.objects.map(o=>o.id));
     const removed=[...this.ids].filter(([id])=>!live.has(id));this.world.removeBodies(removed.map(([,id])=>id));removed.forEach(([id])=>this.ids.delete(id));
     this.world.configureDefaults({...next.defaults.parameters,...next.defaults.geometry,fusionMode:next.fusionMode});
