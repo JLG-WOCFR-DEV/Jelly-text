@@ -117,7 +117,7 @@ export class MascotFaces {
   private readonly faces = new Map<string, Face>();
   private readonly projected = new THREE.Vector3();
   private readonly ink = new THREE.MeshPhysicalNodeMaterial({
-    color: "#07121d", roughness: .65, clearcoat: 0, specularIntensity: .15, envMapIntensity: .12,
+    color: "#07121d", roughness: .65, clearcoat: 0, specularIntensity: .08, envMapIntensity: .05,
     transparent: true, depthWrite: false,
   });
   private readonly pupil = new THREE.MeshBasicNodeMaterial({

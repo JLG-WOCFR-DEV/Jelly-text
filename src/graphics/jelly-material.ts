@@ -22,13 +22,19 @@ import { OPTICAL } from "../constants.ts";
 /** Isolated skin and the fusion weight share these targets.
  * Broad highlights stay; the gray room no longer repaints the core. */
 const MASCOT_GEL = {
-  roughness: 0.1,
+  roughness: 0.12,
   clearcoat: 0.24,
   clearcoatRoughness: 0.16,
-  specular: 0.8,
-  env: 1.35,
+  specular: 0.78,
+  env: 1.25,
+  // Full transmission and the original absorption keep the bubbles readable;
+  // the candy look comes from the pigment curve and a lit lower rim.
+  transmission: 1,
+  absorption: 1,
   thicknessCore: 1.42,
   thicknessRim: 0.18,
+  coreGlow: 0,
+  rimGlow: 0.32,
 } as const;
 
 const environments = new WeakMap<THREE.Material, (scene: THREE.Scene) => void>();
@@ -69,6 +75,11 @@ export function createJellyMaterial(mascot = false): THREE.MeshPhysicalNodeMater
   const mascotChord = mix(float(MASCOT_GEL.thicknessRim), float(MASCOT_GEL.thicknessCore), pow(facing, float(1.15)));
   const mascotThickness = mix(mascotChord, mascotChord.mul(float(0.75)), lowerRim);
   const belly = mix(pigment.xyz, min(pigment.xyz.add(float(0.07)), float(1)), lowerRim);
+  // A bounded, flavor-colored scattering approximation, not another light or
+  // a bloom pass. The lower grazing surface catches the warm floor's bounce;
+  // the core keeps a little color when the transmitted room is dark/gray.
+  const candyGlow = pigment.xyz.mul(float(MASCOT_GEL.coreGlow).add(lowerRim.mul(MASCOT_GEL.rimGlow)));
+  const candyAbsorption = pow(optics.xyz, float(MASCOT_GEL.absorption));
   // Grazing S-curves pick up a mirror highlight if roughness and spec stay uniform.
   material.roughnessNode = mix(float(0.16), float(0.34), grazing);
   material.clearcoatRoughnessNode = mix(float(0.2), float(0.42), grazing);
@@ -83,6 +94,9 @@ export function createJellyMaterial(mascot = false): THREE.MeshPhysicalNodeMater
     // retain alpha=1 and therefore keep the letter calibration.
     const weight = pigment.w.negate().clamp(0, 1);
     material.colorNode = mix(pigment.xyz, belly, weight);
+    material.transmissionNode = mix(float(1), float(MASCOT_GEL.transmission), weight);
+    material.attenuationColorNode = mix(optics.xyz, candyAbsorption, weight);
+    material.emissiveNode = candyGlow.mul(weight);
     material.roughnessNode = mix(mix(float(.16), float(.34), grazing), float(MASCOT_GEL.roughness), weight);
     material.clearcoatNode = mix(float(.48), float(MASCOT_GEL.clearcoat), weight);
     material.clearcoatRoughnessNode = mix(mix(float(.2), float(.42), grazing), float(MASCOT_GEL.clearcoatRoughness), weight);
@@ -108,6 +122,9 @@ export function createJellyMaterial(mascot = false): THREE.MeshPhysicalNodeMater
   if (mascot) {
     material.name = "mascot-gel";
     material.colorNode = belly;
+    material.transmissionNode = float(MASCOT_GEL.transmission);
+    material.attenuationColorNode = candyAbsorption;
+    material.emissiveNode = candyGlow;
     material.envMapIntensity = MASCOT_GEL.env;
     material.transparent = false;
     material.roughnessNode = float(MASCOT_GEL.roughness);

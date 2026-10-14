@@ -279,7 +279,10 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const right=new THREE.Vector3().crossVectors(camera.up,direction).normalize();
     const up=new THREE.Vector3().crossVectors(direction,right).normalize();
     const tanY=Math.tan(angle)*.82,tanX=tanY*Math.max(.25,camera.aspect);
-    let fitted=liveDocument.floor==="salon"?Math.max(input.controls.minDistance,camera.aspect<.8?.78:.72):input.controls.minDistance;
+    // The salon keeps a room-sized view for words, but a lone mascot gets a hero close-up.
+    const extent=Math.max(max.x-min.x,max.y-min.y,max.z-min.z);
+    const room=Math.min(camera.aspect<.8?.78:.72,Math.max(.3,extent*3.2));
+    let fitted=liveDocument.floor==="salon"?Math.max(input.controls.minDistance,room):input.controls.minDistance;
     for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
       const offset=new THREE.Vector3(x,y,z).sub(center),depth=offset.dot(direction);
       fitted=Math.max(fitted,depth+Math.abs(offset.dot(right))/tanX,depth+Math.abs(offset.dot(up))/tanY);

@@ -27,8 +27,16 @@ export const UI_SCENES = SCENE_FIXTURES.map((fixture) => {
     document.light = { preset: "custom", azimuth: Math.atan2(x, z) * 180 / Math.PI, elevation: Math.atan2(y, Math.hypot(x, z)) * 180 / Math.PI, intensity: fixture.light.intensity };
   }
   document.camera = { position: [...fixture.camera.position], target: [...fixture.camera.target] };
+  // Presentation belongs to this demonstration, never to scene decoding: an
+  // imported/saved Studio bleu keeps its floor, light and camera verbatim.
+  if (fixture.id === "mascot") {
+    document.name = "Mascotte · Douceur au salon";
+    document.floor = "salon";
+    document.camera = { position: [.012, .062, .15], target: [0, .037, 0] };
+    document.light = { preset: "soft", azimuth: -32, elevation: 48, intensity: .95 };
+  }
   document.cursorX = Math.max(0.05, ...fixture.bodies.map((body) => body.position[0] + 0.08));
-  return { id: fixture.id, title: fixture.title, description: fixture.description, laboratoryCompatible: fixture.laboratoryCompatible, document: validateScene(document) };
+  return { id: fixture.id, title: document.name, description: fixture.id === "mascot" ? "Une gelée bleue en gros plan sur le tapis du salon." : fixture.description, laboratoryCompatible: fixture.laboratoryCompatible, document: validateScene(document) };
 });
 
 const duo = createDefaultDocument();

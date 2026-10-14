@@ -84,11 +84,13 @@ export class MascotBubbles {
     const facing = abs(dot(normalWorld, normalize(cameraPosition.sub(positionWorld))));
     const rim = float(1).sub(facing);
     // Whole disc, so the gel refracts an air pocket rather than a hollow ring:
-    // a pale core, a thin darker edge, a bright upper rim and one catchlight.
+    // a pale core, a darker edge, a bright upper rim and one catchlight.
     this.material.opacityNode = float(1);
     const lift = smoothstep(float(-0.25), float(0.55), normalWorld.y);
-    const edge = smoothstep(float(0.42), float(0.92), rim);
-    const body = mix(vec3(0.62, 0.74, 0.86), vec3(0.06, 0.1, 0.16), edge);
+    // The dark ring is what reads an air pocket against a bright rug or wall;
+    // the pale core reads it against a dark room.
+    const edge = smoothstep(float(0.22), float(0.7), rim);
+    const body = mix(vec3(0.62, 0.74, 0.86), vec3(0.02, 0.05, 0.11), edge);
     const upperRim = lift.mul(smoothstep(float(0.5), float(0.95), rim));
     const catchlight = smoothstep(float(0.9), float(0.97), dot(normalWorld, normalize(vec3(-0.35, 0.75, 0.55))));
     this.material.colorNode = mix(body, vec3(2.5, 2.65, 2.8), max(upperRim, catchlight));

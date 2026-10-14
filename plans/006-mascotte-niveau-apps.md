@@ -1,6 +1,6 @@
 # 006 — Mettre la mascotte au niveau des apps de mascotte, puis la rendre unique
 
-13 octobre 2026 · Statut : **lot V1 implémenté** (vie au repos et lisibilité), lots suivants proposés.
+14 octobre 2026 · Statut : **V1 et V2 (P1, P2) faits, axes 2 et 3 faits** ; recette [heros-humeur-2026-10-14](../docs/verification/heros-humeur-2026-10-14.md).
 
 ## Diagnostic rapide
 
@@ -23,6 +23,14 @@ Observé dans l’app (scènes Mascotte et Petite famille, Studio bleu, gros pla
 - **Coût** : la peau réécrivait couleur et absorption à chaque variation d’épaisseur. Écritures directes, épaisseur tolérée à 0,5 %, couture sans allocation : 8 mascottes qui respirent 4,0 → 0,7 ms CPU/frame (Node, même machine). Une respiration seule ne relance ni caustiques ni carte d’ombre.
 - **Tests** : `verify-mascot` couvre base ancrée, amplitude, coupures (prise, marche, vol, impact, lettre, mouvement réduit, fusion) et regards. `npm run test` et `tsc` verts.
 - **Non vérifié** : cadence GPU réelle (panneau navigateur masqué pendant la recette), mobile.
+
+## Fait le 14 octobre
+
+- **Anticipation** : tassement de 0,13 s et visage d’effort avant « Faire rebondir » ; Explorer garde un saut instantané.
+- **Sons de gelée** ([jelly-sound.ts](../src/jelly-sound.ts)) : prise, relâchement, tassement, décollage, atterrissage, ronronnement, rire ; interrupteur dans le panneau Mascotte.
+- **Toucher** : Boop, Câlin, chatouille.
+- **Scène héros** et **gel** : salon, cadrage selon le contenu, lueur du bord bas, bulles lisibles sur fond clair.
+- **Axes 2 et 3** : l’humeur change la matière et les bulles ([mascot-mood.ts](../src/graphics/mascot-mood.ts)).
 
 ## Lot V2 — mise à niveau « app de mascotte »
 

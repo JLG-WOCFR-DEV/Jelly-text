@@ -5,11 +5,11 @@ import { mascotShapeFront } from "./mascot-shapes.ts";
 const diameters = new Map<string, number>();
 
 /** Linear pigment shared by the smooth skin and the fusion field.
- * The flavor is kept whole. The old 15% mix toward white left the core chalky,
- * and a little headroom stops the blue channel from sitting on 1. */
+ * Concentrate the pastel flavor without adding white or clipping its peak.
+ * This curve is mascot-only; letter/drop pigments keep the original flavor. */
 export function mascotGelColor(surface: readonly [number, number, number]): [number, number, number] {
   const headroom = 0.86;
-  return [surface[0] * headroom, surface[1] * headroom, surface[2] * headroom];
+  return [surface[0] ** 1.35 * headroom, surface[1] ** 1.35 * headroom, surface[2] ** 1.35 * headroom];
 }
 
 /** Shared optical diameter for both the parametric skin and implicit union. */

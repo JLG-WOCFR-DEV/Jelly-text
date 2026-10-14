@@ -3,6 +3,8 @@ installMiniDom();
 
 import {
   createDefaultDocument,
+  decodeScene,
+  encodeScene,
   createJellyApp,
   createMockApp,
   MockJellyRuntime,
@@ -79,7 +81,12 @@ assert(duo?.objects.length === 2 && duo.objects.every(object => object.mascot) &
 assert(duo?.fusionMode === "off" && duo.objects[0]?.recipeId === "jelly" && duo.objects[1]?.recipeId === "bonbon" && duo.objects[0]?.flavor !== duo.objects[1]?.flavor, "Duo preserves two colors and distinct materials without fusion");
 assert(duo !== null && duo.objects[0]?.parameters.softness !== duo.objects[1]?.parameters.softness, "Duo uses real recipe parameters rather than a cosmetic label");
 assert(oneMascot?.objects.length === 1 && oneMascot.objects[0]?.mascot === true && oneMascot.quality === "high", "one-mascot demo is a high-quality hybrid drop");
-assert(oneMascot?.floor === "wood" && oneMascot.light.preset === "soft", "the témoin keeps wood and Studio bleu");
+assert(oneMascot?.floor === "salon" && oneMascot.light.preset === "soft", "the hero rests on the warm salon rug under soft light");
+// A demonstration upgrade must never migrate a user's saved presentation.
+const savedStudio = { ...oneMascot!, name: "Mascotte · Studio bleu", floor: "wood" as const,
+  camera: { position: [.06, .07, .13] as [number, number, number], target: [0, .04, 0] as [number, number, number] },
+  light: { preset: "custom" as const, azimuth: 71, elevation: 28, intensity: 1.2 } };
+assert(snapshot(decodeScene(encodeScene(savedStudio))) === snapshot(savedStudio), "saved Studio bleu keeps its floor, custom light and camera");
 const fusion = sceneForUI("fusion");
 assert(fusion?.floor === "plain" && fusion.objects.filter((object) => object.mascot).length === 1 && fusion.objects.filter((object) => object.char !== "blob").length === 2, "the fusion scene is a mineral mascot with two letters");
 const garden = sceneForUI("garden");
