@@ -232,8 +232,8 @@ export class JellyWorld {
       if (old && fraction > .01) {
         const travel = Math.min(.025, Math.hypot(body.px - old.x, body.pz - old.z));
         const volume = Math.max(-.15, Math.min(.15, fraction - old.fraction));
-        const amount = (volume * .025 + travel * .9 * fraction) * (reduced ? .35 : 1);
-        if (Math.abs(amount) > 1e-8) water.addImpulse(old.x, old.z, Math.min(.065, Math.max(.025, body.radius * 1.2)), amount);
+        const amount = (volume * .025 + travel * 60 * fraction) * (reduced ? .35 : 1);
+        if (Math.abs(amount) > 1e-8) water.addImpulse(old.x, old.z, Math.min(.050, Math.max(.025, body.radius * 1.2)), amount);
       }
       let crestAt = old?.crestAt ?? -10, entryAt = old?.entryAt ?? -10;
       if (fraction > .01 && old && old.fraction <= .01 && this.time - entryAt > .6) {

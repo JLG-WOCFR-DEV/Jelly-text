@@ -127,10 +127,10 @@ export class WaterField {
     const h = this.heights, v = this.velocities;
     for (const i of this.active) {
       energy += v[i]! ** 2;
-      for (const [j, spacing] of [[this.right[i]!, this.sx], [this.front[i]!, this.sz]]) {
-        const dh = h[i]! - h[j!]!, dv = v[i]! - v[j!]!;
-        energy += WATER_SPEED ** 2 / spacing! ** 2 * dh * (dh - PHYS.step * dv);
-      }
+      const right = this.right[i]!, front = this.front[i]!;
+      const hx = h[i]! - h[right]!, hz = h[i]! - h[front]!;
+      energy += WATER_SPEED ** 2 / this.sx ** 2 * hx * (hx - PHYS.step * (v[i]! - v[right]!));
+      energy += WATER_SPEED ** 2 / this.sz ** 2 * hz * (hz - PHYS.step * (v[i]! - v[front]!));
     }
     return .5 * energy * this.sx * this.sz;
   }

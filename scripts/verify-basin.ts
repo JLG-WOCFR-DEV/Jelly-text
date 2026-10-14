@@ -53,12 +53,16 @@ const basin = new Basin(), scene = new THREE.Scene(); scene.add(basin.group); ba
 const field = new WaterField(); field.addImpulse(0,0,.04,.02); field.step();
 basin.update([body.toSample()],1,false,"high",field);
 assert(basin.water.material.ior === 1.333 && basin.water.material.transmission > .9, "water uses refractive physical optics");
-assert(basin.water.layers.mask === 1 && basin.group.children.length === 4, "water and ceramic stay out of the jelly caustic capture");
+assert(basin.water.layers.mask === 1 && basin.group.children.length === 5, "water and ceramic stay out of the jelly caustic capture");
 const normal = basin.water.geometry.getAttribute("normal"), position = basin.water.geometry.getAttribute("position") as THREE.BufferAttribute;
 for (let i=0;i<position.count;i+=20) assert(Math.abs(Math.hypot(normal.getX(i),normal.getY(i),normal.getZ(i))-1)<1e-6, "animated water normals stay normalized");
 const version = position.version; basin.update([body.toSample()],1,false,"high",field); assert(position.version === version, "paused water does not upload unchanged vertex buffers");
 basin.update([],1,true,"eco");
-assert(Math.abs(position.getY(150)-BASIN.level)<1e-7 && position.version>version, "a missing field renders still water");
+const ecoPosition = basin.water.geometry.getAttribute("position") as THREE.BufferAttribute;
+assert(Math.abs(ecoPosition.getY(150)-BASIN.level)<1e-7 && ecoPosition.count < position.count, "Éco reduces vertices and a missing field renders still water");
+const waterState = new JellyWorld(); waterState.setBasin(true); waterState.setWaveMachine("swell"); advance(waterState, 2);
+basin.update([],2,false,"high",waterState.water,waterState.waveMachine.state);
+assert(Math.abs(basin.machine.paddle.rotation.z-Math.sin(waterState.waveMachine.state.phase)*waterState.waveMachine.state.amplitude*30)<1e-12, "the visible paddle reads the exact physical phase");
 let releases=0; basin.water.geometry.addEventListener("dispose",()=>releases++);
 basin.setActive(false); basin.setActive(true); assert(releases===0, "decor changes reuse the water resources");
 basin.dispose(); basin.dispose(); assert(releases===1 && !scene.children.includes(basin.group), "owned water resources are released exactly once");

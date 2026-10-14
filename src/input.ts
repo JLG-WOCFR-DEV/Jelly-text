@@ -9,7 +9,7 @@ import type { InteractionMode } from "./app/types.ts";
 import { exploreConsumes, type ExploreInput } from "./explore.ts";
 
 type PointerSample = { t: number; x: number; y: number; z: number };
-type PendingPointer = { id: number; clientX: number; clientY: number; additive: boolean; hit: {x:number;y:number;z:number;nearest:number;solidId?:string}|null; controlsEnabled: boolean };
+type PendingPointer = { decoration?: string; id: number; clientX: number; clientY: number; additive: boolean; hit: {x:number;y:number;z:number;nearest:number;solidId?:string}|null; controlsEnabled: boolean };
 type GesturePhase = "rest" | "candidate" | "admitting" | "active";
 
 function isThenable<T>(value: unknown): value is PromiseLike<T> {
@@ -100,6 +100,8 @@ export class PlayInput {
   onSelect: ((id: number | null, additive: boolean, objectId?: string | null) => void) | null = null;
   /** A press and release on a jelly body without travel, whether or not a grab was admitted. */
   onTap: ((id: number) => void) | null = null;
+  pickDecoration: ((raycaster: THREE.Raycaster) => string | null) | null = null;
+  onDecorationTap: ((id: string) => void) | null = null;
   onBounce: (() => void) | null = null;
   explore: ExploreInput | null = null;
   onGrabBegin: ((id: number, x: number, y: number, z: number) => boolean | void | Promise<boolean | void>) | null = null;
@@ -259,9 +261,15 @@ export class PlayInput {
     const hit = raycastField(this.origin.x,this.origin.y,this.origin.z,this.dir.x,this.dir.y,this.dir.z,this.bodies(),this.tethers(),this.camera.far);
     const solid = !hit ? raycastSolid(this.origin.x,this.origin.y,this.origin.z,this.dir.x,this.dir.y,this.dir.z,this.solids(),this.camera.far) : null;
     const picked = hit ? { ...hit } : solid ? { x: solid.x, y: solid.y, z: solid.z, nearest: -1, solidId: solid.id } : null;
-    this.canvas.dataset.hit = picked ? picked.solidId ?? String(picked.nearest) : 'miss';
-    this.pending = { id:event.pointerId,clientX:event.clientX,clientY:event.clientY,additive:event.shiftKey,hit:picked,controlsEnabled:this.controls.enabled };
+    const decoration = !picked ? this.pickDecoration?.(this.raycaster) : null;
+    this.canvas.dataset.hit = decoration ?? (picked ? picked.solidId ?? String(picked.nearest) : 'miss');
+    this.pending = { decoration: decoration ?? undefined, id:event.pointerId,clientX:event.clientX,clientY:event.clientY,additive:event.shiftKey,hit:picked,controlsEnabled:this.controls.enabled };
     this.paintGesture();
+    if (decoration) {
+      this.controls.enabled = false; event.preventDefault();
+      try { this.canvas.setPointerCapture(event.pointerId); } catch { /* synthetic pointer */ }
+      return;
+    }
     if (!picked || this.mode === "explore") return;
     // Capture runs before OrbitControls' bubble listener. Disabling controls here
     // gives the object ownership without preventing unrelated canvas listeners.
@@ -323,6 +331,11 @@ export class PlayInput {
     const pending=this.pending;
     if(!pending||pending.id!==event.pointerId)return;
     const still=Math.hypot(event.clientX-pending.clientX,event.clientY-pending.clientY)<3;
+    if (pending.decoration) {
+      const id = pending.decoration; this.finishPointer(false);
+      if (still) this.onDecorationTap?.(id);
+      return;
+    }
     if(!this.grab&&still)this.onSelect?.(pending.hit?.solidId?null:pending.hit?.nearest??null,pending.additive,pending.hit?.solidId??null);
     const tapped=still&&!pending.hit?.solidId&&typeof pending.hit?.nearest==="number"&&pending.hit.nearest>=0?pending.hit.nearest:null;
     this.finishPointer(false);

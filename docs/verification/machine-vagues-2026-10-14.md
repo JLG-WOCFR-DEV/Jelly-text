@@ -27,3 +27,15 @@ Travail isolé dans `Jelly-text-wt-vagues`, branche `codex/machine-vagues`, depu
 - Tests CPU : annuler/rétablir et deux relectures de 10 s donnent des instantanés **strictement identiques**, donc positions à mieux que 1e−6. Après 40 s, dérive vers +X de **1,33 / 3,48 / 56,78 mm** (Douce / Houle / Tempête), sans passage de paroi ; crêtes observées **2,51 / 5,17 / 6,52 mm**. Les interférences modulent la hauteur hors de la source.
 - Ce lot qualifie le comportement CPU, pas encore l’aspect de la machine ni la lecture visuelle des vagues.
 - `npm run check` vert, Portly `tmp_3a092f5c` ; 7 437 assertions machine. [Journal](machine-vagues-2026-10-14/lot-2-check.log).
+
+## Lot 3 — Surface et appareil
+
+- Implémenté : hauteurs et normales du champ sur la grille polaire, conservée pour épouser le bord sans triangles sortants. 5 289 sommets en haute, 1 625 en Éco (contre 10 465 au départ). Réflexion 0,5 / 0,3 ; qualité Auto suit les budgets graphiques sans changer la physique.
+- Texture de pentes et courbure en demi-précision pour déformer la mosaïque et concentrer la lumière. Liseré sur les crêtes réelles, réflexion déformée par les normales, transmission 0,98 conservée. Les premières captures trop discrètes ont conduit à concentrer le liseré près du sommet de la vague.
+- Caisson ivoire, embase et voyant sauge, bras et pale modelés en code, ombres actives. La pale lit la phase du monde. Aucun obstacle physique ajouté. Tap sans glissement → même commande annulable ; mouvement, annulation de pointeur et perte de capture ne l’activent pas.
+- Vérifié dans Chrome : [Houle face et trois-quarts](machine-vagues-2026-10-14/render-final/review.json), desktop et viewport mobile, pale et visages lisibles. Les images `1280-propagation-3.png` et `1280-propagation-4.png` montrent le liseré passer du centre vers +X, puis un nouveau train près de la pale. La lecture du rebond en mouvement reste à confirmer dans la recette d’intégration.
+- CPU, même banc que le lot 0 : bassin complet **0,378 / 0,359 ms** médian, champ **0,108 / 0,104 ms par image à 60 Hz**, pour 3 / 8 corps. [Données](machine-vagues-2026-10-14/lot-3-cpu.json). Ce sont des mesures Node, pas des temps GPU.
+- `npm run check` vert : Portly `tmp_1dbe5251`, [journal](machine-vagues-2026-10-14/lot-3-check.log). Test pointeur ajouté (tap, glissement, annulation), phase de la pale et réduction réelle des sommets testées sur CPU.
+- Recette Chrome [machine à l’arrêt](machine-vagues-2026-10-14/wake-only/review.json) : tap Arrêt → Douce puis Annuler → Arrêt vérifiés sur les deux tailles, aucune erreur JS.
+
+- Recette finale de traînée avec l’outil Malaxer : [captures et télémétrie](machine-vagues-2026-10-14/wake-live/review.json). Le couplage horizontal renforcé produit une crête courbe visible vers la paroi droite après relâchement (`1280-sillage-700.png`), sans anneau décoratif. La lecture complète du retour de vague et le confort visuel sur téléphone réel restent des réserves de recette humaine ; les lots suivants n’en dépendent pas.

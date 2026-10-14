@@ -2,6 +2,7 @@ import * as THREE from "three/webgpu";
 import { createRenderer } from "./graphics/renderer.ts";
 import { createEnvironment } from "./graphics/environment.ts";
 import { createTable } from "./graphics/table.ts";
+import { nextWaveMode } from "./physics/wave-machine.ts";
 import { Basin } from "./graphics/basin.ts";
 import { BASIN, inBasin, submergedFraction } from "./physics/water.ts";
 import { loadFloorTextures } from "./graphics/floor-textures.ts";
@@ -20,7 +21,7 @@ import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
 import { bounceTargetIds, movedPosition } from "./object-gestures.ts";
 import { mountChrome } from "./ui/chrome.ts";
 import { createWelcomeDocument, createJellyApp, captureRecordedCommand, createDocumentCommandReplay, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
-import { AdaptiveQualityController } from "./services/quality.ts";
+import { AdaptiveQualityController, resolvedQuality } from "./services/quality.ts";
 import { DiagnosticsCollector, browserEnvironment, diagnosticsEnabled, distribution, measureCPU, type FrameMeasurement, type StageDurations } from "./diagnostics/metrics.ts";
 import { runComparison, checkAbort, type BenchmarkGpuSampleListener } from "./services/comparison.ts";
 import { GestureRecorder, ReplayClock, type RecordedClip, type RecordedIntent } from "./services/recording.ts";
@@ -224,7 +225,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
     const isolated=host.hybrid?.surface.isolatedMascots;
     const samples=breathingSamples(host.samples(),simTime,reduced,id=>!!isolated?.has(id),breath);
-    basin.update(samples,simTime,reduced,liveDocument.quality,host.hybrid?.world.water);
+    if(basin.update(samples,simTime,reduced,resolvedQuality(liveDocument.quality,quality.getSettings()),host.hybrid?.world.water,host.hybrid?.world.waveMachine.state))lighting.invalidateShadow();
     if(caressing!==null&&!paused&&performance.now()-lastPurr>900){lastPurr=performance.now();ring(caressing,"purr");}
     presentMascotGraphics({faces:mascotFaces,bubbles:mascotBubbles},liveDocument,samples,id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:paused?0:undefined,caressing,pokes,moodOf:id=>moods.mood(id)},quality.getSettings(),id=>moods.rise(id));
     inclusions.update(liveDocument,samples,id=>host.physicalId(id));
@@ -248,6 +249,10 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     renderer.domElement.dataset.paused=paused?"1":"0";
     renderer.domElement.dataset.floor=liveDocument.floor;
     renderer.domElement.dataset.floating=String(liveDocument.floor==="pool"?host.samples().filter(body=>inBasin(body.px,body.pz)&&submergedFraction(body)>.01).length:0);
+    const waveState=host.hybrid?.world.waveMachine.state;
+    renderer.domElement.dataset.waveMode=waveState?.effective??"off";
+    renderer.domElement.dataset.wavePhase=String(waveState?.phase??0);
+    renderer.domElement.dataset.waveAmplitude=String(waveState?.amplitude??0);
     renderer.domElement.dataset.waterEnergy=String(host.hybrid?.world.water?.energy()??0);
     renderer.domElement.dataset.decorMeshes=String(salon.group.visible?salon.meshCount:0);
     renderer.domElement.dataset.contactShadows=String(contactShadows.mesh.count);
@@ -667,6 +672,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const transaction=app.getState().presentation.transaction;if(transaction)void app.cancelTransaction(transaction.id);else dispatch({type:"openPanel",panel:null});
   };
   input.onBounce=()=>{void bounceSelection();};
+  input.pickDecoration=raycaster=>liveDocument.floor==="pool"&&basin.machine.hit(raycaster)?"wave-machine":null;
+  input.onDecorationTap=()=>{if(!manual&&!playing&&!operation)dispatch({type:"setWaveMachine",mode:nextWaveMode(liveDocument.waveMachine?.mode??"off",reducedQuery.matches)});};
   input.onTap=id=>{if(input.mode!=="explore")poke(id);};
   input.onSelect=(id,additive,objectId)=>{
     const selected=objectId??(id===null||id<0?null:host.objectId(id));
