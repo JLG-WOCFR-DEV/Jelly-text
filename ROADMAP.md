@@ -1,5 +1,7 @@
 # Jelly Text — vers une mascotte proche de Softie
 
+**Feuille de route en cours (14 octobre 2026) : [008 — mascotte vivante et jeux d’eau](plans/008-roadmap-mascotte-eau.md)**, dont la [machine à vagues (plan 007)](plans/007-bassin-machine-a-vagues.md) confiée à Codex.
+
 **Brief prioritaire du 25 septembre 2026 : [roadmap personnage, IA / effort](/Volumes/Dev/Code/Jelly-text/plans/004-personnage-softie-ia-effort.md).** Améliorer le gel, les bulles internes et les transitions des yeux d’après Softie ; visage limité aux yeux, bouche et sourcils, sans joues ni accessoires. Ce cycle est implémenté et recetté localement : [résultats et limites](docs/verification/personnage-softie-2026-09-25.md). Les lots ci-dessous conservent leur rôle historique.
 
 Mise à jour : 16 septembre 2026. Brief de transmission à Cursor / Grok. Ordre proposé : fiabilité → silhouette, sol et lumière → rebonds → exploration au clavier → expressions → finition. Les lots 0 à 5 sont faits.
