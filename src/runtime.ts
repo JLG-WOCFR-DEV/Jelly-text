@@ -31,7 +31,7 @@ import { verifyLaboratoryGPU } from "./lab/verify-gpu.ts";
 import { seedLaboratory } from "./lab/seed.ts";
 import { createComparisonClip } from "./services/app-scenarios.ts";
 import { verifyGpuField } from "./diagnostics/gpu-checks.ts";
-import { CAMERA } from "./constants.ts";
+import { CAMERA, PHYS } from "./constants.ts";
 import type { GrabState } from "./physics/world.ts";
 import { bodyHalfHeight } from "./sdf/field.ts";
 import { MascotFaces } from "./graphics/mascot.ts";
@@ -45,6 +45,7 @@ import { ExploreInput, walkVector, applyWalk } from "./explore.ts";
 import { EXPLORE_NEED_MASCOT, exploreMascotId, followLookHeight, recoverExplorePose, walkRecordingDelta } from "./explore-session.ts";
 import { surfaceTouch, type SurfaceTouch } from "./gel-touch.ts";
 import { JellyVoice, jellyCue, soundEnabled, type JellyCueKind } from "./jelly-sound.ts";
+import { waterReaction, WaterSoundCadence } from "./water-reactions.ts";
 import type { BodyEvent } from "./physics/world.ts";
 import { TICKLE } from "./graphics/expression.ts";
 import { MoodTracker } from "./graphics/mascot-mood.ts";
@@ -82,6 +83,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const host=new EngineHost(renderer,scene,material,()=>reducedQuery.matches);
   const input=new PlayInput(camera,renderer.domElement);input.controls.enableDamping=!reducedQuery.matches;input.controls.maxDistance=Math.max(CAMERA.maxDistance*1.75,1.22);
   const voice=new JellyVoice();
+  const waterSound=new WaterSoundCadence();
   const aimPoint=new THREE.Vector3();
   let liveTouch:SurfaceTouch|null=null;
   let hoverMark:{x:number;y:number}|null=null;
@@ -120,7 +122,14 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(body){body.swallowedBy=0;body.swallow=0;body.slurp=0;body.asleep=false;}
   };
   const onBodyEvent=(event:BodyEvent)=>{
-    if(event.type==="settled"||event.type==="waveLift"||event.type==="waveHit"||event.type==="waterEnter")return;
+    if(event.type==="settled")return;
+    const reaction=waterReaction(event,reducedQuery.matches);
+    if(reaction){
+      if(reaction.stimulus&&host.hybrid?.world.bodies.find(body=>body.id===event.id)?.mascot)moods.stimulate(event.id,reaction.stimulus);
+      if(waterSound.allow((host.hybrid?.world.water?.ticks??0)*PHYS.step))ring(event.id,reaction.cue);
+      return;
+    }
+    if(event.type==="waveLift"||event.type==="waveHit"||event.type==="waterEnter")return;
     if(event.type==="swallow"){
       // Clips and exports replay the recorded document command instead.
       if(!playing&&!operation&&event.letter!==undefined)void swallow(event.id,event.letter);
@@ -207,7 +216,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }
     caustics.invalidate();
   };
-  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();moodTime=0;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());frameSamples.length=0;delete renderer.domElement.dataset.p95;delete renderer.domElement.dataset.median;delete renderer.domElement.dataset.bodyEvent;};
+  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();waterSound.clear();moodTime=0;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());frameSamples.length=0;delete renderer.domElement.dataset.p95;delete renderer.domElement.dataset.median;delete renderer.domElement.dataset.bodyEvent;};
   const beginGpuFrame=(timestamp:number):void=>{
     measuredTimestamp=timestamp;
     const target=collector,listener=benchmarkGpuListener;

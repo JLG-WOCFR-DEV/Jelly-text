@@ -13,7 +13,7 @@
     "test:floor": "node --experimental-strip-types scripts/verify-floor-textures.mjs",
     "test:shapes": "node --experimental-strip-types scripts/verify-mascot-shapes.ts",
     "check": "npm run test && npm run test:floor && npm run test:shapes && npm run test:basin && npm run build && node scripts/verify-dist.mjs",
-    "test:basin": "node --experimental-strip-types scripts/verify-basin.ts && node --experimental-strip-types scripts/verify-water-field.ts && node --experimental-strip-types scripts/verify-wave-machine.ts && node --experimental-strip-types scripts/verify-ui-waves.ts"
+    "test:basin": "node --experimental-strip-types scripts/verify-basin.ts && node --experimental-strip-types scripts/verify-water-field.ts && node --experimental-strip-types scripts/verify-wave-machine.ts && node --experimental-strip-types scripts/verify-ui-waves.ts && node --experimental-strip-types scripts/verify-water-play.ts"
   },
   "dependencies": {
     "three": "0.185.1"

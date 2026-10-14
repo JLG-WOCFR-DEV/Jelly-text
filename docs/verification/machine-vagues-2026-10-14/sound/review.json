@@ -1,0 +1,9 @@
+{
+  "errors": [],
+  "note": "Appels Web Audio mesurés ; timbre à écouter par une personne.",
+  "active": 42,
+  "muted": 42,
+  "resumed": 66,
+  "pause": true,
+  "blocked": "Error: Please use browser.newContext()"
+}

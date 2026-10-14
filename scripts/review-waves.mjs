@@ -26,7 +26,7 @@ try {
       await page.getByTestId('panel-section-menu').getByRole('button').click();
       await page.getByRole('menuitem', { name: 'Scènes', exact: true }).click();
     } else await page.getByRole('button', { name: 'Scènes', exact: true }).click();
-    await page.locator('button.scene-card', { hasText: 'Au fil de l’eau' }).click();
+    await page.locator('button.scene-card', { hasText: process.env.SCENE ?? 'Au fil de l’eau' }).click();
     await page.waitForTimeout(1500); await page.keyboard.press('Escape');
     }
     const resume = page.getByRole('button', { name: 'Reprendre', exact: true });

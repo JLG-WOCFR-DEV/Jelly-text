@@ -74,6 +74,14 @@ pool.objects = [
 pool.cursorX = .08;
 UI_SCENES.push({ id: "pool", title: pool.name, description: "Un bassin en céramique claire, une eau transparente et trois compagnons à faire flotter.", laboratoryCompatible: false, document: validateScene(pool) });
 
+const waves = clone(pool);
+waves.name = "Grosses vagues"; waves.waveMachine = { mode: "swell" }; waves.text = "A";
+waves.objects.push({
+  id: "waves-letter", char: "A", flavor: "yuzu", recipeId: "jelly", position: [-.13, BASIN.level + .025, .09],
+  geometry: { ...waves.defaults.geometry, size: .65 }, parameters: clone(waves.defaults.parameters),
+});
+UI_SCENES.push({ id: "waves", title: waves.name, description: "Trois compagnons et une lettre flottante sur la houle. Touche le caisson pour changer les vagues.", laboratoryCompatible: false, document: validateScene(waves) });
+
 export function sceneForUI(id: string): SceneDocument | null {
   const scene = UI_SCENES.find((fixture) => fixture.id === id);
   return scene ? clone(scene.document) : null;

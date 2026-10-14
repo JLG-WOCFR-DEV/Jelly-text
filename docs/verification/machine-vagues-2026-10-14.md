@@ -46,3 +46,12 @@ Travail isolé dans `Jelly-text-wt-vagues`, branche `codex/machine-vagues`, depu
 - La préférence système plafonne l’état effectif à Douce sans effacer le mode demandé dans la composition. Houle et Tempête sont désactivées, avec « limitée à Douce ». Écouteur de préférence retiré à la fermeture ; aide complétée.
 - CPU : `verify-ui-light` **40 assertions**, `verify-ui-waves` **17 assertions**, typage vert via Portly `tmp_86d96893`. Refus laboratoire et suppression du listener couverts.
 - Chrome desktop et viewport mobile : sélection, annulation, flèches et changement dynamique de mouvement réduit vérifiés par `scripts/review-wave-controls.mjs` (Portly `tmp_d6923928`). [Captures et résultats](machine-vagues-2026-10-14/controls/review.json). Aucune erreur JS. La recette attend la mise à jour DOM de la préférence, distincte de la mise à jour physique.
+
+## Lot 5 — Jeu, humeurs et voix
+
+- Démonstration **Grosses vagues** : bassin en Houle, lapin, mochi, nuage et lettre A au yuzu. [Captures Chrome desktop et viewport mobile](machine-vagues-2026-10-14/demo/review.json), aucune erreur JS.
+- `waveLift` stimule `launch` ; `waveHit` convertit l’intensité miniature vers l’échelle du stimulus `impact` existant. La frayeur et le tremblement proviennent de `MoodTracker`, sans modifier les fichiers mascotte réservés. Mouvement réduit : joie seulement.
+- Ajouts à `jelly-sound.ts` limités aux types/cas `wave` et `splash` : glissement grave doux et brève chute de ton. Cadence globale de 180 ms, en plus des 800 ms par corps dans le monde. Même garde de silence que les autres voix : préférence, onglet masqué, lecture et export.
+- CPU : 15 assertions nouvelles, dont joie/énergie/frayeur via la vraie API, cadence sonore, lettre flottante puis déposée au-dessus de la mascotte → `gulp` et un seul `swallow`. Aucun chemin spécial dans `trySwallow`.
+- Suite complète `npm run check` et recette démo vertes : Portly `tmp_6390d96c`, [journal](machine-vagues-2026-10-14/lot-5-check.log).
+- Recette audio : [appels Web Audio réels](machine-vagues-2026-10-14/sound/review.json). Activation, coupure, reprise et pause vérifiées. Limite environnement : Chrome automatisé garde `document.hidden=false` après changement d’onglet ; le masquage réel reste à essayer manuellement. L’écoute du timbre reste humaine ; des appels audio ne constituent pas une appréciation sonore.
