@@ -1,9 +1,9 @@
 import * as THREE from "three/webgpu";
-import { abs, cameraPosition, color, dot, exp, float, fract, mix, normalWorld, normalize, positionWorld, pow, reflector, sin, smoothstep, uniform, vec2 } from "three/tsl";
-import { BASIN } from "../physics/water.ts";
+import { abs, cameraPosition, color, dot, float, fract, mix, normalWorld, normalize, positionWorld, pow, reflector, sin, smoothstep, uniform, vec2 } from "three/tsl";
+import { BASIN, waterSample } from "../physics/water.ts";
 import type { BodySample } from "../sdf/field.ts";
 import type { QualityMode } from "../app/types.ts";
-import { WaterRipples } from "./water-ripples.ts";
+import type { WaterField, WaterSample } from "../physics/water-field.ts";
 
 const SEGMENTS = 160, RINGS = 64;
 function waterGeometry(): THREE.BufferGeometry {
@@ -27,16 +27,14 @@ function waterGeometry(): THREE.BufferGeometry {
 /** Ceramic bowl, submerged mosaic, caustics and a refractive reflecting waterline. */
 export class Basin {
   readonly group = new THREE.Group();
-  readonly wakes = new WaterRipples();
   readonly water: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalNodeMaterial>;
-  private readonly clock = uniform(0);
   private readonly ambientClock = uniform(0);
-  private readonly rippleUniforms = Array.from({ length: 12 }, () => uniform(new THREE.Vector4()));
   private readonly reflection = reflector({ resolutionScale: .5, bounces: false, generateMipmaps: false, samples: 1 });
   private readonly resources: THREE.Mesh[] = [];
   private lastTime = -1;
   private lastReduced = false;
-  private lastWakeRevision = -1;
+  private lastRevision = -1;
+  private lastField: WaterField | null = null;
   private disposed = false;
   constructor() {
     this.group.name = "basin"; this.group.visible = false;
@@ -73,15 +71,7 @@ export class Basin {
     const facing = abs(dot(normalWorld, normalize(cameraPosition.sub(positionWorld)))).clamp(0,1);
     const fresnel = float(.0204).add(pow(float(1).sub(facing),5).mul(.9796));
     this.reflection.uvNode = this.reflection.uvNode!.add(vec2(normalWorld.x,normalWorld.z).mul(.022));
-    let crests = float(0).add(0);
-    const shore = float(1).sub(vec2(positionWorld.x.div(BASIN.rx),positionWorld.z.div(BASIN.rz)).length()).div(.08).clamp(0,1);
-    for (const ripple of this.rippleUniforms) {
-      const age = this.clock.sub(ripple.z).max(0);
-      const distance = vec2(positionWorld.x.sub(ripple.x),positionWorld.z.sub(ripple.y)).length();
-      const offset = distance.sub(age.mul(.17)), width = age.mul(.012).add(.025);
-      const envelope = exp(age.mul(-.9).sub(offset.div(width).pow(2))).mul(ripple.w.div(.0028)).mul(shore);
-      crests = crests.add(smoothstep(.72,1,sin(offset.mul(230))).mul(envelope));
-    }
+    const crests = smoothstep(.0005, .004, positionWorld.y.sub(BASIN.level));
     // A narrow capillary crest concentrates reflected light; never opaque foam.
     waterMaterial.emissiveNode = this.reflection.rgb.mul(fresnel.mul(.85)).add(color(new THREE.Color("#d3fff4")).mul(crests.clamp(0,2).mul(.55)));
     mosaic.emissiveNode = ambientCaustic.add(color(new THREE.Color("#bdeee3")).mul(crests.clamp(0,2).mul(1.20)));
@@ -95,19 +85,20 @@ export class Basin {
   private add(mesh: THREE.Mesh): void { mesh.layers.set(0); this.resources.push(mesh); this.group.add(mesh); }
   setActive(active: boolean): void {
     if (this.group.visible === active) return;
-    this.group.visible = active; this.wakes.clear(); this.lastTime = -1;
+    this.group.visible = active; this.lastTime = -1; this.lastField = null;
   }
-  update(bodies: readonly BodySample[], time: number, reduced: boolean, quality: QualityMode): void {
+  update(_bodies: readonly BodySample[], time: number, reduced: boolean, quality: QualityMode, field: WaterField | null = null): void {
     if (!this.group.visible || this.disposed) return;
     this.reflection.reflector.resolutionScale = quality === "eco" ? .3 : .5;
-    this.wakes.update(bodies, time, reduced);
-    this.rippleUniforms.forEach((node,i) => { const ripple = this.wakes.ripples[i]; node.value.set(ripple?.x??0,ripple?.z??0,ripple?.born??time,ripple?.amplitude??0); });
-    if (time === this.lastTime && reduced === this.lastReduced && this.wakes.revision === this.lastWakeRevision) return;
-    this.lastTime = time; this.lastReduced = reduced; this.lastWakeRevision = this.wakes.revision; this.clock.value = time; this.ambientClock.value = reduced ? 0 : time;
+    if (time === this.lastTime && reduced === this.lastReduced && field === this.lastField && (field?.revision ?? 0) === this.lastRevision) return;
+    this.lastTime = time; this.lastReduced = reduced; this.lastField = field; this.lastRevision = field?.revision ?? 0;
+    this.ambientClock.value = reduced ? 0 : time;
+    const sample: WaterSample = { height: BASIN.level, dx: 0, dz: 0, vy: 0 };
     const positions = this.water.geometry.getAttribute("position") as THREE.BufferAttribute;
     const normals = this.water.geometry.getAttribute("normal") as THREE.BufferAttribute;
     for (let i = 0; i < positions.count; i++) {
-      const sample = this.wakes.sample(positions.getX(i), positions.getZ(i), time, reduced);
+      if (field) field.sample(positions.getX(i), positions.getZ(i), sample);
+      else Object.assign(sample, waterSample(positions.getX(i), positions.getZ(i), time, reduced));
       positions.setY(i, sample.height);
       const length = Math.hypot(sample.dx, 1, sample.dz);
       normals.setXYZ(i, -sample.dx / length, 1 / length, -sample.dz / length);
@@ -116,7 +107,7 @@ export class Basin {
   }
   dispose(): void {
     if (this.disposed) return; this.disposed = true;
-    this.group.removeFromParent(); this.wakes.clear();
+    this.group.removeFromParent(); this.lastField = null;
     for (const mesh of this.resources) { mesh.geometry.dispose(); const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; materials.forEach(material => material.dispose()); }
     for (const target of this.reflection.reflector.renderTargets.values()) target.dispose();
     this.reflection.reflector.renderTargets.clear();

@@ -23,7 +23,8 @@ import {
 import { clamp, mix } from "../sdf/ops.ts";
 import { createCage, stepCage, settleCage, cageEnergy, type CageState } from "./cage.ts";
 import { resolveSolid, heightOnSolid, type SolidBody } from "./solids.ts";
-import { applyBuoyancy, basinFloor, inBasin, resolveBasin } from "./water.ts";
+import { BASIN, applyBuoyancy, basinFloor, inBasin, resolveBasin, submergedFraction } from "./water.ts";
+import { WaterField, type WaterFieldSnapshot } from "./water-field.ts";
 import { yawWorldXZ, unyawWorldXZ } from "../sdf/mascot-profile.ts";
 import { mascotShapeBounds, type MascotShape } from "../sdf/mascot-shapes.ts";
 import type { SurfaceTouch } from "../gel-touch.ts";
@@ -45,7 +46,7 @@ export type BodySnapshot = Omit<JellyBody, "makeCage" | "toSample">;
 export type WorldSnapshot = {
   version: 1; bodies: BodySnapshot[]; links: Link[]; cursorX: number; time: number; nextId: number;
   config: WorldConfig; cooldowns: [string,number][]; contactAges: [string,number][]; topologyTime: number;
-  basin?: boolean;
+  basin?: boolean; water?: WaterFieldSnapshot; waterTracks?: [number, WaterTrack][];
 };
 
 let nextId = 1;
@@ -173,6 +174,8 @@ export type GrabState = {
   velZ: number;
 };
 
+type WaterTrack = { x: number; z: number; fraction: number };
+
 export class JellyWorld {
   bodies: JellyBody[] = [];
   links: Link[] = [];
@@ -185,13 +188,49 @@ export class JellyWorld {
   private contactCache = new Map<string,{ signature: string; contact: SurfaceContact }>();
   solids: SolidBody[] = [];
   basin = false;
+  water: WaterField | null = null;
+  private waterTracks = new Map<number, WaterTrack>();
   lastEvent: BodyEvent | null = null;
   onBodyEvent: ((event: BodyEvent) => void) | null = null;
 
   setBasin(active: boolean): void {
     if (this.basin === active) return;
     this.basin = active;
+    this.water = active ? new WaterField() : null;
+    this.waterTracks.clear();
     for (const body of this.bodies) this.wake(body);
+  }
+
+  setWaterQuality(quality: string): void {
+    const nx = quality === "eco" ? 64 : 96;
+    if (!this.water || this.water.nx === nx) return;
+    const old = this.water, next = new WaterField(quality === "eco" ? "eco" : "high");
+    for (const i of next.active) {
+      const sample = old.sample((i % next.nx) * next.sx - BASIN.rx, Math.floor(i / next.nx) * next.sz - BASIN.rz);
+      next.heights[i] = sample.height - BASIN.level; next.velocities[i] = sample.vy;
+    }
+    next.ticks = old.ticks; this.water = next;
+  }
+
+  private coupleWater(reduced: boolean): void {
+    const water = this.water; if (!water) return;
+    const live = new Set<number>();
+    for (const body of this.bodies) {
+      if (body.slurp > .8) continue;
+      live.add(body.id);
+      // Measure displacement against the mean waterline: a rising wave must not
+      // inject itself back as displaced body volume (positive feedback).
+      const fraction = inBasin(body.px, body.pz) ? submergedFraction(body.toSample()) : 0;
+      const old = this.waterTracks.get(body.id);
+      if (old && fraction > .01) {
+        const travel = Math.min(.025, Math.hypot(body.px - old.x, body.pz - old.z));
+        const volume = Math.max(-.15, Math.min(.15, fraction - old.fraction));
+        const amount = (volume * .025 + travel * .9 * fraction) * (reduced ? .35 : 1);
+        if (Math.abs(amount) > 1e-8) water.addImpulse(old.x, old.z, Math.min(.065, Math.max(.025, body.radius * 1.2)), amount);
+      }
+      this.waterTracks.set(body.id, { x: body.px, z: body.pz, fraction });
+    }
+    for (const id of this.waterTracks.keys()) if (!live.has(id)) this.waterTracks.delete(id);
   }
 
   samples(): BodySample[] {
@@ -274,6 +313,7 @@ export class JellyWorld {
     this.links = [];
     this.cursorX = 0.08;
     this.time = 0;
+    this.water = this.basin ? new WaterField() : null; this.waterTracks.clear();
     this.topologyTime = 0;
     this.cooldowns.clear();
     this.contactAges.clear();
@@ -377,6 +417,11 @@ export class JellyWorld {
   step(grab: GrabState | null, reduced: boolean, touch: SurfaceTouch | null = null): void {
     const dt = PHYS.step;
     this.time += dt;
+    if (this.water) {
+      this.coupleWater(reduced);
+      if (!reduced) this.water.addImpulse(-.23, -.04, .045, Math.sin(this.time * 1.1) * .000003);
+      this.water.step();
+    }
     const samples = this.samples();
 
     this.topologyTime += dt;
@@ -426,7 +471,7 @@ export class JellyWorld {
         this.integrateGrab(body, grab, dt);
       } else {
         body.vy -= PHYS.gravity * dt;
-        if (this.basin) applyBuoyancy(body, dt, this.time, reduced);
+        if (this.basin) applyBuoyancy(body, dt, this.time, reduced, this.water);
         const damp = Math.exp(-PHYS.airDamping * dt);
         body.vx *= damp;
         body.vy *= damp;
@@ -597,7 +642,8 @@ export class JellyWorld {
   /** Immutable JSON-safe checkpoint; no references to mutable live arrays. */
   snapshot(): WorldSnapshot {
     return structuredClone({version:1 as const,bodies:this.bodies,links:this.links,cursorX:this.cursorX,time:this.time,nextId,
-      config:this.config,cooldowns:[...this.cooldowns],contactAges:[...this.contactAges],topologyTime:this.topologyTime,basin:this.basin});
+      config:this.config,cooldowns:[...this.cooldowns],contactAges:[...this.contactAges],topologyTime:this.topologyTime,basin:this.basin,
+      ...(this.water ? { water:this.water.snapshot(), waterTracks:[...this.waterTracks] } : {})});
   }
 
   captureSnapshot(): WorldSnapshot { return this.snapshot(); }
@@ -620,6 +666,9 @@ export class JellyWorld {
     }
     this.links=copy.links;this.cursorX=copy.cursorX;this.time=copy.time;nextId=copy.nextId;
     this.basin=copy.basin===true;
+    this.water = this.basin ? new WaterField(copy.water?.nx === 64 ? "eco" : "high", copy.water?.reflection, copy.water?.damping) : null;
+    if (this.water && copy.water) this.water.restore(copy.water);
+    this.waterTracks = new Map(copy.waterTracks ?? []);
     this.contactCache.clear();
     this.config=copy.config;this.cooldowns=new Map(copy.cooldowns);this.contactAges=new Map(copy.contactAges);this.topologyTime=copy.topologyTime;
     this.lastEvent=null;

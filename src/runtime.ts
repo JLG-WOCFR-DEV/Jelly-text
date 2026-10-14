@@ -224,7 +224,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
     const isolated=host.hybrid?.surface.isolatedMascots;
     const samples=breathingSamples(host.samples(),simTime,reduced,id=>!!isolated?.has(id),breath);
-    basin.update(samples,simTime,reduced,liveDocument.quality);
+    basin.update(samples,simTime,reduced,liveDocument.quality,host.hybrid?.world.water);
     if(caressing!==null&&!paused&&performance.now()-lastPurr>900){lastPurr=performance.now();ring(caressing,"purr");}
     presentMascotGraphics({faces:mascotFaces,bubbles:mascotBubbles},liveDocument,samples,id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:paused?0:undefined,caressing,pokes,moodOf:id=>moods.mood(id)},quality.getSettings(),id=>moods.rise(id));
     inclusions.update(liveDocument,samples,id=>host.physicalId(id));
@@ -248,7 +248,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     renderer.domElement.dataset.paused=paused?"1":"0";
     renderer.domElement.dataset.floor=liveDocument.floor;
     renderer.domElement.dataset.floating=String(liveDocument.floor==="pool"?host.samples().filter(body=>inBasin(body.px,body.pz)&&submergedFraction(body)>.01).length:0);
-    renderer.domElement.dataset.waterRipples=String(basin.wakes.ripples.length);
+    renderer.domElement.dataset.waterEnergy=String(host.hybrid?.world.water?.energy()??0);
     renderer.domElement.dataset.decorMeshes=String(salon.group.visible?salon.meshCount:0);
     renderer.domElement.dataset.contactShadows=String(contactShadows.mesh.count);
     const pose=mascotBody();
