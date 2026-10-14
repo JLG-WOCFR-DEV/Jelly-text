@@ -20,6 +20,12 @@ assert(button("undo").disabled && button("redo").disabled, "history actions star
 assert(button("tool-move").getAttribute("aria-pressed") === "true", "move is the explicit default tool");
 assert(button("tool-explore") && button("tool-bounce"), "explore and bounce are present in the toolbar");
 button("open-add").click(); await flush();
+button("add-basin").click(); await flush();
+assert(app.getState().document.floor === "pool" && panel.hidden, "Add basin changes the decor and closes creation");
+assert(app.getState().document.objects.length === initialCount, "adding the water keeps the existing composition");
+await app.dispatch({type:"undo"}); await flush();
+assert(app.getState().document.floor === "salon", "one undo restores the original decor");
+button("open-add").click(); await flush();
 button("open-export").click(); await flush();
 assert(panel.hidden && app.getState().presentation.panel === "export", "direct export closes creation and opens the real export section");
 assert(button("open-export").getAttribute("aria-expanded") === "true", "direct export exposes its panel state");

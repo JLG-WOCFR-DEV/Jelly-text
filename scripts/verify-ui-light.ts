@@ -42,6 +42,7 @@ const elevation = panel.element.querySelector('[data-testid="slider-elevation"]'
 const intensity = panel.element.querySelector('[data-testid="slider-intensity"]') as HTMLInputElement;
 const floor = panel.element.querySelector('[data-testid="floor"]') as HTMLSelectElement;
 assert([...floor.querySelectorAll("option")].some(option => (option as HTMLOptionElement).value === "salon" && option.textContent?.includes("Salon")), "the room is a named selectable decor");
+assert([...floor.querySelectorAll("option")].some(option => (option as HTMLOptionElement).value === "pool" && option.textContent === "Bassin d’eau"), "the basin is a named selectable decor");
 const beforeLetters = letters(app);
 const beforeCamera = camera(app);
 

@@ -1,0 +1,95 @@
+{
+  "date": "2026-10-14",
+  "scene": "Au fil de l’eau",
+  "paths": [
+    "Ajouter → Bassin d’eau",
+    "Réglages → Lumière → Sol et décor"
+  ],
+  "checks": {
+    "full": {
+      "job": "tmp_96c33109",
+      "command": "npm run check",
+      "exitCode": 0
+    },
+    "final": {
+      "job": "tmp_1b991c50",
+      "command": "npm run test:basin && npm run build && node scripts/verify-dist.mjs",
+      "exitCode": 0,
+      "basinAssertions": 599
+    }
+  },
+  "native": {
+    "allocated": "78464420",
+    "bodyCount": "3",
+    "bricks": "0",
+    "bubbles": "96",
+    "caustic": "1024",
+    "contactDepth": "0.00000",
+    "contactShadows": "3",
+    "decorMeshes": "0",
+    "dirtyBricks": "0",
+    "eaten": "0",
+    "engine": "hybrid",
+    "face": "rest rest rest",
+    "floating": "3",
+    "floor": "pool",
+    "frameSamples": "180",
+    "geometries": "57",
+    "gesture": "rest",
+    "grabbing": "0",
+    "grounded": "0",
+    "hit": "4",
+    "inclusions": "0",
+    "mascot": "-0.115,0.088,-0.042,0.000",
+    "median": "16.7",
+    "mesher": "gpu",
+    "p95": "18.1",
+    "paused": "0",
+    "quality": "high",
+    "simulationTime": "3.438",
+    "solidContacts": "0",
+    "taps": "0",
+    "testid": "jelly-canvas",
+    "tethers": "0",
+    "textures": "45",
+    "tool": "move",
+    "transaction": "",
+    "waterRipples": "1"
+  },
+  "addUndoRedo": {
+    "added": {
+      "bodies": "3",
+      "floor": "pool"
+    },
+    "undone": "plain",
+    "redone": "pool"
+  },
+  "mobile": {
+    "bodyWidth": 390,
+    "documentWidth": 390,
+    "height": 844,
+    "width": 390
+  },
+  "wakePhases": {
+    "a": {
+      "ripples": "1",
+      "time": "2.153"
+    },
+    "b": {
+      "ripples": "1",
+      "time": "2.987"
+    }
+  },
+  "console": [
+    {
+      "level": "error",
+      "message": "[vite] failed to connect to websocket.\nyour current setup:\n  (browser) 127.0.0.1:5273/ <--[HTTP]--> 127.0.0.1:5273/ (server)\n  (browser) 127.0.0.1:5273/ <--[WebSocket (failing)]--> 127.0.0.1:5273/ (server)\nCheck out your Vite / network configuration and https://vite.dev/config/server-options.html#server-hmr .",
+      "timestamp": "2026-10-14T15:48:16.075Z",
+      "url": "http://127.0.0.1:5273/@vite/client"
+    }
+  ],
+  "review": {
+    "mobile": "resolved",
+    "waterResponse": "partial: changing light and tile distortion captured; clearly visible outward propagation not proven"
+  }
+}

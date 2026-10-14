@@ -2,6 +2,8 @@ import * as THREE from "three/webgpu";
 import { createRenderer } from "./graphics/renderer.ts";
 import { createEnvironment } from "./graphics/environment.ts";
 import { createTable } from "./graphics/table.ts";
+import { Basin } from "./graphics/basin.ts";
+import { BASIN, inBasin, submergedFraction } from "./physics/water.ts";
 import { loadFloorTextures } from "./graphics/floor-textures.ts";
 import { FLOOR_TEXTURE_URLS } from "./graphics/floor-assets.ts";
 import { loadSalon } from "./graphics/salon.ts";
@@ -67,7 +69,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const {renderer,camera}=rendererHandle;
   const scene=new THREE.Scene(),env=createEnvironment(renderer,scene),caustics=new CausticField(),table=createTable(caustics,floorTextures),lighting=new SceneLighting(scene,caustics);
   const contactShadows=new SalonContactShadows();
-  scene.add(table.mesh,salon.group,contactShadows.mesh);
+  const basin=new Basin();
+  scene.add(table.mesh,salon.group,contactShadows.mesh,basin.group);
   const material=createJellyMaterial(),composite=createComposite(renderer,scene,camera);
   const mascotFaces=new MascotFaces();scene.add(mascotFaces.group);
   const mascotBubbles=new MascotBubbles();scene.add(mascotBubbles.group);
@@ -187,9 +190,11 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(!previous||JSON.stringify(previous.light)!==JSON.stringify(doc.light))lighting.apply(doc.light);
     if(!previous||previous.floor!==doc.floor){
       table.setKind(doc.floor);salon.setActive(doc.floor==="salon");env.setSalon(doc.floor==="salon");
+      basin.setActive(doc.floor==="pool");
+      env.setBasin(doc.floor==="pool");rendererHandle.setBasinView(doc.floor==="pool");
       lighting.light.shadow.intensity=doc.floor==="salon"?.28:.14;
       lighting.invalidateShadow();
-      renderer.domElement.setAttribute("aria-label",`${doc.floor==="salon"?"Salon":"Plateau"} de gelée. Utilise Ajouter pour créer du texte ou une mascotte, puis Déplacer ou Malaxer pour jouer.`);
+      renderer.domElement.setAttribute("aria-label",`${doc.floor==="pool"?"Bassin d’eau : les personnages flottent et créent des ondulations.":`${doc.floor==="salon"?"Salon":"Plateau"} de gelée.`} Utilise Ajouter pour créer du texte ou une mascotte, puis Déplacer ou Malaxer pour jouer.`);
     }
     if(input.mode!=="explore"&&(!previous||JSON.stringify(previous.camera)!==JSON.stringify(doc.camera))){
       camera.position.fromArray(doc.camera.position);input.controls.target.fromArray(doc.camera.target);camera.lookAt(input.controls.target);input.controls.update();
@@ -219,6 +224,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
     const isolated=host.hybrid?.surface.isolatedMascots;
     const samples=breathingSamples(host.samples(),simTime,reduced,id=>!!isolated?.has(id),breath);
+    basin.update(samples,simTime,reduced,liveDocument.quality);
     if(caressing!==null&&!paused&&performance.now()-lastPurr>900){lastPurr=performance.now();ring(caressing,"purr");}
     presentMascotGraphics({faces:mascotFaces,bubbles:mascotBubbles},liveDocument,samples,id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:paused?0:undefined,caressing,pokes,moodOf:id=>moods.mood(id)},quality.getSettings(),id=>moods.rise(id));
     inclusions.update(liveDocument,samples,id=>host.physicalId(id));
@@ -241,6 +247,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     renderer.domElement.dataset.bricks=String(metrics?.bricks??0);renderer.domElement.dataset.dirtyBricks=String(metrics?.dirtyBricks??0);renderer.domElement.dataset.simulationTime=simTime.toFixed(3);
     renderer.domElement.dataset.paused=paused?"1":"0";
     renderer.domElement.dataset.floor=liveDocument.floor;
+    renderer.domElement.dataset.floating=String(liveDocument.floor==="pool"?host.samples().filter(body=>inBasin(body.px,body.pz)&&submergedFraction(body)>.01).length:0);
+    renderer.domElement.dataset.waterRipples=String(basin.wakes.ripples.length);
     renderer.domElement.dataset.decorMeshes=String(salon.group.visible?salon.meshCount:0);
     renderer.domElement.dataset.contactShadows=String(contactShadows.mesh.count);
     const pose=mascotBody();
@@ -290,6 +298,10 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     // Playable objects only. The GPU bbox is the brick volume; the salon remains background decor.
     const b=host.bounds();
     const min=new THREE.Vector3(...b.min),max=new THREE.Vector3(...b.max);
+    if(liveDocument.floor==="pool"){
+      min.min(new THREE.Vector3(-BASIN.rx*BASIN.outer,0,-BASIN.rz*BASIN.outer));
+      max.max(new THREE.Vector3(BASIN.rx*BASIN.outer,BASIN.rim,BASIN.rz*BASIN.outer));
+    }
     for(const solid of props.solids(liveDocument)){
       min.min(new THREE.Vector3(solid.px-solid.hx,solid.py-solid.hy,solid.pz-solid.hz));
       max.max(new THREE.Vector3(solid.px+solid.hx,solid.py+solid.hy,solid.pz+solid.hz));
@@ -300,13 +312,21 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const direction=camera.position.clone().sub(input.controls.target).normalize();
     const right=new THREE.Vector3().crossVectors(camera.up,direction).normalize();
     const up=new THREE.Vector3().crossVectors(direction,right).normalize();
-    const tanY=Math.tan(angle)*.82,tanX=tanY*Math.max(.25,camera.aspect);
+    const margin=liveDocument.floor==="pool"?.93:.82;
+    const tanY=Math.tan(angle)*margin,tanX=tanY*Math.max(.25,camera.aspect);
     // The salon keeps a room-sized view for words, but a lone mascot gets a hero close-up.
     const extent=Math.max(max.x-min.x,max.y-min.y,max.z-min.z);
     const room=Math.min(camera.aspect<.8?.78:.72,Math.max(.3,extent*3.2));
     let fitted=liveDocument.floor==="salon"?Math.max(input.controls.minDistance,room):input.controls.minDistance;
-    for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
-      const offset=new THREE.Vector3(x,y,z).sub(center),depth=offset.dot(direction);
+    const points:THREE.Vector3[]=[];
+    const boxPoints=(lo:readonly number[],hi:readonly number[])=>{for(const x of [lo[0]!,hi[0]!])for(const y of [lo[1]!,hi[1]!])for(const z of [lo[2]!,hi[2]!])points.push(new THREE.Vector3(x,y,z));};
+    if(liveDocument.floor==="pool"){
+      boxPoints(b.min,b.max);
+      for(const solid of props.solids(liveDocument))boxPoints([solid.px-solid.hx,solid.py-solid.hy,solid.pz-solid.hz],[solid.px+solid.hx,solid.py+solid.hy,solid.pz+solid.hz]);
+      for(let i=0;i<64;i++){const theta=i/64*Math.PI*2;for(const y of [0,BASIN.rim])points.push(new THREE.Vector3(Math.cos(theta)*BASIN.rx*BASIN.outer,y,Math.sin(theta)*BASIN.rz*BASIN.outer));}
+    }else boxPoints(min.toArray(),max.toArray());
+    for(const point of points){
+      const offset=point.sub(center),depth=offset.dot(direction);
       fitted=Math.max(fitted,depth+Math.abs(offset.dot(right))/tanX,depth+Math.abs(offset.dot(up))/tanY);
     }
     const clamped=Math.min(input.controls.maxDistance,Math.max(input.controls.minDistance,fitted));
@@ -383,6 +403,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         applyPresentation(next,previous);liveDocument=next;
         if(command.type==="setFloor"&&next.floor==="salon"&&previous.floor!=="salon"){
           camera.position.copy(input.controls.target).add(new THREE.Vector3(.38,.265,.84));input.controls.update();
+        }
+        if(command.type==="setFloor"&&next.floor==="pool"&&previous.floor!=="pool"){
+          camera.position.copy(input.controls.target).add(new THREE.Vector3(.10,.43,.66));input.controls.update();
         }
       }finally{manual=false;last=performance.now();}
       playClock=null;collector=new DiagnosticsCollector(reportEnvironment());
@@ -482,7 +505,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       }
     },
   };
-  try{onStage("Préparation de la surface GPU…");await prepare(initial);}catch(error){host.dispose();input.dispose();voice.dispose();table.dispose();salon.dispose();contactShadows.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
+  try{onStage("Préparation de la surface GPU…");await prepare(initial);}catch(error){host.dispose();input.dispose();voice.dispose();table.dispose();salon.dispose();basin.dispose();contactShadows.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
   const app=createJellyApp(adapter,initial);
   // Local facade edits (name, frame-all) also belong to the document. A temporary
   // replay owns its own document until the interactive checkpoint is restored.
@@ -722,7 +745,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   function documentHidden(){return document.hidden;}
   const stop=()=>{
     if(disposed)return;disposed=true;running=false;operation?.abort();renderer.setAnimationLoop(null);document.removeEventListener("visibilitychange",onVisibility);reducedQuery.removeEventListener("change",onReduced);
-    unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
+    unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();basin.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
   };
   fatalHandler=error=>{running=false;renderer.setAnimationLoop(null);paused=true;app.reportSimulation({paused:true,status:"error",error:error.message});onFatal(error,structuredClone(liveDocument));};
   const frame=async(now:number)=>{

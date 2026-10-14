@@ -10,6 +10,7 @@ export async function createRenderer(
   camera: THREE.PerspectiveCamera;
   resize: () => void;
   setPixelBudget: (pixels: number) => void;
+  setBasinView: (active: boolean) => void;
   suspendResize: (suspended:boolean) => void;
   dispose: () => void;
 }> {
@@ -53,6 +54,7 @@ export async function createRenderer(
   camera.layers.enable(1);
 
   let pixelBudget = 2_000_000;
+  let basinView = false;
   let resizeSuspended=false;
   const resize = (): void => {
     if(resizeSuspended)return;
@@ -63,7 +65,7 @@ export async function createRenderer(
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     const tall = height / width > 1.2;
-    camera.fov = tall ? CAMERA.fov + 6 : CAMERA.fov;
+    camera.fov = basinView && width / height < .8 ? 58 : tall ? CAMERA.fov + 6 : CAMERA.fov;
     camera.updateProjectionMatrix();
   };
 
@@ -79,6 +81,7 @@ export async function createRenderer(
     resize,
     suspendResize: (suspended) => {resizeSuspended=suspended;if(!suspended)resize();},
     setPixelBudget: (pixels) => {pixelBudget = pixels;resize();},
+    setBasinView: (active) => {basinView = active;resize();},
     dispose: () => {
       observer.disconnect();
       renderer.dispose();renderer.domElement.remove();

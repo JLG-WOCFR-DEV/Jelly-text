@@ -23,6 +23,7 @@ import {
 import { clamp, mix } from "../sdf/ops.ts";
 import { createCage, stepCage, settleCage, cageEnergy, type CageState } from "./cage.ts";
 import { resolveSolid, heightOnSolid, type SolidBody } from "./solids.ts";
+import { applyBuoyancy, basinFloor, inBasin, resolveBasin } from "./water.ts";
 import { yawWorldXZ, unyawWorldXZ } from "../sdf/mascot-profile.ts";
 import { mascotShapeBounds, type MascotShape } from "../sdf/mascot-shapes.ts";
 import type { SurfaceTouch } from "../gel-touch.ts";
@@ -44,6 +45,7 @@ export type BodySnapshot = Omit<JellyBody, "makeCage" | "toSample">;
 export type WorldSnapshot = {
   version: 1; bodies: BodySnapshot[]; links: Link[]; cursorX: number; time: number; nextId: number;
   config: WorldConfig; cooldowns: [string,number][]; contactAges: [string,number][]; topologyTime: number;
+  basin?: boolean;
 };
 
 let nextId = 1;
@@ -182,8 +184,15 @@ export class JellyWorld {
   private topologyTime = 0;
   private contactCache = new Map<string,{ signature: string; contact: SurfaceContact }>();
   solids: SolidBody[] = [];
+  basin = false;
   lastEvent: BodyEvent | null = null;
   onBodyEvent: ((event: BodyEvent) => void) | null = null;
+
+  setBasin(active: boolean): void {
+    if (this.basin === active) return;
+    this.basin = active;
+    for (const body of this.bodies) this.wake(body);
+  }
 
   samples(): BodySample[] {
     return this.bodies.map((b) => b.toSample());
@@ -336,7 +345,7 @@ export class JellyWorld {
 
   grounded(body: JellyBody): boolean {
     const half = bodyHalfHeight(body.toSample());
-    if (body.py - half <= PHYS.floor + 0.004) return true;
+    if (body.py - half <= (this.basin ? basinFloor(body.px, body.pz) : PHYS.floor) + 0.004) return true;
     for (const solid of this.solids) {
       const top = heightOnSolid(solid, body.px, body.pz);
       if (top !== null && Math.abs(body.py - half - top) < 0.006) return true;
@@ -406,16 +415,18 @@ export class JellyWorld {
       // A finger poke has to wake a sleeper, otherwise the cage never leans and never relaxes.
       // No poke keeps the previous sleep skip.
       if (body.asleep && !(grab && grab.bodyId === body.id)) {
-        if (!poked && !body.dents.length) continue;
+        if (!poked && !body.dents.length && !(this.basin && inBasin(body.px, body.pz))) continue;
         body.asleep = false;
         body.sleepTimer = 0;
       }
 
       const previousBottom=body.py-bodyHalfHeight(body.toSample());
+      const previousX=body.px,previousZ=body.pz;
       if (grab && grab.bodyId === body.id) {
         this.integrateGrab(body, grab, dt);
       } else {
         body.vy -= PHYS.gravity * dt;
+        if (this.basin) applyBuoyancy(body, dt, this.time, reduced);
         const damp = Math.exp(-PHYS.airDamping * dt);
         body.vx *= damp;
         body.vy *= damp;
@@ -425,6 +436,7 @@ export class JellyWorld {
         body.pz += body.vz * dt;
       }
 
+      if (this.basin) resolveBasin(body, previousX, previousZ, previousBottom);
       this.floorContact(body, dt);
       const beforeVy = body.vy;
       for (const solid of this.solids) {
@@ -495,8 +507,9 @@ export class JellyWorld {
   private floorContact(body: JellyBody, dt: number): void {
     const half = bodyHalfHeight(body.toSample());
     const bottom = body.py - half;
-    if (bottom < PHYS.floor) {
-      body.py = PHYS.floor + half;
+    const floor = this.basin ? basinFloor(body.px, body.pz) : PHYS.floor;
+    if (bottom < floor) {
+      body.py = floor + half;
       if (body.vy < 0) {
         if (body.vy < -.035) {
           body.squashV += -body.vy * 4.2;
@@ -538,6 +551,7 @@ export class JellyWorld {
   }
 
   private sleepCheck(body: JellyBody, grab: GrabState | null): void {
+    if (this.basin && inBasin(body.px, body.pz)) { body.asleep = false; body.sleepTimer = 0; return; }
     if (grab && grab.bodyId === body.id) {
       body.sleepTimer = 0;
       body.asleep = false;
@@ -583,7 +597,7 @@ export class JellyWorld {
   /** Immutable JSON-safe checkpoint; no references to mutable live arrays. */
   snapshot(): WorldSnapshot {
     return structuredClone({version:1 as const,bodies:this.bodies,links:this.links,cursorX:this.cursorX,time:this.time,nextId,
-      config:this.config,cooldowns:[...this.cooldowns],contactAges:[...this.contactAges],topologyTime:this.topologyTime});
+      config:this.config,cooldowns:[...this.cooldowns],contactAges:[...this.contactAges],topologyTime:this.topologyTime,basin:this.basin});
   }
 
   captureSnapshot(): WorldSnapshot { return this.snapshot(); }
@@ -605,6 +619,7 @@ export class JellyWorld {
       body.mascotShape ??= "drop";
     }
     this.links=copy.links;this.cursorX=copy.cursorX;this.time=copy.time;nextId=copy.nextId;
+    this.basin=copy.basin===true;
     this.contactCache.clear();
     this.config=copy.config;this.cooldowns=new Map(copy.cooldowns);this.contactAges=new Map(copy.contactAges);this.topologyTime=copy.topologyTime;
     this.lastEvent=null;

@@ -35,6 +35,7 @@ const PRESETS = [
 
 const FLOORS: ReadonlyArray<{ value: FloorKind; label: string }> = [
   { value: "salon", label: "Salon · parquet et tapis" },
+  { value: "pool", label: "Bassin d’eau" },
   { value: "ceramic", label: "Céramique" },
   { value: "wood", label: "Parquet miel" },
   { value: "plain", label: "Travertin crème" },
@@ -224,6 +225,7 @@ export function mountLightPanel(app: JellyApp, options: LightPanelOptions): Ligh
       updateControlAvailability(restore, lightOn && light.preset === "custom");
       if (document.activeElement !== floor) floor.value = state.document.floor;
       updateControlAvailability(floor, floorOn);
+      for (const option of floor.querySelectorAll("option")) if ((option as HTMLOptionElement).value === "pool") (option as HTMLOptionElement).disabled = state.document.engine !== "hybrid";
       for (const row of sliders) {
         row.slider.render({
           value: light[row.key],

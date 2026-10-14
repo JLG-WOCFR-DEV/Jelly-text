@@ -4,6 +4,7 @@ import { DEFAULT_FLAVOR } from "../flavors.ts";
 import { SCENE_FIXTURES } from "../diagnostics/fixtures.ts";
 import { MASCOT_SHAPES, mascotShapeBounds } from "../sdf/mascot-shapes.ts";
 import { LETTER } from "../constants.ts";
+import { BASIN } from "../physics/water.ts";
 
 /** Explicit conversion from diagnostic descriptions to the editable v1 document. */
 export const UI_SCENES = SCENE_FIXTURES.map((fixture) => {
@@ -60,6 +61,18 @@ family.objects = MASCOT_SHAPES.slice(1).map((shape, i) => ({
 }));
 family.cursorX = .30;
 UI_SCENES.push({ id: "shapes", title: family.name, description: "Mochi, Nuage, Lapin, Étoile et Petit fantôme : cinq silhouettes en gelée à rencontrer et à malaxer.", laboratoryCompatible: false, document: validateScene(family) });
+
+const pool = createDefaultDocument();
+pool.name = "Au fil de l’eau"; pool.text = ""; pool.floor = "pool"; pool.quality = "high"; pool.fusionMode = "off";
+pool.camera = { position: [.10, .45, .72], target: [0, .065, 0] };
+pool.light = { preset: "soft", azimuth: -38, elevation: 58, intensity: 1.15 };
+pool.objects = [
+  { id: "pool-bunny", char: "blob", mascot: true, mascotShape: "bunny", flavor: "blueberry", recipeId: "jelly", position: [-.115, BASIN.level + .018, -.042], geometry: { ...pool.defaults.geometry, size: 1.15 }, parameters: clone(pool.defaults.parameters) },
+  { id: "pool-mochi", char: "blob", mascot: true, mascotShape: "mochi", flavor: "strawberry", recipeId: "jelly", position: [.115, BASIN.level + .018, -.022], geometry: { ...pool.defaults.geometry, size: 1.1 }, parameters: clone(pool.defaults.parameters) },
+  { id: "pool-cloud", char: "blob", mascot: true, mascotShape: "cloud", flavor: "lime", recipeId: "jelly", position: [.01, BASIN.level + .018, .105], geometry: { ...pool.defaults.geometry, size: 1.05 }, parameters: clone(pool.defaults.parameters) },
+];
+pool.cursorX = .08;
+UI_SCENES.push({ id: "pool", title: pool.name, description: "Un bassin en céramique claire, une eau transparente et trois compagnons à faire flotter.", laboratoryCompatible: false, document: validateScene(pool) });
 
 export function sceneForUI(id: string): SceneDocument | null {
   const scene = UI_SCENES.find((fixture) => fixture.id === id);

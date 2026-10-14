@@ -216,6 +216,7 @@ export class JellyAppController implements JellyApp {
 
   private checkDocument(document: SceneDocument): Extract<CommandResult, { ok: false }> | null {
     if (document.engine === "volumetric" && document.objects.some(object => object.mascot || object.prop)) return failure("unavailable", "Les mascottes et obstacles utilisent le moteur hybride. Retire-les avant de passer au laboratoire.") as Extract<CommandResult, { ok: false }>;
+    if (document.engine === "volumetric" && document.floor === "pool") return failure("unavailable", "Le bassin utilise le moteur hybride. Choisis un autre décor avant de passer au laboratoire.") as Extract<CommandResult, { ok: false }>;
     const capabilities = this.adapter.getCapabilities(document.engine);
     if (!capabilities.availableEngines.includes(document.engine)) return { ok: false, code: "unavailable", message: "Ce moteur n’est pas disponible dans cette version." };
     const limit = Math.min(MAX_SCENE_OBJECTS, capabilities.maxObjects, document.engine === "volumetric" ? 3 : MAX_SCENE_OBJECTS);
@@ -432,7 +433,7 @@ export class JellyAppController implements JellyApp {
     try {
       const applied = command.type === "renameScene" ? undefined : await this.adapter.applyDocument(command, freeze(clone(next)), freeze(clone(this.document)));
       if (applied && !applied.ok) { await this.adapter.restoreCheckpoint(before.checkpoint, freeze(clone(before.document))); return applied; }
-      if (autoFrameCommands.has(command.type) || command.type === "setFloor" && next.floor === "salon") {
+      if (autoFrameCommands.has(command.type) || command.type === "setFloor" && (next.floor === "salon" || next.floor === "pool")) {
         const framed = await this.adapter.perform({ type: "frameAll" });
         const camera = framed.ok && framed.data && typeof framed.data === "object" ? (framed.data as { camera?: SceneDocument["camera"] }).camera : undefined;
         if (camera) next.camera = camera;

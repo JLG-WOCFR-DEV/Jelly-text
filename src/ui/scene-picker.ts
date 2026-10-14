@@ -27,6 +27,7 @@ export type ScenePickerHandle = {
 const SCENE_COPY: Record<string, { title: string; line: string }> = {
   mascot: { title: "Mascotte", line: "Un visage à déplacer, malaxer et faire rebondir." },
   shapes: { title: "Petite famille", line: "Mochi, Nuage, Lapin, Étoile et Petit fantôme. Cinq formes à rencontrer." },
+  pool: { title: "Au fil de l’eau", line: "Trois compagnons flottent dans le bassin. Déplace-les pour créer des ondulations." },
   duo: { title: "Duo", line: "Une gelée souple et un petit bonbon. Choisis celui que tu accompagnes." },
   jelly: { title: "Lettres", line: "Le mot JELLY, pour lire les formes et les rapprocher." },
   blob: { title: "Matière", line: "Une goutte seule, à éclairer et à étirer." },
@@ -42,7 +43,7 @@ const SCENE_COPY: Record<string, { title: string; line: string }> = {
   lab: { title: "Laboratoire", line: "Trois lettres GEL, dans la limite du laboratoire." },
 };
 
-const DISCOVERY_IDS = ["mascot", "duo", "jelly", "blob", "shapes", "squeeze", "fusion", "garden"] as const;
+const DISCOVERY_IDS = ["mascot", "duo", "jelly", "blob", "pool", "shapes", "squeeze", "fusion", "garden"] as const;
 const TEST_IDS = ["mascots", "ten", "lab"] as const;
 
 function byIds(ids: readonly string[]) {
