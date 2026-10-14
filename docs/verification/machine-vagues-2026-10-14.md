@@ -39,3 +39,10 @@ Travail isolé dans `Jelly-text-wt-vagues`, branche `codex/machine-vagues`, depu
 - Recette Chrome [machine à l’arrêt](machine-vagues-2026-10-14/wake-only/review.json) : tap Arrêt → Douce puis Annuler → Arrêt vérifiés sur les deux tailles, aucune erreur JS.
 
 - Recette finale de traînée avec l’outil Malaxer : [captures et télémétrie](machine-vagues-2026-10-14/wake-live/review.json). Le couplage horizontal renforcé produit une crête courbe visible vers la paroi droite après relâchement (`1280-sillage-700.png`), sans anneau décoratif. La lecture complète du retour de vague et le confort visuel sur téléphone réel restent des réserves de recette humaine ; les lots suivants n’en dépendent pas.
+
+## Lot 4 — Panneau et accessibilité
+
+- Implémenté dans Lumière, sous Sol et décor : groupe radio Arrêt / Douce / Houle / Tempête, une seule entrée Tab, flèches et Début/Fin, noms français et `aria-checked`. Masqué sans bassin ; désactivé et expliqué en laboratoire. Le tap du caisson reste la deuxième entrée vers la même commande.
+- La préférence système plafonne l’état effectif à Douce sans effacer le mode demandé dans la composition. Houle et Tempête sont désactivées, avec « limitée à Douce ». Écouteur de préférence retiré à la fermeture ; aide complétée.
+- CPU : `verify-ui-light` **40 assertions**, `verify-ui-waves` **17 assertions**, typage vert via Portly `tmp_86d96893`. Refus laboratoire et suppression du listener couverts.
+- Chrome desktop et viewport mobile : sélection, annulation, flèches et changement dynamique de mouvement réduit vérifiés par `scripts/review-wave-controls.mjs` (Portly `tmp_d6923928`). [Captures et résultats](machine-vagues-2026-10-14/controls/review.json). Aucune erreur JS. La recette attend la mise à jour DOM de la préférence, distincte de la mise à jour physique.

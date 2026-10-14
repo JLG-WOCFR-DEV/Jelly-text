@@ -12,6 +12,7 @@ import {
 import { admitObjectTransaction } from "../gestures.ts";
 import { createButton, el, labeled, select } from "./controls.ts";
 import { updateControlAvailability } from "./control-state.ts";
+import { mountWaveControls } from "./wave-controls.ts";
 import { createParameterSlider, type ParameterSliderHandle, type SliderSpec } from "./slider.ts";
 
 export type LightPanelOptions = {
@@ -183,6 +184,7 @@ export function mountLightPanel(app: JellyApp, options: LightPanelOptions): Ligh
   }
 
   const floor = select(FLOORS);
+  const waves = mountWaveControls(app, options);
   floor.dataset.testid = "floor";
   floor.addEventListener("change", () => {
     void track(run({ type: "setFloor", floor: floor.value as FloorKind })).then((result) => {
@@ -197,15 +199,18 @@ export function mountLightPanel(app: JellyApp, options: LightPanelOptions): Ligh
     restore,
     ...sliders.map((row) => row.slider.element),
     labeled("Sol et décor", floor),
+    waves.element,
   );
 
   return {
     element,
     dispose() {
+      waves.dispose();
       void endGesture(true);
       for (const row of sliders) row.slider.dispose();
     },
     render(state) {
+      waves.render(state);
       const capabilities: Readonly<EngineCapabilities> = app.getCapabilities();
       const light = state.document.light;
       if (isNamedPreset(light.preset)) lastNamed = light.preset;

@@ -79,7 +79,7 @@ panel.render(app.getState());
 assert(Math.abs(app.getState().document.light.intensity - 1.6) < 0.001, "ten previews commit once");
 assert(app.getState().document.light.preset === "custom", "a slider move becomes custom");
 assert(status.textContent === "Personnalisé", "custom lighting is named");
-assert([...panel.element.querySelectorAll('[role="radio"]')].every((control) => control.getAttribute("aria-checked") !== "true"), "custom checks no preset");
+assert([soft, side, back].every((control) => control.getAttribute("aria-checked") !== "true"), "custom checks no preset");
 assert(!restore.disabled, "restore is available once lighting is custom");
 assert(letters(app) === beforeLetters && camera(app) === beforeCamera, "dragging light leaves letters and camera untouched");
 
