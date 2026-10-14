@@ -14,7 +14,7 @@ export type Mood = {
 };
 
 export type MoodStimulus =
-  | { type: "poke" } | { type: "tickle" } | { type: "launch" } | { type: "grab" } | { type: "release" }
+  | { type: "poke" } | { type: "tickle" } | { type: "launch" } | { type: "grab" } | { type: "release" } | { type: "eat" }
   | { type: "impact"; speed: number };
 
 export const CALM_MOOD: Mood = { joy: .45, energy: .55, fright: 0 };
@@ -37,6 +37,7 @@ export function stimulate(mood: Mood, stimulus: MoodStimulus): Mood {
     case "launch": next.joy += .08; next.energy += .2; break;
     case "grab": next.energy += .12; break;
     case "release": next.joy += .05; break;
+    case "eat": next.joy += .18; next.energy += .08; break;
     case "impact":
       if (stimulus.speed > STARTLE_SPEED) { next.fright += Math.min(1, (stimulus.speed - STARTLE_SPEED) * 1.6 + .35); next.joy -= .08; }
       else next.energy += .04;

@@ -2,7 +2,7 @@ import { DEFAULT_FLAVOR, FLAVOR_ORDER } from "../flavors.ts";
 import type { FlavorName } from "../flavors.ts";
 import { glyphAdvance, normalizeChar } from "../sdf/glyphs.ts";
 import { DEFAULT_GEOMETRY, DEFAULT_MATERIAL, LIGHT_PRESETS, PARAMETERS, RECIPES } from "./registry.ts";
-import type { GeometryParameters, MaterialParameters, RecipeId, SceneDocument, SceneObject, Vec3 } from "./types.ts";
+import { MAX_EATEN, type EatenLetter, type GeometryParameters, type MaterialParameters, type RecipeId, type SceneDocument, type SceneObject, type Vec3 } from "./types.ts";
 import { MASCOT_SHAPES, isMascotShape } from "../sdf/mascot-shapes.ts";
 
 export const MAX_SCENE_OBJECTS = 128;
@@ -123,10 +123,18 @@ export function validateScene(input: unknown): SceneDocument {
     if (char !== "blob" && (normalizeChar(char) !== char || char === " ")) throw new Error(`Caractère non pris en charge : ${char}.`);
     if (object.mascot !== undefined && (object.mascot !== true || char !== "blob" || object.prop)) throw new Error("Une mascotte doit être un objet en gelée.");
     if (object.mascotShape !== undefined && (!object.mascot || !isMascotShape(object.mascotShape))) throw new Error("Forme de mascotte invalide.");
+    if (object.eaten !== undefined && (!object.mascot || !Array.isArray(object.eaten) || object.eaten.length > MAX_EATEN)) throw new Error("Lettres avalées invalides.");
+    const eaten = Array.isArray(object.eaten) ? object.eaten.map((item): EatenLetter => {
+      const letter = record(item, "Lettre avalée");
+      const eatenChar = string(letter.char, "Lettre avalée", 8);
+      if (eatenChar === "blob" || normalizeChar(eatenChar) !== eatenChar || eatenChar === " ") throw new Error(`Caractère non pris en charge : ${eatenChar}.`);
+      return { char: eatenChar, flavor: choice(letter.flavor, FLAVOR_ORDER, "Couleur") };
+    }) : undefined;
     if (object.prop !== undefined && (object.prop !== "block" && object.prop !== "ramp" && object.prop !== "post" || char !== "blob" || object.mascot)) throw new Error("Un obstacle doit être un bloc, une rampe ou un poteau distincts de la gelée.");
     return { id, char, flavor: choice(object.flavor, FLAVOR_ORDER, "Couleur"), recipeId: choice(object.recipeId, recipeIds, "Recette"),
       ...(object.mascot ? { mascot: true as const } : {}),
       ...(object.mascotShape !== undefined ? { mascotShape: choice(object.mascotShape, MASCOT_SHAPES.map(shape => shape.id), "Forme de mascotte") } : {}),
+      ...(eaten?.length ? { eaten } : {}),
       ...(object.prop === "block" || object.prop === "ramp" || object.prop === "post" ? { prop: object.prop } : {}),
       position: vector(object.position, "Position"), geometry: geometry(object.geometry), parameters: parameters(object.parameters) };
   });

@@ -24,7 +24,7 @@ import { pokeCues } from "../src/graphics/mascot.ts";
 
 const rest: FaceCues = { time: 1.2, grabbing: false, reduced: false };
 const board = expressionBoard(1.2);
-assert.equal(FACE_BOARD.length, 11, "the board lists every situation including fall anticipation");
+assert.equal(FACE_BOARD.length, 12, "the board lists every situation including fall anticipation");
 assert.equal(pickSituation({ ...rest, vy: -.6 }, 3, 1), "fall", "falling interrupts a recovery smile");
 assert.equal(pickSituation({ ...rest, vy: -.6, grabbing: true }, 3, 1), "grab", "a held body keeps the effort expression");
 assert.equal(pickSituation({ ...rest, vy: -.6, impactAge: 0 }, 3, 1), "impact", "actual contact interrupts falling anticipation");

@@ -37,9 +37,9 @@ export const DEFAULT_WORLD_CONFIG: Readonly<WorldConfig> = Object.freeze({
   fusionMode: "contact", softness: .45, adhesion: .55, melt: .25, preserveLetters: .85,
   size: 1, spacing: LETTER.cursorGap, thickness: 1, roundness: 1,
 });
-export type BodyEventKind = "grab" | "release" | "impact" | "settled" | "crouch" | "launch";
-/** `speed` is the closing speed of an impact, in m/s. */
-export type BodyEvent = { type: BodyEventKind; id: number; speed?: number };
+export type BodyEventKind = "grab" | "release" | "impact" | "settled" | "crouch" | "launch" | "gulp" | "swallow";
+/** `speed` is the closing speed of an impact, in m/s. `letter` is the body a mascot gulps or swallowed. */
+export type BodyEvent = { type: BodyEventKind; id: number; speed?: number; letter?: number };
 export type BodySnapshot = Omit<JellyBody, "makeCage" | "toSample">;
 export type WorldSnapshot = {
   version: 1; bodies: BodySnapshot[]; links: Link[]; cursorX: number; time: number; nextId: number;
@@ -50,6 +50,8 @@ let nextId = 1;
 /** Crouch before Faire rebondir, about the time a squash reaches its trough. */
 export const BOUNCE_WINDUP = 0.13;
 const BOUNCE_CROUCH = 0.84;
+/** A letter dropped on a mascot's top is drawn in over this long. */
+export const SWALLOW_SECONDS = 0.45;
 
 export class JellyBody {
   readonly id: number;
@@ -86,6 +88,11 @@ export class JellyBody {
   /** Seconds left in a bounce crouch; the impulse leaves when it reaches zero. */
   windup = 0;
   windupStrength = 0;
+  /** Mascot id swallowing this letter, and its 0–1 progress. */
+  swallowedBy = 0;
+  swallow = 0;
+  /** Mascot only: 1 when a gulp starts, decays as it swallows. */
+  gulp = 0;
   yaw = 0;
   walking = false;
   dents: SolidDent[] = [];
@@ -146,6 +153,7 @@ export class JellyBody {
       vx: this.vx, vy: this.vy, vz: this.vz,
       impactAge: this.impactAge,
       windup: this.windup > 0 ? this.windup : undefined,
+      gulp: this.gulp > 0 ? this.gulp : undefined,
       yaw: this.mascot ? this.yaw : undefined,
       walking: this.mascot && this.walking ? true : undefined,
       dents: this.dents.length ? this.dents : undefined,
@@ -371,6 +379,24 @@ export class JellyWorld {
     this.updateFusion();
 
     for (const body of this.bodies) {
+      if (body.gulp > 0) body.gulp = Math.max(0, body.gulp - dt / (SWALLOW_SECONDS + .25));
+      if (body.swallowedBy) {
+        const mascot = this.bodies.find(other => other.id === body.swallowedBy);
+        if (!mascot) { body.swallowedBy = 0; body.swallow = 0; body.slurp = 0; }
+        else {
+          // Drawn toward the mouth then the centre, shrinking as it goes.
+          body.swallow = reduced ? 1 : Math.min(1, body.swallow + dt / SWALLOW_SECONDS);
+          const k = 1 - Math.exp(-14 * dt);
+          body.px += (mascot.px - body.px) * k; body.py += (mascot.py - body.py) * k; body.pz += (mascot.pz - body.pz) * k;
+          body.vx = body.vy = body.vz = 0;
+          // Hidden at .99 but kept until the document removes the letter, so the
+          // engine never loses a body the document still lists. One event only.
+          if (body.slurp >= .99) continue;
+          body.slurp = Math.min(.97, body.swallow);
+          if (body.swallow >= 1) { body.slurp = .99; this.emit({ type: "swallow", id: mascot.id, letter: body.id }); }
+          continue;
+        }
+      }
       if (body.slurping) {
         body.slurp = Math.min(1, body.slurp + dt / (reduced ? 0.12 : 0.28));
         body.scale = mix(body.scale, 0.08, reduced ? 0.4 : 0.12);
@@ -428,7 +454,7 @@ export class JellyWorld {
       this.sleepCheck(body, grab);
     }
 
-    this.bodies = this.bodies.filter((b) => b.slurp < 0.98);
+    this.bodies = this.bodies.filter((b) => b.slurp < 0.98 || b.swallowedBy);
     const live = new Set(this.bodies.map((b) => b.id));
     this.links = this.links.filter((l) => live.has(l.a) && live.has(l.b));
   }
@@ -572,6 +598,9 @@ export class JellyWorld {
       body.walking = body.walking === true;
       body.windup = Number.isFinite(body.windup) ? body.windup : 0;
       body.windupStrength = Number.isFinite(body.windupStrength) ? body.windupStrength : 0;
+      body.swallowedBy = Number.isFinite(body.swallowedBy) ? body.swallowedBy : 0;
+      body.swallow = Number.isFinite(body.swallow) ? body.swallow : 0;
+      body.gulp = Number.isFinite(body.gulp) ? body.gulp : 0;
       body.dents ??= [];
       body.mascotShape ??= "drop";
     }
@@ -604,6 +633,19 @@ export class JellyWorld {
   removeBodies(ids:readonly number[]):void {this.bodies=this.bodies.filter(body=>!ids.includes(body.id));for(const id of ids)this.dropLinks(id);}
   cancelGrab(grab:GrabState|null):void {if(!grab)return;const body=this.bodies.find(b=>b.id===grab.bodyId);if(body){body.grabbing=false;body.grabDispX=body.grabDispY=body.grabDispZ=0;body.vx=body.vy=body.vz=0;this.wake(body);}}
 
+  /** A letter landing on a mascot's top half is eaten; sideways bumps and stacks under it are not. */
+  private trySwallow(bodyA:JellyBody,bodyB:JellyBody,a:BodySample,b:BodySample):boolean{
+    const [mascot,letter,ms,ls]=bodyA.mascot?[bodyA,bodyB,a,b] as const:bodyB.mascot?[bodyB,bodyA,b,a] as const:[null,null,null,null] as const;
+    if(!mascot||!letter||!ms||!ls||letter.mascot||letter.char==="blob"||letter.grabbing||mascot.grabbing||letter.swallowedBy||mascot.gulp>0)return false;
+    // From above: the letter sits higher than it is off to the side.
+    const rise=ls.py-ms.py,side=Math.hypot(ls.px-ms.px,ls.pz-ms.pz);
+    if(rise<bodyHalfHeight(ms)*.35||rise<side||letter.vy>.05)return false;
+    letter.swallowedBy=mascot.id;letter.swallow=0;letter.asleep=false;
+    mascot.gulp=1;this.wake(mascot);this.dropLinks(letter.id);
+    this.emit({type:"gulp",id:mascot.id,letter:letter.id});
+    return true;
+  }
+
   private pairKey(a:number,b:number):string {return a<b?`${a}:${b}`:`${b}:${a}`;}
   private updateLinks(samples: BodySample[], reduced: boolean, dt:number): void {
     const byId=new Map(this.bodies.map(b=>[b.id,b])), sampleById=new Map(samples.map(b=>[b.id,b]));
@@ -617,11 +659,13 @@ export class JellyWorld {
       for(let x=gx-1;x<=gx+1;x++)for(let y=gy-1;y<=gy+1;y++)for(let z=gz-1;z<=gz+1;z++)for(const b of buckets.get(`${x},${y},${z}`)??[]){
         if(a.slurp>.5||b.slurp>.5||pairDistance(a,b)>reach(a)+reach(b)+.012)continue;
         const bodyA=byId.get(a.id)!,bodyB=byId.get(b.id)!,key=this.pairKey(a.id,b.id);
+        if(bodyA.swallowedBy||bodyB.swallowedBy)continue;
         const linked=this.links.some(l=>this.pairKey(l.a,l.b)===key);
         const signatureOf=(s:BodySample)=>[s.px,s.py,s.pz,s.scale,s.squash,s.slurp,s.geometry?.size,s.geometry?.thickness,s.geometry?.roundness,...(s.cage?.displacements??[])].join(',');
         const signature=signatureOf(a)+'|'+signatureOf(b),cached=this.contactCache.get(key);
         const contact=cached?.signature===signature?cached.contact:surfaceContact(a,b);
         if(cached?.signature!==signature)this.contactCache.set(key,{signature,contact});
+        if(contact.gap<=.004&&this.trySwallow(bodyA,bodyB,a,b))continue;
         const identities=canFuseIdentities(bodyA,bodyB);
         const stacked=perchedAbove(a,b)||perchedAbove(b,a);
         const enabled=bodyA.config.fusionMode!=='off'&&bodyB.config.fusionMode!=='off'&&identities&&!stacked;

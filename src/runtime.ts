@@ -34,6 +34,7 @@ import { bodyHalfHeight } from "./sdf/field.ts";
 import { MascotFaces } from "./graphics/mascot.ts";
 import { MascotBubbles } from "./graphics/bubbles.ts";
 import { InclusionField } from "./graphics/inclusions.ts";
+import { EatenLetters } from "./graphics/eaten-letters.ts";
 import { presentMascotGraphics } from "./mascot-present.ts";
 import { breathingSamples } from "./graphics/mascot-breath.ts";
 import { PropMeshes } from "./graphics/props.ts";
@@ -46,7 +47,7 @@ import { TICKLE } from "./graphics/expression.ts";
 import { MoodTracker } from "./graphics/mascot-mood.ts";
 
 const BASE_COMMANDS=["setEngine","setLabProfile","setColor","applyRecipe","setLight","setFloor","setCamera","setQuality","setPaused","frameAll","reset","loadScene","exportImage","compare","cancelOperation","startRecording","stopRecording","playRecording","stopPlayback","rewindRecording","exportAnimation"] as const;
-const HYBRID_COMMANDS=[...BASE_COMMANDS,"addText","applyText","addBlob","setMascotShape","deleteSelection","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
+const HYBRID_COMMANDS=[...BASE_COMMANDS,"addText","applyText","addBlob","setMascotShape","deleteSelection","swallowLetter","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
 const success=(data?:unknown):CommandResult=>({ok:true,data});
 const fail=(message:string):CommandResult=>({ok:false,code:"recoverable-error",message});
 const pngUrl=(blob:Blob):Promise<string>=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
@@ -71,6 +72,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const mascotFaces=new MascotFaces();scene.add(mascotFaces.group);
   const mascotBubbles=new MascotBubbles();scene.add(mascotBubbles.group);
   const inclusions=new InclusionField();scene.add(inclusions.group);
+  const eatenLetters=new EatenLetters();scene.add(eatenLetters.group);
   const props=new PropMeshes();scene.add(props.group);
   const reducedQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
   const host=new EngineHost(renderer,scene,material,()=>reducedQuery.matches);
@@ -101,8 +103,26 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(mascot)moods.stimulate(id,{type:tickle?"tickle":"poke"});
     ring(id,tickle?"giggle":"tap");
   };
+  // The world keeps a swallowed letter hidden until the document removes it.
+  // A refused command after retries gives the letter back instead of losing it.
+  const swallow=async(mascot:number,letter:number)=>{
+    const mascotId=host.objectId(mascot),letterId=host.objectId(letter);
+    if(mascotId&&letterId)for(let attempt=0;attempt<3&&!disposed;attempt++){
+      const result=await app.dispatch({type:"swallowLetter",mascotId,letterId});
+      if(result.ok)return;
+      await app.whenIdle();
+    }
+    const body=host.hybrid?.world.bodies.find(item=>item.id===letter);
+    if(body){body.swallowedBy=0;body.swallow=0;body.slurp=0;body.asleep=false;}
+  };
   const onBodyEvent=(event:BodyEvent)=>{
     if(event.type==="settled")return;
+    if(event.type==="swallow"){
+      // Clips and exports replay the recorded document command instead.
+      if(!playing&&!operation&&event.letter!==undefined)void swallow(event.id,event.letter);
+      return;
+    }
+    if(event.type==="gulp")moods.stimulate(event.id,{type:"eat"});
     if(event.type==="impact")moods.stimulate(event.id,{type:"impact",speed:event.speed??0});
     else if(event.type==="launch"||event.type==="grab"||event.type==="release")moods.stimulate(event.id,{type:event.type});
     ring(event.id,event.type,event.speed);
@@ -202,6 +222,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(caressing!==null&&!paused&&performance.now()-lastPurr>900){lastPurr=performance.now();ring(caressing,"purr");}
     presentMascotGraphics({faces:mascotFaces,bubbles:mascotBubbles},liveDocument,samples,id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:paused?0:undefined,caressing,pokes,moodOf:id=>moods.mood(id)},quality.getSettings(),id=>moods.rise(id));
     inclusions.update(liveDocument,samples,id=>host.physicalId(id));
+    eatenLetters.update(liveDocument,samples,id=>host.physicalId(id));
     if(host.hybrid)host.hybrid.world.solids=props.update(liveDocument);
     contactShadows.update(host.hybrid?samples:[],liveDocument.floor==="salon",host.hybrid?.world.solids??[]);
     if(changed){caustics.updateBounds(host.bounds());lighting.invalidateShadow();}
@@ -241,6 +262,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     else delete renderer.domElement.dataset.face;
     renderer.domElement.dataset.bubbles=String(mascotBubbles.liveCount());
     renderer.domElement.dataset.inclusions=String(inclusions.liveCount());
+    renderer.domElement.dataset.eaten=String(eatenLetters.liveCount());
     const renderQuality=quality.getSettings();
     renderer.domElement.dataset.quality=liveDocument.quality;
     renderer.domElement.dataset.caustic=String(renderQuality.causticSize);
@@ -460,7 +482,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       }
     },
   };
-  try{onStage("Préparation de la surface GPU…");await prepare(initial);}catch(error){host.dispose();input.dispose();voice.dispose();table.dispose();salon.dispose();contactShadows.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();mascotBubbles.dispose();inclusions.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
+  try{onStage("Préparation de la surface GPU…");await prepare(initial);}catch(error){host.dispose();input.dispose();voice.dispose();table.dispose();salon.dispose();contactShadows.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
   const app=createJellyApp(adapter,initial);
   // Local facade edits (name, frame-all) also belong to the document. A temporary
   // replay owns its own document until the interactive checkpoint is restored.
@@ -700,7 +722,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   function documentHidden(){return document.hidden;}
   const stop=()=>{
     if(disposed)return;disposed=true;running=false;operation?.abort();renderer.setAnimationLoop(null);document.removeEventListener("visibilitychange",onVisibility);reducedQuery.removeEventListener("change",onReduced);
-    unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();mascotBubbles.dispose();inclusions.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
+    unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
   };
   fatalHandler=error=>{running=false;renderer.setAnimationLoop(null);paused=true;app.reportSimulation({paused:true,status:"error",error:error.message});onFatal(error,structuredClone(liveDocument));};
   const frame=async(now:number)=>{

@@ -30,7 +30,7 @@ assert(board.element.dataset.testid === "expression-board", "the board is addres
 assert(board.element.getAttribute("role") === "group", "the board is a labelled group, not a toolbar");
 assert(board.element.getAttribute("aria-label") === "Planche d’expressions", "the board is named for assistive tech");
 const cells = [...board.element.querySelectorAll("figure")];
-assert(cells.length === 11, "eleven situations are shown including the falling reaction");
+assert(cells.length === 12, "twelve situations are shown including the falling reaction");
 assert(FACE_LABELS.walk === "Marche", "walk has a short French label");
 assert(cells.every((cell, index) => cell.getAttribute("data-situation") === FACE_BOARD[index]), "cells follow the board order");
 assert(cells.every((cell) => cell.querySelector("svg") && cell.querySelector("figcaption")), "each cell has a mark and a caption");

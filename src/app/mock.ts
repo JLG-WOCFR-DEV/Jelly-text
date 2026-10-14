@@ -4,7 +4,7 @@ import { clone, createDefaultDocument } from "./scene.ts";
 import type { AppCommand, CommandResult, CommandType, EngineCapabilities, EngineMode, JellyRuntimeAdapter, SceneDocument, Vec3 } from "./types.ts";
 
 const DOCUMENT_COMMANDS: readonly CommandType[] = [
-  "addText", "applyText", "addBlob", "setMascotShape", "deleteSelection", "duplicateSelection", "setColor", "applyRecipe", "setParameter", "setFusionMode", "setQuality",
+  "addText", "applyText", "addBlob", "setMascotShape", "deleteSelection", "swallowLetter", "duplicateSelection", "setColor", "applyRecipe", "setParameter", "setFusionMode", "setQuality",
   "setEngine", "setLabProfile", "setLight", "setFloor", "setCamera", "moveObjects", "alignSelection", "recenter", "setPaused", "frameAll", "reset", "loadScene",
 ];
 

@@ -1,4 +1,4 @@
-import { JellyWorld, BOUNCE_WINDUP, type GrabState, type BodyEvent } from '../src/physics/world.ts';
+import { JellyWorld, BOUNCE_WINDUP, SWALLOW_SECONDS, type GrabState, type BodyEvent } from '../src/physics/world.ts';
 import { bodySdf, evalDistance, bodyHalfHeight, glyphVerticalBounds } from '../src/sdf/field.ts';
 import { surfaceContact, worldAnchor } from '../src/sdf/topology.ts';
 import { yawWorldXZ } from '../src/sdf/mascot-profile.ts';
@@ -310,4 +310,34 @@ assert(jumper.vy>=.62,'Faire rebondir applies an upward impulse');
   assert(held.windup===0&&held.vy<.3,'grabbing during the crouch cancels the bounce');
 }
 
-console.log('verify-physics: ok (repeat input, rest, surface contact, local fusion, runtime rupture, cooldown, modes, checkpoint, XPBD, bounce, crouch)');
+{
+  // A letter dropped on a mascot's top is swallowed; a side bump is not.
+  const feed=(dx:number,height:number,grabbed=false)=>{
+    const world=new JellyWorld();const mascot=world.spawnBlob(DEFAULT_FLAVOR,true)!;
+    mascot.mascot=true;mascot.cage=mascot.makeCage();mascot.px=mascot.pz=0;mascot.py=bodyHalfHeight(mascot.toSample());
+    const letter=world.spawn('A','strawberry',true)!;letter.px=dx;letter.pz=0;letter.py=height;letter.vx=letter.vy=letter.vz=0;letter.grabbing=grabbed;
+    const events:BodyEvent[]=[];world.onBodyEvent=event=>events.push(event);
+    return {world,mascot,letter,events};
+  };
+  const top=feed(0,.16);
+  let steps=0;while(!top.events.some(e=>e.type==='gulp')&&steps<2400){top.world.step(null,false);steps++;}
+  const gulp=top.events.find(e=>e.type==='gulp');
+  assert(gulp?.id===top.mascot.id&&gulp.letter===top.letter.id&&top.mascot.toSample().gulp!>.9,'a letter landing on top starts a gulp');
+  const pending=top.world.snapshot();
+  let swallowSteps=0;while(!top.events.some(e=>e.type==='swallow')&&swallowSteps<2400){top.world.step(null,false);swallowSteps++;}
+  assert(Math.abs(swallowSteps*PHYS.step-SWALLOW_SECONDS)<=PHYS.step*2,'the letter goes down in the swallow time');
+  assert(top.world.bodies.includes(top.letter)&&top.letter.toSample().slurp>=.98,'the swallowed letter is hidden but kept until the document removes it');
+  assert(Math.hypot(top.letter.px-top.mascot.px,top.letter.pz-top.mascot.pz)<.01,'the letter is drawn into the body');
+  for(let i=0;i<240;i++)top.world.step(null,false);
+  assert(top.events.filter(e=>e.type==='swallow').length===1,'one swallow event per letter');
+  top.world.restore(pending);
+  assert(top.world.bodies.find(b=>b.char==='A')!.swallowedBy===top.mascot.id,'checkpoints keep a swallow in progress');
+  const side=feed(.11,.05);
+  for(let i=0;i<1200;i++)side.world.step(null,false);
+  assert(!side.events.some(e=>e.type==='gulp'),'a letter beside the mascot is not eaten');
+  const held=feed(0,.16,true);
+  for(let i=0;i<600;i++)held.world.step({bodyId:held.letter.id,targetX:0,targetY:.16,targetZ:0,velX:0,velY:0,velZ:0},false);
+  assert(!held.events.some(e=>e.type==='gulp'),'a held letter is never eaten');
+}
+
+console.log('verify-physics: ok (repeat input, rest, surface contact, local fusion, runtime rupture, cooldown, modes, checkpoint, XPBD, bounce, crouch, swallow)');

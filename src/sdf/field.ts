@@ -49,6 +49,8 @@ export type BodySample = {
   impactAge?: number;
   /** Bounce crouch still pending, in seconds. */
   windup?: number;
+  /** Mascot swallowing a letter: 1 at the gulp, 0 once done. */
+  gulp?: number;
   /** Radians around Y. Face sits on local +Z. */
   yaw?: number;
   /** Keyboard or clip walk this step, even before speed crosses the glance threshold. */

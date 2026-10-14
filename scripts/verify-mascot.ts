@@ -1,7 +1,8 @@
 const assert = {
   ok(value: unknown, message = "Assertion failed") { if (!value) throw new Error(message); },
   equal(actual: unknown, expected: unknown, message?: string) { if (actual !== expected) throw new Error(message ?? `Expected ${expected}, got ${actual}`); },
-  deepEqual(actual: unknown, expected: unknown) { if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error("Values differ"); },
+  deepEqual(actual: unknown, expected: unknown, message?: string) { if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(message ?? "Values differ"); },
+  throws(run: () => unknown, pattern: RegExp, message?: string) { try { run(); } catch (error) { if (pattern.test(String(error))) return; throw error; } throw new Error(message ?? "Expected an error"); },
 };
 import { createMockApp, validateScene } from "../src/app/index.ts";
 import { MascotFaces, mascotExpression, mascotSurfacePoint, mascotBodyPoint } from "../src/graphics/mascot.ts";
@@ -11,12 +12,15 @@ import { bodySdf, bodyHalfHeight, FLAVOR_OPTICS, type BodySample } from "../src/
 import { BREATH, breathingSamples, breathWeight } from "../src/graphics/mascot-breath.ts";
 import { CALM_MOOD, MoodTracker, STARTLE_SPEED, moodLook, stepMood, stimulate } from "../src/graphics/mascot-mood.ts";
 import { risenHeight } from "../src/graphics/bubbles.ts";
+import { EATEN_SCALE, eatenSlot, glyphBeads } from "../src/graphics/eaten-letters.ts";
+import { MAX_EATEN, encodeScene, decodeScene } from "../src/app/index.ts";
+import { MASCOT_SHAPES, sdMascotUnit } from "../src/sdf/mascot-shapes.ts";
 import { idleGaze } from "../src/graphics/expression.ts";
 import { mascotGelColor } from "../src/sdf/mascot-optics.ts";
 import { localAnchor, worldAnchor } from "../src/sdf/topology.ts";
 import { packGpuScene, SCENE_FLOATS, BODY_FLOATS, LINK_OFFSET } from "../src/sdf/gpu-field.ts";
 import { createCage } from "../src/physics/cage.ts";
-import { BLOB_RADIUS, PHYS } from "../src/constants.ts";
+import { BLOB_RADIUS, LETTER, PHYS } from "../src/constants.ts";
 import { captureRecordedCommand, applyRecordedDocumentCommand } from "../src/app/replay-command.ts";
 
 const { app } = createMockApp();
@@ -608,4 +612,42 @@ console.log("verify-mascot: face invalidation, blink, gaze, cage and differentia
   }
   assert.ok(wraps >= 1, "fizzing bubbles cycle through the body");
   console.log("verify-mascot: mood worn by the material passed", { happyTint: +happy.tint[0].toFixed(3), sleepySag: +sleepy.sag.toFixed(3) });
+}
+
+// She eats words: the document keeps what she swallowed; undo gives it back.
+{
+  const { app: feeder } = createMockApp();
+  await feeder.dispatch({ type: "addBlob", mascot: true });
+  await feeder.dispatch({ type: "addText", text: "MIAM" });
+  const doc = () => feeder.getState().document;
+  const mascotId = doc().objects.find(object => object.mascot)!.id;
+  const letterOf = (char: string) => doc().objects.find(object => object.char === char)!;
+  const textBefore = doc().text;
+  const eaten = await feeder.dispatch({ type: "swallowLetter", mascotId, letterId: letterOf("I").id });
+  assert.equal(eaten.ok, true);
+  assert.equal(feeder.getState().history.undoLabel, "Avaler une lettre");
+  assert.ok(!doc().objects.some(object => object.char === "I") && doc().text === textBefore.replace("I", ""), "the letter leaves the text");
+  assert.deepEqual(doc().objects.find(object => object.id === mascotId)!.eaten, [{ char: "I", flavor: letterOf("M").flavor }]);
+  assert.deepEqual(decodeScene(encodeScene(doc())).objects.find(object => object.id === mascotId)!.eaten, doc().objects.find(object => object.id === mascotId)!.eaten, "a saved scene keeps the swallowed letters");
+  await feeder.dispatch({ type: "undo" });
+  assert.ok(letterOf("I") && !doc().objects.find(object => object.id === mascotId)!.eaten, "undo gives the letter back");
+  assert.equal((await feeder.dispatch({ type: "swallowLetter", mascotId: letterOf("M").id, letterId: letterOf("A").id })).ok, false, "only a mascot eats");
+  for (let i = 0; i < MAX_EATEN + 2; i++) {
+    await feeder.dispatch({ type: "addText", text: "B" });
+    const b = doc().objects.filter(object => object.char === "B").at(-1)!;
+    await feeder.dispatch({ type: "swallowLetter", mascotId, letterId: b.id });
+  }
+  assert.equal(doc().objects.find(object => object.id === mascotId)!.eaten!.length, MAX_EATEN, "older letters dissolve beyond the limit");
+  const bad = structuredClone(doc()) as unknown as { objects: { mascot?: boolean; eaten?: unknown }[] };
+  bad.objects.find(object => !object.mascot)!.eaten = [{ char: "A", flavor: "blueberry" }];
+  assert.throws(() => validateScene(bad), /Lettres avalées/, "only mascots carry swallowed letters in a file");
+  // Rendering: beads cover the glyph at a few millimetres and stay inside every shape.
+  const beads = glyphBeads("A");
+  assert.ok(beads.length > 6 && beads.every(bead => Math.abs(bead.x) < EATEN_SCALE && Math.abs(bead.y) < EATEN_SCALE), "an eaten A is a small bead letter");
+  assert.equal(glyphBeads("blob").length, 0);
+  for (const shape of MASCOT_SHAPES) for (let i = 0; i < MAX_EATEN; i++) {
+    const [x, y] = eatenSlot(i, shape.id);
+    assert.ok(sdMascotUnit(x / LETTER.height, y / LETTER.height, 0, shape.id) < 0, `slot ${i} sits inside ${shape.id}`);
+  }
+  console.log("verify-mascot: swallowed letters passed");
 }

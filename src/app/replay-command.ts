@@ -4,7 +4,7 @@ import { clone, validateScene } from "./scene.ts";
 import type { AppCommand, JellyApp, JellyRuntimeAdapter, SceneDocument } from "./types.ts";
 
 const REPLAYABLE_COMMANDS = new Set<AppCommand["type"]>([
-  "addText", "applyText", "addBlob", "setMascotShape", "select", "deleteSelection", "duplicateSelection", "setColor", "applyRecipe", "setParameter",
+  "addText", "applyText", "addBlob", "setMascotShape", "select", "deleteSelection", "swallowLetter", "duplicateSelection", "setColor", "applyRecipe", "setParameter",
   "setFusionMode", "setQuality", "setEngine", "setLabProfile", "setLight", "setFloor", "setCamera", "setPaused", "moveObjects", "alignSelection", "recenter", "reset", "loadScene", "renameScene",
 ]);
 

@@ -22,9 +22,24 @@ Plan : [006](../../plans/006-mascotte-niveau-apps.md). Captures : [heros-humeur-
 
 État par mascotte (joie, énergie, frayeur), en présentation seulement, sur l’horloge de simulation ; ni la physique ni la sauvegarde ne changent. Joie : gel plus lumineux, bulles qui montent. Fatigue : respiration lente et profonde, affaissement, teinte lavée, paupières lourdes. Frayeur après une chute dure : tremblement, sourcils levés. Tests : `verify-mascot` (humeur, phase de respiration continue, bulles qui rétrécissent avant de reboucler).
 
+## Elle mange les mots
+
+Une lettre lâchée sur le haut d’une mascotte (plus haute que décalée sur le côté, en descente ou posée) est aspirée en 0,45 s : visage « Miam » bouche ronde, son de déglutition, puis joie. La commande `swallowLetter` retire la lettre du document et du texte et l’ajoute à `eaten` sur la mascotte (6 au plus, les plus anciennes se dissolvent) ; une seule entrée d’annulation « Avaler une lettre », le fichier enregistré la conserve. La physique garde la lettre cachée tant que le document ne l’a pas retirée ; si la commande échoue après trois essais, la lettre ressort.
+
+La lettre avalée reste visible en perles juste sous la peau du ventre, teintée par le gel ; elle suit la déformation. Plus profonde, le décalage de réfraction de la transmission la faisait disparaître (essayé et mesuré : 23 perles émises, aucune visible).
+
+| | |
+| --- | --- |
+| Lettre lâchée au-dessus | 11 |
+| Miam | 12 |
+| Lettre dans le ventre | 13 |
+
+Recette : `scripts/review-eat.mjs` (le corps passe de 2 à 1 objet, `data-eaten=23`). Tests : `verify-physics` (déclenchement par le dessus, durée, un seul événement, point de contrôle, pas d’avalement de côté ni d’une lettre tenue), `verify-mascot` (commande, texte, limite, annulation, sauvegarde, validation, emplacements dans les six formes).
+
 ## Limites
 
 - Sons : déclenchement vérifié (instrumentation de l’AudioContext), écoute humaine non faite.
 - Humeur : couleur et pétillement validés par les tests ; les nuances visuelles après de longues sessions restent à juger à l’œil, tout comme le réglage de l’affaissement.
 - Pas de mobile réel ni de mesure GPU matérielle.
+- Avalement pendant la relecture d’un clip : la commande enregistrée fait foi ; un clip antérieur à cette fonction peut laisser une lettre cachée.
 - Codex n’a pas pu lancer Portly ni commiter depuis son bac à sable ; sa proposition a été intégrée et recettée ici.

@@ -26,6 +26,7 @@ export const FACE_LABELS: Record<FaceSituation, string> = {
   joy: "Joie",
   boop: "Boop",
   cuddle: "Câlin",
+  gulp: "Miam",
   drowsy: "Sommeil",
 };
 

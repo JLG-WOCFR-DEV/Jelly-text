@@ -27,11 +27,17 @@ export type GeometryParameters = {
 };
 export type ParameterId = keyof MaterialParameters | keyof GeometryParameters;
 
+export type EatenLetter = { char: string; flavor: FlavorName };
+/** A mascot keeps this many swallowed letters; older ones dissolve. */
+export const MAX_EATEN = 6;
+
 export interface SceneObject {
   id: ObjectId;
   char: string;
   mascot?: true;
   mascotShape?: MascotShape;
+  /** Mascot only: letters it has swallowed, oldest first, shown inside the gel. */
+  eaten?: readonly EatenLetter[];
   prop?: PropKind;
   flavor: FlavorName;
   recipeId: RecipeId | "custom";
@@ -121,6 +127,7 @@ export type AppCommand =
   | { type: "setMascotShape"; shape: MascotShape }
   | { type: "select"; ids: readonly ObjectId[] }
   | { type: "deleteSelection" }
+  | { type: "swallowLetter"; mascotId: ObjectId; letterId: ObjectId }
   | { type: "duplicateSelection" }
   | { type: "setColor"; flavor: FlavorName }
   | { type: "applyRecipe"; recipeId: RecipeId; restart?: boolean }

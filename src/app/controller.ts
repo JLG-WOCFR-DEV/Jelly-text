@@ -1,7 +1,7 @@
 import { LIGHT_PRESETS, PARAMETERS } from "./registry.ts";
 import { isMascotShape } from "../sdf/mascot-shapes.ts";
 import { allocateObjectId, appendText, clone, createDefaultDocument, decodeScene, encodeScene, freeze, getParameter, getRecipe, isFlavor, MAX_SCENE_OBJECTS, parseText, validateScene } from "./scene.ts";
-import type { AppCommand, AppState, CommandResult, EngineCapabilities, JellyApp, JellyRuntimeAdapter, MaterialParameters, ObjectId, RuntimeAction, SceneDocument, SimulationState, TransactionId } from "./types.ts";
+import { MAX_EATEN, type AppCommand, type AppState, type CommandResult, type EngineCapabilities, type JellyApp, type JellyRuntimeAdapter, type MaterialParameters, type ObjectId, type RuntimeAction, type SceneDocument, type SimulationState, type TransactionId } from "./types.ts";
 
 type Snapshot = { document: SceneDocument; initial: SceneDocument; selection: ObjectId[]; simulation: SimulationState; checkpoint: unknown };
 type HistoryEntry = { label: string; before: Snapshot; after: Snapshot };
@@ -11,7 +11,7 @@ const localCommands = new Set(["select", "openPanel", "dismissMessage", "undo", 
 const actionCommands = new Set(["exportImage", "compare", "cancelOperation", "startRecording", "stopRecording", "playRecording", "stopPlayback", "rewindRecording", "exportAnimation"]);
 const autoFrameCommands = new Set(["addText", "addBlob", "applyText", "setMascotShape"]);
 const labels: Partial<Record<AppCommand["type"], string>> = {
-  addText: "Ajouter du texte", applyText: "Modifier le texte", addBlob: "Ajouter une goutte", deleteSelection: "Supprimer", duplicateSelection: "Dupliquer",
+  addText: "Ajouter du texte", applyText: "Modifier le texte", addBlob: "Ajouter une goutte", deleteSelection: "Supprimer", swallowLetter: "Avaler une lettre", duplicateSelection: "Dupliquer",
   setColor: "Changer la couleur", setMascotShape: "Changer la forme du personnage", applyRecipe: "Changer la recette", setParameter: "Modifier un réglage", moveObjects: "Déplacer", alignSelection: "Aligner",
   recenter: "Recentrer", reset: "Réinitialiser", loadScene: "Charger une scène", renameScene: "Renommer la scène", setLight: "Changer la lumière",
 };
@@ -323,6 +323,18 @@ export class JellyAppController implements JellyApp {
         let letterIndex = 0;
         next.text = [...next.text].filter((char) => char === " " || !ids.includes(letters[letterIndex++]!.id)).join("");
         next.objects = next.objects.filter((object) => !ids.includes(object.id)); nextSelection = [];
+        break;
+      }
+      case "swallowLetter": {
+        const mascot = next.objects.find((object) => object.id === command.mascotId && object.mascot);
+        const letter = next.objects.find((object) => object.id === command.letterId && object.char !== "blob" && !object.prop);
+        if (!mascot || !letter) return failure("invalid-value", "Lettre ou mascotte introuvable.");
+        const letters = next.objects.filter((object) => object.char !== "blob");
+        let letterIndex = 0;
+        next.text = [...next.text].filter((char) => char === " " || letters[letterIndex++]!.id !== letter.id).join("");
+        next.objects = next.objects.filter((object) => object.id !== letter.id);
+        mascot.eaten = [...(mascot.eaten ?? []), { char: letter.char, flavor: letter.flavor }].slice(-MAX_EATEN);
+        nextSelection = nextSelection.filter((id) => id !== letter.id);
         break;
       }
       case "duplicateSelection": {

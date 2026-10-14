@@ -1,9 +1,9 @@
 import { unyawWorldXZ } from "../sdf/mascot-profile.ts";
 
-export type FaceSituation = "impact" | "grab" | "lift" | "fall" | "boop" | "cuddle" | "joy" | "curious" | "walk" | "rest" | "drowsy";
+export type FaceSituation = "impact" | "grab" | "lift" | "fall" | "gulp" | "boop" | "cuddle" | "joy" | "curious" | "walk" | "rest" | "drowsy";
 
 /** Display order for the expression board: rest first, then the reactions. */
-export const FACE_BOARD: readonly FaceSituation[] = ["rest", "curious", "walk", "grab", "lift", "fall", "impact", "joy", "boop", "cuddle", "drowsy"];
+export const FACE_BOARD: readonly FaceSituation[] = ["rest", "curious", "walk", "grab", "lift", "fall", "impact", "joy", "boop", "cuddle", "gulp", "drowsy"];
 
 export type FacePose = {
   eyeOpen: number;
@@ -24,6 +24,8 @@ export type FaceCues = {
   grabbing: boolean;
   /** Crouching before a bounce: the effort face, before the body moves. */
   windup?: number;
+  /** Swallowing a letter: 1 at the gulp, fading to 0. */
+  gulp?: number;
   stretch?: number;
   compression?: number;
   impactAge?: number;
@@ -49,6 +51,7 @@ export const TICKLE = { taps: 3, window: 1.2 } as const;
 export type BodyFaceSample = {
   grabbing: boolean;
   windup?: number;
+  gulp?: number;
   impactAge?: number;
   vy?: number;
   vx?: number;
@@ -82,6 +85,7 @@ export function faceCuesFromBody(
     time,
     grabbing: body.grabbing,
     windup: body.windup,
+    gulp: body.gulp,
     reduced,
     impactAge: body.impactAge,
     vy: body.vy,
@@ -96,10 +100,10 @@ export function faceCuesFromBody(
 }
 
 const RANK: Record<FaceSituation, number> = {
-  impact: 0, grab: 1, fall: 2, lift: 3, boop: 4, cuddle: 5, joy: 6, curious: 7, walk: 8, rest: 9, drowsy: 10,
+  impact: 0, grab: 1, fall: 2, lift: 3, gulp: 4, boop: 5, cuddle: 6, joy: 7, curious: 8, walk: 9, rest: 10, drowsy: 11,
 };
 const HOLD: Record<FaceSituation, number> = {
-  impact: 0.18, grab: 0.04, lift: 0.22, fall: 0.1, boop: 0.35, cuddle: 0.5, joy: 0.7, curious: 0.12, walk: 0.08, rest: 0, drowsy: 0.4,
+  impact: 0.18, grab: 0.04, lift: 0.22, fall: 0.1, gulp: 0.2, boop: 0.35, cuddle: 0.5, joy: 0.7, curious: 0.12, walk: 0.08, rest: 0, drowsy: 0.4,
 };
 
 /** Glance along body-local +X, so a yawed walk looks forward instead of world +X. */
@@ -172,6 +176,9 @@ function baseSituationPose(situation: FaceSituation, cues: FaceCues, phase = 0):
       return { eyeOpen: 1, lookX, lookY: 0.22, pupil: 1.05, mouthOpen: .45 + .4 * clamp((cues.vy ?? .4) / .8, 0, 1), smile: 0.12, browHeight: 0.9, browTilt: 0, browCurve: 0.4, browAsymmetry: 0, sway };
     case "fall":
       return { eyeOpen: 1, lookX: 0, lookY: -.36, pupil: 1.12, mouthOpen: .48 + .25 * clamp(-(cues.vy ?? -.5) / 1.2, 0, 1), smile: .02, browHeight: .7, browTilt: .12, browCurve: .65, browAsymmetry: 0, sway: 0 };
+    case "gulp":
+      // Mouth wide, eyes squeezed: a letter going down.
+      return { eyeOpen: .25, lookX: 0, lookY: .15, pupil: 1, mouthOpen: 1, smile: .35, browHeight: .55, browTilt: 0, browCurve: .6, browAsymmetry: 0, sway: 0 };
     case "boop":
       // Wide eyes, raised brows, a small round "o".
       return { eyeOpen: 1, lookX: 0, lookY: .1, pupil: 1.18, mouthOpen: .66, smile: 0, browHeight: 1, browTilt: .1, browCurve: .7, browAsymmetry: 0, sway: 0 };
@@ -224,6 +231,7 @@ export function pickSituation(cues: FaceCues, joyUntil: number, lastActive: numb
   if (cues.grabbing || (cues.windup ?? 0) > 0) return "grab";
   if ((cues.vy ?? 0) > 0.18) return "lift";
   if ((cues.vy ?? 0) < -.32) return "fall";
+  if ((cues.gulp ?? 0) > 0) return "gulp";
   const poked = (cues.pokeAge ?? 99) < .45;
   if (poked && (cues.pokeCount ?? 0) >= TICKLE.taps) return "joy";
   if (poked) return "boop";
@@ -294,6 +302,7 @@ export function expressionBoard(time = 1.2): Record<FaceSituation, FacePose> {
     curious: situationPose("curious", { ...rest, pointer: { x: 0.6, y: 0.2 } }),
     boop: situationPose("boop", { ...rest, pokeAge: 0, pokeCount: 1 }),
     cuddle: situationPose("cuddle", { ...rest, caress: true }),
+    gulp: situationPose("gulp", { ...rest, gulp: 1 }),
     walk: situationPose("walk", { ...rest, walking: true, vx: 0.05, vz: 0, yaw: 0 }),
     rest: situationPose("rest", rest),
     drowsy: situationPose("drowsy", rest),
@@ -311,6 +320,7 @@ export class FaceController {
   private lastStepTime = -1;
   private wasGrabbing = false;
   private wasImpact = false;
+  private wasGulping = false;
 
   constructor(id: string) {
     this.phase = hashPhase(id);
@@ -326,12 +336,16 @@ export class FaceController {
       this.lastActive = cues.time;
       this.wasGrabbing = cues.grabbing;
       this.wasImpact = impacting;
+      this.wasGulping = (cues.gulp ?? 0) > 0;
     } else {
       if (this.lastActive === null) this.lastActive = cues.time;
-      const active = cues.grabbing || (cues.windup ?? 0) > 0 || !!cues.caress || (cues.pokeAge ?? 99) < .45 || cues.walking === true || !!cues.pointer || impacting || Math.abs(cues.vy ?? 0) > 0.12;
+      const active = cues.grabbing || (cues.windup ?? 0) > 0 || (cues.gulp ?? 0) > 0 || !!cues.caress || (cues.pokeAge ?? 99) < .45 || cues.walking === true || !!cues.pointer || impacting || Math.abs(cues.vy ?? 0) > 0.12;
       if (active) this.lastActive = cues.time;
       if (this.wasGrabbing && !cues.grabbing) this.joyUntil = cues.time + 0.85;
       if (this.wasImpact && !impacting && !cues.grabbing) this.joyUntil = Math.max(this.joyUntil, cues.time + 0.72);
+      // A swallowed letter is a treat.
+      if (this.wasGulping && !(cues.gulp ?? 0)) this.joyUntil = Math.max(this.joyUntil, cues.time + 1.2);
+      this.wasGulping = (cues.gulp ?? 0) > 0;
       // A tickle keeps giggling a moment after the last tap.
       if ((cues.pokeCount ?? 0) >= TICKLE.taps && (cues.pokeAge ?? 99) < .45) this.joyUntil = Math.max(this.joyUntil, cues.time + 1.1);
       this.wasGrabbing = cues.grabbing;

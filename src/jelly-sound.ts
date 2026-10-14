@@ -2,7 +2,7 @@
  * Pitch follows size and firmness, loudness follows impact speed, and the
  * wobble depth follows softness, so a syrup gloops and a candy clicks. */
 
-export type JellyCueKind = "tap" | "release" | "grab" | "crouch" | "launch" | "impact" | "purr" | "giggle";
+export type JellyCueKind = "tap" | "release" | "grab" | "crouch" | "launch" | "impact" | "purr" | "giggle" | "gulp";
 export type JellyCue = {
   /** Start and end pitch of the glide, in hertz. */
   from: number;
@@ -47,6 +47,9 @@ export function jellyCue(kind: JellyCueKind, body: JellyBodyVoice): JellyCue | n
     case "purr":
       // Low and rolling: a deep, fast vibrato reads as a contented trill.
       return { from: base * .5, to: base * .44, seconds: .34, gain: .03, wobble: 26, wobbleDepth: .12 };
+    case "gulp":
+      // A wide falling glug while a letter goes down.
+      return { from: base * 1.1, to: base * .42, seconds: .26, gain: .06, wobble: 9, wobbleDepth: .16 };
     case "giggle":
       // A slow, deep vibrato on a high glide: "hihihi".
       return { from: base * 1.7, to: base * 1.45, seconds: .3, gain: .05, wobble: 11, wobbleDepth: .22 };

@@ -1,6 +1,6 @@
 # 006 — Mettre la mascotte au niveau des apps de mascotte, puis la rendre unique
 
-14 octobre 2026 · Statut : **V1 et V2 (P1, P2) faits, axes 2 et 3 faits** ; recette [heros-humeur-2026-10-14](../docs/verification/heros-humeur-2026-10-14.md).
+14 octobre 2026 · Statut : **V1 et V2 (P1, P2) faits, axes 1, 2 et 3 faits** ; recette [heros-humeur-2026-10-14](../docs/verification/heros-humeur-2026-10-14.md).
 
 ## Diagnostic rapide
 
@@ -31,6 +31,7 @@ Observé dans l’app (scènes Mascotte et Petite famille, Studio bleu, gros pla
 - **Toucher** : Boop, Câlin, chatouille.
 - **Scène héros** et **gel** : salon, cadrage selon le contenu, lueur du bord bas, bulles lisibles sur fond clair.
 - **Axes 2 et 3** : l’humeur change la matière et les bulles ([mascot-mood.ts](../src/graphics/mascot-mood.ts)).
+- **Axe 1** : elle mange les mots ([eaten-letters.ts](../src/graphics/eaten-letters.ts), commande `swallowLetter`).
 
 ## Lot V2 — mise à niveau « app de mascotte »
 
