@@ -20,11 +20,19 @@ export function breathWeight(body: BodySample): number {
 }
 
 /** Inhale is slower than exhale, like a sleeping pet: rise for 60% of the cycle. */
-export function breathCurve(time: number, id: number): number {
-  const cycle = ((time / BREATH.period + (id * .618) % 1) % 1 + 1) % 1;
-  const t = cycle < .6 ? cycle / .6 * .5 : .5 + (cycle - .6) / .4 * .5;
+export function breathAt(cycle: number): number {
+  const c = (cycle % 1 + 1) % 1;
+  const t = c < .6 ? c / .6 * .5 : .5 + (c - .6) / .4 * .5;
   return -Math.cos(t * Math.PI * 2);
 }
+
+export function breathCurve(time: number, id: number): number {
+  return breathAt(time / BREATH.period + (id * .618) % 1);
+}
+
+/** Mood-driven breath for one mascot. `cycle` is integrated by the owner, so a
+ * changing period never jumps the phase. */
+export type BreathStyle = { cycle: number; amplitude: number; sag: number; tremble: number };
 
 /** Same array when nothing breathes, so callers keep their caches. */
 export function breathingSamples(
@@ -32,15 +40,20 @@ export function breathingSamples(
   time: number,
   reduced: boolean,
   breathes: (id: number) => boolean = () => true,
+  styleOf?: (id: number) => BreathStyle | undefined,
 ): readonly BodySample[] {
   if (reduced) return bodies;
   let result: BodySample[] | null = null;
   for (let i = 0; i < bodies.length; i++) {
     const body = bodies[i]!;
     if (!body.mascot || !breathes(body.id)) continue;
+    const style = styleOf?.(body.id);
     const weight = breathWeight(body);
-    if (weight <= 1e-3) continue;
-    const squash = body.squash * (1 + BREATH.amplitude * weight * breathCurve(time, body.id));
+    // A fright trembles even in mid-air; only a hand on the body stills it.
+    const tremble = style && !body.grabbing && body.slurp < .02 ? style.tremble * Math.sin(time * Math.PI * 2 * 13) : 0;
+    if (weight <= 1e-3 && Math.abs(tremble) < 1e-4) continue;
+    const breath = style ? style.amplitude * breathAt(style.cycle) - style.sag : BREATH.amplitude * breathCurve(time, body.id);
+    const squash = body.squash * (1 + breath * weight + tremble);
     // Keep the base on its support: half height is linear in squash.
     const half = bodyHalfHeight(body);
     const py = body.py + half / Math.max(.42, body.squash) * (Math.max(.42, squash) - Math.max(.42, body.squash));

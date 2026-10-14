@@ -1,0 +1,131 @@
+/** A mascot's mood, worn by its jelly rather than by accessories.
+ * Joy brightens and fizzes the gel, low energy sags it into syrup and slows the
+ * breath, fright makes it tremble. Presentation only: physics, picking and the
+ * saved recipe keep their values. Advanced on the simulation clock, so pause
+ * freezes it and a reload starts calm. */
+
+export type Mood = {
+  /** 0 glum … 1 delighted. */
+  joy: number;
+  /** 0 sleepy … 1 excited. */
+  energy: number;
+  /** 0 calm … 1 startled; decays within a couple of seconds. */
+  fright: number;
+};
+
+export type MoodStimulus =
+  | { type: "poke" } | { type: "tickle" } | { type: "launch" } | { type: "grab" } | { type: "release" }
+  | { type: "impact"; speed: number };
+
+export const CALM_MOOD: Mood = { joy: .45, energy: .55, fright: 0 };
+
+/** Where an untouched mascot drifts: content, then slowly drowsy. */
+const RESTING: Mood = { joy: .4, energy: .12, fright: 0 };
+const DRIFT = { joy: 1 / 35, energy: 1 / 45, fright: 1 / .9 } as const;
+/** Landings faster than this startle; slower ones are play. */
+export const STARTLE_SPEED = .75;
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+export function stimulate(mood: Mood, stimulus: MoodStimulus): Mood {
+  const next = { ...mood };
+  switch (stimulus.type) {
+    case "poke": next.joy += .06; next.energy += .14; break;
+    case "tickle": next.joy += .22; next.energy += .25; break;
+    case "launch": next.joy += .08; next.energy += .2; break;
+    case "grab": next.energy += .12; break;
+    case "release": next.joy += .05; break;
+    case "impact":
+      if (stimulus.speed > STARTLE_SPEED) { next.fright += Math.min(1, (stimulus.speed - STARTLE_SPEED) * 1.6 + .35); next.joy -= .08; }
+      else next.energy += .04;
+      break;
+  }
+  next.joy = clamp01(next.joy); next.energy = clamp01(next.energy); next.fright = clamp01(next.fright);
+  return next;
+}
+
+/** Exponential drift toward rest; petting pulls joy up and energy toward calm. */
+export function stepMood(mood: Mood, dt: number, caressed: boolean): Mood {
+  if (dt <= 0) return mood;
+  const toward = (value: number, target: number, rate: number) => target + (value - target) * Math.exp(-rate * dt);
+  const joy = caressed ? toward(mood.joy, 1, .5) : toward(mood.joy, RESTING.joy, DRIFT.joy);
+  const energy = caressed ? toward(mood.energy, .4, .4) : toward(mood.energy, RESTING.energy, DRIFT.energy);
+  return { joy, energy, fright: toward(mood.fright, 0, DRIFT.fright) };
+}
+
+/** What the material, breath and bubbles do with a mood. */
+export type MoodLook = {
+  /** Linear multiplier on the gel pigment: >1 brighter and warmer, <1 greyer. */
+  tint: readonly [number, number, number];
+  breathPeriod: number;
+  breathAmplitude: number;
+  /** Fractional squash lost to tiredness, anchored on the base. */
+  sag: number;
+  /** Squash jitter amplitude from fright. */
+  tremble: number;
+  /** Upward bubble drift, in rest radii per second. */
+  fizz: number;
+};
+
+export function moodLook(mood: Mood): MoodLook {
+  const sleepy = clamp01((.35 - mood.energy) / .35);
+  const excited = clamp01((mood.energy - .55) / .45);
+  const happy = clamp01((mood.joy - .45) / .55);
+  const glum = clamp01((.35 - mood.joy) / .35);
+  // Joy lifts the gel toward a lit candy; tiredness and gloom wash it out.
+  const lift = 1 + .16 * happy - .14 * Math.max(sleepy, glum);
+  const warm = .05 * happy;
+  return {
+    tint: [lift * (1 + warm), lift * (1 + warm * .4), lift * (1 - warm * .5)],
+    breathPeriod: 3.4 - 1.3 * excited + 1.6 * sleepy,
+    breathAmplitude: .018 + .012 * sleepy + .006 * excited,
+    sag: .045 * sleepy,
+    tremble: .035 * mood.fright,
+    fizz: .5 * happy * (.4 + .6 * mood.energy),
+  };
+}
+
+type Tracked = { mood: Mood; cycle: number; rise: number };
+
+/** Runtime owner of every mascot's mood, keyed by physical id. Integrates the
+ * breath cycle and bubble rise so a changing mood never jumps either. */
+export class MoodTracker {
+  private readonly tracked = new Map<number, Tracked>();
+
+  private entry(id: number): Tracked {
+    let entry = this.tracked.get(id);
+    if (!entry) { entry = { mood: { ...CALM_MOOD }, cycle: (id * .618) % 1, rise: 0 }; this.tracked.set(id, entry); }
+    return entry;
+  }
+
+  stimulate(id: number, stimulus: MoodStimulus): void {
+    const entry = this.entry(id);
+    entry.mood = stimulate(entry.mood, stimulus);
+  }
+
+  /** Advance live mascots by simulation seconds; forget the others. */
+  step(ids: readonly number[], dt: number, caressing: number | null): void {
+    const live = new Set(ids);
+    for (const id of this.tracked.keys()) if (!live.has(id)) this.tracked.delete(id);
+    for (const id of ids) {
+      const entry = this.entry(id);
+      entry.mood = stepMood(entry.mood, dt, caressing === id);
+      const look = moodLook(entry.mood);
+      entry.cycle = (entry.cycle + dt / look.breathPeriod) % 1;
+      entry.rise = (entry.rise + dt * look.fizz) % 1000;
+    }
+  }
+
+  mood(id: number): Mood | undefined { return this.tracked.get(id)?.mood; }
+  look(id: number): MoodLook | undefined { const mood = this.mood(id); return mood && moodLook(mood); }
+  breath(id: number): { cycle: number; amplitude: number; sag: number; tremble: number } | undefined {
+    const entry = this.tracked.get(id); if (!entry) return undefined;
+    const look = moodLook(entry.mood);
+    return { cycle: entry.cycle, amplitude: look.breathAmplitude, sag: look.sag, tremble: look.tremble };
+  }
+  /** Bubble rise so far, in rest radii. */
+  rise(id: number): number { return this.tracked.get(id)?.rise ?? 0; }
+  clear(): void { this.tracked.clear(); }
+}

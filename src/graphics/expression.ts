@@ -38,6 +38,8 @@ export type FaceCues = {
   /** Seconds since the last tap on the body, and taps within the tickle window. */
   pokeAge?: number;
   pokeCount?: number;
+  /** Lasting mood: shapes the resting and curious faces only. */
+  mood?: { joy: number; energy: number; fright: number };
   reduced: boolean;
 };
 
@@ -172,7 +174,7 @@ function baseSituationPose(situation: FaceSituation, cues: FaceCues, phase = 0):
       return { eyeOpen: 1, lookX: 0, lookY: -.36, pupil: 1.12, mouthOpen: .48 + .25 * clamp(-(cues.vy ?? -.5) / 1.2, 0, 1), smile: .02, browHeight: .7, browTilt: .12, browCurve: .65, browAsymmetry: 0, sway: 0 };
     case "boop":
       // Wide eyes, raised brows, a small round "o".
-      return { eyeOpen: 1, lookX: 0, lookY: .1, pupil: 1.18, mouthOpen: .5, smile: 0, browHeight: 1, browTilt: .1, browCurve: .7, browAsymmetry: 0, sway: 0 };
+      return { eyeOpen: 1, lookX: 0, lookY: .1, pupil: 1.18, mouthOpen: .66, smile: 0, browHeight: 1, browTilt: .1, browCurve: .7, browAsymmetry: 0, sway: 0 };
     case "cuddle":
       // Closed, upturned lids and a soft wide smile: being petted.
       return { eyeOpen: 0, lookX: 0, lookY: .02, pupil: 1, mouthOpen: .22, smile: 1, browHeight: .45, browTilt: 0, browCurve: .7, browAsymmetry: 0, sway: sway * .5 };
@@ -247,8 +249,10 @@ export function mouthCurveY(x: number, restY: number, pose: Pick<FacePose, "smil
 export function mouthOpening(pose: Pick<FacePose, "mouthOpen">): number {
   return smoothUnit((pose.mouthOpen - .18) / .82);
 }
-export function mouthWidth(pose: Pick<FacePose, "smile">): number {
-  return 1 + .2 * clamp(pose.smile, 0, 1);
+/** A smile widens the mouth; an opening without a smile narrows it into an "o". */
+export function mouthWidth(pose: Pick<FacePose, "smile"> & Partial<Pick<FacePose, "mouthOpen">>): number {
+  const smile = clamp(pose.smile, 0, 1);
+  return 1 + .2 * smile - .42 * mouthOpening({ mouthOpen: pose.mouthOpen ?? 0 }) * (1 - smile);
 }
 /** Blush grows with the smile; effort and impact stay restrained. */
 export function cheekWarmth(pose: Pick<FacePose, "smile">): number {
@@ -257,8 +261,24 @@ export function cheekWarmth(pose: Pick<FacePose, "smile">): number {
 export function tongueReveal(pose: Pick<FacePose, "smile" | "mouthOpen">): number {
   return smoothUnit((mouthOpening(pose) - .18) / .5) * smoothUnit((pose.smile - .45) / .45);
 }
+/** A content mascot rests with a wider smile, a tired one with heavy lids, a
+ * startled one with raised brows. Reactions keep their own faces. */
+export function moodTone(pose: FacePose, situation: FaceSituation, mood: FaceCues["mood"]): FacePose {
+  if (!mood || (situation !== "rest" && situation !== "curious" && situation !== "walk")) return pose;
+  const happy = clamp((mood.joy - .45) / .55, 0, 1), glum = clamp((.35 - mood.joy) / .35, 0, 1);
+  const sleepy = clamp((.35 - mood.energy) / .35, 0, 1);
+  return {
+    ...pose,
+    smile: clamp(pose.smile + .35 * happy - .45 * glum, 0, 1),
+    eyeOpen: pose.eyeOpen * (1 - .32 * sleepy) * (1 - .25 * happy * (1 - sleepy)),
+    browHeight: pose.browHeight + .8 * mood.fright - .25 * sleepy,
+    browTilt: pose.browTilt + .35 * glum,
+    pupil: pose.pupil * (1 + .12 * mood.fright),
+  };
+}
+
 export function situationPose(situation: FaceSituation, cues: FaceCues, phase = 0): FacePose {
-  const pose = baseSituationPose(situation, cues, phase);
+  const pose = moodTone(baseSituationPose(situation, cues, phase), situation, cues.mood);
   pose.eyeOpen *= 1 - (cues.reduced ? 0 : blinkWeight(cues.time, phase));
   return pose;
 }
@@ -319,19 +339,22 @@ export class FaceController {
     }
 
     const next = pickSituation(cues, this.joyUntil, this.lastActive ?? cues.time);
-    if (rewind || RANK[next] < RANK[this.situation] || cues.time >= this.holdUntil) {
+    // The third tap of a tickle turns the boop into a giggle at once.
+    const giggle = next === "joy" && this.situation === "boop" && (cues.pokeCount ?? 0) >= TICKLE.taps;
+    if (rewind || giggle || RANK[next] < RANK[this.situation] || cues.time >= this.holdUntil) {
       this.situation = next;
       this.holdUntil = cues.time + HOLD[next];
     }
 
-    const target = baseSituationPose(this.situation, cues, this.phase);
+    const target = moodTone(baseSituationPose(this.situation, cues, this.phase), this.situation, cues.mood);
     if (rewind) {
       this.basePose = { ...target };
       this.pose = situationPose(this.situation, cues, this.phase);
       this.lastStepTime = cues.time;
       return this.pose;
     }
-    const rate = this.situation === "impact" ? 28 : 12;
+    // A boop is a startle: it snaps like an impact instead of easing in.
+    const rate = this.situation === "impact" || this.situation === "boop" ? 28 : 12;
     const k = 1 - Math.exp(-rate * Math.max(0, dt));
     // Smooth expression only. A blink is a separate envelope, so it reaches zero
     // at every cadence and interruptions keep the current expression trajectory.

@@ -59,7 +59,8 @@ export class MascotSurfaces {
     return skin;
   }
 
-  update(bodies: readonly BodySample[]): boolean {
+  /** `tintOf` multiplies the gel pigment per body: the mood worn by the material. */
+  update(bodies: readonly BodySample[], tintOf?: (id: number) => readonly [number, number, number] | undefined): boolean {
     let changed = false;
     const live = new Set(bodies.filter(b => b.mascot && b.slurp < .98).map(b => b.id));
     for (const [id, skin] of this.skins) if (!live.has(id)) {
@@ -82,7 +83,10 @@ export class MascotSurfaces {
       // Breathing nudges thickness every frame; below 0.5% the gel reads the same.
       const measured = mascotOpticalDiameter(body);
       const thickness = Math.abs(measured - skin.thickness) <= skin.thickness * .005 ? skin.thickness : measured;
-      const opticsSignature = JSON.stringify([body.flavor, thickness]);
+      // Quantised so a slowly drifting mood rewrites the colours in visible steps only.
+      const mood = tintOf?.(body.id);
+      const tintKey = mood ? mood.map(channel => Math.round(channel * 50)) : null;
+      const opticsSignature = JSON.stringify([body.flavor, thickness, tintKey]);
       const opticsChanged = opticsSignature !== skin.opticsSignature;
       if (!poseChanged && !opticsChanged) continue;
       changed = true;
@@ -103,7 +107,8 @@ export class MascotSurfaces {
       }
       if (opticsChanged) {
         const flavorOptics = FLAVOR_OPTICS[body.flavor];
-        const tint = mascotGelColor(flavorOptics.color);
+        const gel = mascotGelColor(flavorOptics.color);
+        const tint = tintKey ? gel.map((channel, i) => Math.min(1, channel * tintKey[i]! / 50)) : gel;
         const [ar, ag, ab] = flavorOptics.absorption;
         const colors = color.array as Float32Array, optics = atten.array as Float32Array;
         for (let i = 0; i < position.count; i++) {

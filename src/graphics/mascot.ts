@@ -5,6 +5,7 @@ import type { BodySample } from "../sdf/field.ts";
 import { yawWorldXZ } from "../sdf/mascot-profile.ts";
 import { mascotShapeCode, mascotShapeFront } from "../sdf/mascot-shapes.ts";
 import type { SceneDocument } from "../app/types.ts";
+import type { Mood } from "./mascot-mood.ts";
 import {
   FaceController,
   faceCuesFromBody,
@@ -66,6 +67,8 @@ export type FaceUpdateContext = {
   caressing?: number | null;
   /** Physical id → simulation times of recent taps, oldest first. */
   pokes?: ReadonlyMap<number, readonly number[]>;
+  /** Physical id → current mood; tints the resting face. */
+  moodOf?: (physicalId: number) => Mood | undefined;
 };
 
 /** Seconds since the last tap and how many fell in the tickle window. */
@@ -281,6 +284,7 @@ export class MascotFaces {
       const cues = faceCuesFromBody(body, time, reduced, this.pointerLook(body, context.camera, context.hover));
       if (context.caressing === body.id) cues.caress = true;
       Object.assign(cues, pokeCues(context.pokes?.get(body.id), time));
+      cues.mood = context.moodOf?.(body.id);
       const pose = face.controller.step(cues, dt);
       if (this.sameProjection(face, pose, body)) continue;
       for (const part of face.parts) this.applyPose(part, pose, body);

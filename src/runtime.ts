@@ -43,6 +43,7 @@ import { surfaceTouch, type SurfaceTouch } from "./gel-touch.ts";
 import { JellyVoice, jellyCue, soundEnabled, type JellyCueKind } from "./jelly-sound.ts";
 import type { BodyEvent } from "./physics/world.ts";
 import { TICKLE } from "./graphics/expression.ts";
+import { MoodTracker } from "./graphics/mascot-mood.ts";
 
 const BASE_COMMANDS=["setEngine","setLabProfile","setColor","applyRecipe","setLight","setFloor","setCamera","setQuality","setPaused","frameAll","reset","loadScene","exportImage","compare","cancelOperation","startRecording","stopRecording","playRecording","stopPlayback","rewindRecording","exportAnimation"] as const;
 const HYBRID_COMMANDS=[...BASE_COMMANDS,"addText","applyText","addBlob","setMascotShape","deleteSelection","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
@@ -90,13 +91,20 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   // Taps and petting, per physical id, on the simulation clock the face uses.
   const pokes=new Map<number,number[]>();
   let lastPurr=-1;
+  // Mood is presentation: it advances on simulation time and is not saved.
+  const moods=new MoodTracker();
+  let moodTime=0;
   const poke=(id:number)=>{
     const taps=(pokes.get(id)??[]).filter(tap=>simTime-tap<=TICKLE.window);taps.push(simTime);pokes.set(id,taps);
     const mascot=!!host.hybrid?.world.bodies.find(body=>body.id===id)?.mascot;
-    ring(id,mascot&&taps.length>=TICKLE.taps?"giggle":"tap");
+    const tickle=mascot&&taps.length>=TICKLE.taps;
+    if(mascot)moods.stimulate(id,{type:tickle?"tickle":"poke"});
+    ring(id,tickle?"giggle":"tap");
   };
   const onBodyEvent=(event:BodyEvent)=>{
     if(event.type==="settled")return;
+    if(event.type==="impact")moods.stimulate(event.id,{type:"impact",speed:event.speed??0});
+    else if(event.type==="launch"||event.type==="grab"||event.type==="release")moods.stimulate(event.id,{type:event.type});
     ring(event.id,event.type,event.speed);
   };
   const currentTouch=():SurfaceTouch|null=>{
@@ -173,7 +181,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }
     caustics.invalidate();
   };
-  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());frameSamples.length=0;delete renderer.domElement.dataset.p95;delete renderer.domElement.dataset.median;delete renderer.domElement.dataset.bodyEvent;};
+  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();moodTime=0;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());frameSamples.length=0;delete renderer.domElement.dataset.p95;delete renderer.domElement.dataset.median;delete renderer.domElement.dataset.bodyEvent;};
   const beginGpuFrame=(timestamp:number):void=>{
     measuredTimestamp=timestamp;
     const target=collector,listener=benchmarkGpuListener;
@@ -183,13 +191,16 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const render=(cpu:StageDurations={}):void=>{
     const reduced=reducedQuery.matches;
     if(host.hybrid&&host.hybrid.world.onBodyEvent!==onBodyEvent)host.hybrid.world.onBodyEvent=onBodyEvent;
-    host.hybrid?.surface.setPresentation(simTime,reduced);
+    const raw=host.samples();
+    const caressing=liveTouch?.caress&&raw.some(body=>body.id===liveTouch!.bodyId&&body.mascot)?liveTouch.bodyId:null;
+    moods.step(raw.filter(body=>body.mascot).map(body=>body.id),Math.min(.1,Math.max(0,simTime-moodTime)),caressing);moodTime=simTime;
+    const breath=(id:number)=>moods.breath(id);
+    host.hybrid?.surface.setPresentation(simTime,reduced,{breath,tint:id=>moods.look(id)?.tint});
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
     const isolated=host.hybrid?.surface.isolatedMascots;
-    const samples=breathingSamples(host.samples(),simTime,reduced,id=>!!isolated?.has(id));
-    const caressing=liveTouch?.caress&&samples.some(body=>body.id===liveTouch!.bodyId&&body.mascot)?liveTouch.bodyId:null;
+    const samples=breathingSamples(host.samples(),simTime,reduced,id=>!!isolated?.has(id),breath);
     if(caressing!==null&&!paused&&performance.now()-lastPurr>900){lastPurr=performance.now();ring(caressing,"purr");}
-    presentMascotGraphics({faces:mascotFaces,bubbles:mascotBubbles},liveDocument,samples,id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:paused?0:undefined,caressing,pokes},quality.getSettings());
+    presentMascotGraphics({faces:mascotFaces,bubbles:mascotBubbles},liveDocument,samples,id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:paused?0:undefined,caressing,pokes,moodOf:id=>moods.mood(id)},quality.getSettings(),id=>moods.rise(id));
     inclusions.update(liveDocument,samples,id=>host.physicalId(id));
     if(host.hybrid)host.hybrid.world.solids=props.update(liveDocument);
     contactShadows.update(host.hybrid?samples:[],liveDocument.floor==="salon",host.hybrid?.world.solids??[]);
@@ -222,6 +233,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       delete renderer.domElement.dataset.solidContacts;delete renderer.domElement.dataset.contactDepth;
       delete renderer.domElement.dataset.grounded;
     }
+    let taps=0;for(const list of pokes.values())taps+=list.length;
+    renderer.domElement.dataset.taps=String(taps);
     const faces=mascotFaces.report();
     ui?.setMascotFaces(faces);
     if(faces.length)renderer.domElement.dataset.face=faces.map(item=>item.situation).join(" ");
@@ -606,8 +619,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const transaction=app.getState().presentation.transaction;if(transaction)void app.cancelTransaction(transaction.id);else dispatch({type:"openPanel",panel:null});
   };
   input.onBounce=()=>{void bounceSelection();};
+  input.onTap=id=>{if(input.mode!=="explore")poke(id);};
   input.onSelect=(id,additive,objectId)=>{
-    if(typeof id==="number"&&id>=0&&!objectId&&!input.grab&&input.mode!=="explore")poke(id);
     const selected=objectId??(id===null||id<0?null:host.objectId(id));
     const current=app.getState().presentation.selection;
     dispatch({type:"select",ids:selected?additive?(current.includes(selected)?current.filter(x=>x!==selected):[...current,selected]):[selected]:[]});

@@ -98,6 +98,8 @@ export class PlayInput {
   undo: (() => void) | null = null;
   redo: (() => void) | null = null;
   onSelect: ((id: number | null, additive: boolean, objectId?: string | null) => void) | null = null;
+  /** A press and release on a jelly body without travel, whether or not a grab was admitted. */
+  onTap: ((id: number) => void) | null = null;
   onBounce: (() => void) | null = null;
   explore: ExploreInput | null = null;
   onGrabBegin: ((id: number, x: number, y: number, z: number) => boolean | void | Promise<boolean | void>) | null = null;
@@ -320,8 +322,11 @@ export class PlayInput {
   private onPointerUp = (event: PointerEvent): void => {
     const pending=this.pending;
     if(!pending||pending.id!==event.pointerId)return;
-    if(!this.grab&&Math.hypot(event.clientX-pending.clientX,event.clientY-pending.clientY)<3)this.onSelect?.(pending.hit?.solidId?null:pending.hit?.nearest??null,pending.additive,pending.hit?.solidId??null);
+    const still=Math.hypot(event.clientX-pending.clientX,event.clientY-pending.clientY)<3;
+    if(!this.grab&&still)this.onSelect?.(pending.hit?.solidId?null:pending.hit?.nearest??null,pending.additive,pending.hit?.solidId??null);
+    const tapped=still&&!pending.hit?.solidId&&typeof pending.hit?.nearest==="number"&&pending.hit.nearest>=0?pending.hit.nearest:null;
     this.finishPointer(false);
+    if(tapped!==null)this.onTap?.(tapped);
   };
   private onPointerCancel = (event: PointerEvent):void => {if(this.pending?.id===event.pointerId)this.finishPointer(true);};
   private onKeyUp = (event: KeyboardEvent): void => {

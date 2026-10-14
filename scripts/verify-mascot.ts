@@ -9,6 +9,8 @@ import { MASCOT_DROP, mascotDropTaper } from "../src/sdf/mascot-profile.ts";
 import { FACE_BOARD, expressionBoard, mouthCurveY, eyelidCurveY, eyebrowY, mouthOpening, mouthWidth, cheekWarmth, tongueReveal, blinkWeight, FaceController, faceCuesFromBody, type FacePose } from "../src/graphics/expression.ts";
 import { bodySdf, bodyHalfHeight, FLAVOR_OPTICS, type BodySample } from "../src/sdf/field.ts";
 import { BREATH, breathingSamples, breathWeight } from "../src/graphics/mascot-breath.ts";
+import { CALM_MOOD, MoodTracker, STARTLE_SPEED, moodLook, stepMood, stimulate } from "../src/graphics/mascot-mood.ts";
+import { risenHeight } from "../src/graphics/bubbles.ts";
 import { idleGaze } from "../src/graphics/expression.ts";
 import { mascotGelColor } from "../src/sdf/mascot-optics.ts";
 import { localAnchor, worldAnchor } from "../src/sdf/topology.ts";
@@ -558,4 +560,52 @@ console.log("verify-mascot: face invalidation, blink, gaze, cage and differentia
   }
   assert.ok(glances.size >= 4 && glances.has("0.000,0.000"), "the idle gaze visits several points and returns to the viewer");
   console.log("verify-mascot: resting breath and idle glances passed", { breath: +(high - low).toFixed(4), glances: glances.size });
+}
+
+// Mood is worn by the material: joy brightens and fizzes, tiredness sags, fright trembles.
+{
+  const calm = moodLook(CALM_MOOD);
+  assert.ok(calm.tint.every(channel => Math.abs(channel - 1) < 1e-9) && calm.sag === 0 && calm.tremble === 0 && calm.fizz === 0, "a calm mascot looks exactly as before");
+  let petted = CALM_MOOD;
+  for (let i = 0; i < 60; i++) petted = stepMood(petted, .1, true);
+  const happy = moodLook(petted);
+  assert.ok(happy.tint[0] > 1.05 && happy.fizz > .1, "petting brightens the gel and makes it fizz");
+  let idle = CALM_MOOD;
+  for (let i = 0; i < 1200; i++) idle = stepMood(idle, .1, false);
+  const sleepy = moodLook(idle);
+  assert.ok(sleepy.sag > .02 && sleepy.breathPeriod > BREATH.period + .5 && sleepy.tint[2] < 1, "two idle minutes sag, slow the breath and wash out the colour");
+  const startled = stimulate(CALM_MOOD, { type: "impact", speed: STARTLE_SPEED + .4 });
+  assert.ok(moodLook(startled).tremble > .01 && stimulate(CALM_MOOD, { type: "impact", speed: .3 }).fright === 0, "only a hard landing startles");
+  assert.ok(stepMood(startled, 3, false).fright < .05, "fright fades within seconds");
+  assert.ok(stimulate(CALM_MOOD, { type: "tickle" }).joy > stimulate(CALM_MOOD, { type: "poke" }).joy, "a tickle pleases more than a boop");
+  assert.equal(stepMood(startled, 0, false), startled, "pause freezes the mood");
+  // The tracker integrates the breath cycle: a mood change never jumps its phase.
+  const tracker = new MoodTracker();
+  tracker.step([3], .5, null);
+  const before = tracker.breath(3)!.cycle;
+  tracker.stimulate(3, { type: "tickle" }); tracker.stimulate(3, { type: "tickle" });
+  tracker.step([3], 1 / 60, null);
+  assert.ok(Math.abs(tracker.breath(3)!.cycle - before) < .02, "excitement speeds the breath without a phase jump");
+  tracker.step([], .1, null);
+  assert.equal(tracker.breath(3), undefined, "removed mascots are forgotten");
+  // Mood-styled breath stays anchored and a fright trembles even in flight.
+  const body: BodySample = {
+    id: 9, char: "blob", flavor: "blueberry", px: 0, py: 0, pz: 0, squash: 1, scale: 1, slurp: 0, grabbing: false,
+    grabLocalX: 0, grabLocalY: 0, grabLocalZ: 0, grabDispX: 0, grabDispY: 0, grabDispZ: 0, fusion: 0, radius: BLOB_RADIUS,
+    mascot: true, vx: 0, vy: .5, vz: 0, impactAge: 4,
+  };
+  body.py = .2;
+  const shaken = breathingSamples([body], .27, false, () => true, () => ({ cycle: 0, amplitude: 0, sag: 0, tremble: .03 }))[0]!;
+  assert.ok(shaken.squash !== 1, "a startled mascot trembles in mid-air");
+  assert.equal(breathingSamples([{ ...body, grabbing: true }], .27, false, () => true, () => ({ cycle: 0, amplitude: 0, sag: 0, tremble: .03 }))[0]!.squash, 1, "a held mascot does not tremble");
+  // Bubbles fizz upward and shrink before wrapping, never popping at full size.
+  assert.deepEqual(risenHeight(.001, 0), { y: .001, size: 1 });
+  let previous = risenHeight(0, 0).y, wraps = 0;
+  for (let rise = .01; rise < 3; rise += .01) {
+    const risen = risenHeight(0, rise);
+    if (risen.y < previous) { wraps++; assert.ok(risen.size < .2, "a bubble wraps only once it has shrunk"); }
+    previous = risen.y;
+  }
+  assert.ok(wraps >= 1, "fizzing bubbles cycle through the body");
+  console.log("verify-mascot: mood worn by the material passed", { happyTint: +happy.tint[0].toFixed(3), sleepySag: +sleepy.sag.toFixed(3) });
 }

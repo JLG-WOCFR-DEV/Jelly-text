@@ -17,8 +17,10 @@ import {
   walkingFromVelocity,
   walkLookX,
   grabStretch,
+  TICKLE,
   type FaceCues,
 } from "../src/graphics/expression.ts";
+import { pokeCues } from "../src/graphics/mascot.ts";
 
 const rest: FaceCues = { time: 1.2, grabbing: false, reduced: false };
 const board = expressionBoard(1.2);
@@ -157,3 +159,39 @@ assert.ok(!("cheek" in interrupt.pose), "blush follows the smile without a separ
 const softImpact = situationPose("impact", { ...rest, compression: .1 });
 const hardImpact = situationPose("impact", { ...rest, compression: .9 });
 assert.ok(hardImpact.mouthOpen > softImpact.mouthOpen && hardImpact.browHeight < softImpact.browHeight, "impact follows actual body compression");
+
+// Touch: a tap boops, petting cuddles, three quick taps tickle into a giggle.
+{
+  assert.equal(pickSituation({ ...rest, pokeAge: .1, pokeCount: 1 }, 0, 1.2), "boop");
+  assert.equal(pickSituation({ ...rest, caress: true }, 0, 1.2), "cuddle");
+  assert.equal(pickSituation({ ...rest, caress: true, pokeAge: .1, pokeCount: 1 }, 0, 1.2), "boop", "a tap interrupts petting");
+  assert.equal(pickSituation({ ...rest, pokeAge: .1, pokeCount: TICKLE.taps }, 0, 1.2), "joy", "a tickle giggles");
+  assert.equal(pickSituation({ ...rest, grabbing: true, caress: true }, 0, 1.2), "grab", "effort outranks petting");
+  assert.equal(pickSituation({ ...rest, pokeAge: .6, pokeCount: 1 }, 0, 1.2), "rest", "a boop fades");
+  assert.ok(board.cuddle.eyeOpen === 0 && board.cuddle.smile === 1, "petting closes the eyes on a wide smile");
+  assert.ok(board.boop.eyeOpen === 1 && board.boop.browHeight > board.rest.browHeight && board.boop.smile < board.rest.smile, "a boop widens the eyes");
+  // A cuddle lingers between strokes, then the face relaxes.
+  const petted = new FaceController("pet");
+  petted.step({ ...rest, time: 2, caress: true }, .05);
+  assert.equal(petted.situation, "cuddle");
+  petted.step({ ...rest, time: 2.3 }, .05);
+  assert.equal(petted.situation, "cuddle", "a short gap between strokes keeps the cuddle");
+  petted.step({ ...rest, time: 2.7 }, .05);
+  assert.ok(petted.situation !== "cuddle", "the cuddle ends after the hold");
+  // Giggling outlasts the last tap of a tickle.
+  const tickled = new FaceController("tickle");
+  tickled.step({ ...rest, time: 3, pokeAge: 0, pokeCount: TICKLE.taps }, .05);
+  tickled.step({ ...rest, time: 3.8 }, .05);
+  assert.equal(tickled.situation, "joy", "a tickle keeps giggling after the last tap");
+  const quick = new FaceController("quick");
+  quick.step({ ...rest, time: 5, pokeAge: 0, pokeCount: 1 }, .05);
+  assert.equal(quick.situation, "boop");
+  quick.step({ ...rest, time: 5.15, pokeAge: 0, pokeCount: TICKLE.taps }, .05);
+  assert.equal(quick.situation, "joy", "the third tap giggles at once, without waiting for the boop to end");
+  assert.ok(board.boop.mouthOpen > .6, "a boop opens a round mouth");
+  // Tap bookkeeping.
+  assert.equal(Object.keys(pokeCues(undefined, 1)).length, 0);
+  const cues = pokeCues([.1, 1.4, 1.9, 2.0], 2.1);
+  assert.ok(Math.abs(cues.pokeAge! - .1) < 1e-9 && cues.pokeCount === 3, "only taps inside the tickle window count");
+  console.log("verify-expression: boop, cuddle and tickle passed");
+}

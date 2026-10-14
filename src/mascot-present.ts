@@ -22,6 +22,8 @@ export type MascotGraphics = {
       physicalId: (id: string) => number | null,
       reduced: boolean,
       settings?: Pick<RenderQuality, "pixelBudget" | "causticSize">,
+      reviewCount?: number,
+      riseOf?: (physicalId: number) => number,
     ): void;
   };
 };
@@ -35,7 +37,8 @@ export function presentMascotGraphics(
   reduced: boolean,
   context: FaceUpdateContext,
   settings: Pick<RenderQuality, "pixelBudget" | "causticSize">,
+  riseOf?: (physicalId: number) => number,
 ): void {
   graphics.faces.update(document, bodies, physicalId, time, reduced, context);
-  graphics.bubbles.update(document, bodies, physicalId, reduced, settings);
+  graphics.bubbles.update(document, bodies, physicalId, reduced, settings, undefined, riseOf);
 }
