@@ -9,12 +9,12 @@ Chaque lot se termine par `npm run check` vert via Portly, une recette navigateu
 | # | Lot | Qui | Dépend de | Charge |
 | --- | --- | --- | --- | --- |
 | R0 | Validation humaine des sons, de l’humeur et de l’avalement | Propriétaire | — | S (10 min) |
-| R1 | **Machine à vagues** et vraie simulation de l’eau ([plan 007](007-bassin-machine-a-vagues.md)) | Codex · GPT-6 Astra | — | L |
+| R1 | **Machine à vagues** et vraie simulation de l’eau ([plan 007](007-bassin-machine-a-vagues.md)) | Codex · GPT-6 Astra (repli : GPT-6.1 Sol) | — | L |
 | R2 | Recette et intégration de R1 | Claude | R1 | M |
 | R3 | Jouer dans l’eau | Claude | R2 | M |
 | R4 | Sons de l’eau et réglage des sons | Claude | R0, R2 | S |
 | R5 | Humeur persistante et accueil | Claude | — | M |
-| R6 | « Elle lit ce que tu écris » | Claude ou Codex · Sol | — | M |
+| R6 | « Elle lit ce que tu écris » | Claude ou Codex · GPT-6.1 Sol (`gpt-6.1-sol`) | — | M |
 | R7 | Sa lumière au sol | Codex · Astra | — | S–M |
 | R8 | Qualification sur mobile réel | Propriétaire + Claude | R1–R7 | M, avec appareil |
 
