@@ -45,9 +45,11 @@ export function mountWaveControls(app: JellyApp, options: LightPanelOptions) {
     const mode = effectiveWaveMode(state.document.waveMachine?.mode ?? "off", media.matches);
     const available = !laboratory && state.document.floor === "pool" && state.simulation.status !== "busy"
       && !options.extraBusy?.() && app.getCapabilities().commands.includes("setWaveMachine");
-    hint.textContent = laboratory ? "La machine à vagues nécessite le bassin en mode Hybride."
+    const description = laboratory ? "La machine à vagues nécessite le bassin en mode Hybride."
       : media.matches ? "Mouvement réduit : machine limitée à Douce."
       : "Tu peux aussi toucher le caisson au bord du bassin.";
+    // Avoid repeatedly announcing identical live-region text on simulation updates.
+    if (hint.textContent !== description) hint.textContent = description;
     buttons.forEach((button, index) => {
       const selected = WAVE_MODES[index] === mode;
       button.setAttribute("aria-checked", String(selected));

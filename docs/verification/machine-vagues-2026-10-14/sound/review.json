@@ -5,5 +5,493 @@
   "muted": 42,
   "resumed": 66,
   "pause": true,
-  "blocked": "Error: Please use browser.newContext()"
+  "hidden": false,
+  "hiddenSilent": false,
+  "hiddenReview": "Chrome automatisé conserve document.hidden=false après le changement d’onglet ; vérifier le masquage réel manuellement.",
+  "playbacks": 2,
+  "export": "Export terminé · 64 images · 2 085 ms de simulation · 1080 × 857 px · 30 images/s. Archive ZIP : 81 126 063 octets.",
+  "starts": [
+    {
+      "time": 0,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 0,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 0,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 0.496,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 0.496,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 0.496,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 1.1146666666666667,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 1.1146666666666667,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 1.1146666666666667,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 1.3333333333333333,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 1.3333333333333333,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 1.3333333333333333,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 1.9146666666666667,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 1.9146666666666667,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 1.9146666666666667,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 2.2826666666666666,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 2.2826666666666666,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 2.2826666666666666,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 2.9013333333333335,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 2.9013333333333335,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 2.9013333333333335,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 3.232,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 3.232,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 3.232,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 3.92,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 3.92,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 3.92,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 4.282666666666667,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 4.282666666666667,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 4.282666666666667,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 4.917333333333334,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 4.917333333333334,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 4.917333333333334,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 5.301333333333333,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 5.301333333333333,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 5.301333333333333,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 5.92,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 5.92,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 5.92,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 6.304,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 6.304,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 6.304,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 9.338666666666667,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 9.338666666666667,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 9.338666666666667,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 9.536,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 9.541333333333334,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 9.541333333333334,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 10.005333333333333,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 10.005333333333333,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 10.005333333333333,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 10.341333333333333,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 10.341333333333333,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 10.341333333333333,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 10.570666666666666,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 10.570666666666666,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 10.570666666666666,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 11.018666666666666,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 11.024,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 11.024,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 11.344,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 11.344,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 11.344,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 11.605333333333334,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 11.605333333333334,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 11.605333333333334,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 13.226666666666667,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 13.226666666666667,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 13.226666666666667,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 13.525333333333334,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 13.525333333333334,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 13.525333333333334,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 13.808,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 13.808,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 13.808,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 14.24,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 14.24,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 14.24,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 15.008,
+      "frequency": 440,
+      "mode": "recording"
+    },
+    {
+      "time": 15.008,
+      "frequency": 440,
+      "mode": "recording"
+    },
+    {
+      "time": 15.008,
+      "frequency": 6,
+      "mode": "recording"
+    },
+    {
+      "time": 15.578666666666667,
+      "frequency": 440,
+      "mode": "recording"
+    },
+    {
+      "time": 15.578666666666667,
+      "frequency": 440,
+      "mode": "recording"
+    },
+    {
+      "time": 15.578666666666667,
+      "frequency": 6,
+      "mode": "recording"
+    },
+    {
+      "time": 16.192,
+      "frequency": 440,
+      "mode": "recording"
+    },
+    {
+      "time": 16.192,
+      "frequency": 440,
+      "mode": "recording"
+    },
+    {
+      "time": 16.192,
+      "frequency": 6,
+      "mode": "recording"
+    },
+    {
+      "time": 16.410666666666668,
+      "frequency": 440,
+      "mode": "recording"
+    },
+    {
+      "time": 16.410666666666668,
+      "frequency": 440,
+      "mode": "recording"
+    },
+    {
+      "time": 16.410666666666668,
+      "frequency": 6,
+      "mode": "recording"
+    },
+    {
+      "time": 16.997333333333334,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 16.997333333333334,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 16.997333333333334,
+      "frequency": 6,
+      "mode": "free"
+    },
+    {
+      "time": 26.330666666666666,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 26.330666666666666,
+      "frequency": 440,
+      "mode": "free"
+    },
+    {
+      "time": 26.330666666666666,
+      "frequency": 6,
+      "mode": "free"
+    }
+  ],
+  "playbackSilent": true,
+  "exportSilent": true
 }

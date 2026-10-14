@@ -55,3 +55,77 @@ Travail isolé dans `Jelly-text-wt-vagues`, branche `codex/machine-vagues`, depu
 - CPU : 15 assertions nouvelles, dont joie/énergie/frayeur via la vraie API, cadence sonore, lettre flottante puis déposée au-dessus de la mascotte → `gulp` et un seul `swallow`. Aucun chemin spécial dans `trySwallow`.
 - Suite complète `npm run check` et recette démo vertes : Portly `tmp_6390d96c`, [journal](machine-vagues-2026-10-14/lot-5-check.log).
 - Recette audio : [appels Web Audio réels](machine-vagues-2026-10-14/sound/review.json). Activation, coupure, reprise et pause vérifiées. Limite environnement : Chrome automatisé garde `document.hidden=false` après changement d’onglet ; le masquage réel reste à essayer manuellement. L’écoute du timbre reste humaine ; des appels audio ne constituent pas une appréciation sonore.
+
+## Lot 6 — Qualification
+
+### CPU et déterminisme
+
+`npm run check` final vert via Portly `tmp_d21c9907` : tests existants, tests bassin/vagues/jeu/panneau, TypeScript, production et distribution. [Journal complet](machine-vagues-2026-10-14/lot-6-check.log). Le build conserve son avertissement de taille du bundle principal.
+
+Même banc Node que le lot 0, 120 images de chauffe et 780 mesures :
+
+| Mesure CPU médiane | 3 corps | 8 corps | Cible |
+| --- | ---: | ---: | ---: |
+| Champ haute qualité, 4 pas / image 60 Hz | 0,101 ms | 0,100 ms | ≤ 0,4 ms |
+| Bassin complet : maillage, normales, texture, pale | 0,339 ms | 0,337 ms | ≤ 0,6 ms |
+| Poussée, un pas | 0,00071 ms | 0,00146 ms | mesure séparée |
+| Bassin avant travaux | 1,718 ms | 1,604 ms | référence lot 0 |
+
+[Données CPU finales](machine-vagues-2026-10-14/final-cpu.json). Ces micro-mesures excluent GPU, collisions et composition graphique complète.
+
+[`qualify-water.ts`](../../scripts/qualify-water.ts), exécuté avec le banc de mesure dans Portly `tmp_ed45922e` :
+
+- Vrai `ReplayClock` sur un clip de **10 secondes**, quatre changements de mode, deux relectures à 60 Hz puis à 30 et 120 Hz : **instantanés du monde strictement identiques**, 2 400 pas, positions identiques (mieux que 1e−6).
+- **Dix minutes simulées en Tempête, huit corps** : tous les champs et corps finis, aucune traversée de paroi. Énergie moyenne du régime établi 5,5430e−5, moyenne finale 5,5533e−5, ratio **1,00185**. Crête échantillonnée chaque seconde 4,92 mm, sous le plafond théorique 14 mm ; le test des modes balaie aussi les phases entre ces échantillons.
+- Trente retraits/remises du bassin libèrent et recréent le champ, sans conserver les anciens ticks.
+
+[Résultats CPU et positions brutes](machine-vagues-2026-10-14/qualification-cpu.jsonl). Cette tenue accélérée ne prouve pas à elle seule la tenue GPU ; la recette temps réel est séparée.
+
+### Navigateur, tenue réelle et ressources
+
+[`qualify-waves.mjs`](../../scripts/qualify-waves.mjs), Portly `tmp_8fdf6537`, Chrome 155, macOS, 1280 × 860, DPR 1, 10 cœurs annoncés par le navigateur. **Huit corps, Tempête, qualité Élevé**, dix minutes réelles : horloge simulée de 5,807 à 616,892 s, 19 844 intervalles d’image conservés. Aucune pause de sécurité, valeur non finie ni erreur JavaScript.
+
+- Géométries **117**, textures **46** pendant toute la tenue. Après vingt cycles de retrait/remise : **125 / 46**, identiques du deuxième au vingtième cycle. Buffers applicatifs **77 674 544 octets**, identiques aux mêmes points. Le premier changement de décor introduit huit géométries supplémentaires, puis le compteur plafonne ; aucune croissance répétitive observée. Ces compteurs couvrent les ressources suivies par Three et les buffers applicatifs, pas toute la mémoire du pilote GPU.
+- **Médiane 33,3 ms, p95 35,2 ms**, maximum 52 ms. La cible ≤ 20 ms est **non atteinte en Élevé**. Le job retourne volontairement 1 sur cette acceptation, tout en terminant la tenue et les cycles ; ce n’est pas une erreur d’exécution du moteur.
+- [Rapport et captures début/fin/cycles](machine-vagues-2026-10-14/qualification-browser/review.json).
+
+### Charge graphique, réserve de performance
+
+[`profile-waves.mjs`](../../scripts/profile-waves.mjs), Portly `tmp_7a0b1247` : chaque mode est mesuré pendant vingt secondes après une minute de chauffe avec huit corps en Tempête, pointeur hors des gelées. Même hôte et viewport ; adaptateur annoncé **Apple / metal-3**.
+
+| Mode | Médiane image | p95 image | Caustiques effectives |
+| --- | ---: | ---: | ---: |
+| Élevé | 33,3 ms | 35,0 ms | 1 024 px |
+| Auto | 33,3 ms | 35,0 ms | 256 px |
+| Éco | 33,3 ms | 34,8 ms | 256 px |
+
+[Profils, mesures par étape et captures](machine-vagues-2026-10-14/profiles/review.json). Le CPU relève environ 0,9 ms de physique, 0,3 ms de maillage et 1,7 ms de soumission de composition en médiane en Élevé. Les timestamps GPU disponibles relèvent **8,6 ms médians / 10,7 ms au p95 pour le maillage des gelées** ; ils ne mesurent pas la totalité de la composition GPU. Le regroupement des gelées contre la paroi déclenche leur chemin de surface commune, distinct du maillage d’eau.
+
+**Blocage d’acceptation du lot 6 sur l’environnement fourni : le p95 ≤ 20 ms n’est pas atteint**, même après réduction automatique du rendu. Les budgets CPU propres à l’eau sont tenus, la tenue et les cycles de ressources sont validés. La piste restante est le coût GPU de la scène de gelées regroupées ; elle demande une optimisation et une nouvelle qualification, pas un changement des chiffres ni une annonce de 60 images/s. Les fichiers mascotte réservés restent intacts.
+
+### Lecture, export et son dans Chrome
+
+Même job `tmp_7a0b1247`, recette audio corrigée pour ouvrir un contexte Chrome explicite : activation → **42 départs d’oscillateur**, coupure → **42** inchangés, reprise → **66**, pause de l’eau et du son immobile. Deux lectures du clip enregistré terminées ; **aucun départ sonore pendant lecture ou export**. Les trois oscillateurs d’une voix comptent pour trois départs.
+
+Export réel de **2 085 ms**, **64 PNG à 30 i/s**, **1080 × 857**. Tous les CRC de l’archive sont valides. Le manifeste, le clip, les première et dernière images et l’empreinte de l’archive sont conservés dans [les preuves audio/export](machine-vagues-2026-10-14/sound/review.json) ; l’archive de 81 Mo n’est pas dupliquée dans Git. [Contrôle ZIP](machine-vagues-2026-10-14/sound/export-verification.json). Les images exportées ont été ouvertes et inspectées.
+
+Chrome automatisé garde encore `document.hidden=false` après le changement d’onglet ; **le silence d’un onglet réellement masqué n’est pas qualifié par cette recette**. La garde existante reste branchée. L’appréciation du timbre nécessite une écoute humaine.
+
+### État livré et recette humaine restante
+
+| Lot | État | Commit |
+| --- | --- | --- |
+| 0 | Référence mesurée et capturée | `928b657` |
+| 1 | Champ, couplage et stabilité CPU vérifiés | `88a54ca` |
+| 2 | Commande, source et déterminisme vérifiés | `4fb3fdf` |
+| 3 | Rendu et tap vérifiés ; lecture du retour de vague à confirmer | `5d7a819` |
+| 4 | Panneau, clavier, annulation et mouvement réduit vérifiés | `f13b848` |
+| 5 | Démo, humeurs, voix et avalement vérifiés | `9444564` |
+| 6 | Qualification livrée ; cible p95 non atteinte sur cet hôte | commit de livraison |
+
+- **À regarder en mouvement** : dans Grosses vagues, face puis trois-quarts, suivre une crête jusqu’au bord puis son retour. La réflexion est prouvée sur CPU ; les captures prouvent la propagation et le sillage, sans clore complètement la lisibilité du rebond.
+- **À essayer sur téléphone réel** : tap du caisson, glissement et lisibilité. Les captures 390 px ne valent pas un essai matériel ni une qualification de cadence mobile.
+- **À écouter et masquer réellement** : sons d’eau, préférence sonore et arrêt des départs dans un onglet masqué.
+- **À reprendre pour lever la réserve** : optimisation du p95 à huit corps, puis nouvelle mesure sur le même poste. Aucun objectif GPU annoncé atteint.
+
+La recette `SCENE="Grosses vagues" node scripts/review-waves.mjs` est prête à être relancée via Portly ; sa sortie par défaut est maintenant `review/`, afin de conserver les preuves de référence. Aide et README mis à jour. Les six fichiers réservés à la mascotte n’ont aucune différence depuis `1ac1d25` ; `jelly-sound.ts` contient seulement les nouveaux types et cas sonores. Aucun push.

@@ -1,0 +1,11 @@
+{
+  "format": "jelly-png-sequence",
+  "version": 1,
+  "width": 1080,
+  "height": 857,
+  "fps": 30,
+  "durationMs": 2085.000000000002,
+  "frameCount": 64,
+  "filenamePattern": "frame-000000.png",
+  "loop": false
+}

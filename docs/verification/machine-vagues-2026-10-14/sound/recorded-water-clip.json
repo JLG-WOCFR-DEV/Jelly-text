@@ -1,0 +1,196 @@
+{
+  "format": "jelly-clip",
+  "version": 1,
+  "scene": {
+    "format": "jelly-text",
+    "version": 1,
+    "name": "Au fil de l’eau",
+    "text": "",
+    "objects": [
+      {
+        "id": "pool-bunny",
+        "char": "blob",
+        "flavor": "blueberry",
+        "recipeId": "jelly",
+        "mascot": true,
+        "mascotShape": "bunny",
+        "position": [
+          -0.115,
+          0.095,
+          -0.042
+        ],
+        "geometry": {
+          "size": 1.15,
+          "spacing": 0.022,
+          "thickness": 1,
+          "roundness": 1
+        },
+        "parameters": {
+          "softness": 0.6,
+          "adhesion": 0.55,
+          "melt": 0.35,
+          "preserveLetters": 0.8
+        }
+      },
+      {
+        "id": "pool-mochi",
+        "char": "blob",
+        "flavor": "strawberry",
+        "recipeId": "jelly",
+        "mascot": true,
+        "mascotShape": "mochi",
+        "position": [
+          0.115,
+          0.095,
+          -0.022
+        ],
+        "geometry": {
+          "size": 1.1,
+          "spacing": 0.022,
+          "thickness": 1,
+          "roundness": 1
+        },
+        "parameters": {
+          "softness": 0.6,
+          "adhesion": 0.55,
+          "melt": 0.35,
+          "preserveLetters": 0.8
+        }
+      },
+      {
+        "id": "pool-cloud",
+        "char": "blob",
+        "flavor": "lime",
+        "recipeId": "jelly",
+        "mascot": true,
+        "mascotShape": "cloud",
+        "position": [
+          0.01,
+          0.095,
+          0.105
+        ],
+        "geometry": {
+          "size": 1.05,
+          "spacing": 0.022,
+          "thickness": 1,
+          "roundness": 1
+        },
+        "parameters": {
+          "softness": 0.6,
+          "adhesion": 0.55,
+          "melt": 0.35,
+          "preserveLetters": 0.8
+        }
+      }
+    ],
+    "nextObjectId": 1,
+    "cursorX": 0.08,
+    "engine": "hybrid",
+    "quality": "high",
+    "fusionMode": "off",
+    "defaults": {
+      "flavor": "blueberry",
+      "recipeId": "jelly",
+      "geometry": {
+        "size": 1,
+        "spacing": 0.022,
+        "thickness": 1,
+        "roundness": 1
+      },
+      "parameters": {
+        "softness": 0.6,
+        "adhesion": 0.55,
+        "melt": 0.35,
+        "preserveLetters": 0.8
+      }
+    },
+    "light": {
+      "preset": "soft",
+      "azimuth": -38,
+      "elevation": 58,
+      "intensity": 1.15
+    },
+    "waveMachine": {
+      "mode": "storm"
+    },
+    "floor": "pool",
+    "camera": {
+      "position": [
+        0,
+        0.45,
+        0.76
+      ],
+      "target": [
+        0,
+        0.065,
+        0
+      ]
+    },
+    "labProfile": "light"
+  },
+  "durationMs": 2085.000000000002,
+  "sampleHz": 60,
+  "events": [
+    {
+      "atMs": 0,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0,
+            0.5337141821412751,
+            0.8774612486658966
+          ],
+          "target": [
+            0,
+            0.08921078643552487,
+            0
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 0,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0,
+            0.5490398382619264,
+            0.9077144919170523
+          ],
+          "target": [
+            0,
+            0.08921078643552487,
+            0
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 50,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0,
+            0.5332854747873248,
+            0.8776784227859898
+          ],
+          "target": [
+            0,
+            0.08867206324442209,
+            0
+          ]
+        },
+        "selection": []
+      }
+    }
+  ],
+  "loop": false
+}

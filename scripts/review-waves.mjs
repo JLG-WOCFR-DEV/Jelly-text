@@ -1,12 +1,13 @@
 // Bounded browser recipe. Uses the existing Portly preview; never starts a server.
 // node scripts/review-waves.mjs [url] [output-directory]
+// SCENE="Grosses vagues" reviews the delivered demo; WAVES=swell uses the controlled fixture.
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 const require = createRequire(import.meta.url);
 const { chromium } = require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
 const base = process.argv[2] ?? 'http://127.0.0.1:5278/';
-const out = process.argv[3] ?? new URL('../docs/verification/machine-vagues-2026-10-14/baseline/', import.meta.url).pathname;
+const out = process.argv[3] ?? new URL('../docs/verification/machine-vagues-2026-10-14/review/', import.meta.url).pathname;
 await mkdir(out, { recursive: true });
 const report = { date: new Date().toISOString(), base, steps: [], errors: [], mobile: 'Viewport simulé, pas un appareil réel.' };
 let browser;

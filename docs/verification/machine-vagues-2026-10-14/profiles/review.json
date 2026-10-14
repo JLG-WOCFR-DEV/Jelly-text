@@ -1,0 +1,1454 @@
+{
+  "samples": [
+    {
+      "quality": "high",
+      "frames": {
+        "count": 657,
+        "medianMs": 33.30000000000291,
+        "p95Ms": 35
+      },
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "8",
+        "grabbing": "0",
+        "bricks": "154",
+        "dirtyBricks": "154",
+        "simulationTime": "81.898",
+        "paused": "0",
+        "floor": "pool",
+        "floating": "8",
+        "waveMode": "storm",
+        "wavePhase": "5.628686837683457",
+        "waveAmplitude": "0.007",
+        "waterEnergy": "0.0000522493306989745",
+        "decorMeshes": "0",
+        "contactShadows": "8",
+        "mascot": "0.119,0.089,-0.162,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "taps": "0",
+        "face": "drowsy drowsy drowsy drowsy drowsy drowsy drowsy drowsy",
+        "bubbles": "94",
+        "inclusions": "0",
+        "eaten": "0",
+        "quality": "high",
+        "caustic": "1024",
+        "allocated": "77674544",
+        "tethers": "0",
+        "geometries": "117",
+        "textures": "46",
+        "transaction": "",
+        "bodyEvent": "waveLift:9",
+        "p95": "34.9",
+        "median": "33.3",
+        "frameSamples": "180"
+      },
+      "diagnostics": {
+        "engine": "hybrid",
+        "environment": {
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 774,
+            "dpr": 1
+          },
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "settings": {
+            "engine": "hybrid",
+            "quality": "high",
+            "document": {
+              "format": "jelly-text",
+              "version": 1,
+              "name": "Au fil de l’eau",
+              "text": "",
+              "objects": [
+                {
+                  "id": "wave-body-0",
+                  "char": "blob",
+                  "flavor": "blueberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "bunny",
+                  "position": [
+                    -0.17250000000000001,
+                    0.1,
+                    -0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-1",
+                  "char": "blob",
+                  "flavor": "strawberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "mochi",
+                  "position": [
+                    -0.0575,
+                    0.1,
+                    -0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-2",
+                  "char": "blob",
+                  "flavor": "lime",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "cloud",
+                  "position": [
+                    0.0575,
+                    0.1,
+                    -0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-3",
+                  "char": "blob",
+                  "flavor": "blueberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "bunny",
+                  "position": [
+                    0.17250000000000001,
+                    0.1,
+                    -0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-4",
+                  "char": "blob",
+                  "flavor": "strawberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "mochi",
+                  "position": [
+                    -0.17250000000000001,
+                    0.1,
+                    0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-5",
+                  "char": "blob",
+                  "flavor": "lime",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "cloud",
+                  "position": [
+                    -0.0575,
+                    0.1,
+                    0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-6",
+                  "char": "blob",
+                  "flavor": "blueberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "bunny",
+                  "position": [
+                    0.0575,
+                    0.1,
+                    0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-7",
+                  "char": "blob",
+                  "flavor": "strawberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "mochi",
+                  "position": [
+                    0.17250000000000001,
+                    0.1,
+                    0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                }
+              ],
+              "nextObjectId": 1,
+              "cursorX": 0.08,
+              "engine": "hybrid",
+              "quality": "high",
+              "fusionMode": "off",
+              "defaults": {
+                "flavor": "blueberry",
+                "recipeId": "jelly",
+                "geometry": {
+                  "size": 1,
+                  "spacing": 0.022,
+                  "thickness": 1,
+                  "roundness": 1
+                },
+                "parameters": {
+                  "softness": 0.6,
+                  "adhesion": 0.55,
+                  "melt": 0.35,
+                  "preserveLetters": 0.8
+                }
+              },
+              "light": {
+                "preset": "soft",
+                "azimuth": -38,
+                "elevation": 58,
+                "intensity": 1.15
+              },
+              "waveMachine": {
+                "mode": "storm"
+              },
+              "floor": "pool",
+              "camera": {
+                "position": [
+                  0,
+                  0.45,
+                  0.76
+                ],
+                "target": [
+                  0,
+                  0.065,
+                  0
+                ]
+              },
+              "labProfile": "light"
+            }
+          }
+        },
+        "phases": {
+          "preparation": 0,
+          "paused": 0,
+          "steady": 2763
+        },
+        "rendererTrackedResources": {
+          "attributes": 255,
+          "attributesSize": 2606864,
+          "geometries": 117,
+          "indexAttributes": 96,
+          "indexAttributesSize": 1943640,
+          "indirectStorageAttributes": 1,
+          "indirectStorageAttributesSize": 12288,
+          "programs": 63,
+          "programsSize": 584968,
+          "readbackBuffers": 0,
+          "readbackBuffersSize": 0,
+          "renderTargets": 20,
+          "storageAttributes": 4,
+          "storageAttributesSize": 75497472,
+          "textures": 46,
+          "texturesSize": 176122218,
+          "uniformBuffers": 545,
+          "uniformBuffersSize": 196064,
+          "total": 256963514
+        },
+        "frame": {
+          "samples": 2763,
+          "unavailable": 0,
+          "medianMs": 33.30000000000291,
+          "p95Ms": 34.899999999999636,
+          "maxMs": 166.79999999999995
+        },
+        "cpu": {
+          "commands": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "physics": {
+            "samples": 2763,
+            "unavailable": 0,
+            "medianMs": 0.9000000059604645,
+            "p95Ms": 1.4000000059604645,
+            "maxMs": 131.40000000596046
+          },
+          "field": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "meshing": {
+            "samples": 2763,
+            "unavailable": 0,
+            "medianMs": 0.30000001192092896,
+            "p95Ms": 0.5,
+            "maxMs": 15
+          },
+          "transfers": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "transmission": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "caustics": {
+            "samples": 2763,
+            "unavailable": 0,
+            "medianMs": 0.29999999701976776,
+            "p95Ms": 0.5999999940395355,
+            "maxMs": 1.1000000089406967
+          },
+          "composition": {
+            "samples": 2763,
+            "unavailable": 0,
+            "medianMs": 1.7000000029802322,
+            "p95Ms": 2.2000000029802322,
+            "maxMs": 4.200000002980232
+          }
+        },
+        "gpu": {
+          "commands": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "physics": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "field": {
+            "samples": 76,
+            "unavailable": 2687,
+            "medianMs": 0.294912,
+            "p95Ms": 0.458752,
+            "maxMs": 0.458752
+          },
+          "meshing": {
+            "samples": 76,
+            "unavailable": 2687,
+            "medianMs": 8.585215999999999,
+            "p95Ms": 10.747904,
+            "maxMs": 11.272191999999999
+          },
+          "transfers": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "transmission": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "caustics": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "composition": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          }
+        },
+        "resources": {
+          "bricks": 151,
+          "dirtyBricks": 151,
+          "vertices": 0,
+          "overflow": false,
+          "refinementLimited": false,
+          "allocatedBufferBytes": 77674544,
+          "revision": 2543,
+          "particles": 0,
+          "error": null,
+          "nearBoundary": false
+        }
+      }
+    },
+    {
+      "quality": "auto",
+      "frames": {
+        "count": 663,
+        "medianMs": 33.30000000000291,
+        "p95Ms": 35
+      },
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "8",
+        "grabbing": "0",
+        "bricks": "157",
+        "dirtyBricks": "157",
+        "simulationTime": "81.799",
+        "paused": "0",
+        "floor": "pool",
+        "floating": "8",
+        "waveMode": "storm",
+        "wavePhase": "5.000368306965495",
+        "waveAmplitude": "0.007",
+        "waterEnergy": "0.00004930283693262609",
+        "decorMeshes": "0",
+        "contactShadows": "8",
+        "mascot": "0.118,0.089,-0.162,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "taps": "0",
+        "face": "drowsy drowsy drowsy drowsy drowsy drowsy drowsy drowsy",
+        "bubbles": "46",
+        "inclusions": "0",
+        "eaten": "0",
+        "quality": "auto",
+        "caustic": "256",
+        "allocated": "77674544",
+        "tethers": "0",
+        "geometries": "118",
+        "textures": "46",
+        "transaction": "",
+        "bodyEvent": "waveLift:9",
+        "p95": "34.9",
+        "median": "33.3",
+        "frameSamples": "180"
+      },
+      "diagnostics": {
+        "engine": "hybrid",
+        "environment": {
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+          "viewport": {
+            "width": 876,
+            "height": 774,
+            "dpr": 1
+          },
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "settings": {
+            "engine": "hybrid",
+            "quality": "auto",
+            "document": {
+              "format": "jelly-text",
+              "version": 1,
+              "name": "Au fil de l’eau",
+              "text": "",
+              "objects": [
+                {
+                  "id": "wave-body-0",
+                  "char": "blob",
+                  "flavor": "blueberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "bunny",
+                  "position": [
+                    -0.17250000000000001,
+                    0.1,
+                    -0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-1",
+                  "char": "blob",
+                  "flavor": "strawberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "mochi",
+                  "position": [
+                    -0.0575,
+                    0.1,
+                    -0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-2",
+                  "char": "blob",
+                  "flavor": "lime",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "cloud",
+                  "position": [
+                    0.0575,
+                    0.1,
+                    -0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-3",
+                  "char": "blob",
+                  "flavor": "blueberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "bunny",
+                  "position": [
+                    0.17250000000000001,
+                    0.1,
+                    -0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-4",
+                  "char": "blob",
+                  "flavor": "strawberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "mochi",
+                  "position": [
+                    -0.17250000000000001,
+                    0.1,
+                    0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-5",
+                  "char": "blob",
+                  "flavor": "lime",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "cloud",
+                  "position": [
+                    -0.0575,
+                    0.1,
+                    0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-6",
+                  "char": "blob",
+                  "flavor": "blueberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "bunny",
+                  "position": [
+                    0.0575,
+                    0.1,
+                    0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-7",
+                  "char": "blob",
+                  "flavor": "strawberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "mochi",
+                  "position": [
+                    0.17250000000000001,
+                    0.1,
+                    0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                }
+              ],
+              "nextObjectId": 1,
+              "cursorX": 0.08,
+              "engine": "hybrid",
+              "quality": "auto",
+              "fusionMode": "off",
+              "defaults": {
+                "flavor": "blueberry",
+                "recipeId": "jelly",
+                "geometry": {
+                  "size": 1,
+                  "spacing": 0.022,
+                  "thickness": 1,
+                  "roundness": 1
+                },
+                "parameters": {
+                  "softness": 0.6,
+                  "adhesion": 0.55,
+                  "melt": 0.35,
+                  "preserveLetters": 0.8
+                }
+              },
+              "light": {
+                "preset": "soft",
+                "azimuth": -38,
+                "elevation": 58,
+                "intensity": 1.15
+              },
+              "waveMachine": {
+                "mode": "storm"
+              },
+              "floor": "pool",
+              "camera": {
+                "position": [
+                  0,
+                  0.45,
+                  0.76
+                ],
+                "target": [
+                  0,
+                  0.065,
+                  0
+                ]
+              },
+              "labProfile": "light"
+            }
+          }
+        },
+        "phases": {
+          "preparation": 0,
+          "paused": 0,
+          "steady": 2763
+        },
+        "rendererTrackedResources": {
+          "attributes": 257,
+          "attributesSize": 2645864,
+          "geometries": 118,
+          "indexAttributes": 97,
+          "indexAttributesSize": 1980504,
+          "indirectStorageAttributes": 1,
+          "indirectStorageAttributesSize": 12288,
+          "programs": 63,
+          "programsSize": 584968,
+          "readbackBuffers": 0,
+          "readbackBuffersSize": 0,
+          "renderTargets": 20,
+          "storageAttributes": 4,
+          "storageAttributesSize": 75497472,
+          "textures": 46,
+          "texturesSize": 107973618,
+          "uniformBuffers": 545,
+          "uniformBuffersSize": 196064,
+          "total": 188890778
+        },
+        "frame": {
+          "samples": 2763,
+          "unavailable": 0,
+          "medianMs": 33.30000000000291,
+          "p95Ms": 34.900000000001455,
+          "maxMs": 51
+        },
+        "cpu": {
+          "commands": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "physics": {
+            "samples": 2763,
+            "unavailable": 0,
+            "medianMs": 0.9000000059604645,
+            "p95Ms": 1.4000000059604645,
+            "maxMs": 3
+          },
+          "field": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "meshing": {
+            "samples": 2763,
+            "unavailable": 0,
+            "medianMs": 0.30000001192092896,
+            "p95Ms": 0.5,
+            "maxMs": 15.399999991059303
+          },
+          "transfers": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "transmission": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "caustics": {
+            "samples": 2763,
+            "unavailable": 0,
+            "medianMs": 0.29999999701976776,
+            "p95Ms": 0.5,
+            "maxMs": 0.8999999910593033
+          },
+          "composition": {
+            "samples": 2763,
+            "unavailable": 0,
+            "medianMs": 1.6000000089406967,
+            "p95Ms": 2.0999999940395355,
+            "maxMs": 4.799999997019768
+          }
+        },
+        "gpu": {
+          "commands": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "physics": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "field": {
+            "samples": 77,
+            "unavailable": 2686,
+            "medianMs": 0.262144,
+            "p95Ms": 0.393216,
+            "maxMs": 0.458752
+          },
+          "meshing": {
+            "samples": 77,
+            "unavailable": 2686,
+            "medianMs": 8.912896,
+            "p95Ms": 11.665408,
+            "maxMs": 13.172736
+          },
+          "transfers": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "transmission": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "caustics": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "composition": {
+            "samples": 0,
+            "unavailable": 2763,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          }
+        },
+        "resources": {
+          "bricks": 145,
+          "dirtyBricks": 145,
+          "vertices": 0,
+          "overflow": false,
+          "refinementLimited": false,
+          "allocatedBufferBytes": 77674544,
+          "revision": 2588,
+          "particles": 0,
+          "error": null,
+          "nearBoundary": false
+        }
+      }
+    },
+    {
+      "quality": "eco",
+      "frames": {
+        "count": 678,
+        "medianMs": 33.30000000000291,
+        "p95Ms": 34.80000000000291
+      },
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "8",
+        "grabbing": "0",
+        "bricks": "161",
+        "dirtyBricks": "161",
+        "simulationTime": "81.815",
+        "paused": "0",
+        "floor": "pool",
+        "floating": "8",
+        "waveMode": "storm",
+        "wavePhase": "5.105088062085155",
+        "waveAmplitude": "0.007",
+        "waterEnergy": "0.00004818727690858461",
+        "decorMeshes": "0",
+        "contactShadows": "8",
+        "mascot": "0.112,0.090,-0.164,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "taps": "0",
+        "face": "drowsy drowsy drowsy drowsy drowsy drowsy drowsy drowsy",
+        "bubbles": "47",
+        "inclusions": "0",
+        "eaten": "0",
+        "quality": "eco",
+        "caustic": "256",
+        "allocated": "77674544",
+        "tethers": "0",
+        "geometries": "118",
+        "textures": "46",
+        "transaction": "",
+        "bodyEvent": "waveHit:6",
+        "p95": "34.8",
+        "median": "33.3",
+        "frameSamples": "180"
+      },
+      "diagnostics": {
+        "engine": "hybrid",
+        "environment": {
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+          "viewport": {
+            "width": 876,
+            "height": 774,
+            "dpr": 1
+          },
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "settings": {
+            "engine": "hybrid",
+            "quality": "eco",
+            "document": {
+              "format": "jelly-text",
+              "version": 1,
+              "name": "Au fil de l’eau",
+              "text": "",
+              "objects": [
+                {
+                  "id": "wave-body-0",
+                  "char": "blob",
+                  "flavor": "blueberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "bunny",
+                  "position": [
+                    -0.17250000000000001,
+                    0.1,
+                    -0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-1",
+                  "char": "blob",
+                  "flavor": "strawberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "mochi",
+                  "position": [
+                    -0.0575,
+                    0.1,
+                    -0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-2",
+                  "char": "blob",
+                  "flavor": "lime",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "cloud",
+                  "position": [
+                    0.0575,
+                    0.1,
+                    -0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-3",
+                  "char": "blob",
+                  "flavor": "blueberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "bunny",
+                  "position": [
+                    0.17250000000000001,
+                    0.1,
+                    -0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-4",
+                  "char": "blob",
+                  "flavor": "strawberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "mochi",
+                  "position": [
+                    -0.17250000000000001,
+                    0.1,
+                    0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-5",
+                  "char": "blob",
+                  "flavor": "lime",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "cloud",
+                  "position": [
+                    -0.0575,
+                    0.1,
+                    0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-6",
+                  "char": "blob",
+                  "flavor": "blueberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "bunny",
+                  "position": [
+                    0.0575,
+                    0.1,
+                    0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                },
+                {
+                  "id": "wave-body-7",
+                  "char": "blob",
+                  "flavor": "strawberry",
+                  "recipeId": "jelly",
+                  "mascot": true,
+                  "mascotShape": "mochi",
+                  "position": [
+                    0.17250000000000001,
+                    0.1,
+                    0.075
+                  ],
+                  "geometry": {
+                    "size": 0.8,
+                    "spacing": 0.022,
+                    "thickness": 1,
+                    "roundness": 1
+                  },
+                  "parameters": {
+                    "softness": 0.6,
+                    "adhesion": 0.55,
+                    "melt": 0.35,
+                    "preserveLetters": 0.8
+                  }
+                }
+              ],
+              "nextObjectId": 1,
+              "cursorX": 0.08,
+              "engine": "hybrid",
+              "quality": "eco",
+              "fusionMode": "off",
+              "defaults": {
+                "flavor": "blueberry",
+                "recipeId": "jelly",
+                "geometry": {
+                  "size": 1,
+                  "spacing": 0.022,
+                  "thickness": 1,
+                  "roundness": 1
+                },
+                "parameters": {
+                  "softness": 0.6,
+                  "adhesion": 0.55,
+                  "melt": 0.35,
+                  "preserveLetters": 0.8
+                }
+              },
+              "light": {
+                "preset": "soft",
+                "azimuth": -38,
+                "elevation": 58,
+                "intensity": 1.15
+              },
+              "waveMachine": {
+                "mode": "storm"
+              },
+              "floor": "pool",
+              "camera": {
+                "position": [
+                  0,
+                  0.45,
+                  0.76
+                ],
+                "target": [
+                  0,
+                  0.065,
+                  0
+                ]
+              },
+              "labProfile": "light"
+            }
+          }
+        },
+        "phases": {
+          "preparation": 0,
+          "paused": 0,
+          "steady": 2779
+        },
+        "rendererTrackedResources": {
+          "attributes": 255,
+          "attributesSize": 2569424,
+          "geometries": 118,
+          "indexAttributes": 97,
+          "indexAttributesSize": 1980504,
+          "indirectStorageAttributes": 1,
+          "indirectStorageAttributesSize": 12288,
+          "programs": 63,
+          "programsSize": 584968,
+          "readbackBuffers": 0,
+          "readbackBuffersSize": 0,
+          "renderTargets": 20,
+          "storageAttributes": 4,
+          "storageAttributesSize": 75497472,
+          "textures": 46,
+          "texturesSize": 107943410,
+          "uniformBuffers": 533,
+          "uniformBuffersSize": 193376,
+          "total": 188781442
+        },
+        "frame": {
+          "samples": 2779,
+          "unavailable": 0,
+          "medianMs": 33.30000000000018,
+          "p95Ms": 34.80000000000291,
+          "maxMs": 51.30000000000291
+        },
+        "cpu": {
+          "commands": {
+            "samples": 0,
+            "unavailable": 2779,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "physics": {
+            "samples": 2779,
+            "unavailable": 0,
+            "medianMs": 0.7999999970197678,
+            "p95Ms": 1.2000000029802322,
+            "maxMs": 5.200000002980232
+          },
+          "field": {
+            "samples": 0,
+            "unavailable": 2779,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "meshing": {
+            "samples": 2779,
+            "unavailable": 0,
+            "medianMs": 0.30000001192092896,
+            "p95Ms": 0.5,
+            "maxMs": 1.5
+          },
+          "transfers": {
+            "samples": 0,
+            "unavailable": 2779,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "transmission": {
+            "samples": 0,
+            "unavailable": 2779,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "caustics": {
+            "samples": 2779,
+            "unavailable": 0,
+            "medianMs": 0.29999999701976776,
+            "p95Ms": 0.5,
+            "maxMs": 0.7999999970197678
+          },
+          "composition": {
+            "samples": 2779,
+            "unavailable": 0,
+            "medianMs": 1.5999999940395355,
+            "p95Ms": 2,
+            "maxMs": 2.7000000029802322
+          }
+        },
+        "gpu": {
+          "commands": {
+            "samples": 0,
+            "unavailable": 2779,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "physics": {
+            "samples": 0,
+            "unavailable": 2779,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "field": {
+            "samples": 76,
+            "unavailable": 2703,
+            "medianMs": 0.262144,
+            "p95Ms": 0.458752,
+            "maxMs": 0.458752
+          },
+          "meshing": {
+            "samples": 76,
+            "unavailable": 2703,
+            "medianMs": 8.880128,
+            "p95Ms": 11.272191999999999,
+            "maxMs": 12.320768
+          },
+          "transfers": {
+            "samples": 0,
+            "unavailable": 2779,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "transmission": {
+            "samples": 0,
+            "unavailable": 2779,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "caustics": {
+            "samples": 0,
+            "unavailable": 2779,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          },
+          "composition": {
+            "samples": 0,
+            "unavailable": 2779,
+            "medianMs": null,
+            "p95Ms": null,
+            "maxMs": null
+          }
+        },
+        "resources": {
+          "bricks": 162,
+          "dirtyBricks": 162,
+          "vertices": 0,
+          "overflow": false,
+          "refinementLimited": false,
+          "allocatedBufferBytes": 77674544,
+          "revision": 2588,
+          "particles": 0,
+          "error": null,
+          "nearBoundary": false
+        }
+      }
+    }
+  ],
+  "errors": []
+}
