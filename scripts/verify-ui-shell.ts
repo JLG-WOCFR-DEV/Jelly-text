@@ -119,6 +119,11 @@ first.app.reportSimulation({ status: "error", error: "Échec de simulation." });
 assert(first.shell.status.dataset.status === "error" && first.shell.status.textContent === "Échec de simulation.", "error uses the shared status zone");
 first.app.reportSimulation({ status: "ready", error: null });
 
+const creation = el("section"); creation.dataset.testid = "add-panel";
+first.shell.dock.querySelector("div")!.append(creation);
+assert(first.shell.occlusionRects().some(rect => rect.id === "add"), "the creation popover reserves space so companions remain visible while typing");
+creation.hidden = true;
+assert(!first.shell.occlusionRects().some(rect => rect.id === "add"), "closing creation releases the viewport reservation");
 const afterFirst = first.occlusions.length;
 const liveApp = first.app;
 first.shell.dispose();

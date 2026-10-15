@@ -13,8 +13,8 @@ Chaque lot se termine par `npm run check` vert via Portly, une recette navigateu
 | R2 | Recette et intégration de R1 | Claude | R1 | M |
 | R3 | Jouer dans l’eau | Claude | R2 | M |
 | R4 | Sons de l’eau et réglage des sons | Claude | R0, R2 | S |
-| R5 | Humeur persistante et accueil | Claude | — | M |
-| R6 | « Elle lit ce que tu écris » | Claude ou Codex · GPT-6.1 Sol (`gpt-6.1-sol`) | — | M |
+| R5 | Humeur persistante et accueil · fait | Codex (reprise) | — | M |
+| R6 | « Elle lit ce que tu écris » · fait | Codex (reprise) | — | M |
 | R7 | Sa lumière au sol | Codex · Astra | — | S–M |
 | R8 | Qualification sur mobile réel | Propriétaire + Claude | R1–R7 | M, avec appareil |
 
@@ -75,7 +75,7 @@ C’est ce qui crée l’attachement dans Finch ou Tamagotchi.
 - stockage bloqué : aucune erreur ;
 - relecture et export n’utilisent jamais l’heure murale.
 
-## R6 — « Elle lit ce que tu écris »
+## R6 — « Elle lit ce que tu écris » · fait ([recette](../docs/verification/lecture-2026-10-15/README.md))
 
 Un éditeur de texte habité :
 - pendant la saisie, la mascotte regarde la lettre en cours ; à la validation, elle se penche vers le mot ajouté ;

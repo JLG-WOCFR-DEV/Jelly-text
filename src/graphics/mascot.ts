@@ -294,6 +294,7 @@ export class MascotFaces {
   }
 
   private remove(face: Face): void { face.group.removeFromParent(); face.parts.forEach(part => part.mesh.geometry.dispose()); }
+  pose(id: string): Readonly<FacePose> | undefined { return this.faces.get(id)?.controller.pose; }
   report(): { id: string; situation: FaceSituation }[] {
     const live: { id: string; situation: FaceSituation }[] = [];
     for (const [id, face] of this.faces) {

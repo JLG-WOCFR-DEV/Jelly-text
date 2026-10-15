@@ -116,10 +116,19 @@ export function mountMascotPanel(app: JellyApp, options: {
   };
   paintWelcome();
   const stopWelcome = onCompanionPreferenceChange(paintWelcome);
+  const reading = createButton("", () => setCompanionEnabled("reading", !companionEnabled("reading")), options.onError);
+  reading.dataset.testid = "mascot-reading";
+  reading.classList.add("mascot-sound");
+  const paintReading = () => {
+    const on = companionEnabled("reading"); reading.setAttribute("aria-pressed", String(on));
+    reading.textContent = on ? "Réactions au texte : activées" : "Réactions au texte : coupées";
+  };
+  paintReading();
+  const stopReading = onCompanionPreferenceChange(paintReading);
   const expressions = el("details", "engine-advanced");
   const board = mountExpressionBoard();
   expressions.append(el("summary", undefined, "Ses expressions"), board.element);
-  play.append(labeled("Mascotte à jouer", choose), labeled("Forme du personnage", shape), preview, actions, hint, add, sound, welcome, el("p", "control-hint", "Son humeur et ta dernière visite restent dans ce navigateur."));
+  play.append(labeled("Mascotte à jouer", choose), labeled("Forme du personnage", shape), preview, actions, hint, add, sound, welcome, el("p", "control-hint", "Son humeur et ta dernière visite restent dans ce navigateur."), reading, el("p", "control-hint", "Dans le texte de scène : bonjour, dodo, miam… ou le nom de sa forme."));
   element.append(play, expressions);
   function renderReaction(state: Readonly<AppState>) {
     const id = target(state);
@@ -168,6 +177,6 @@ export function mountMascotPanel(app: JellyApp, options: {
       if (signature === faceSignature || disposed) return;
       faceSignature = signature; faces = next; renderReaction(latest);
     },
-    dispose() { disposed = true; stopSound(); stopWelcome(); choose.removeEventListener("change", onChoose); shape.removeEventListener("change", onShape); board.dispose(); element.remove(); },
+    dispose() { disposed = true; stopSound(); stopWelcome(); stopReading(); choose.removeEventListener("change", onChoose); shape.removeEventListener("change", onShape); board.dispose(); element.remove(); },
   };
 }

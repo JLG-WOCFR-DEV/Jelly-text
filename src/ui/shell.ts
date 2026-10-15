@@ -281,6 +281,9 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
     const rects: OcclusionRect[] = [];
     const dockRect = occlusionRectFromElement("toolbar", dock);
     if (dockRect) rects.push(dockRect);
+    const add = toolbar.querySelector<HTMLElement>('[data-testid="add-panel"]');
+    const addRect = add && occlusionRectFromElement("add", add);
+    if (addRect) rects.push(addRect);
     if (!panel.hidden) {
       const panelRect = occlusionRectFromElement("panel", panel);
       if (panelRect) rects.push(panelRect);
@@ -298,7 +301,10 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
     const open = !panel.hidden;
     style.setProperty("--keyboard-inset", `${keyboard}px`);
     style.setProperty("--panel-width", open && !sheet ? `${Math.ceil(panelBox.width + 24)}px` : "0px");
-    const sheetReserve = (open ? Math.ceil(panelBox.height) : 0) + keyboard;
+    const add = toolbar.querySelector<HTMLElement>('[data-testid="add-panel"]');
+    const addBox = add && occlusionRectFromElement("add", add);
+    const addReserve = addBox ? Math.max(0, window.innerHeight - addBox.y) : 0;
+    const sheetReserve = Math.max((open ? Math.ceil(panelBox.height) : 0) + keyboard, addReserve);
     style.setProperty("--panel-height", sheet ? `${sheetReserve}px` : "0px");
   }
 

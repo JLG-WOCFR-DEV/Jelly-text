@@ -1,4 +1,5 @@
 import { bodyHalfHeight, type BodySample } from "../sdf/field.ts";
+import { unyawWorldXZ } from "../sdf/mascot-profile.ts";
 
 /** Resting breath: a slow squash anchored on the base, presentation only.
  * Physics, picking and saved state keep the simulated squash; the skin, face,
@@ -32,7 +33,7 @@ export function breathCurve(time: number, id: number): number {
 
 /** Mood-driven breath for one mascot. `cycle` is integrated by the owner, so a
  * changing period never jumps the phase. */
-export type BreathStyle = { cycle: number; amplitude: number; sag: number; tremble: number };
+export type BreathStyle = { cycle: number; amplitude: number; sag: number; tremble: number; lean?: readonly [number, number] };
 
 /** Same array when nothing breathes, so callers keep their caches. */
 export function breathingSamples(
@@ -58,7 +59,14 @@ export function breathingSamples(
     const half = bodyHalfHeight(body);
     const py = body.py + half / Math.max(.42, body.squash) * (Math.max(.42, squash) - Math.max(.42, body.squash));
     result ??= bodies.slice();
-    result[i] = { ...body, squash, py };
+    let cage = body.cage;
+    if (style?.lean && cage) {
+      const [dx, dz] = unyawWorldXZ(style.lean[0] * weight, style.lean[1] * weight, body.yaw ?? 0);
+      const displacements = [...cage.displacements];
+      for (let corner = 0; corner < 8; corner++) if (corner & 2) { displacements[corner * 3]! += dx; displacements[corner * 3 + 2]! += dz; }
+      cage = { ...cage, displacements };
+    }
+    result[i] = { ...body, squash, py, ...(cage ? { cage } : {}) };
   }
   return result ?? bodies;
 }

@@ -51,6 +51,7 @@ import { TICKLE } from "./graphics/expression.ts";
 import { MoodTracker, type Bath } from "./graphics/mascot-mood.ts";
 import { CompanionMemory, companionEnabled, isEvening, type Welcome } from "./services/companion-memory.ts";
 import type { FaceCues } from "./graphics/expression.ts";
+import { SceneReader, readingLean } from "./services/scene-reading.ts";
 
 const BASE_COMMANDS=["setEngine","setLabProfile","setColor","applyRecipe","setLight","setFloor","setCamera","setQuality","setPaused","frameAll","reset","loadScene","exportImage","compare","cancelOperation","startRecording","stopRecording","playRecording","stopPlayback","rewindRecording","exportAnimation"] as const;
 const HYBRID_COMMANDS=[...BASE_COMMANDS,"setWaveMachine","addText","applyText","addBlob","setMascotShape","deleteSelection","swallowLetter","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
@@ -107,6 +108,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const memory=new CompanionMemory();
   const seeded=new Set<number>();
   const welcomes=new Map<number,{kind:Welcome;start:number}>();
+  const reader=new SceneReader();
+  const readingPoint=new THREE.Vector3();
   let cueTime=0,cueDt=0,lastMemorySave=-5;
   let evening=isEvening(new Date());
   const liveCompanion=()=>!operation&&!playing&&!recording;
@@ -119,12 +122,29 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }
     memory.flush();lastMemorySave=cueTime;
   };
-  const companionCue=(id:number):FaceCues["companion"]=>{
+  const readingAttention=(id:number)=>{
+    if(!liveCompanion()||!companionEnabled("reading"))return undefined;
+    const object=liveDocument.objects.find(object=>object.mascot&&host.physicalId(object.id)===id);
+    return object?reader.attention(object.mascotShape??"drop",cueTime):undefined;
+  };
+  const welcomeCue=(id:number):FaceCues["companion"]=>{
     if(!liveCompanion()||!companionEnabled("welcome"))return undefined;
     const welcome=welcomes.get(id);if(!welcome)return undefined;
     const age=cueTime-welcome.start;
     if(age>=4){welcomes.delete(id);return undefined;}
     return welcome.kind==="yawn"&&age<2?{kind:"yawn",progress:age/2}:{kind:"hello",progress:Math.min(1,age/4)};
+  };
+  const companionCue=(id:number):FaceCues["companion"]=>{
+    const attention=readingAttention(id);
+    if(!attention)return welcomeCue(id);
+    const body=host.hybrid?.world.bodies.find(body=>body.id===id);
+    if(!body)return undefined;
+    const center=readingPoint.set(body.px,body.py,body.pz).project(camera);
+    const cx=center.x,cy=center.y;
+    let x=0,y=0;
+    if(attention.world){const p=readingPoint.fromArray(attention.world).project(camera);x=p.x;y=p.y;}
+    else if(attention.screen){const rect=renderer.domElement.getBoundingClientRect();x=(attention.screen.x-rect.left)/rect.width*2-1;y=1-(attention.screen.y-rect.top)/rect.height*2;}
+    return {kind:attention.kind,progress:attention.progress,look:{x:(x-cx)*2.2,y:(y-cy)*2.2}};
   };
   const poke=(id:number)=>{
     const taps=(pokes.get(id)??[]).filter(tap=>simTime-tap<=TICKLE.window);taps.push(simTime);pokes.set(id,taps);
@@ -271,7 +291,10 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       return waves==="storm"?"storm":waves==="swell"?"swell":"calm";
     };
     moods.step(raw.filter(body=>body.mascot).map(body=>body.id),Math.min(.1,Math.max(0,simTime-moodTime)),caressing,bathOf,liveCompanion()&&evening);moodTime=simTime;
-    const breath=(id:number)=>moods.breath(id);
+    const breath=(id:number)=>{
+      const style=moods.breath(id),body=raw.find(body=>body.id===id);
+      return style&&body?{...style,lean:readingLean(readingAttention(id),body)}:style;
+    };
     host.hybrid?.surface.setPresentation(simTime,reduced,{breath,tint:id=>moods.look(id)?.tint});
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
     const isolated=host.hybrid?.surface.isolatedMascots;
@@ -308,6 +331,11 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     renderer.domElement.dataset.decorMeshes=String(salon.group.visible?salon.meshCount:0);
     renderer.domElement.dataset.contactShadows=String(contactShadows.mesh.count);
     const pose=mascotBody();
+    const facePose=pose?mascotFaces.pose(host.objectId(pose.id)??""):undefined;
+    if(facePose){renderer.domElement.dataset.mouth=facePose.mouthOpen.toFixed(2);renderer.domElement.dataset.eyes=facePose.eyeOpen.toFixed(2);}
+    else{delete renderer.domElement.dataset.mouth;delete renderer.domElement.dataset.eyes;}
+    const attention=pose?readingAttention(pose.id):undefined;
+    if(attention?.world)renderer.domElement.dataset.readingPhase=attention.progress.toFixed(1);else delete renderer.domElement.dataset.readingPhase;
     if(pose){
       renderer.domElement.dataset.mascot=`${pose.px.toFixed(3)},${pose.py.toFixed(3)},${pose.pz.toFixed(3)},${pose.yaw.toFixed(3)}`;
       renderer.domElement.dataset.solidContacts=String(pose.dents.length);
@@ -327,7 +355,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     renderer.domElement.dataset.bubbles=String(mascotBubbles.liveCount());
     renderer.domElement.dataset.inclusions=String(inclusions.liveCount());
     renderer.domElement.dataset.eaten=String(eatenLetters.liveCount());
-    renderer.domElement.dataset.welcome=host.samples().filter(body=>body.mascot).map(body=>companionCue(body.id)?.kind??"").filter(Boolean).join(" ");
+    renderer.domElement.dataset.welcome=host.samples().filter(body=>body.mascot&&!readingAttention(body.id)).map(body=>welcomeCue(body.id)?.kind??"").filter(Boolean).join(" ");
+    renderer.domElement.dataset.reading=host.samples().filter(body=>body.mascot).map(body=>readingAttention(body.id)?.kind??"").filter(Boolean).join(" ");
     const renderQuality=quality.getSettings();
     renderer.domElement.dataset.quality=liveDocument.quality;
     renderer.domElement.dataset.caustic=String(renderQuality.causticSize);
@@ -459,6 +488,14 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
           host.refresh();
         }
         applyPresentation(next,previous);liveDocument=next;
+        if(command.type==="loadScene"||command.type==="reset")reader.clear();
+        if((command.type==="addText"||command.type==="applyText")&&liveCompanion()&&companionEnabled("reading")){
+          const previousIds=new Set(previous.objects.map(object=>object.id));
+          const letters=next.objects.filter(object=>object.char!=="blob"&&!previousIds.has(object.id));
+          const physical=new Set(letters.map(object=>host.physicalId(object.id)));
+          const samples=host.samples().filter(body=>physical.has(body.id));
+          if(samples.length)reader.submit(command.text,[samples.reduce((sum,b)=>sum+b.px,0)/samples.length,samples.reduce((sum,b)=>sum+b.py,0)/samples.length,samples.reduce((sum,b)=>sum+b.pz,0)/samples.length],cueTime);
+        }
         if(command.type==="setFloor"&&next.floor==="salon"&&previous.floor!=="salon"){
           camera.position.copy(input.controls.target).add(new THREE.Vector3(.38,.265,.84));input.controls.update();
         }
@@ -642,6 +679,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   };
   let occlusionSignature="";
   ui=mountChrome(chromeRoot,app,{
+    onSceneTextInput:signal=>{if(liveCompanion()&&companionEnabled("reading"))reader.input(signal,cueTime);},
     onModeChange: mode => {
       if(mode==="explore"){
         const mascot=exploreMascotId(app.getState().document.objects,app.getState().presentation.selection);
@@ -805,8 +843,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const onReduced=()=>{if(input.mode!=="explore")input.controls.enableDamping=!reducedQuery.matches;};reducedQuery.addEventListener("change",onReduced);
   function documentHidden(){return document.hidden;}
   const stop=()=>{
+    if(disposed)return;
     saveCompanions();window.removeEventListener("pagehide",saveCompanions);
-    if(disposed)return;disposed=true;running=false;operation?.abort();renderer.setAnimationLoop(null);document.removeEventListener("visibilitychange",onVisibility);reducedQuery.removeEventListener("change",onReduced);
+    disposed=true;running=false;operation?.abort();renderer.setAnimationLoop(null);document.removeEventListener("visibilitychange",onVisibility);reducedQuery.removeEventListener("change",onReduced);
     unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();basin.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
   };
   fatalHandler=error=>{running=false;renderer.setAnimationLoop(null);paused=true;app.reportSimulation({paused:true,status:"error",error:error.message});onFatal(error,structuredClone(liveDocument));};

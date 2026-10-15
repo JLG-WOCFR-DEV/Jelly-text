@@ -623,7 +623,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .shell[data-layout="sheet"] .shell-panel { top: auto; left: 8px; right: 8px; bottom: var(--keyboard-inset, 0px); width: auto; padding: 16px; border-radius: 18px 18px 0 0; max-height: min(58dvh, calc(100dvh - var(--chrome-height) - 16px)); }
   .shell[data-layout="sheet"] .panel-head { margin-bottom: 14px; }
   .shell[data-layout="sheet"] .panel-head h2 { display: none; }
-  .add-popover { max-width: calc(100vw - 32px); padding: 20px; }
+  .add-popover { position: fixed; top: auto; right: 16px; bottom: calc(16px + var(--keyboard-inset, 0px)); max-width: calc(100vw - 32px); max-height: min(48dvh, calc(100dvh - var(--chrome-height) - var(--keyboard-inset, 0px) - 24px)); padding: 20px; }
 }
 
 .wave-controls { display: grid; gap: 8px; }

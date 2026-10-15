@@ -1,6 +1,8 @@
 import { parseText, type AppCommand, type AppState, type CommandResult, type JellyApp, type InteractionMode } from "../app/index.ts";
 import { bindSceneIsolation, createButton, createIconButton, el, labeled, select, setControlName } from "./controls.ts";
 import { MASCOT_SHAPES, type MascotShape } from "../sdf/mascot-shapes.ts";
+import { sceneTextSignal } from "./scene-text-signal.ts";
+import type { SceneTextSignal } from "../services/scene-reading.ts";
 
 export type ToolbarOptions = {
   run: (command: AppCommand) => Promise<CommandResult>;
@@ -10,6 +12,7 @@ export type ToolbarOptions = {
   onBounce?: () => void;
   onExploreReturn?: () => void;
   onAddOpen?: () => void;
+  onSceneTextInput?: (signal: SceneTextSignal) => void;
 };
 export type ToolbarHandle = {
   element: HTMLElement;
@@ -138,12 +141,18 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   };
   const onSubmit = (event: Event) => { event.preventDefault(); if (!submit.disabled && !composing) void insert({ type: "addText", text: capture.value }); };
   form.addEventListener("submit", onSubmit);
-  const onInput = () => { capture.removeAttribute("aria-invalid"); render(latest); };
+  const signalText = () => { if (!composing && !capture.disabled && !submitting) options.onSceneTextInput?.(sceneTextSignal(capture)); };
+  const endAttention = () => options.onSceneTextInput?.(null);
+  const onInput = (event: Event) => { capture.removeAttribute("aria-invalid"); render(latest); if (!(event as InputEvent).isComposing) signalText(); };
   capture.addEventListener("input", onInput);
-  const onCompositionStart = () => { composing = true; render(latest); };
-  const onCompositionEnd = () => { composing = false; render(latest); };
+  const onCompositionStart = () => { composing = true; endAttention(); render(latest); };
+  const onCompositionEnd = () => { composing = false; render(latest); signalText(); };
   capture.addEventListener("compositionstart", onCompositionStart);
   capture.addEventListener("compositionend", onCompositionEnd);
+  capture.addEventListener("blur", endAttention);
+  capture.addEventListener("focus", signalText);
+  capture.addEventListener("keyup", signalText);
+  capture.addEventListener("click", signalText);
   const objects = el("div", "add-objects");
   const mascotShape = select(MASCOT_SHAPES.map(shape => ({ value: shape.id, label: shape.label })));
   mascotShape.value = "drop";
@@ -173,6 +182,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   element.append(brand, rail, add, exportAction, panel);
 
   function setAddOpen(open: boolean): void {
+    if (!open) endAttention();
     panel.hidden = panel.inert = !open;
     add.setAttribute("aria-expanded", String(open));
     if (open) { options.onAddOpen?.(); void run({ type: "openPanel", panel: null }); capture.focus({ preventScroll: true }); }
@@ -251,6 +261,6 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     },
     setMode(next: InteractionMode) { mode = next; render(latest); },
     focusCapture() { if (!add.disabled) setAddOpen(true); },
-    dispose() { disposed = true; isolate(); form.removeEventListener("submit", onSubmit); capture.removeEventListener("input", onInput); capture.removeEventListener("compositionstart", onCompositionStart); capture.removeEventListener("compositionend", onCompositionEnd); element.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", outside); },
+    dispose() { disposed = true; endAttention(); isolate(); form.removeEventListener("submit", onSubmit); capture.removeEventListener("input", onInput); capture.removeEventListener("compositionstart", onCompositionStart); capture.removeEventListener("compositionend", onCompositionEnd); capture.removeEventListener("blur", endAttention); capture.removeEventListener("focus", signalText); capture.removeEventListener("keyup", signalText); capture.removeEventListener("click", signalText); element.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", outside); },
   };
 }

@@ -1,11 +1,14 @@
 import { parseText, type AppCommand, type AppState, type CommandResult, type JellyApp } from "../app/index.ts";
 import { createButton, el, labeled } from "./controls.ts";
 import { updateControlAvailability } from "./control-state.ts";
+import { sceneTextSignal } from "./scene-text-signal.ts";
+import type { SceneTextSignal } from "../services/scene-reading.ts";
 
 export type TextEditorOptions = {
   run: (command: AppCommand) => Promise<CommandResult>;
   onError?: (error: unknown) => void;
   extraBusy?: () => boolean;
+  onSceneTextInput?: (signal: SceneTextSignal) => void;
 };
 
 export type TextEditorHandle = {
@@ -53,6 +56,8 @@ export function mountTextEditor(app: JellyApp, options: TextEditorOptions): Text
   let dirty = false;
   let composing = false;
   let disposed = false;
+  const signalText = () => { if (!composing && !editor.disabled) options.onSceneTextInput?.(sceneTextSignal(editor)); };
+  const endAttention = () => options.onSceneTextInput?.(null);
 
   const syncAvailability = (): void => {
     if (disposed) return;
@@ -83,6 +88,7 @@ export function mountTextEditor(app: JellyApp, options: TextEditorOptions): Text
     void run({ type: "applyText", text: editor.value }).then((result) => {
       if (disposed) return;
       if (result.ok) {
+        endAttention();
         dirty = false;
         editor.value = app.getState().document.text;
         paintPreview();
@@ -94,6 +100,7 @@ export function mountTextEditor(app: JellyApp, options: TextEditorOptions): Text
   apply.dataset.testid = "apply-text";
 
   const discard = createButton("Annuler le brouillon", () => {
+    endAttention();
     dirty = false;
     composing = false;
     editor.value = app.getState().document.text;
@@ -102,6 +109,7 @@ export function mountTextEditor(app: JellyApp, options: TextEditorOptions): Text
   discard.dataset.testid = "discard-text-draft";
 
   const onCompositionStart = (): void => {
+    endAttention();
     composing = true;
     syncAvailability();
   };
@@ -109,19 +117,26 @@ export function mountTextEditor(app: JellyApp, options: TextEditorOptions): Text
     composing = false;
     dirty = true;
     paintPreview();
+    signalText();
   };
   const onInput = (event: Event): void => {
     dirty = true;
     if (composing || (event as InputEvent).isComposing) return;
     paintPreview();
+    signalText();
   };
   editor.addEventListener("compositionstart", onCompositionStart);
   editor.addEventListener("compositionend", onCompositionEnd);
   editor.addEventListener("input", onInput);
+  editor.addEventListener("blur", endAttention);
+  editor.addEventListener("focus", signalText);
+  editor.addEventListener("keyup", signalText);
+  editor.addEventListener("click", signalText);
 
   element.append(labeled("Composition", editor), hint, apply, discard);
 
   const acceptDocument = (): void => {
+    endAttention();
     dirty = false;
     composing = false;
     editor.value = app.getState().document.text;
@@ -136,9 +151,14 @@ export function mountTextEditor(app: JellyApp, options: TextEditorOptions): Text
     dispose() {
       if (disposed) return;
       disposed = true;
+      endAttention();
       editor.removeEventListener("compositionstart", onCompositionStart);
       editor.removeEventListener("compositionend", onCompositionEnd);
       editor.removeEventListener("input", onInput);
+      editor.removeEventListener("blur", endAttention);
+      editor.removeEventListener("focus", signalText);
+      editor.removeEventListener("keyup", signalText);
+      editor.removeEventListener("click", signalText);
       element.replaceChildren();
     },
     render(state: Readonly<AppState>) {

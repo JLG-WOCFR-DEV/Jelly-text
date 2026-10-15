@@ -42,7 +42,7 @@ export type FaceCues = {
   pokeCount?: number;
   /** Lasting mood: shapes the resting and curious faces only. */
   mood?: { joy: number; energy: number; fright: number };
-  companion?: { kind: "hello" | "yawn"; progress: number };
+  companion?: { kind: "hello" | "yawn" | "read" | "dodo" | "miam" | "delight"; progress: number; look?: { x: number; y: number } };
   reduced: boolean;
 };
 
@@ -237,7 +237,12 @@ export function pickSituation(cues: FaceCues, joyUntil: number, lastActive: numb
   if (poked && (cues.pokeCount ?? 0) >= TICKLE.taps) return "joy";
   if (poked) return "boop";
   if (cues.caress) return "cuddle";
-  if (cues.companion) return cues.companion.kind === "yawn" && !cues.reduced ? "drowsy" : "joy";
+  if (cues.companion) {
+    const kind = cues.companion.kind;
+    if (kind === "dodo" || (kind === "yawn" && !cues.reduced)) return "drowsy";
+    if (kind === "miam") return "gulp";
+    return kind === "read" ? "curious" : "joy";
+  }
   if (cues.time < joyUntil) return "joy";
   if (cues.pointer) return "curious";
   if (cues.walking === true) return "walk";
@@ -295,6 +300,10 @@ function expressionTarget(situation: FaceSituation, cues: FaceCues, phase = 0): 
     pose.smile = .12;
   }
   if (cues.companion?.kind === "hello" && situation === "joy") { pose.lookX = 0; pose.lookY = .22; pose.mouthOpen = .22; }
+  if (cues.companion?.look && ["joy", "curious", "gulp", "drowsy"].includes(situation)) {
+    pose.lookX = clamp(cues.companion.look.x, -1, 1); pose.lookY = clamp(cues.companion.look.y, -.6, .6);
+  }
+  if (cues.companion?.kind === "miam" && situation === "gulp") { pose.mouthOpen = .9; pose.smile = .55; }
   return pose;
 }
 

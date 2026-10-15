@@ -8,6 +8,7 @@ import { updateControlAvailability } from "./control-state.ts";
 import { createButton, createIconButton, el, section } from "./controls.ts";
 import { mountShell, type ReportOcclusion } from "./shell.ts";
 import { mountToolbar } from "./toolbar.ts";
+import type { SceneTextSignal } from "../services/scene-reading.ts";
 import { mountMaterialPanel } from "./material-panel.ts";
 import { mountRecipePicker } from "./recipe-picker.ts";
 import { mountLightPanel } from "./light-panel.ts";
@@ -33,6 +34,7 @@ import { mountExplorePad } from "./explore-pad.ts";
 import type { ExploreControl } from "../explore.ts";
 
 export type ChromeOptions = {
+  onSceneTextInput?: (signal: SceneTextSignal) => void;
   onModeChange?: (mode: InteractionMode) => void;
   onBounce?: () => void;
   onExploreReturn?: () => void;
@@ -113,6 +115,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     run, onError: reportError, extraBusy: () => gpuCheckPending,
     onModeChange: mode => { mascotUi.setMode(mode); padMode = mode; options.onModeChange?.(mode); render(app.getState()); }, onBounce: options.onBounce, onExploreReturn: options.onExploreReturn,
     onAddOpen: () => helpUi?.close(),
+    onSceneTextInput: options.onSceneTextInput,
   });
   const toolbar = toolbarUi.element;
   const capture = toolbarUi.capture;
@@ -160,7 +163,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   scenePanel.append(sceneUi.element);
   cleanups.push(() => sceneUi.dispose());
 
-  const textUi = mountTextEditor(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  const textUi = mountTextEditor(app, { run, onError: reportError, extraBusy: () => gpuCheckPending, onSceneTextInput: options.onSceneTextInput });
   studio.append(textUi.element);
   cleanups.push(() => textUi.dispose());
   const objectListUi = mountObjectList(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
