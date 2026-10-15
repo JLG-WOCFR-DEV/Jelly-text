@@ -193,5 +193,7 @@ assert.ok(hardImpact.mouthOpen > softImpact.mouthOpen && hardImpact.browHeight <
   assert.equal(Object.keys(pokeCues(undefined, 1)).length, 0);
   const cues = pokeCues([.1, 1.4, 1.9, 2.0], 2.1);
   assert.ok(Math.abs(cues.pokeAge! - .1) < 1e-9 && cues.pokeCount === 3, "only taps inside the tickle window count");
+  assert.equal(pickSituation({ ...rest, time: 20, mood: { joy: .7, energy: .8, fright: 0 } }, 0, 1), "rest", "a lively mood does not doze");
+  assert.equal(pickSituation({ ...rest, time: 20, mood: { joy: .5, energy: .2, fright: 0 } }, 0, 1), "drowsy", "a tired mood dozes");
   console.log("verify-expression: boop, cuddle and tickle passed");
 }

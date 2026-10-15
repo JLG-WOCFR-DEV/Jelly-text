@@ -47,13 +47,21 @@ export function stimulate(mood: Mood, stimulus: MoodStimulus): Mood {
   return next;
 }
 
-/** Exponential drift toward rest; petting pulls joy up and energy toward calm. */
-export function stepMood(mood: Mood, dt: number, caressed: boolean): Mood {
+/** Afloat in calm water, swaying on a gentle swell, or tossed by a storm. */
+export type Bath = "calm" | "swell" | "storm";
+
+/** Exponential drift toward rest; petting pulls joy up and energy toward calm.
+ * A bath has its own pull: calm water soothes and pleases, a swell is play,
+ * a long storm wears her out. Petting still wins. */
+export function stepMood(mood: Mood, dt: number, caressed: boolean, bath: Bath | null = null): Mood {
   if (dt <= 0) return mood;
   const toward = (value: number, target: number, rate: number) => target + (value - target) * Math.exp(-rate * dt);
-  const joy = caressed ? toward(mood.joy, 1, .5) : toward(mood.joy, RESTING.joy, DRIFT.joy);
-  const energy = caressed ? toward(mood.energy, .4, .4) : toward(mood.energy, RESTING.energy, DRIFT.energy);
-  return { joy, energy, fright: toward(mood.fright, 0, DRIFT.fright) };
+  const [joyTarget, joyRate, energyTarget, energyRate] = caressed ? [1, .5, .4, .4]
+    : bath === "calm" ? [.72, 1 / 20, .38, 1 / 30]
+    : bath === "swell" ? [.8, 1 / 12, .75, 1 / 10]
+    : bath === "storm" ? [.42, 1 / 25, .04, 1 / 22]
+    : [RESTING.joy, DRIFT.joy, RESTING.energy, DRIFT.energy];
+  return { joy: toward(mood.joy, joyTarget, joyRate), energy: toward(mood.energy, energyTarget, energyRate), fright: toward(mood.fright, 0, DRIFT.fright) };
 }
 
 /** What the material, breath and bubbles do with a mood. */
@@ -89,6 +97,8 @@ export function moodLook(mood: Mood): MoodLook {
 }
 
 type Tracked = { mood: Mood; cycle: number; rise: number };
+/** Extra upward bubble drift while bathing, in rest radii per second. */
+export const BATH_FIZZ = .3;
 
 /** Runtime owner of every mascot's mood, keyed by physical id. Integrates the
  * breath cycle and bubble rise so a changing mood never jumps either. */
@@ -106,16 +116,17 @@ export class MoodTracker {
     entry.mood = stimulate(entry.mood, stimulus);
   }
 
-  /** Advance live mascots by simulation seconds; forget the others. */
-  step(ids: readonly number[], dt: number, caressing: number | null): void {
+  /** Advance live mascots by simulation seconds; forget the others. A bath also lifts the bubbles. */
+  step(ids: readonly number[], dt: number, caressing: number | null, bathOf: (id: number) => Bath | null = () => null): void {
     const live = new Set(ids);
     for (const id of this.tracked.keys()) if (!live.has(id)) this.tracked.delete(id);
     for (const id of ids) {
       const entry = this.entry(id);
-      entry.mood = stepMood(entry.mood, dt, caressing === id);
+      const bath = bathOf(id);
+      entry.mood = stepMood(entry.mood, dt, caressing === id, bath);
       const look = moodLook(entry.mood);
       entry.cycle = (entry.cycle + dt / look.breathPeriod) % 1;
-      entry.rise = (entry.rise + dt * look.fizz) % 1000;
+      entry.rise = (entry.rise + dt * (look.fizz + (bath ? BATH_FIZZ : 0))) % 1000;
     }
   }
 

@@ -105,6 +105,8 @@ export const EXPLORE_SPEED = 0.22;
 export const EXPLORE_ACCEL = 2.4;
 export const EXPLORE_BRAKE = 3.2;
 export const EXPLORE_JUMP = 0.92;
+/** In the basin, walking becomes swimming: slower, gliding, and a jump is a small hop that splashes. */
+export const SWIM = { speed: .6, accel: .7, brake: .5, hop: .5 } as const;
 
 export function faceYaw(x: number, z: number): number {
   if (x === 0 && z === 0) return 0;
@@ -134,13 +136,20 @@ export function applyWalk(
   jump: boolean,
   grounded: boolean,
   dt: number,
+  swimming = false,
 ): void {
-  const rate = grounded ? (walk.x || walk.z ? EXPLORE_ACCEL : EXPLORE_BRAKE) : EXPLORE_ACCEL * 0.4;
+  const moving = !!(walk.x || walk.z);
+  const rate = swimming ? (moving ? EXPLORE_ACCEL * SWIM.accel : EXPLORE_BRAKE * SWIM.brake)
+    : grounded ? (moving ? EXPLORE_ACCEL : EXPLORE_BRAKE) : EXPLORE_ACCEL * 0.4;
   const k = 1 - Math.exp(-rate * dt);
-  body.vx += (walk.x * EXPLORE_SPEED - body.vx) * k;
-  body.vz += (walk.z * EXPLORE_SPEED - body.vz) * k;
+  const speed = EXPLORE_SPEED * (swimming ? SWIM.speed : 1);
+  body.vx += (walk.x * speed - body.vx) * k;
+  body.vz += (walk.z * speed - body.vz) * k;
   body.walking = !!(walk.x || walk.z);
-  if (jump && grounded) {
+  if (jump && swimming) {
+    body.vy = Math.max(body.vy, EXPLORE_JUMP * SWIM.hop);
+    body.squashV += 0.5;
+  } else if (jump && grounded) {
     body.vy = EXPLORE_JUMP;
     body.squashV += 0.8;
   }

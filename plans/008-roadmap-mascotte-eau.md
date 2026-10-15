@@ -35,7 +35,7 @@ Voir le [plan 007](007-bassin-machine-a-vagues.md), qui fait foi. En résumé : 
 
 **Acceptation** : les critères du plan 007 sont vérifiés par Claude dans le navigateur, pas seulement déclarés.
 
-## R3 — Jouer dans l’eau
+## R3 — Jouer dans l’eau · fait ([recette](../docs/verification/jouer-eau-2026-10-15.md))
 
 Ce qui rend le bassin unique, en réutilisant l’existant :
 - **Plaisir.** Joie en surfant une crête, frayeur quand une vague la frappe, déjà amorcées par le lot 5 du plan 007. Ajouter « barboter » : posée dans l’eau sans vague, la mascotte fait de petites ondes en respirant.

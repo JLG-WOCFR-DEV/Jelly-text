@@ -175,7 +175,9 @@ export type GrabState = {
   velZ: number;
 };
 
-type WaterTrack = { x: number; z: number; fraction: number; crestAt: number; entryAt: number };
+type WaterTrack = { x: number; z: number; fraction: number; crestAt: number; entryAt: number; beat?: number };
+/** A calm floating mascot paddles: one small ring per breath. */
+export const PADDLE = { period: 1.7, amount: .02 } as const;
 
 export class JellyWorld {
   bodies: JellyBody[] = [];
@@ -245,7 +247,15 @@ export class JellyWorld {
         const intensity = Math.min(1, sample.vy / .04);
         this.emit({ type: sample.vy > .018 && !reduced ? "waveHit" : "waveLift", id: body.id, intensity, speed: sample.vy * 12 });
       }
-      this.waterTracks.set(body.id, { x: body.px, z: body.pz, fraction, crestAt, entryAt });
+      // Paddling: a calm floating mascot stirs the water once per breath, on the
+      // physics clock, so clips and undo replay the same rings.
+      let beat = old?.beat ?? -1;
+      if (body.mascot && fraction > .03 && !body.grabbing && !reduced && Math.hypot(body.vx, body.vz) < .02) {
+        const now = Math.floor((this.time + (body.id * .37) % PADDLE.period) / PADDLE.period);
+        if (beat >= 0 && now !== beat) water.addImpulse(body.px, body.pz, Math.min(.05, Math.max(.025, body.radius * 1.3)), PADDLE.amount);
+        beat = now;
+      } else beat = -1;
+      this.waterTracks.set(body.id, { x: body.px, z: body.pz, fraction, crestAt, entryAt, beat });
     }
     for (const id of this.waterTracks.keys()) if (!live.has(id)) this.waterTracks.delete(id);
   }
@@ -398,6 +408,11 @@ export class JellyWorld {
     body.vy = Math.max(body.vy, 0) + strength;
     body.squashV += 1.1;
     this.emit({ type: "launch", id: body.id });
+  }
+
+  /** Afloat in the basin: Explorer swims instead of walking. */
+  swimming(body: JellyBody): boolean {
+    return this.basin && inBasin(body.px, body.pz) && submergedFraction(body.toSample()) > .15;
   }
 
   grounded(body: JellyBody): boolean {
@@ -722,7 +737,13 @@ export class JellyWorld {
     if(!mascot||!letter||!ms||!ls||letter.mascot||letter.char==="blob"||letter.grabbing||mascot.grabbing||letter.swallowedBy||mascot.gulp>0)return false;
     // From above: the letter sits higher than it is off to the side.
     const rise=ls.py-ms.py,side=Math.hypot(ls.px-ms.px,ls.pz-ms.pz);
-    if(rise<bodyHalfHeight(ms)*.35||rise<side||letter.vy>.05)return false;
+    const above=rise>=bodyHalfHeight(ms)*.35&&rise>=side&&letter.vy<=.05;
+    // Afloat, a letter drifting against her is eaten too, from the front or the
+    // side, never from behind nor from below.
+    const afloat=this.basin&&inBasin(ms.px,ms.pz)&&inBasin(ls.px,ls.pz)&&submergedFraction(ms)>.02&&submergedFraction(ls)>.02;
+    const [fx,fz]=yawWorldXZ(0,1,mascot.yaw??0);
+    const mouth=afloat&&side>1e-6&&((ls.px-ms.px)*fx+(ls.pz-ms.pz)*fz)/side>-.2&&rise>=-bodyHalfHeight(ms)*.3;
+    if(!above&&!mouth)return false;
     letter.swallowedBy=mascot.id;letter.swallow=0;letter.asleep=false;
     mascot.gulp=1;this.wake(mascot);this.dropLinks(letter.id);
     this.emit({type:"gulp",id:mascot.id,letter:letter.id});

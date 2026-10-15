@@ -82,6 +82,19 @@ waves.objects.push({
 });
 UI_SCENES.push({ id: "waves", title: waves.name, description: "Trois compagnons et une lettre flottante sur la houle. Touche le caisson pour changer les vagues.", laboratoryCompatible: false, document: validateScene(waves) });
 
+// One mascot afloat, JELLY drifting on the swell: letters that reach her mouth are eaten.
+const bath = clone(pool);
+bath.name = "Bain de lettres"; bath.waveMachine = { mode: "swell" }; bath.text = "JELLY";
+bath.objects = [
+  { ...clone(pool.objects[0]!), id: "bath-mascot", mascotShape: undefined, position: [-.02, BASIN.level + .018, .015] },
+  ...([["J", "strawberry", -.092, .02], ["E", "lemon", -.17, .085], ["L", "lime", -.2, -.06], ["L", "yuzu", .12, -.1], ["Y", "cassis", .14, .1]] as const).map(([char, flavor, x, z], index) => ({
+    id: `bath-${index}`, char, flavor, recipeId: "jelly" as const, position: [x, BASIN.level + .025, z] as [number, number, number],
+    geometry: { ...bath.defaults.geometry, size: .6 }, parameters: clone(bath.defaults.parameters),
+  })),
+];
+delete (bath.objects[0] as { mascotShape?: string }).mascotShape;
+UI_SCENES.push({ id: "bath", title: bath.name, description: "Une mascotte dans la houle et le mot JELLY qui flotte. Les lettres qui arrivent à sa bouche sont avalées.", laboratoryCompatible: false, document: validateScene(bath) });
+
 export function sceneForUI(id: string): SceneDocument | null {
   const scene = UI_SCENES.find((fixture) => fixture.id === id);
   return scene ? clone(scene.document) : null;

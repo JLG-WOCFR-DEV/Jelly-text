@@ -48,7 +48,7 @@ import { JellyVoice, jellyCue, soundEnabled, type JellyCueKind } from "./jelly-s
 import { waterReaction, WaterSoundCadence } from "./water-reactions.ts";
 import type { BodyEvent } from "./physics/world.ts";
 import { TICKLE } from "./graphics/expression.ts";
-import { MoodTracker } from "./graphics/mascot-mood.ts";
+import { MoodTracker, type Bath } from "./graphics/mascot-mood.ts";
 
 const BASE_COMMANDS=["setEngine","setLabProfile","setColor","applyRecipe","setLight","setFloor","setCamera","setQuality","setPaused","frameAll","reset","loadScene","exportImage","compare","cancelOperation","startRecording","stopRecording","playRecording","stopPlayback","rewindRecording","exportAnimation"] as const;
 const HYBRID_COMMANDS=[...BASE_COMMANDS,"setWaveMachine","addText","applyText","addBlob","setMascotShape","deleteSelection","swallowLetter","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
@@ -228,7 +228,14 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(host.hybrid&&host.hybrid.world.onBodyEvent!==onBodyEvent)host.hybrid.world.onBodyEvent=onBodyEvent;
     const raw=host.samples();
     const caressing=liveTouch?.caress&&raw.some(body=>body.id===liveTouch!.bodyId&&body.mascot)?liveTouch.bodyId:null;
-    moods.step(raw.filter(body=>body.mascot).map(body=>body.id),Math.min(.1,Math.max(0,simTime-moodTime)),caressing);moodTime=simTime;
+    const world=host.hybrid?.world;
+    const bathOf=(id:number):Bath|null=>{
+      const body=world?.bodies.find(item=>item.id===id);
+      if(!world||!body||!world.swimming(body))return null;
+      const waves=world.waveMachine.state.effective;
+      return waves==="storm"?"storm":waves==="swell"?"swell":"calm";
+    };
+    moods.step(raw.filter(body=>body.mascot).map(body=>body.id),Math.min(.1,Math.max(0,simTime-moodTime)),caressing,bathOf);moodTime=simTime;
     const breath=(id:number)=>moods.breath(id);
     host.hybrid?.surface.setPresentation(simTime,reduced,{breath,tint:id=>moods.look(id)?.tint});
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
@@ -392,7 +399,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const id=host.physicalId(replayWalkId);if(id===null)return;
     const body=host.hybrid.world.bodies.find(item=>item.id===id);if(!body)return;
     const grounded=host.hybrid.world.grounded(body);
-    applyWalk(body,replayWalk??{x:0,z:0},replayJumpPending,grounded,seconds);
+    applyWalk(body,replayWalk??{x:0,z:0},replayJumpPending,grounded,seconds,host.hybrid.world.swimming(body));
     replayJumpPending=false;
   };
   const stepReplay=(seconds:number)=>{if(!replaySimulationPaused){replayLocomotion(seconds);host.step(seconds,replayGrab);simTime+=seconds;}};
@@ -530,7 +537,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const walk=walkVector(exploreKeys.buttons(),input.controls.target.x-camera.position.x,input.controls.target.z-camera.position.z);
     const jump=exploreKeys.consumeJump();
     if(body.asleep&&!walk.x&&!walk.z&&!jump)return;
-    applyWalk(body,walk,jump,host.hybrid!.world.grounded(body),dt);
+    applyWalk(body,walk,jump,host.hybrid!.world.grounded(body),dt,host.hybrid!.world.swimming(body));
     if(recording){
       const objectId=host.objectId(body.id);
       if(objectId){

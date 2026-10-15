@@ -239,7 +239,8 @@ export function pickSituation(cues: FaceCues, joyUntil: number, lastActive: numb
   if (cues.time < joyUntil) return "joy";
   if (cues.pointer) return "curious";
   if (cues.walking === true) return "walk";
-  if (!cues.reduced && cues.time - lastActive > 7.5) return "drowsy";
+  // Idle long enough she dozes, unless her mood is lively (playing in a swell).
+  if (!cues.reduced && cues.time - lastActive > 7.5 && (cues.mood?.energy ?? 0) < .5) return "drowsy";
   return "rest";
 }
 
