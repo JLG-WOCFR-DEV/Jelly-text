@@ -108,14 +108,52 @@ export function mascotRestPoint(x: number, y: number, z: number, shape: MascotSh
   return [x * t, y * t, z * t];
 }
 
+/** Exact front depth in letter units by bisection, or null outside the silhouette. */
+function exactFront(ux: number, uy: number, shape: Exclude<MascotShape, "drop">, steps = 14): number | null {
+  if (sdMascotUnit(ux, uy, 0, shape) >= 0) return null;
+  let low = 0, high = mascotShapeBounds(shape).max[2];
+  for (let i = 0; i < steps; i++) { const mid = (low + high) / 2; if (sdMascotUnit(ux, uy, mid, shape) < 0) low = mid; else high = mid; }
+  return (low + high) / 2;
+}
+
+/** Front depth sampled once per shape on a 96-cell grid. A face asks for ~1,600
+ * points per frame; bisecting the lobes each time cost 2–3 µs per point, about
+ * 25 ms per frame for eight bunnies or clouds. Cells near the silhouette, where
+ * the depth falls steeply, keep the exact bisection. */
+type FrontTable = { x0: number; y0: number; step: number; nx: number; ny: number; depth: Float32Array };
+const FRONT_CELLS = 96;
+const frontTables = new Map<MascotShape, FrontTable>();
+function frontTable(shape: Exclude<MascotShape, "drop">): FrontTable {
+  const cached = frontTables.get(shape); if (cached) return cached;
+  const { min, max } = mascotShapeBounds(shape);
+  const step = Math.max(max[0] - min[0], max[1] - min[1]) / FRONT_CELLS;
+  const nx = Math.ceil((max[0] - min[0]) / step) + 1, ny = Math.ceil((max[1] - min[1]) / step) + 1;
+  const depth = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) depth[j * nx + i] = exactFront(min[0] + i * step, min[1] + j * step, shape, 22) ?? Number.NaN;
+  const table = { x0: min[0], y0: min[1], step, nx, ny, depth };
+  frontTables.set(shape, table); return table;
+}
+
 /** Front surface in metres, shared by eyes, mouth and interior bubbles. */
 export function mascotShapeFront(x: number, y: number, depth = 0, shape: MascotShape = "drop"): Point {
   if (shape === "drop") return mascotRestFront(x, y, depth);
-  let low = 0, high = mascotShapeBounds(shape).max[2];
   const ux = x / LETTER.height, uy = y / LETTER.height;
-  if (sdMascotUnit(ux, uy, 0, shape) >= 0) return [x, y, depth];
-  for (let i = 0; i < 14; i++) { const mid = (low + high) / 2; if (sdMascotUnit(ux, uy, mid, shape) < 0) low = mid; else high = mid; }
-  return [x, y, (low + high) / 2 * LETTER.height + depth];
+  const table = frontTable(shape);
+  const fx = (ux - table.x0) / table.step, fy = (uy - table.y0) / table.step;
+  const i = Math.floor(fx), j = Math.floor(fy);
+  if (i >= 0 && j >= 0 && i < table.nx - 1 && j < table.ny - 1) {
+    const at = j * table.nx + i, d = table.depth;
+    const a = d[at]!, b = d[at + 1]!, c = d[at + table.nx]!, e = d[at + table.nx + 1]!;
+    // Interpolate only well inside: every corner deeper than four cells.
+    const floor = table.step * 4;
+    if (a > floor && b > floor && c > floor && e > floor) {
+      const tx = fx - i, ty = fy - j;
+      const z = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + e * tx) * ty;
+      return [x, y, z * LETTER.height + depth];
+    }
+  }
+  const z = exactFront(ux, uy, shape);
+  return [x, y, z === null ? depth : z * LETTER.height + depth];
 }
 
 const f = (value: number) => Number.isInteger(value) ? `${value}.0` : String(value);

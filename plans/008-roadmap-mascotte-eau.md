@@ -24,11 +24,11 @@ R1 tourne en parallèle de R5 et R6 : ils ne touchent pas les mêmes fichiers.
 
 Écouter les sons (prise, relâchement, tassement, décollage, atterrissage, ronronnement, rire, déglutition), laisser la mascotte seule deux minutes, lui faire avaler une lettre. Noter « trop fort », « agaçant », « pas assez ». **Livrable** : une liste de retours, à appliquer en R4.
 
-## R1 — Machine à vagues
+## R1 — Machine à vagues · fait (Codex), intégré le 15 octobre
 
 Voir le [plan 007](007-bassin-machine-a-vagues.md), qui fait foi. En résumé : un champ de hauteur simulé remplace les sinus et les sillages décoratifs, ce qui corrige la réserve « sillage illisible » de la revue du bassin. La pale est visible, avec quatre modes (Arrêt, Douce, Houle, Tempête). Les gelées dérivent et surfent. Le tout est déterministe, annulable et relu à l’identique.
 
-## R2 — Recette et intégration de R1
+## R2 — Recette et intégration de R1 · fait ([recette](../docs/verification/integration-vagues-2026-10-15.md))
 
 - Relire chaque commit de Codex, rejouer `scripts/review-waves.mjs` via Portly, mesurer et comparer aux seuils du plan 007.
 - Corriger ou renvoyer à Codex ce qui ne passe pas, puis intégrer sur la branche principale de travail.
