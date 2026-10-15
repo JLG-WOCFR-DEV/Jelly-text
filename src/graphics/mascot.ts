@@ -69,6 +69,7 @@ export type FaceUpdateContext = {
   pokes?: ReadonlyMap<number, readonly number[]>;
   /** Physical id → current mood; tints the resting face. */
   moodOf?: (physicalId: number) => Mood | undefined;
+  companionOf?: (physicalId: number) => FaceCues["companion"];
 };
 
 /** Seconds since the last tap and how many fell in the tickle window. */
@@ -285,6 +286,7 @@ export class MascotFaces {
       if (context.caressing === body.id) cues.caress = true;
       Object.assign(cues, pokeCues(context.pokes?.get(body.id), time));
       cues.mood = context.moodOf?.(body.id);
+      cues.companion = context.companionOf?.(body.id);
       const pose = face.controller.step(cues, dt);
       if (this.sameProjection(face, pose, body)) continue;
       for (const part of face.parts) this.applyPose(part, pose, body);

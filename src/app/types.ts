@@ -38,6 +38,8 @@ export interface SceneObject {
   id: ObjectId;
   char: string;
   mascot?: true;
+  /** Stable, deterministic identity; private visit history lives outside the scene. */
+  companionId?: string;
   mascotShape?: MascotShape;
   /** Mascot only: letters it has swallowed, oldest first, shown inside the gel. */
   eaten?: readonly EatenLetter[];

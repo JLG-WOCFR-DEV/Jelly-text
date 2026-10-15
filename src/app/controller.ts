@@ -342,7 +342,7 @@ export class JellyAppController implements JellyApp {
       }
       case "duplicateSelection": {
         if (!nextSelection.length) return failure("invalid-value", "Sélectionner un objet à dupliquer.");
-        const copies = targets().map((object) => { const copy = clone(object); copy.id = allocateObjectId(next); copy.position[0] += 0.025; copy.position[2] += 0.025; return copy; });
+        const copies = targets().map((object) => { const copy = clone(object); copy.id = allocateObjectId(next); delete copy.companionId; copy.position[0] += 0.025; copy.position[2] += 0.025; return copy; });
         next.objects.push(...copies); nextSelection = copies.map((copy) => copy.id);
         next.text += copies.filter((object) => object.char !== "blob").map((object) => object.char).join(""); break;
       }

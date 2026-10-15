@@ -132,8 +132,13 @@ export function validateScene(input: unknown): SceneDocument {
       return { char: eatenChar, flavor: choice(letter.flavor, FLAVOR_ORDER, "Couleur") };
     }) : undefined;
     if (object.prop !== undefined && (object.prop !== "block" && object.prop !== "ramp" && object.prop !== "post" || char !== "blob" || object.mascot)) throw new Error("Un obstacle doit être un bloc, une rampe ou un poteau distincts de la gelée.");
+    if (object.companionId !== undefined && (!object.mascot || typeof object.companionId !== "string" || !/^[a-zA-Z0-9_-]{1,96}$/.test(object.companionId))) throw new Error("Identité de mascotte invalide.");
+    // Legacy scenes acquire an identity once, then carry it through edits and
+    // save/load. No random generator or wall clock enters command replays.
+    const companionId = object.mascot ? object.companionId ?? legacyCompanionId(raw, id) : undefined;
     return { id, char, flavor: choice(object.flavor, FLAVOR_ORDER, "Couleur"), recipeId: choice(object.recipeId, recipeIds, "Recette"),
       ...(object.mascot ? { mascot: true as const } : {}),
+      ...(companionId ? { companionId } : {}),
       ...(object.mascotShape !== undefined ? { mascotShape: choice(object.mascotShape, MASCOT_SHAPES.map(shape => shape.id), "Forme de mascotte") } : {}),
       ...(eaten?.length ? { eaten } : {}),
       ...(object.prop === "block" || object.prop === "ramp" || object.prop === "post" ? { prop: object.prop } : {}),
@@ -164,6 +169,13 @@ export function validateScene(input: unknown): SceneDocument {
 
 export function encodeScene(document: SceneDocument): string {
   return JSON.stringify(validateScene(document), null, 2);
+}
+
+function legacyCompanionId(scene: Record<string, unknown>, id: string): string {
+  const seed = JSON.stringify([scene.name, scene.objects, id]);
+  let a = 2166136261, b = 5381;
+  for (let i = 0; i < seed.length; i++) { a = Math.imul(a ^ seed.charCodeAt(i), 16777619); b = Math.imul(b, 33) ^ seed.charCodeAt(i); }
+  return `mascot-${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`;
 }
 
 export function decodeScene(json: string): SceneDocument {

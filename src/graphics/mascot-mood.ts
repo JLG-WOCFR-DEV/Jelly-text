@@ -2,7 +2,7 @@
  * Joy brightens and fizzes the gel, low energy sags it into syrup and slows the
  * breath, fright makes it tremble. Presentation only: physics, picking and the
  * saved recipe keep their values. Advanced on the simulation clock, so pause
- * freezes it and a reload starts calm. */
+ * freezes it. The live session may seed it from private browser memory. */
 
 export type Mood = {
   /** 0 glum … 1 delighted. */
@@ -53,14 +53,14 @@ export type Bath = "calm" | "swell" | "storm";
 /** Exponential drift toward rest; petting pulls joy up and energy toward calm.
  * A bath has its own pull: calm water soothes and pleases, a swell is play,
  * a long storm wears her out. Petting still wins. */
-export function stepMood(mood: Mood, dt: number, caressed: boolean, bath: Bath | null = null): Mood {
+export function stepMood(mood: Mood, dt: number, caressed: boolean, bath: Bath | null = null, evening = false): Mood {
   if (dt <= 0) return mood;
   const toward = (value: number, target: number, rate: number) => target + (value - target) * Math.exp(-rate * dt);
   const [joyTarget, joyRate, energyTarget, energyRate] = caressed ? [1, .5, .4, .4]
     : bath === "calm" ? [.72, 1 / 20, .38, 1 / 30]
     : bath === "swell" ? [.8, 1 / 12, .75, 1 / 10]
     : bath === "storm" ? [.42, 1 / 25, .04, 1 / 22]
-    : [RESTING.joy, DRIFT.joy, RESTING.energy, DRIFT.energy];
+    : [RESTING.joy, DRIFT.joy, evening ? .06 : RESTING.energy, evening ? 1 / 22 : DRIFT.energy];
   return { joy: toward(mood.joy, joyTarget, joyRate), energy: toward(mood.energy, energyTarget, energyRate), fright: toward(mood.fright, 0, DRIFT.fright) };
 }
 
@@ -117,13 +117,13 @@ export class MoodTracker {
   }
 
   /** Advance live mascots by simulation seconds; forget the others. A bath also lifts the bubbles. */
-  step(ids: readonly number[], dt: number, caressing: number | null, bathOf: (id: number) => Bath | null = () => null): void {
+  step(ids: readonly number[], dt: number, caressing: number | null, bathOf: (id: number) => Bath | null = () => null, evening = false): void {
     const live = new Set(ids);
     for (const id of this.tracked.keys()) if (!live.has(id)) this.tracked.delete(id);
     for (const id of ids) {
       const entry = this.entry(id);
       const bath = bathOf(id);
-      entry.mood = stepMood(entry.mood, dt, caressing === id, bath);
+      entry.mood = stepMood(entry.mood, dt, caressing === id, bath, evening);
       const look = moodLook(entry.mood);
       entry.cycle = (entry.cycle + dt / look.breathPeriod) % 1;
       entry.rise = (entry.rise + dt * (look.fizz + (bath ? BATH_FIZZ : 0))) % 1000;
@@ -139,5 +139,8 @@ export class MoodTracker {
   }
   /** Bubble rise so far, in rest radii. */
   rise(id: number): number { return this.tracked.get(id)?.rise ?? 0; }
+  seed(id: number, mood: Mood): void { this.entry(id).mood = { ...mood }; }
+  snapshot(): [number, Tracked][] { return structuredClone([...this.tracked]); }
+  restore(snapshot: readonly [number, Tracked][]): void { this.tracked.clear(); for (const [id, value] of snapshot) this.tracked.set(id, structuredClone(value)); }
   clear(): void { this.tracked.clear(); }
 }

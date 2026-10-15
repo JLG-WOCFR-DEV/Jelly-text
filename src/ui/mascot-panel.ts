@@ -5,6 +5,7 @@ import { FACE_LABELS, faceMark, mountExpressionBoard } from "./expression-board.
 import { createButton, el, labeled, section, select } from "./controls.ts";
 import { MASCOT_SHAPES, mascotShapeLabel, type MascotShape } from "../sdf/mascot-shapes.ts";
 import { onSoundChange, setSoundEnabled, soundEnabled } from "../jelly-sound.ts";
+import { companionEnabled, onCompanionPreferenceChange, setCompanionEnabled } from "../services/companion-memory.ts";
 
 export function mountMascotPanel(app: JellyApp, options: {
   run(command: AppCommand): Promise<CommandResult>;
@@ -105,10 +106,20 @@ export function mountMascotPanel(app: JellyApp, options: {
   };
   paintSound(soundEnabled());
   const stopSound = onSoundChange(paintSound);
+  const welcome = createButton("", () => setCompanionEnabled("welcome", !companionEnabled("welcome")), options.onError);
+  welcome.dataset.testid = "mascot-welcome";
+  welcome.classList.add("mascot-sound");
+  const paintWelcome = () => {
+    const on = companionEnabled("welcome");
+    welcome.setAttribute("aria-pressed", String(on));
+    welcome.textContent = on ? "Accueil au retour : activé" : "Accueil au retour : coupé";
+  };
+  paintWelcome();
+  const stopWelcome = onCompanionPreferenceChange(paintWelcome);
   const expressions = el("details", "engine-advanced");
   const board = mountExpressionBoard();
   expressions.append(el("summary", undefined, "Ses expressions"), board.element);
-  play.append(labeled("Mascotte à jouer", choose), labeled("Forme du personnage", shape), preview, actions, hint, add, sound);
+  play.append(labeled("Mascotte à jouer", choose), labeled("Forme du personnage", shape), preview, actions, hint, add, sound, welcome, el("p", "control-hint", "Son humeur et ta dernière visite restent dans ce navigateur."));
   element.append(play, expressions);
   function renderReaction(state: Readonly<AppState>) {
     const id = target(state);
@@ -157,6 +168,6 @@ export function mountMascotPanel(app: JellyApp, options: {
       if (signature === faceSignature || disposed) return;
       faceSignature = signature; faces = next; renderReaction(latest);
     },
-    dispose() { disposed = true; stopSound(); choose.removeEventListener("change", onChoose); shape.removeEventListener("change", onShape); board.dispose(); element.remove(); },
+    dispose() { disposed = true; stopSound(); stopWelcome(); choose.removeEventListener("change", onChoose); shape.removeEventListener("change", onShape); board.dispose(); element.remove(); },
   };
 }

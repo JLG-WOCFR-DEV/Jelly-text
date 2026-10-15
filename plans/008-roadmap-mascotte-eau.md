@@ -58,7 +58,7 @@ Ce qui rend le bassin unique, en réutilisant l’existant :
 
 **Acceptation** : validation humaine, et aucun son en arrière-plan, en relecture ou à l’export (test d’instrumentation de l’AudioContext).
 
-## R5 — Humeur persistante et accueil
+## R5 — Humeur persistante et accueil · fait ([recette](../docs/verification/companion-2026-10-15/README.md))
 
 C’est ce qui crée l’attachement dans Finch ou Tamagotchi.
 

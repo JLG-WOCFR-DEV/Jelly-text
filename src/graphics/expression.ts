@@ -42,6 +42,7 @@ export type FaceCues = {
   pokeCount?: number;
   /** Lasting mood: shapes the resting and curious faces only. */
   mood?: { joy: number; energy: number; fright: number };
+  companion?: { kind: "hello" | "yawn"; progress: number };
   reduced: boolean;
 };
 
@@ -236,6 +237,7 @@ export function pickSituation(cues: FaceCues, joyUntil: number, lastActive: numb
   if (poked && (cues.pokeCount ?? 0) >= TICKLE.taps) return "joy";
   if (poked) return "boop";
   if (cues.caress) return "cuddle";
+  if (cues.companion) return cues.companion.kind === "yawn" && !cues.reduced ? "drowsy" : "joy";
   if (cues.time < joyUntil) return "joy";
   if (cues.pointer) return "curious";
   if (cues.walking === true) return "walk";
@@ -286,8 +288,18 @@ export function moodTone(pose: FacePose, situation: FaceSituation, mood: FaceCue
   };
 }
 
-export function situationPose(situation: FaceSituation, cues: FaceCues, phase = 0): FacePose {
+function expressionTarget(situation: FaceSituation, cues: FaceCues, phase = 0): FacePose {
   const pose = moodTone(baseSituationPose(situation, cues, phase), situation, cues.mood);
+  if (cues.companion?.kind === "yawn" && situation === "drowsy" && !cues.reduced) {
+    pose.mouthOpen = .12 + .8 * Math.sin(Math.PI * cues.companion.progress);
+    pose.smile = .12;
+  }
+  if (cues.companion?.kind === "hello" && situation === "joy") { pose.lookX = 0; pose.lookY = .22; pose.mouthOpen = .22; }
+  return pose;
+}
+
+export function situationPose(situation: FaceSituation, cues: FaceCues, phase = 0): FacePose {
+  const pose = expressionTarget(situation, cues, phase);
   pose.eyeOpen *= 1 - (cues.reduced ? 0 : blinkWeight(cues.time, phase));
   return pose;
 }
@@ -322,12 +334,15 @@ export class FaceController {
   private wasGrabbing = false;
   private wasImpact = false;
   private wasGulping = false;
+  private lastCompanion: NonNullable<FaceCues["companion"]>["kind"] | undefined;
 
   constructor(id: string) {
     this.phase = hashPhase(id);
   }
 
   step(cues: FaceCues, dt: number): FacePose {
+    const companionChanged = cues.companion?.kind !== this.lastCompanion;
+    if (companionChanged) { this.holdUntil = 0; if (!cues.companion) this.joyUntil = 0; this.lastCompanion = cues.companion?.kind; }
     if (dt <= 0 && this.lastStepTime >= 0 && cues.time >= this.lastStepTime) return this.pose;
     const rewind = this.lastStepTime >= 0 && cues.time + 1e-6 < this.lastStepTime;
     const impacting = (cues.impactAge ?? 99) < 0.16;
@@ -340,7 +355,7 @@ export class FaceController {
       this.wasGulping = (cues.gulp ?? 0) > 0;
     } else {
       if (this.lastActive === null) this.lastActive = cues.time;
-      const active = cues.grabbing || (cues.windup ?? 0) > 0 || (cues.gulp ?? 0) > 0 || !!cues.caress || (cues.pokeAge ?? 99) < .45 || cues.walking === true || !!cues.pointer || impacting || Math.abs(cues.vy ?? 0) > 0.12;
+      const active = !!cues.companion || cues.grabbing || (cues.windup ?? 0) > 0 || (cues.gulp ?? 0) > 0 || !!cues.caress || (cues.pokeAge ?? 99) < .45 || cues.walking === true || !!cues.pointer || impacting || Math.abs(cues.vy ?? 0) > 0.12;
       if (active) this.lastActive = cues.time;
       if (this.wasGrabbing && !cues.grabbing) this.joyUntil = cues.time + 0.85;
       if (this.wasImpact && !impacting && !cues.grabbing) this.joyUntil = Math.max(this.joyUntil, cues.time + 0.72);
@@ -356,12 +371,12 @@ export class FaceController {
     const next = pickSituation(cues, this.joyUntil, this.lastActive ?? cues.time);
     // The third tap of a tickle turns the boop into a giggle at once.
     const giggle = next === "joy" && this.situation === "boop" && (cues.pokeCount ?? 0) >= TICKLE.taps;
-    if (rewind || giggle || RANK[next] < RANK[this.situation] || cues.time >= this.holdUntil) {
+    if (rewind || companionChanged || giggle || RANK[next] < RANK[this.situation] || cues.time >= this.holdUntil) {
       this.situation = next;
       this.holdUntil = cues.time + HOLD[next];
     }
 
-    const target = moodTone(baseSituationPose(this.situation, cues, this.phase), this.situation, cues.mood);
+    const target = expressionTarget(this.situation, cues, this.phase);
     if (rewind) {
       this.basePose = { ...target };
       this.pose = situationPose(this.situation, cues, this.phase);
