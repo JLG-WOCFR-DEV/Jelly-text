@@ -37,7 +37,7 @@ export const UI_SCENES = SCENE_FIXTURES.map((fixture) => {
     document.light = { preset: "soft", azimuth: -32, elevation: 48, intensity: .95 };
   }
   document.cursorX = Math.max(0.05, ...fixture.bodies.map((body) => body.position[0] + 0.08));
-  return { id: fixture.id, title: document.name, description: fixture.id === "mascot" ? "Une gelée bleue en gros plan sur le tapis du salon." : fixture.description, laboratoryCompatible: fixture.laboratoryCompatible, document: validateScene(document) };
+  return { id: fixture.id, title: document.name, description: fixture.id === "mascot" ? "Une gelée bleue en gros plan sur le plancher du salon." : fixture.description, laboratoryCompatible: fixture.laboratoryCompatible, document: validateScene(document) };
 });
 
 const duo = createDefaultDocument();
@@ -52,7 +52,7 @@ duo.cursorX = .16;
 UI_SCENES.push({ id: "duo", title: duo.name, description: "Deux mascottes indépendantes : une gelée souple et un petit bonbon qui rebondit. Fusion désactivée.", laboratoryCompatible: false, document: validateScene(duo) });
 
 const family = createDefaultDocument();
-family.name = "Petite famille"; family.text = ""; family.floor = "plain"; family.quality = "high"; family.fusionMode = "off";
+family.name = "Petite famille"; family.text = ""; family.floor = "wood"; family.quality = "high"; family.fusionMode = "off";
 family.camera = { position: [0, .24, .53], target: [0, .045, -.015] };
 family.objects = MASCOT_SHAPES.slice(1).map((shape, i) => ({
   id: `family-${shape.id}`, char: "blob", mascot: true, mascotShape: shape.id, flavor: "blueberry", recipeId: "jelly",

@@ -14,7 +14,7 @@ assert(shadows.mesh.count === 10 && shadows.mesh.visible, "nine furniture contac
 assert(shadows.mesh.layers.mask === 1, "ambient contacts are excluded from the caustic capture");
 const matrix = new THREE.Matrix4(); shadows.mesh.getMatrixAt(9, matrix);
 assert(Math.abs(matrix.elements[12]! - body.px) < 1e-7 && Math.abs(matrix.elements[14]! - body.pz) < 1e-7, "ground contact follows the real body position");
-assert(matrix.elements[13]! > -.0004 && matrix.elements[13]! < .001, "contact plane sits just above the rug without z fighting");
+assert(matrix.elements[13]! > -.0004 && matrix.elements[13]! < .001, "contact plane sits just above the floor without z fighting");
 const opacity = shadows.mesh.geometry.getAttribute("contactStrength") as THREE.InstancedBufferAttribute;
 const groundedStrength = opacity.getX(9), groundedWidth = matrix.elements[0]!;
 assert(groundedStrength > .4, "a grounded mascot has a readable contact shadow");

@@ -35,10 +35,10 @@ const PRESETS = [
 ] as const satisfies ReadonlyArray<{ value: Exclude<LightPreset, "custom">; label: string }>;
 
 const FLOORS: ReadonlyArray<{ value: FloorKind; label: string }> = [
-  { value: "salon", label: "Salon · parquet et tapis" },
+  { value: "salon", label: "Salon · plancher en bois" },
   { value: "pool", label: "Bassin d’eau" },
   { value: "ceramic", label: "Céramique" },
-  { value: "wood", label: "Parquet miel" },
+  { value: "wood", label: "Plancher en bois" },
   { value: "plain", label: "Travertin crème" },
 ];
 

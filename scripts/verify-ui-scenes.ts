@@ -81,7 +81,7 @@ assert(duo?.objects.length === 2 && duo.objects.every(object => object.mascot) &
 assert(duo?.fusionMode === "off" && duo.objects[0]?.recipeId === "jelly" && duo.objects[1]?.recipeId === "bonbon" && duo.objects[0]?.flavor !== duo.objects[1]?.flavor, "Duo preserves two colors and distinct materials without fusion");
 assert(duo !== null && duo.objects[0]?.parameters.softness !== duo.objects[1]?.parameters.softness, "Duo uses real recipe parameters rather than a cosmetic label");
 assert(oneMascot?.objects.length === 1 && oneMascot.objects[0]?.mascot === true && oneMascot.quality === "high", "one-mascot demo is a high-quality hybrid drop");
-assert(oneMascot?.floor === "salon" && oneMascot.light.preset === "soft", "the hero rests on the warm salon rug under soft light");
+assert(oneMascot?.floor === "salon" && oneMascot.light.preset === "soft", "the hero rests on the salon wood floor under soft light");
 // A demonstration upgrade must never migrate a user's saved presentation.
 const savedStudio = { ...oneMascot!, name: "Mascotte · Studio bleu", floor: "wood" as const,
   camera: { position: [.06, .07, .13] as [number, number, number], target: [0, .04, 0] as [number, number, number] },
