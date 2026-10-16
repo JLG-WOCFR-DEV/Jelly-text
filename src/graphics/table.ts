@@ -38,10 +38,7 @@ export function createTable(caustics: CausticField, textures: FloorTextures): {
   const stoneAo = mix(float(1), texture(stone.ao, surfaceUv).r, .65);
   const woodAo = mix(float(1), texture(oak.ao, plankUv).r, .65);
 
-  const bounds = caustics.bounds;
-  const causticUv = vec2(positionWorld.x.sub(bounds.x).div(bounds.z), float(1).sub(positionWorld.z.sub(bounds.y).div(bounds.w)));
-  const inBounds = causticUv.x.greaterThanEqual(0).and(causticUv.x.lessThanEqual(1)).and(causticUv.y.greaterThanEqual(0)).and(causticUv.y.lessThanEqual(1));
-  const caustic = texture(caustics.texture, causticUv).rgb.mul(inBounds.select(2.2,0));
+  const caustic = caustics.sampleGround().mul(2.2);
   const ceramic = vec3(.74,.62,.48).mul(sin(positionWorld.x.mul(1200)).mul(sin(positionWorld.z.mul(1100))).mul(.012).add(1));
   // Wood is the default ground: the salon, the basin deck and the wood floor
   // share the same planks. The salon no longer lays a rug over them.

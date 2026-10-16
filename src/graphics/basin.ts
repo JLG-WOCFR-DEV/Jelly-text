@@ -1,11 +1,12 @@
 import * as THREE from "three/webgpu";
-import { abs, cameraPosition, color, dot, float, fract, mix, normalWorld, normalize, positionWorld, pow, reflector, sin, smoothstep, texture, vec2 } from "three/tsl";
+import { abs, cameraPosition, color, dot, float, fract, mix, normalWorld, normalize, positionWorld, pow, reflector, sin, smoothstep, texture, vec2, vec3 } from "three/tsl";
 import { BASIN, waterSample } from "../physics/water.ts";
 import type { BodySample } from "../sdf/field.ts";
 import type { QualityMode } from "../app/types.ts";
 import { WaveMachineMesh } from "./wave-machine.ts";
 import type { WaveMachineSnapshot } from "../physics/wave-machine.ts";
 import type { WaterField, WaterSample } from "../physics/water-field.ts";
+import type { CausticField } from "./caustics.ts";
 
 function waterGeometry(eco = false): THREE.BufferGeometry {
   const SEGMENTS = eco ? 64 : 128, RINGS = eco ? 24 : 40;
@@ -41,7 +42,7 @@ export class Basin {
   private lastRevision = -1;
   private lastField: WaterField | null = null;
   private disposed = false;
-  constructor() {
+  constructor(caustics?: CausticField) {
     this.group.name = "basin"; this.group.visible = false;
     this.group.add(this.machine.group);
     this.surfaceTexture.minFilter = THREE.LinearFilter; this.surfaceTexture.magFilter = THREE.LinearFilter;
@@ -71,7 +72,10 @@ export class Basin {
     const a = sin(p.x.mul(100).add(wave.r.mul(32)).add(sin(p.z.mul(74).add(wave.g.mul(28))).mul(1.8)));
     const b = sin(p.z.mul(112).add(wave.g.mul(32)).add(sin(p.x.mul(65).sub(wave.r.mul(28))).mul(1.6)));
     const caustic = pow(abs(a.mul(b)), 14).mul(.12).add(wave.a.max(0).clamp(0, 1).mul(.32));
-    mosaic.emissiveNode = color(new THREE.Color("#bdeee3")).mul(caustic);
+    // The opaque mosaic receives one bounded mix; the wood underneath cannot double it.
+    const jellyLight = caustics?.sampleGround().mul(.35) ?? vec3(0);
+    const glow = new THREE.Color("#bdeee3");
+    mosaic.emissiveNode = vec3(glow.r, glow.g, glow.b).mul(jellyLight.add(caustic).min(.44));
     const floor = new THREE.Mesh(floorGeometry, mosaic); floor.name = "submerged-mosaic"; floor.position.y = BASIN.bottom + .0002; floor.receiveShadow = true;
     this.add(floor);
 

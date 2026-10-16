@@ -1,7 +1,10 @@
 import * as THREE from "three/webgpu";
-import { Fn, If, Discard, attribute, clamp, dot, float, length, max, min, mrt, normalWorldGeometry, positionWorld, pow, refract, texture, uniform, uv, varying, vec3, vec4 } from "three/tsl";
+import { Fn, If, Loop, Discard, attribute, clamp, dot, float, length, max, min, mix, mrt, normalWorldGeometry, positionWorld, pow, refract, smoothstep, texture, uniform, uniformArray, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { OPTICAL } from "../constants.ts";
 import type { Bounds } from "../sdf/bricks.ts";
+import { bodyBounds } from "../sdf/bricks.ts";
+import type { BodySample } from "../sdf/field.ts";
+import type { GroundLightOf } from "./ground-light.ts";
 
 /** Single entry/exit chord approximation; not multi-bounce path tracing. */
 export class CausticField {
@@ -9,6 +12,11 @@ export class CausticField {
   readonly bounds=uniform(new THREE.Vector4(-.3,-.3,.6,.6));
   readonly direction=uniform(new THREE.Vector3(-.4,-1,-.2).normalize());
   readonly intensity=uniform(1);
+  private readonly groundCentres = Array.from({ length: 128 }, () => new THREE.Vector4());
+  private readonly groundLooks = Array.from({ length: 128 }, () => new THREE.Vector4(1, 1, 1, 1));
+  private readonly centres = uniformArray<"vec4">(this.groundCentres, "vec4");
+  private readonly looks = uniformArray<"vec4">(this.groundLooks, "vec4");
+  private readonly groundCount = uniform(0, "int");
   private readonly target:THREE.RenderTarget;
   private readonly entry:THREE.RenderTarget;
   private readonly exit:THREE.RenderTarget;
@@ -91,6 +99,38 @@ export class CausticField {
     this.floorCamera.left=-(maxX-minX)/2;this.floorCamera.right=(maxX-minX)/2;this.floorCamera.top=(maxZ-minZ)/2;this.floorCamera.bottom=-(maxZ-minZ)/2;this.floorCamera.updateProjectionMatrix();this.dirty=true;
   }
   invalidate():void{this.dirty=true;}
+  /** Receiver-side modulation reuses the captured texture: even idle breathing adds no render pass. */
+  updateGround(bodies: readonly BodySample[], lightOf: GroundLightOf, pool = false): void {
+    let count = 0;
+    for (const body of bodies) {
+      if (!body.mascot || body.slurp >= .98 || count === this.groundCentres.length) continue;
+      const light = lightOf(body), b = bodyBounds(body), d = this.direction.value;
+      const radius = Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2]) * .85;
+      this.groundCentres[count]!.set(body.px - body.py * d.x / Math.min(-.15, d.y), body.pz - body.py * d.z / Math.min(-.15, d.y), radius, 0);
+      const wet = pool ? .25 : 1;
+      this.groundLooks[count]!.set(light.tint[0] * light.intensity * wet, light.tint[1] * light.intensity * wet, light.tint[2] * light.intensity * wet, light.scale);
+      count++;
+    }
+    this.groundCount.value = count;
+  }
+  sampleGround(position = positionWorld) {
+    return Fn(() => {
+      const point = vec2(position.x, position.z), lookup = point.toVar(), tint = vec3(1).toVar(), nearest = float(1).toVar();
+      Loop({ start: 0, end: this.groundCount, type: "int" }, ({ i }) => {
+        const centre = vec4(this.centres.element(i)), look = vec4(this.looks.element(i));
+        const distance = length(point.sub(centre.xy)).div(max(.001, centre.z));
+        If(distance.lessThan(nearest), () => {
+          const weight = float(1).sub(smoothstep(.55, 1, distance));
+          const scale = mix(float(1), look.w, weight);
+          nearest.assign(distance); lookup.assign(centre.xy.add(point.sub(centre.xy).div(scale)));
+          tint.assign(mix(vec3(1), look.xyz, weight));
+        });
+      });
+      const b = this.bounds, sampleUv = vec2(lookup.x.sub(b.x).div(b.z), float(1).sub(lookup.y.sub(b.y).div(b.w)));
+      const inside = sampleUv.x.greaterThanEqual(0).and(sampleUv.x.lessThanEqual(1)).and(sampleUv.y.greaterThanEqual(0)).and(sampleUv.y.lessThanEqual(1));
+      return texture(this.texture, sampleUv).rgb.mul(tint).mul(inside.select(1, 0));
+    })();
+  }
   render(renderer:THREE.WebGPURenderer,scene:THREE.Scene,_jelly:THREE.Mesh,force=false):void{
     if(!this.dirty&&!force)return;
     const override=scene.overrideMaterial,background=scene.background,fog=scene.fog,target=renderer.getRenderTarget(),currentMrt=renderer.getMRT();

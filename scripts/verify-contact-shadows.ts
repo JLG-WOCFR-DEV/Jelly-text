@@ -2,6 +2,10 @@ import * as THREE from "three/webgpu";
 import { SalonContactShadows } from "../src/graphics/contact-shadows.ts";
 import { JellyBody } from "../src/physics/world.ts";
 import { bodyHalfHeight } from "../src/sdf/field.ts";
+import { groundLight } from "../src/graphics/ground-light.ts";
+import { breathAt } from "../src/graphics/mascot-breath.ts";
+import { MoodTracker, moodLook } from "../src/graphics/mascot-mood.ts";
+import { CausticField } from "../src/graphics/caustics.ts";
 
 let assertions = 0;
 function assert(value: unknown, message: string): void { assertions++; if (!value) throw new Error(message); }
@@ -53,4 +57,35 @@ assert(geometryDisposals === 0 && materialDisposals === 0, "changing surfaces re
 shadows.dispose(); shadows.dispose();
 assert(geometryDisposals === 1 && materialDisposals === 1 && instanceDisposals === 1, "all shared resources are released exactly once");
 assert(!scene.children.includes(shadows.mesh), "disposed shadows leave the scene");
+const raw = body.toSample(), style = { cycle: 0, amplitude: .018, sag: 0, tremble: 0 };
+raw.grabbing = false; raw.walking = false; raw.vx = raw.vy = raw.vz = 0; raw.impactAge = 99;
+const low = groundLight(raw, 0, false, style), high = groundLight(raw, 0, false, { ...style, cycle: .6 });
+assert(Math.abs(low.scale - .92) < 1e-9 && Math.abs(high.scale - 1.08) < 1e-9, "light radius and energy stay within eight percent");
+assert(Math.sign(high.scale - 1) === Math.sign(breathAt(.6)), "light and skin inhale in the same phase");
+assert(groundLight(raw, 12, true, style).scale === 1 && groundLight(raw, 2, true, { ...style, cycle: .6 }).intensity === 1, "reduced motion fixes radius and intensity");
+assert(groundLight({ ...raw, walking: true }, 0, false, style).scale === 1, "moving mascots use the skin's breath gate");
+const happy = groundLight(raw, 0, true, style, moodLook({ joy: 1, energy: .8, fright: 0 }).tint);
+const sleepy = groundLight(raw, 0, true, style, moodLook({ joy: .4, energy: 0, fright: 0 }).tint);
+assert(happy.tint[0] > happy.tint[1] && happy.tint[1] > happy.tint[2], "joy warms ground light");
+assert(sleepy.tint[2] > sleepy.tint[0] && sleepy.tint.every(c => c > 1), "fatigue pales the ground light");
+function lightReplay() {
+  const moods = new MoodTracker(), values = [];
+  for (let i = 0; i < 720; i++) {
+    moods.step([raw.id], 1 / 240, null);
+    values.push(groundLight(raw, i / 240, false, moods.breath(raw.id), moods.look(raw.id)?.tint));
+  }
+  const snapshot = moods.snapshot(); moods.step([raw.id], 0, null);
+  assert(JSON.stringify(moods.snapshot()) === JSON.stringify(snapshot), "pause freezes mood and breath for ground lighting");
+  return values;
+}
+assert(JSON.stringify(lightReplay()) === JSON.stringify(lightReplay()), "two CPU replays give the same tint and pulse");
+const caustics = new CausticField();
+let draws = 0;
+const renderer = { getRenderTarget: () => null, getMRT: () => null, getClearColor: (c: THREE.Color) => c.set(0), getClearAlpha: () => 1,
+  setClearColor() {}, setMRT() {}, setRenderTarget() {}, clear() {}, render() { draws++; } } as unknown as THREE.WebGPURenderer;
+caustics.render(renderer, new THREE.Scene(), new THREE.Mesh());
+assert(draws === 3, "the original entry, exit and projection passes are retained");
+caustics.updateGround([raw], () => high); caustics.render(renderer, new THREE.Scene(), new THREE.Mesh());
+assert(draws === 3 && caustics.sampleGround().isNode, "breathing changes uniforms without another caustic capture or pass");
+caustics.dispose();
 console.log(`verify-contact-shadows: ${assertions} assertions passed`);

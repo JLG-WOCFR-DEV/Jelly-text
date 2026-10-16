@@ -86,7 +86,7 @@ Un éditeur de texte habité :
 - les tests de saisie et de réaction passent ;
 - aucune réaction pendant l’édition d’un champ du panneau qui n’est pas du texte de scène.
 
-## R7 — Sa lumière au sol
+## R7 — Sa lumière au sol · fait ([recette](../docs/verification/lumiere-sol-2026-10-16/README.md))
 
 - **Respiration.** La caustique et l’ombre de contact sous la mascotte pulsent doucement avec sa respiration.
 - **Humeur.** Elles se teintent selon son humeur : plus chaude quand elle est joyeuse, plus pâle quand elle est fatiguée.

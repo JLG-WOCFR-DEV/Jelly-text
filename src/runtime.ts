@@ -40,6 +40,7 @@ import { InclusionField } from "./graphics/inclusions.ts";
 import { EatenLetters } from "./graphics/eaten-letters.ts";
 import { presentMascotGraphics } from "./mascot-present.ts";
 import { breathingSamples } from "./graphics/mascot-breath.ts";
+import { groundLight } from "./graphics/ground-light.ts";
 import { PropMeshes } from "./graphics/props.ts";
 import { ExploreInput, walkVector } from "./explore.ts";
 import { releaseMascotControl } from "./physics/mascot-control.ts";
@@ -75,7 +76,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const {renderer,camera}=rendererHandle;
   const scene=new THREE.Scene(),env=createEnvironment(renderer,scene),caustics=new CausticField(),table=createTable(caustics,floorTextures),lighting=new SceneLighting(scene,caustics);
   const contactShadows=new SalonContactShadows();
-  const basin=new Basin();
+  const basin=new Basin(caustics);
   scene.add(table.mesh,salon.group,contactShadows.mesh,basin.group);
   const material=createJellyMaterial(),composite=createComposite(renderer,scene,camera);
   const mascotFaces=new MascotFaces();scene.add(mascotFaces.group);
@@ -306,7 +307,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     inclusions.update(liveDocument,samples,id=>host.physicalId(id));
     eatenLetters.update(liveDocument,samples,id=>host.physicalId(id));
     if(host.hybrid)props.update(liveDocument);
-    contactShadows.update(host.hybrid?samples:[],liveDocument.floor==="salon",props.solids(liveDocument));
+    const lightOf=(body:import("./sdf/field.ts").BodySample)=>groundLight(body,simTime,reduced,breath(body.id),moods.look(body.id)?.tint,!!isolated?.has(body.id));
+    contactShadows.update(host.hybrid?samples:[],liveDocument.floor==="salon",props.solids(liveDocument),lightOf);
+    caustics.updateGround(host.hybrid?samples:[],lightOf,liveDocument.floor==="pool");
     if(changed){caustics.updateBounds(host.bounds());lighting.invalidateShadow();}
     if(host.mesh)measureCPU(cpu,"caustics",()=>caustics.render(renderer,scene,host.mesh!));
     measureCPU(cpu,"composition",()=>composite.render());

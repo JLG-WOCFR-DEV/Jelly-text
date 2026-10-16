@@ -1,10 +1,11 @@
 import * as THREE from "three/webgpu";
-import { attribute, float, smoothstep, uv } from "three/tsl";
+import { attribute, float, smoothstep, uv, vec3 } from "three/tsl";
 import { BLOB_RADIUS, LETTER } from "../constants.ts";
 import { bodyHalfHeight, type BodySample } from "../sdf/field.ts";
 import { glyphAdvance } from "../sdf/glyphs.ts";
 import { mascotShapeBounds } from "../sdf/mascot-shapes.ts";
 import type { SolidBody } from "../physics/solids.ts";
+import { STILL_GROUND_LIGHT, type GroundLightOf } from "./ground-light.ts";
 
 // Contact points match the authored furniture in build-salon.py. All shadows
 // share one draw and remain outside the jelly-only caustic pass.
@@ -24,11 +25,15 @@ export class SalonContactShadows {
     color: "#635542", transparent: true, depthWrite: false,
   });
   private readonly strength = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY), 1);
+  private readonly tint = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 3).fill(1), 3);
   private readonly matrix = new THREE.Matrix4();
   private disposed = false;
 
   constructor() {
     this.geometry.setAttribute("contactStrength", this.strength);
+    this.geometry.setAttribute("contactTint", this.tint);
+    const base = this.material.color;
+    this.material.colorNode = vec3(base.r, base.g, base.b).mul(attribute<"vec3">("contactTint", "vec3"));
     const falloff = float(1).sub(smoothstep(.05, 1, uv().sub(.5).length().mul(2)));
     this.material.opacityNode = attribute<"float">("contactStrength", "float").mul(falloff);
     this.mesh = new THREE.InstancedMesh(this.geometry, this.material, CAPACITY);
@@ -37,14 +42,15 @@ export class SalonContactShadows {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 1;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.strength.setUsage(THREE.DynamicDrawUsage);
+    this.tint.setUsage(THREE.DynamicDrawUsage);
   }
 
-  update(bodies: readonly BodySample[], salonActive: boolean, solids: readonly SolidBody[] = []): void {
+  update(bodies: readonly BodySample[], salonActive: boolean, solids: readonly SolidBody[] = [], lightOf: GroundLightOf = () => STILL_GROUND_LIGHT): void {
     if (this.disposed) return;
     this.mesh.visible = salonActive || bodies.length > 0 || solids.length > 0;
     if (!this.mesh.visible) { this.mesh.count = 0; return; }
-    let count = 0, matricesChanged = false, opacityChanged = false;
-    const put = (x: number, z: number, width: number, depth: number, opacity: number): void => {
+    let count = 0, matricesChanged = false, opacityChanged = false, tintChanged = false;
+    const put = (x: number, z: number, width: number, depth: number, opacity: number, tint: readonly number[] = [1, 1, 1]): void => {
       const i = count++, offset = i * 16, array = this.mesh.instanceMatrix.array;
       if (array[offset] !== Math.fround(width) || array[offset + 10] !== Math.fround(depth) ||
           array[offset + 12] !== Math.fround(x) || array[offset + 14] !== Math.fround(z)) {
@@ -53,6 +59,9 @@ export class SalonContactShadows {
       }
       if (this.strength.array[i] !== Math.fround(opacity)) {
         this.strength.setX(i, opacity); opacityChanged = true;
+      }
+      if (tint.some((value, k) => this.tint.array[i * 3 + k] !== Math.fround(value))) {
+        this.tint.setXYZ(i, tint[0]!, tint[1]!, tint[2]!); tintChanged = true;
       }
     };
     if (salonActive) for (const [x, z, width, depth, opacity] of FURNITURE) put(x, z, width, depth, opacity);
@@ -73,12 +82,14 @@ export class SalonContactShadows {
       const radius = shape ? Math.max(-shape.min[0],shape.max[0])*LETTER.height : BLOB_RADIUS;
       const width = body.char === "blob" ? radius * 2.3 : glyphAdvance(body.char) * LETTER.height * 1.12;
       const depth = body.char === "blob" ? (shape ? Math.max(-shape.min[2],shape.max[2])*LETTER.height : radius) * 2.3 : Math.max(.026, LETTER.thick * (body.geometry?.thickness ?? 1) * 1.6);
-      put(body.px, body.pz, width * size * stretch * spread, depth * size * stretch * spread,
-        .42 * Math.exp(-airborne * 24));
+      const light = lightOf(body);
+      put(body.px, body.pz, width * size * stretch * spread * light.scale, depth * size * stretch * spread * light.scale,
+        .42 * Math.exp(-airborne * 24) * light.intensity, light.tint);
     }
     this.mesh.count = count;
     if (matricesChanged) this.mesh.instanceMatrix.needsUpdate = true;
     if (opacityChanged) this.strength.needsUpdate = true;
+    if (tintChanged) this.tint.needsUpdate = true;
   }
 
   dispose(): void {
