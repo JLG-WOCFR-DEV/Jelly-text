@@ -20,19 +20,16 @@ import { PlayInput } from "./input.ts";
 import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
 import { bounceTargetIds, movedPosition } from "./object-gestures.ts";
 import { mountChrome } from "./ui/chrome.ts";
-import { createWelcomeDocument, createJellyApp, captureRecordedCommand, createDocumentCommandReplay, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
+import { createWelcomeDocument, createJellyApp, captureRecordedCommand, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
 import { AdaptiveQualityController, resolvedQuality } from "./services/quality.ts";
 import { DiagnosticsCollector, diagnosticsEnabled, measureCPU, type FrameMeasurement, type StageDurations } from "./diagnostics/metrics.ts";
 import { runComparison, checkAbort, type BenchmarkGpuSampleListener } from "./services/comparison.ts";
 import { GestureRecorder, ReplayClock, type RecordedClip, type RecordedIntent } from "./services/recording.ts";
-import { FrameSequenceExporter } from "./services/export.ts";
-import { PngZipSink } from "./services/zip.ts";
 import { verifyLaboratoryGPU } from "./lab/verify-gpu.ts";
 import { seedLaboratory } from "./lab/seed.ts";
 import { createComparisonClip } from "./services/app-scenarios.ts";
 import { verifyGpuField } from "./diagnostics/gpu-checks.ts";
 import { CAMERA, PHYS } from "./constants.ts";
-import type { GrabState } from "./physics/world.ts";
 import { bodyHalfHeight } from "./sdf/field.ts";
 import { MascotFaces } from "./graphics/mascot.ts";
 import { MascotBubbles } from "./graphics/bubbles.ts";
@@ -43,7 +40,7 @@ import { presentMascotGraphics } from "./mascot-present.ts";
 import { breathingSamples } from "./graphics/mascot-breath.ts";
 import { groundLight } from "./graphics/ground-light.ts";
 import { PropMeshes } from "./graphics/props.ts";
-import { releaseMascotControl } from "./physics/mascot-control.ts";
+import { createRuntimeReplay } from "./runtime/replay.ts";
 import { createCanvasDiagnostics, canvasEnvironment, beginDiagnosticGpuFrame } from "./runtime/canvas-diagnostics.ts";
 import { createExplorerSession } from "./runtime/explorer-session.ts";
 import { surfaceTouch, type SurfaceTouch } from "./gel-touch.ts";
@@ -209,13 +206,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let liveDocument:Readonly<SceneDocument>=initial;
   let operation:AbortController|null=null,recording:GestureRecorder<SceneDocument>|null=null,clip:RecordedClip<SceneDocument>|null=null;
   let recordingTimeline=new RecordingTimeline();
-  let commandReplay:ReturnType<typeof createDocumentCommandReplay>|null=null;
-  let playing=false,playClock:ReplayClock|null=null,playTime=0,framePending=false;
-  let replayGrab:GrabState|null=null;
-  let replayWalk:{x:number;z:number;running?:boolean;active?:boolean}|null=null;
-  let replayWalkId:string|null=null;
-  let replayJumpPending=false;
-  let replaySimulationPaused=false;
+  let playing=false,framePending=false;
   let gesture:TransactionId|null=null,grabObject:string|null=null;
   let moveOrigin: [number, number, number] | null = null;
   let pauseBeforeMove = false;
@@ -257,7 +248,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }
     caustics.invalidate();
   };
-  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();waterSound.clear();moodTime=0;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());canvasDiagnostics.reset();};
+  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();waterSound.clear();moodTime=0;replay.reset();applyPresentation(doc);caustics.updateBounds(host.bounds());canvasDiagnostics.reset();};
   const beginGpuFrame=(timestamp:number):void=>{measuredTimestamp=timestamp;beginDiagnosticGpuFrame(host,measuredTimestamp,collector,benchmarkGpuListener);};
   const render=(cpu:StageDurations={}):void=>{
     const reduced=reducedQuery.matches;
@@ -310,7 +301,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     state:()=>({document:liveDocument,time:simTime,paused,touch:liveTouch}),ui:()=>ui});
   const currentCheckpoint=():Checkpoint=>({engine:host.capture(),paused,time:simTime,moods:moods.snapshot()});
   const restore=async(checkpoint:Checkpoint,document:Readonly<SceneDocument>):Promise<void>=>{
-    input.grab=null;input.controls.enabled=true;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;
+    input.grab=null;input.controls.enabled=true;replay.reset();
     await host.restore(checkpoint.engine,document);simulationError=null;liveDocument=document;paused=checkpoint.paused;simTime=checkpoint.time;moods.restore(checkpoint.moods);moodTime=simTime;seeded.clear();for(const [id] of checkpoint.moods)seeded.add(id);applyPresentation(document);caustics.updateBounds(host.bounds());last=performance.now();
   };
   const runExclusive=async<T>(label:string,fn:(signal:AbortSignal)=>Promise<T>,retainEngine=false):Promise<T>=>{
@@ -369,44 +360,11 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       ui?.setProgress(`Enregistrement arrêté : ${error instanceof Error?error.message:String(error)}. ${clip?"Le clip jusqu’à cet arrêt est conservé.":"Aucun clip complet n’est disponible."} La dernière édition reste appliquée.`);
     }
   };
-  const applyIntent=async(intent:RecordedIntent):Promise<void>=>{
-    if(intent.type==="command"){
-      if(!commandReplay){
-        const localAdapter:JellyRuntimeAdapter={getCapabilities:capabilities,captureCheckpoint:()=>host.capture(),restoreCheckpoint:async(c,d)=>host.restore(c as EngineCheckpoint,d),applyDocument:async(c,n,p)=>{await host.apply(c,n,p);applyPresentation(n,p);liveDocument=n;},perform:c=>c.type==="setPaused"?success():fail("Commande non rejouable dans ce clip.")};
-        commandReplay=createDocumentCommandReplay(localAdapter,structuredClone(liveDocument));
-      }
-      await commandReplay.apply(intent);
-      // Only an explicit clip pause stops physics. A structural edit's internal pause
-      // does not suspend the replay transport or swallow the rest of the recording.
-      if(intent.command.type==="setPaused")replaySimulationPaused=intent.command.paused===true;
-      return;
-    }
-    const id=host.physicalId(intent.objectId);if(id===null)throw new Error(`Objet du geste introuvable : ${intent.objectId}`);
-    if(intent.type==="walk"){
-      for(const body of host.hybrid?.world.bodies??[])if(body.id!==id||intent.active===false)releaseMascotControl(body);
-      replayWalk={x:intent.x,z:intent.z,running:intent.running,active:intent.active};replayWalkId=intent.objectId;return;
-    }
-    if(intent.type==="jump"){replayJumpPending=true;replayWalkId=intent.objectId;return;}
-    if(intent.type==="bounce"){host.hybrid?.world.bounce([id]);return;}
-    if(intent.type==="grab-start"){
-      for(const body of host.hybrid?.world.bodies??[])releaseMascotControl(body);
-      replayWalk=null;replayJumpPending=false;
-      const object=host.samples().find(b=>b.id===id);if(!object)throw new Error("Point d’attache introuvable.");
-      host.beginGrab(id,object.px+intent.localPoint[0],object.py+intent.localPoint[1],object.pz+intent.localPoint[2]);
-      replayGrab={bodyId:id,targetX:intent.target[0],targetY:intent.target[1],targetZ:intent.target[2],velX:0,velY:0,velZ:0};
-    }else if(intent.type==="grab-move"&&replayGrab){[replayGrab.targetX,replayGrab.targetY,replayGrab.targetZ]=intent.target;}
-    else if(intent.type==="grab-end"){host.endGrab(replayGrab);replayGrab=null;}
-  };
-  const replayLocomotion=():void=>{
-    if(!host.hybrid||!replayWalkId||(!replayWalk&&!replayJumpPending))return;
-    const id=host.physicalId(replayWalkId);if(id===null)return;
-    const body=host.hybrid.world.bodies.find(item=>item.id===id);if(!body)return;
-    if(replayWalk?.active===false&&!replayJumpPending)releaseMascotControl(body);
-    else body.control={x:replayWalk?.x??0,z:replayWalk?.z??0,running:replayWalk?.running??false,jump:replayJumpPending||!!body.control?.jump};
-    replayJumpPending=false;
-  };
-  const stepReplay=(seconds:number)=>{if(!replaySimulationPaused){replayLocomotion();host.step(seconds,replayGrab);simTime+=seconds;}};
-  const newClock=(source:RecordedClip<SceneDocument>)=>new ReplayClock(source,{apply:applyIntent,step:stepReplay});
+  const replay=createRuntimeReplay({host,capabilities,document:()=>liveDocument,
+    applyDocument:async(c,n,p)=>{await host.apply(c,n,p);applyPresentation(n,p);liveDocument=n;},advanceTime:seconds=>{simTime+=seconds;},prepare,
+    paused:()=>paused,setPaused:value=>{paused=value;},setPlaying:value=>{playing=value;},nextFrame:nextAnimationFrame,
+    presentPlayback:(time,duration)=>{render();canvasDiagnostics.paint();app.reportSimulation({time,paused,status:"busy"});ui?.setProgress(`Lecture · ${time.toFixed(1)} / ${duration.toFixed(1)} s`);},
+    capture:(width,height,signal)=>capturePng(renderer,camera,()=>render(),width,height,signal),aspect:()=>camera.aspect,progress:text=>ui?.setProgress(text)});
   const adapter:JellyRuntimeAdapter={
     getCapabilities:capabilities,captureCheckpoint:currentCheckpoint,
     restoreCheckpoint:async(c,d)=>{
@@ -441,7 +399,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
           camera.position.copy(input.controls.target).add(new THREE.Vector3(.10,.43,.66));input.controls.update();
         }
       }finally{manual=false;last=performance.now();}
-      playClock=null;collector=new DiagnosticsCollector(reportEnvironment());
+      replay.clearTransport();collector=new DiagnosticsCollector(reportEnvironment());
       if(["applyText","loadScene","setEngine","setLabProfile"].includes(command.type)||(command.type==="setParameter"&&command.restart)){paused=true;simTime=0;simulationError=null;}
       if(command.type==="reset"){simTime=0;simulationError=null;}
       if(command.type==="applyRecipe"&&next.engine==="volumetric")simulationError=null;
@@ -474,33 +432,12 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         if(command.type==="playRecording"){
           if(!clip)return fail("Enregistre une séquence avant de la lire.");
           const source=clip;
-          return success(await runExclusive("Lecture de l’enregistrement…",async signal=>{
-            await prepare(source.scene);playClock=newClock(source);playTime=0;playing=true;paused=false;
-            // Both stamps come from the frame clock. performance.now() just before the
-            // request can sit ahead of that frame and make the first target step backwards.
-            let previous=await nextAnimationFrame(signal);
-            try {
-              while(!playClock.complete){
-                const now=await nextAnimationFrame(signal),dt=Math.max(0,(now-previous)/1000);previous=now;
-                if(!paused){playTime=Math.min(source.durationMs,playTime+dt*1000);await playClock.advanceTo(playTime,signal);}
-                render();canvasDiagnostics.paint();app.reportSimulation({time:playTime/1000,paused,status:"busy"});
-                ui?.setProgress(`Lecture · ${(playTime/1000).toFixed(1)} / ${(source.durationMs/1000).toFixed(1)} s`);
-              }
-              return {completed:true};
-            }catch(error){if(signal.aborted)return {cancelled:true};throw error;}
-            finally{playing=false;playClock=null;}
-          }));
+          return success(await runExclusive("Lecture de l’enregistrement…",signal=>replay.play(source,signal)));
         }
         if(command.type==="exportAnimation"){
           if(!clip)return fail("Enregistre une séquence avant de l’exporter.");
           const source=clip;
-          return success(await runExclusive("Préparation de la séquence PNG…",async signal=>{
-            const exporter=new FrameSequenceExporter(),sink=new PngZipSink(),dimensions=exportDimensions(command.size,camera.aspect);
-            const manifest=await exporter.export({clip:source,...dimensions,fps:command.fps,signal,sink,
-              createEngine:()=>({prepare:async(doc,s)=>{checkAbort(s);await prepare(doc);},apply:applyIntent,step:stepReplay,capture:({width,height,signal})=>capturePng(renderer,camera,()=>render(),width,height,signal),dispose:()=>host.dispose()}),
-              onProgress:p=>ui?.setProgress(`Capture ${p.completedFrames} / ${p.totalFrames} images`)});
-            if(!sink.blob)throw new Error("Archive PNG absente.");return {blob:sink.blob,filename:"jelly-animation.zip",manifest};
-          }));
+          return success(await runExclusive("Préparation de la séquence PNG…",signal=>replay.exportFrames(source,command.size,command.fps,signal)));
         }
         if(command.type==="compare"){
           if(liveDocument.objects.length>3)return {ok:false,code:"limit-reached",message:"La comparaison accepte trois objets au maximum."};
@@ -512,7 +449,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
                 let previous=0,clock:ReplayClock|null=null;
                 return {setGpuSampleListener:listener=>{benchmarkGpuListener=listener;},flushGpuSamples:async()=>{await host.hybrid?.surface.flushTimings();await host.laboratory?.flushTimings();},prepare:async context=>{
                   await prepare({...context.scene,engine:mode});renderer.setPixelRatio(1);renderer.setSize(context.viewport.width,context.viewport.height,false);camera.aspect=context.viewport.width/context.viewport.height;camera.updateProjectionMatrix();caustics.setSize(context.quality.causticSize);
-                  await renderer.compileAsync(scene,camera);render();await (renderer.backend as unknown as {device:GPUDevice}).device.queue.onSubmittedWorkDone();previous=performance.now();clock=newClock(scenario);
+                  await renderer.compileAsync(scene,camera);render();await (renderer.backend as unknown as {device:GPUDevice}).device.queue.onSubmittedWorkDone();previous=performance.now();clock=replay.clock(scenario);
                 },nextFrame:async context=>{
                   if(documentHidden())throw new Error("La comparaison a été interrompue car l’onglet est masqué.");
                   const now=await nextAnimationFrame(context.signal),frameMs=now-previous;previous=now;const cpu:StageDurations={};
@@ -714,7 +651,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       const bootHitch=loopOrigin!==0&&now-loopOrigin<1500;
       if(!paused&&dt>.5&&!bootHitch){paused=true;exploreKeys.clear();ui?.setProgress("Simulation mise en pause après une interruption supérieure à 500 ms. Reprends, choisis un profil moins coûteux ou relance en hybride.");}
       if(collectDiagnostics)beginGpuFrame(now);
-      if(playing&&playClock&&clip){liveTouch=null;clearStroke();playTime=Math.min(clip.durationMs,playTime+dt*1000);await playClock.advanceTo(playTime);if(playClock.complete){playing=false;paused=true;}}
+      if(playing&&replay.hasTransport()&&clip){liveTouch=null;clearStroke();if(await replay.advanceTransport(dt,clip)){playing=false;paused=true;}}
       else if(!paused)measureCPU(cpu,"physics",()=>{
         const grab=input.mode==="explore"?null:input.grab;
         liveTouch=currentTouch();

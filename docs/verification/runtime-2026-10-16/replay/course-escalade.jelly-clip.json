@@ -1,0 +1,310 @@
+{
+  "format": "jelly-clip",
+  "version": 1,
+  "scene": {
+    "format": "jelly-text",
+    "version": 1,
+    "name": "Recette escalade · salon",
+    "text": "",
+    "objects": [
+      {
+        "id": "hero",
+        "char": "blob",
+        "flavor": "blueberry",
+        "recipeId": "jelly",
+        "mascot": true,
+        "companionId": "mascot-ecrq82-bqgaxg",
+        "position": [
+          0.55,
+          0.035,
+          -0.35
+        ],
+        "geometry": {
+          "size": 1,
+          "spacing": 0.022,
+          "thickness": 1,
+          "roundness": 1
+        },
+        "parameters": {
+          "softness": 0.6,
+          "adhesion": 0.55,
+          "melt": 0.35,
+          "preserveLetters": 0.8
+        }
+      }
+    ],
+    "nextObjectId": 1,
+    "cursorX": 0.05,
+    "engine": "hybrid",
+    "quality": "high",
+    "fusionMode": "off",
+    "defaults": {
+      "flavor": "blueberry",
+      "recipeId": "jelly",
+      "geometry": {
+        "size": 1,
+        "spacing": 0.022,
+        "thickness": 1,
+        "roundness": 1
+      },
+      "parameters": {
+        "softness": 0.6,
+        "adhesion": 0.55,
+        "melt": 0.35,
+        "preserveLetters": 0.8
+      }
+    },
+    "light": {
+      "preset": "soft",
+      "azimuth": -22,
+      "elevation": 52,
+      "intensity": 0.88
+    },
+    "floor": "salon",
+    "camera": {
+      "position": [
+        0.55,
+        0.37,
+        0.32
+      ],
+      "target": [
+        0.55,
+        0.12,
+        -0.38
+      ]
+    },
+    "labProfile": "light"
+  },
+  "durationMs": 10603.6,
+  "sampleHz": 60,
+  "events": [
+    {
+      "atMs": 0,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.19067262867780277,
+            0.08588336029784771
+          ],
+          "target": [
+            0.55,
+            0.035,
+            -0.35
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 0,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.19067262867780277,
+            0.08588336029784777
+          ],
+          "target": [
+            0.55,
+            0.035,
+            -0.35
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 58.90000000000009,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.18608052049431711,
+            0.08588336029784771
+          ],
+          "target": [
+            0.55,
+            0.030407891816514335,
+            -0.35
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 325.5999999999999,
+      "intent": {
+        "type": "walk",
+        "objectId": "hero",
+        "x": 0,
+        "z": 0,
+        "running": true
+      }
+    },
+    {
+      "atMs": 343.3000000000002,
+      "intent": {
+        "type": "walk",
+        "objectId": "hero",
+        "x": 0,
+        "z": -1,
+        "running": true
+      }
+    },
+    {
+      "atMs": 1444.5,
+      "intent": {
+        "type": "jump",
+        "objectId": "hero"
+      }
+    },
+    {
+      "atMs": 1444.5,
+      "intent": {
+        "type": "walk",
+        "objectId": "hero",
+        "x": 0,
+        "z": 0,
+        "running": false
+      }
+    },
+    {
+      "atMs": 1661.5,
+      "intent": {
+        "type": "walk",
+        "objectId": "hero",
+        "x": 0,
+        "z": 0,
+        "active": false
+      }
+    },
+    {
+      "atMs": 1661.5,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.5675797642383326,
+            0.11735806864429738
+          ],
+          "target": [
+            0.55,
+            0.4117467705551561,
+            -0.3189743136685966
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 1661.5,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "moveObjects",
+          "positions": [
+            {
+              "id": "hero",
+              "position": [
+                0.55,
+                0.41174677055515607,
+                -0.3189743136685966
+              ]
+            }
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 1661.5,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.5675797642383326,
+            0.11735806864429738
+          ],
+          "target": [
+            0.55,
+            0.4117467705551561,
+            -0.3189743136685966
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 2048.5,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.4906148388359495,
+            0.20035980924782265
+          ],
+          "target": [
+            0.55,
+            0.3348771032090459,
+            -0.23570585050750725
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 10505.5,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.18360798524849203,
+            0.32543426466496517
+          ],
+          "target": [
+            0.55,
+            0.027880000000000002,
+            -0.11060409403081252
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 10505.5,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.18360798524849198,
+            0.32543426466496533
+          ],
+          "target": [
+            0.55,
+            0.027880000000000002,
+            -0.11060409403081252
+          ]
+        },
+        "selection": []
+      }
+    }
+  ],
+  "loop": false
+}

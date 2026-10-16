@@ -5,6 +5,8 @@ import type { RecordedIntent } from "../src/services/recording.ts";
 import type { InteractionMode } from "../src/app/types.ts";
 import { JellyWorld } from "../src/physics/world.ts";
 import { createCanvasDiagnostics, type CanvasDiagnosticsPorts } from "../src/runtime/canvas-diagnostics.ts";
+import { createRuntimeReplay, type RuntimeReplayPorts } from "../src/runtime/replay.ts";
+import type { GrabState } from "../src/physics/world.ts";
 
 let assertions=0;
 function assert(ok:unknown,message:string):void {assertions++;if(!ok)throw new Error(message);}
@@ -65,4 +67,35 @@ assert(dataset.p95==="16.0"&&dataset.median==="16.0"&&dataset.frameSamples==="45
 canvasDiagnostics.frame(900,false,null);canvasDiagnostics.frame(20,true,null);
 assert(dataset.frameSamples==="45"&&dataset.transaction==="","interruptions and boot frames do not contaminate frame samples");
 canvasDiagnostics.reset();assert(!("p95" in dataset)&&!("median" in dataset)&&dataset.frameSamples==="45","reset matches the existing contract, including the retained sample label");
+const mock=new MockJellyRuntime(document);
+let replaySeconds=0,grabs=0,ended=0,observedGrab:GrabState|null=null,stamp=0,transportPaused=false,transportPlaying=false,presented=0;
+const replayHost={...host,physicalId:(id:string)=>id==="mascot"?body.id:null,
+  samples:()=>world.samples(),capture:()=>({mode:"hybrid",state:{}}),restore:async()=>{},apply:async()=>{},dispose:()=>{},
+  beginGrab:()=>{grabs++;},endGrab:()=>{ended++;},step:(_seconds:number,grab:GrabState|null)=>{observedGrab=grab;world.step(grab,false);}} as unknown as RuntimeReplayPorts["host"];
+const replay=createRuntimeReplay({host:replayHost,capabilities:engine=>mock.getCapabilities(engine),document:()=>document,
+  applyDocument:async()=>{},advanceTime:seconds=>{replaySeconds+=seconds;},prepare:async()=>{replay.reset();},paused:()=>transportPaused,
+  setPaused:value=>{transportPaused=value;},setPlaying:value=>{transportPlaying=value;},presentPlayback:()=>{presented++;},nextFrame:async()=>stamp+=16,
+  capture:async()=>new Blob(),aspect:()=>1,progress:()=>{}});
+await replay.apply({type:"walk",objectId:"mascot",x:1,z:0});replay.step(1/240);
+assert(body.control?.x===1&&body.control.running===false,"old clips replay walking without running");
+await replay.apply({type:"jump",objectId:"mascot"});replay.step(1/240);
+assert(!body.control?.jump,"replay jump is consumed by the physical step once");
+await replay.apply({type:"walk",objectId:"mascot",x:0,z:0,active:false});replay.step(1/240);
+assert(!body.control&&!body.climbing,"recorded stop releases the physical grip");
+await replay.apply({type:"grab-start",objectId:"mascot",localPoint:[0,0,0],target:[.1,.2,.3]});
+await replay.apply({type:"grab-move",objectId:"mascot",target:[.2,.3,.4]});replay.step(1/240);
+assert(grabs===1&&(observedGrab as GrabState|null)?.targetX===.2,"replay grab anchors and targets reach physics");
+await replay.apply({type:"grab-end",objectId:"mascot"});replay.step(1/240);
+assert(ended===1&&observedGrab===null,"grab end clears the replay constraint");
+await replay.apply({type:"command",command:{type:"setPaused",paused:true}});
+const beforePause=replaySeconds;replay.step(1);
+assert(replaySeconds===beforePause,"only explicit clip pause stops physical time");
+await replay.apply({type:"command",command:{type:"setPaused",paused:false}});replay.step(1/240);
+assert(replaySeconds>beforePause,"clip resume restores physical steps");
+replay.reset();
+const source={format:"jelly-clip" as const,version:1 as const,scene:document,durationMs:32,sampleHz:60,events:[],loop:false as const};
+const result=await replay.play(source,new AbortController().signal);
+assert(result.completed&&presented===2&&!transportPlaying&&!replay.hasTransport(),"playback uses frame timestamps, presents and clears transport");
+let missing=false;try{await replay.apply({type:"jump",objectId:"absent"});}catch{missing=true;}
+assert(missing,"missing replay targets retain their error");
 console.log(`verify-runtime: ${assertions} assertions passed`);

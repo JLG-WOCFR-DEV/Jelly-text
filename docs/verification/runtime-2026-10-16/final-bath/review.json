@@ -1,0 +1,67 @@
+{
+  "date": "2026-10-16T14:01:58.799Z",
+  "base": "http://127.0.0.1:5273/",
+  "steps": [
+    {
+      "name": "01-bain",
+      "time": "1.418",
+      "face": "rest",
+      "eaten": "0",
+      "bodies": "6",
+      "floating": "6",
+      "ripples": null,
+      "event": "waveHit:2"
+    },
+    {
+      "name": "02-apres-8s",
+      "time": "8.476",
+      "face": "rest",
+      "eaten": "0",
+      "bodies": "6",
+      "floating": "6",
+      "ripples": null,
+      "event": "waveLift:2"
+    },
+    {
+      "name": "03-apres-16s",
+      "time": "16.483",
+      "face": "rest",
+      "eaten": "43",
+      "bodies": "5",
+      "floating": "5",
+      "ripples": null,
+      "event": "waveHit:2"
+    },
+    {
+      "name": "04-nage",
+      "time": "19.252",
+      "face": "walk",
+      "eaten": "43",
+      "bodies": "5",
+      "floating": "5",
+      "ripples": null,
+      "event": "waveLift:2"
+    },
+    {
+      "name": "05-bond",
+      "time": "19.518",
+      "face": "walk",
+      "eaten": "43",
+      "bodies": "5",
+      "floating": "4",
+      "ripples": null,
+      "event": "waveLift:2"
+    },
+    {
+      "name": "06-retombee",
+      "time": "21.051",
+      "face": "rest",
+      "eaten": "43",
+      "bodies": "5",
+      "floating": "5",
+      "ripples": null,
+      "event": "waveLift:2"
+    }
+  ],
+  "errors": []
+}
