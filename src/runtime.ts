@@ -513,21 +513,14 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       await app.commitTransaction(transaction);
     }catch(error){ui?.setProgress(facadeErrorText(error));}
   };
-  let occlusionSignature="";
   ui=mountChrome(chromeRoot,app,{
     onSceneTextInput:signal=>{if(liveCompanion()&&companionEnabled("reading"))reader.input(signal,cueTime);},
     onModeChange:explorer.changeMode,
     onBounce:()=>{void bounceSelection();},
     onExploreControl:(action,pressed)=>{exploreKeys.control(action,pressed&&!paused&&!manual&&!playing&&input.mode==="explore");},
     onExploreReturn:explorer.returnToStart,
-    reportOcclusion:(rects)=>{
-      if(disposed)return;
-      rendererHandle.resize();
-      const signature=rects.map(rect=>`${rect.id}:${Math.round(rect.x)}:${Math.round(rect.y)}:${Math.round(rect.width)}:${Math.round(rect.height)}`).join("|");
-      if(signature===occlusionSignature)return;
-      occlusionSignature=signature;
-      if(!ignoreDt&&loopOrigin){host.refresh();frameAll();}
-    },
+    // Layout changes resize the viewport; only an explicit action reframes the scene.
+    reportOcclusion:()=>{if(!disposed)rendererHandle.resize();},
     onGpuCheck:()=>runExclusive("Validation CPU / GPU…",async()=>{host.dispose();return {field:await verifyGpuField(renderer),laboratoryGelContact:await verifyLaboratoryGPU(renderer,{profile:"light",material:"gel",seconds:.5}),laboratoryViscousContact:await verifyLaboratoryGPU(renderer,{profile:"light",material:"viscous",seconds:.5}),laboratoryGelSettled:await verifyLaboratoryGPU(renderer,{profile:"light",material:"gel",seconds:1})};}),
     onDiagnosticExport:()=>collector.snapshot(),
   });
