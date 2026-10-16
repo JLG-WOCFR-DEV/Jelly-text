@@ -29,3 +29,9 @@ Le dernier passage `tmp_237bab53` recapture aussi le portrait sélectionné apr�
 Les tests existants passent : expressions (62 assertions), barre d’outils (33), panneau Mascotte (27), scènes (90), puis TypeScript sans erreur. Portly `tmp_c381cec3`. Ces tests couvrent les contrats d’interface ; le jugement sur les dessins provient des captures du navigateur.
 
 Build et validation de la distribution : `npm run build && node scripts/verify-dist.mjs`, Portly `tmp_a41a411a`, verts. Les contrôles CPU ciblés sont utilisés pour cette modification d’illustrations ; la suite physique complète n’a pas été rejouée.
+
+## Publication
+
+Version **4**, publiée avec Sites le 16 octobre à **17 h 44 (Paris)** sur [le même lien public](https://jelly-text-playground.jewoc.chatgpt.site/), audience conservée. Application `fd39a56c63124e361864097fcf8d836b9ce1d14f`, source dédiée Sites `e56f4c04f954ed740342b16420bbd1bebf96abd7` ; déploiement `appgdep_6ad2466a1a688191a2efdf4d682991d9`, `succeeded`.
+
+La recette complète passe aussi sur le site publié, dans un contexte visiteur : Portly `tmp_80ec186b`, aucune erreur, asset `index-Czm5dyON.js`. [Captures publiques](public/) : Ajouter, Scènes, portrait, expressions, six formes et mobile avec mouvement réduit.
