@@ -10,6 +10,7 @@ import {
 import { UI_SCENES, sceneForUI } from "./fixtures.ts";
 import { el } from "./controls.ts";
 import { UNAVAILABLE_HELP, updateControlAvailability } from "./control-state.ts";
+import { mascotPortrait } from "./mascot-portrait.ts";
 
 export type ScenePickerOptions = {
   run: (command: AppCommand) => Promise<CommandResult>;
@@ -140,7 +141,8 @@ export function mountScenePicker(app: JellyApp, options: ScenePickerOptions): Sc
     const shown = fixture.document.objects.slice(0, 4);
     for (const object of shown) {
       const chip = el("span", object.mascot ? "scene-preview-mascot" : object.char === "blob" ? "scene-preview-blob" : "scene-preview-letter", previewLabel(object.char));
-      chip.style.background = swatch(object.flavor);
+      if (object.mascot) { chip.textContent = ""; chip.append(mascotPortrait(object.mascotShape, object.flavor)); }
+      else chip.style.background = swatch(object.flavor);
       preview.append(chip);
     }
     if (fixture.document.objects.length > shown.length) {

@@ -1,7 +1,8 @@
 import { RECIPES, type AppCommand, type AppState, type CommandResult, type InteractionMode, type JellyApp } from "../app/index.ts";
 import { exploreMascotId } from "../explore-session.ts";
 import { expressionBoard, type FaceSituation } from "../graphics/expression.ts";
-import { FACE_LABELS, faceMark, mountExpressionBoard } from "./expression-board.ts";
+import { FACE_LABELS, mountExpressionBoard } from "./expression-board.ts";
+import { paintMascotPortrait } from "./mascot-portrait.ts";
 import { createButton, el, labeled, section, select } from "./controls.ts";
 import { MASCOT_SHAPES, mascotShapeLabel, type MascotShape } from "../sdf/mascot-shapes.ts";
 import { onSoundChange, setSoundEnabled, soundEnabled } from "../jelly-sound.ts";
@@ -134,11 +135,12 @@ export function mountMascotPanel(app: JellyApp, options: {
     const id = target(state);
     const object = state.document.objects.find(object => object.id === id);
     const situation = faces.find(face => face.id === id)?.situation;
-    const next = `${id}:${situation}:${state.simulation.paused}:${state.document.engine}:${object?.flavor}`;
+    const next = `${id}:${situation}:${state.simulation.paused}:${state.document.engine}:${object?.flavor}:${object?.mascotShape}`;
     if (next === reactionSignature) return;
     reactionSignature = next;
     preview.hidden = !id || state.document.engine !== "hybrid";
-    mark.innerHTML = faceMark(poses[situation ?? "rest"], object?.flavor);
+    paintMascotPortrait(mark, object?.mascotShape, object?.flavor, poses[situation ?? "rest"]);
+    board.setCharacter(object?.mascotShape ?? "drop", object?.flavor ?? "blueberry");
     reaction.textContent = situation ? `${FACE_LABELS[situation]}${state.simulation.paused ? " · en pause" : ""}` : "Prête à jouer";
   }
   function render(state: Readonly<AppState>) {

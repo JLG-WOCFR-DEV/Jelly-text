@@ -9,3 +9,7 @@ Priorités : rendre les outils et sections compréhensibles sans survol ; expose
 Contraintes : conserver documents, import/export, Undo/Redo, clavier, commandes du moteur et physique. Ne pas présenter les diagnostics techniques au même niveau visuel que les actions de création. Aucun nouveau trait du personnage.
 
 Preuves avant/après : artifacts/ui-refresh-2026-09-26. Parcours : scène → Ajouter → réglages matière → Exporter, puis clavier et viewport étroit. Aucun score concurrent ou conformité accessibilité complète déduit des seules captures.
+
+## Préférences apprises
+
+16 octobre 2026 : les portraits 2D des menus doivent être doux et accueillants. Le propriétaire trouve les anciennes projections du visage 3D presque terrifiantes. Dessiner pour leur petite taille : silhouettes rondes, petits yeux, sourires mesurés, sans grandes cavités noires ni sourcils menaçants. Les formes et les couleurs doivent correspondre au personnage choisi, avec une même famille visuelle dans Ajouter, Mascotte et Scènes.

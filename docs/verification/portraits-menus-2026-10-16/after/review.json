@@ -1,0 +1,6 @@
+{
+  "phase": "after",
+  "base": "http://127.0.0.1:5273/",
+  "errors": [],
+  "asset": "/src/main.ts?t=1792164939306"
+}

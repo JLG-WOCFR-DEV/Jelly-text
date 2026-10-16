@@ -318,7 +318,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   border-radius: 4px; border: 1px solid #ac987d80;
 }
 .scene-preview-blob { width: 18px; height: 18px; border-radius: 50%; }
-.scene-preview-mascot { width: 14px; height: 20px; border-radius: 50% / 58%; }
+.scene-preview-mascot { flex: 0 1 22px; min-width: 0; width: 22px; height: 28px; border: 0; border-radius: 0; }
+.scene-preview-mascot:only-child { flex-basis: 32px; width: 32px; height: 36px; }
+.scene-preview-mascot svg { display: block; width: 100%; height: 100%; }
 .scene-preview-more { background: transparent; border: 0; font-weight: 600; color: var(--muted); }
 .scene-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .scene-name { font-size: 13px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
@@ -474,8 +476,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .add-objects { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .object-choice { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 10px; background: #eee9df; border: 0; border-radius: 9px; }
 .object-preview { display: block; width: 32px; height: 34px; order: -1; border-radius: 46% 46% 40% 40%; background: #86b9df; position: relative; }
-.preview-mascot::before, .preview-mascot::after { content: ''; position: absolute; top: 12px; width: 4px; height: 7px; border-radius: 50%; background: #263226; }
-.preview-mascot::before { left: 8px; } .preview-mascot::after { right: 8px; }
+.object-preview.preview-mascot, .object-preview.preview-drop { width: 48px; height: 54px; border-radius: 0; background: none; }
+.object-preview svg { display: block; width: 100%; height: 100%; }
 .preview-block { border-radius: 4px; background: #c4a07a; height: 28px; width: 28px; }
 .preview-post { border-radius: 50% / 12%; background: #d8b073; height: 32px; width: 18px; }
 .preview-ramp { border-radius: 3px; background: #9a7a58; height: 22px; width: 32px; clip-path: polygon(0 100%, 100% 40%, 100% 100%); }

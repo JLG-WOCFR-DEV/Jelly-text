@@ -3,6 +3,7 @@ import { bindSceneIsolation, createButton, createIconButton, el, labeled, select
 import { MASCOT_SHAPES, type MascotShape } from "../sdf/mascot-shapes.ts";
 import { sceneTextSignal } from "./scene-text-signal.ts";
 import type { SceneTextSignal } from "../services/scene-reading.ts";
+import { mascotPortrait, paintMascotPortrait } from "./mascot-portrait.ts";
 
 export type ToolbarOptions = {
   run: (command: AppCommand) => Promise<CommandResult>;
@@ -169,6 +170,10 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   block.classList.add("object-choice"); ramp.classList.add("object-choice");
   const blobIcon = el("span", "object-preview preview-drop"); blobIcon.setAttribute("aria-hidden", "true");
   const mascotIcon = el("span", "object-preview preview-mascot"); mascotIcon.setAttribute("aria-hidden", "true");
+  blobIcon.append(mascotPortrait("drop", "blueberry", false));
+  const mascotDrawing = mascotPortrait(); mascotIcon.append(mascotDrawing);
+  const onMascotShape = () => paintMascotPortrait(mascotDrawing, mascotShape.value as MascotShape);
+  mascotShape.addEventListener("change", onMascotShape);
   const blockIcon = el("span", "object-preview preview-block"); blockIcon.setAttribute("aria-hidden", "true");
   const rampIcon = el("span", "object-preview preview-ramp"); rampIcon.setAttribute("aria-hidden", "true");
   const postIcon = el("span", "object-preview preview-post"); postIcon.setAttribute("aria-hidden", "true"); post.append(postIcon);
@@ -261,6 +266,6 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     },
     setMode(next: InteractionMode) { mode = next; render(latest); },
     focusCapture() { if (!add.disabled) setAddOpen(true); },
-    dispose() { disposed = true; endAttention(); isolate(); form.removeEventListener("submit", onSubmit); capture.removeEventListener("input", onInput); capture.removeEventListener("compositionstart", onCompositionStart); capture.removeEventListener("compositionend", onCompositionEnd); capture.removeEventListener("blur", endAttention); capture.removeEventListener("focus", signalText); capture.removeEventListener("keyup", signalText); capture.removeEventListener("click", signalText); element.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", outside); },
+    dispose() { disposed = true; endAttention(); isolate(); mascotShape.removeEventListener("change", onMascotShape); form.removeEventListener("submit", onSubmit); capture.removeEventListener("input", onInput); capture.removeEventListener("compositionstart", onCompositionStart); capture.removeEventListener("compositionend", onCompositionEnd); capture.removeEventListener("blur", endAttention); capture.removeEventListener("focus", signalText); capture.removeEventListener("keyup", signalText); capture.removeEventListener("click", signalText); element.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", outside); },
   };
 }
