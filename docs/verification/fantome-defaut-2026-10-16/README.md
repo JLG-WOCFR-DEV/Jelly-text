@@ -18,3 +18,9 @@ Portly `tmp_cc994593`, recette `review-default-ghost.mjs` sur le serveur géré 
 ## Testé sur CPU
 
 Portly `tmp_13b2764b` : contrats de l’application et de l’accueil, barre d’outils, panneau Mascotte et son undo, scènes, sérialisation/restauration des mascottes, commandes de relecture. Tous passent. Build TypeScript/Vite et validation des assets compilés verts, asset `index-DhuP92ok.js`.
+
+## Publication vérifiée
+
+Version **5** sur [la démo publique](https://jelly-text-playground.jewoc.chatgpt.site/), publiée le 16 octobre à **19 h 51 (Paris)**. Application `ef75d1b69aa44ca73bf89709b2613e36bb2ea883`, source Sites `2789b5d879e52e532880646213bcf457a5df45e9`. Déploiement `appgdep_6ad26413dbc08191bfa8ecf8ad935c92`, **succeeded**, audience publique conservée.
+
+La même recette passe comme visiteur sur le site publié : `tmp_28f4f047`, sans erreur JavaScript. [Captures publiques](public/) de l’accueil, d’Ajouter et de la présentation Mascotte.
