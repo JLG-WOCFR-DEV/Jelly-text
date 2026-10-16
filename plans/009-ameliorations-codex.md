@@ -105,6 +105,12 @@ Codex n’a pas de téléphone. Il prépare tout pour que le propriétaire n’a
 
 ## Hors périmètre
 
+Demandes ajoutées pendant l’exécution par le propriétaire :
+
+- Corriger le retour apparent au début sur GPT Sites : **FAIT**, [cause, régression et publication de la version 2](../docs/verification/retour-scene-2026-10-16/README.md).
+- Pouvoir sauter et se poser sur le mobilier du salon : **EN COURS**.
+- Afficher un bouton « Incarner » lorsqu’une mascotte est sélectionnée : **À FAIRE**.
+
 - **R0 et R4** (sons) : ils attendent les retours d’écoute du propriétaire.
 - Mesures mobiles réelles, publication, hébergement, GitHub Actions.
 - Accessoires, comptes, données distantes, MP4, multijoueur, débordement de l’eau.

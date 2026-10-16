@@ -22,3 +22,11 @@ Une sonde temporaire sur le vrai moteur a vérifié que des changements de camé
 Les essais sur le navigateur intégré sont distingués des recettes automatisées Chrome. Aucun de ces résultats ne constitue une qualification de téléphone.
 
 Suite complète `npm run check` verte après correction (`tmp_5a53eb51`), dont TypeScript, compilation et vérification des URL de distribution.
+
+## Publication et vérification publique
+
+La source commitée `5be046c1218b5e513e4491c7b43cb77bc872b94c` a été compilée dans une archive de source isolée (`tmp_91d08e01`), sans le banc mobile en préparation. Le helper Sites a synchronisé sa copie statique dédiée, révision `efbc6a09b6feee29c124a5784b892608c0f502cb` ; aucun push GitHub.
+
+Version Sites **2** : `appgprj_6ad220f9d9348191ba7fe33680fdf4fd~appgver_bcc150c326f08191801130c89f0635ec`. Déploiement `appgdep_6ad23723702481918878b130758a7f38`, **succeeded**, 14:39:49 UTC, audience publique conservée.
+
+Recette du site public sans sonde de caméra privée (`tmp_742ed67c`) : [avant](public/avant.png), [après](public/apres.png), [mesures de pixels](public/pixels.json). Déplacement du centre du personnage bleu : **0,083 px** pour 1 px de variation de largeur. [État du navigateur et asset réellement servi](public/review.json), aucune erreur console. Le test analyse les pixels, sans altérer les captures.
