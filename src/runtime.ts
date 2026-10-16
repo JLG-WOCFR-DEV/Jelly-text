@@ -36,6 +36,7 @@ import type { GrabState } from "./physics/world.ts";
 import { bodyHalfHeight } from "./sdf/field.ts";
 import { MascotFaces } from "./graphics/mascot.ts";
 import { MascotBubbles } from "./graphics/bubbles.ts";
+import { FreeBubbles } from "./graphics/free-bubbles.ts";
 import { InclusionField } from "./graphics/inclusions.ts";
 import { EatenLetters } from "./graphics/eaten-letters.ts";
 import { presentMascotGraphics } from "./mascot-present.ts";
@@ -81,6 +82,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const material=createJellyMaterial(),composite=createComposite(renderer,scene,camera);
   const mascotFaces=new MascotFaces();scene.add(mascotFaces.group);
   const mascotBubbles=new MascotBubbles();scene.add(mascotBubbles.group);
+  const freeBubbles=new FreeBubbles(mascotBubbles.renderResources);scene.add(freeBubbles.mesh);
   const inclusions=new InclusionField();scene.add(inclusions.group);
   const eatenLetters=new EatenLetters();scene.add(eatenLetters.group);
   const props=new PropMeshes();scene.add(props.group);
@@ -304,6 +306,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(basin.update(samples,simTime,reduced,resolvedQuality(liveDocument.quality,quality.getSettings()),host.hybrid?.world.water,host.hybrid?.world.waveMachine.state))lighting.invalidateShadow();
     if(caressing!==null&&!paused&&performance.now()-lastPurr>900){lastPurr=performance.now();ring(caressing,"purr");}
     presentMascotGraphics({faces:mascotFaces,bubbles:mascotBubbles},liveDocument,samples,id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:liveCompanion()?cueDt:paused?0:undefined,caressing,pokes,moodOf:id=>moods.mood(id),companionOf:companionCue},quality.getSettings(),id=>moods.rise(id));
+    freeBubbles.update(host.hybrid?.world.freeBubbles.states??[],reduced,resolvedQuality(liveDocument.quality,quality.getSettings())==="eco");
     inclusions.update(liveDocument,samples,id=>host.physicalId(id));
     eatenLetters.update(liveDocument,samples,id=>host.physicalId(id));
     if(host.hybrid)props.update(liveDocument);
@@ -360,6 +363,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(faces.length)renderer.domElement.dataset.face=faces.map(item=>item.situation).join(" ");
     else delete renderer.domElement.dataset.face;
     renderer.domElement.dataset.bubbles=String(mascotBubbles.liveCount());
+    renderer.domElement.dataset.freeBubbles=String(freeBubbles.liveCount());
+    renderer.domElement.dataset.bubblePops=String(host.hybrid?.world.freeBubbles.pops??0);
     renderer.domElement.dataset.inclusions=String(inclusions.liveCount());
     renderer.domElement.dataset.eaten=String(eatenLetters.liveCount());
     renderer.domElement.dataset.welcome=host.samples().filter(body=>body.mascot&&!readingAttention(body.id)).map(body=>welcomeCue(body.id)?.kind??"").filter(Boolean).join(" ");
@@ -611,7 +616,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       }
     },
   };
-  try{onStage("Préparation de la surface GPU…");await prepare(initial);}catch(error){host.dispose();input.dispose();voice.dispose();table.dispose();salon.dispose();basin.dispose();contactShadows.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
+  try{onStage("Préparation de la surface GPU…");await prepare(initial);}catch(error){host.dispose();input.dispose();voice.dispose();table.dispose();salon.dispose();basin.dispose();contactShadows.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
   const app=createJellyApp(adapter,initial);
   // Local facade edits (name, frame-all) also belong to the document. A temporary
   // replay owns its own document until the interactive checkpoint is restored.
@@ -859,7 +864,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(disposed)return;
     saveCompanions();window.removeEventListener("pagehide",saveCompanions);
     disposed=true;running=false;operation?.abort();renderer.setAnimationLoop(null);document.removeEventListener("visibilitychange",onVisibility);reducedQuery.removeEventListener("change",onReduced);
-    unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();basin.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
+    unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();basin.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
   };
   fatalHandler=error=>{running=false;renderer.setAnimationLoop(null);paused=true;app.reportSimulation({paused:true,status:"error",error:error.message});onFatal(error,structuredClone(liveDocument));};
   const frame=async(now:number)=>{

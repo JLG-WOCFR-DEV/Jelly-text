@@ -16,6 +16,9 @@ import Info from 'three/src/renderers/common/Info.js';
 import { GpuMesher } from '../src/sdf/gpu-mesher.ts';
 import { MpmLaboratory } from '../src/lab/laboratory.ts';
 import { createDefaultDocument } from '../src/app/scene.ts';
+import { MascotBubbles } from '../src/graphics/bubbles.ts';
+import { FreeBubbles } from '../src/graphics/free-bubbles.ts';
+import { JellyWorld } from '../src/physics/world.ts';
 
 function assert(value:unknown,message:string):void{if(!value)throw new Error(message);}
 Object.assign(globalThis,{GPUBufferUsage:{MAP_READ:1,COPY_SRC:4,COPY_DST:8,UNIFORM:64,STORAGE:128,INDIRECT:256,QUERY_RESOLVE:512},GPUShaderStage:{COMPUTE:4},GPUMapMode:{READ:1}});
@@ -150,3 +153,23 @@ try { mesher.update([{ ...sample, geometry: { size: 100, thickness: 1, roundness
 assert(rejected && !mesher.update([{ ...sample, mascot: false }], []), "failed mode change preserves accepted planner");
 mesher.dispose();transition.clean("refinement transitions");
 console.log("verify-gpu-lifecycle: refinement passes, stable idle, empty transition and capacity rollback passed");
+const interior = new MascotBubbles(), free = new FreeBubbles(interior.renderResources), bubbleWorld = new JellyWorld();
+const resources = interior.renderResources, instanceBuffer = free.mesh.instanceMatrix.array;
+let instanceDisposals = 0, geometryDisposals = 0, materialDisposals = 0;
+free.mesh.addEventListener('dispose', () => instanceDisposals++);
+resources.geometry.addEventListener('dispose', () => geometryDisposals++);
+resources.material.addEventListener('dispose', () => materialDisposals++);
+for (let i = 0; i < 50; i++) {
+  bubbleWorld.setBasin(true);
+  bubbleWorld.freeBubbles.emit({ id: 1, x: 0, y: .05, z: 0, radius: .03, yaw: 0 }, .077, 1);
+  free.update(bubbleWorld.freeBubbles.states, false, false);
+  assert(free.mesh.geometry === resources.geometry && free.mesh.material === resources.material && free.mesh.instanceMatrix.array === instanceBuffer, 'basin cycles reuse the exact material, geometry and twelve instance slots');
+  bubbleWorld.setBasin(false); free.update(bubbleWorld.freeBubbles.states, false, false);
+  assert(free.liveCount() === 0, 'removing the basin hides every free bubble');
+}
+assert(geometryDisposals === 0 && materialDisposals === 0, 'basin cycling does not churn shared bubble resources');
+free.dispose(); free.dispose();
+assert(instanceDisposals === 1 && geometryDisposals === 0 && materialDisposals === 0, 'free bubbles release only their own instances exactly once');
+interior.dispose();
+assert(geometryDisposals === 1 && materialDisposals === 1, 'the interior owner releases the shared bubble resources once');
+console.log('verify-gpu-lifecycle: fifty basin cycles reuse free-bubble resources; shared ownership and disposal passed (CPU resource events)');

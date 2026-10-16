@@ -29,8 +29,9 @@ import { WaterField, type WaterFieldSnapshot } from "./water-field.ts";
 import { yawWorldXZ, unyawWorldXZ } from "../sdf/mascot-profile.ts";
 import { mascotShapeBounds, type MascotShape } from "../sdf/mascot-shapes.ts";
 import type { SurfaceTouch } from "../gel-touch.ts";
-import { updateSolidContacts, type SolidDent } from "./solid-contact.ts";
+import { bodyFootprint, updateSolidContacts, type SolidDent } from "./solid-contact.ts";
 import { stepMascotControl, type MascotControl, type ClimbContact } from "./mascot-control.ts";
+import { FreeBubblePool, type FreeBubbleSnapshot } from "./free-bubbles.ts";
 
 export type WorldConfig = {
   fusionMode: "off" | "contact" | "slow";
@@ -49,6 +50,7 @@ export type WorldSnapshot = {
   version: 1; bodies: BodySnapshot[]; links: Link[]; cursorX: number; time: number; nextId: number;
   config: WorldConfig; cooldowns: [string,number][]; contactAges: [string,number][]; topologyTime: number;
   basin?: boolean; water?: WaterFieldSnapshot; waterTracks?: [number, WaterTrack][]; waveMachine?: WaveMachineSnapshot;
+  freeBubbles?: FreeBubbleSnapshot;
 };
 
 let nextId = 1;
@@ -179,7 +181,7 @@ export type GrabState = {
   velZ: number;
 };
 
-type WaterTrack = { x: number; z: number; fraction: number; crestAt: number; entryAt: number; beat?: number };
+type WaterTrack = { x: number; z: number; fraction: number; crestAt: number; entryAt: number; beat?: number; bubbleAt?: number };
 /** A calm floating mascot paddles: one small ring per breath. */
 export const PADDLE = { period: 1.7, amount: .02 } as const;
 
@@ -197,6 +199,7 @@ export class JellyWorld {
   basin = false;
   water: WaterField | null = null;
   waveMachine = new WaveMachine();
+  readonly freeBubbles = new FreeBubblePool();
   private waterTracks = new Map<number, WaterTrack>();
   lastEvent: BodyEvent | null = null;
   onBodyEvent: ((event: BodyEvent) => void) | null = null;
@@ -206,6 +209,7 @@ export class JellyWorld {
     this.basin = active;
     this.water = active ? new WaterField() : null;
     this.waterTracks.clear(); this.waveMachine = new WaveMachine();
+    this.freeBubbles.reset();
     for (const body of this.bodies) this.wake(body);
   }
 
@@ -216,6 +220,7 @@ export class JellyWorld {
 
   setWaterQuality(quality: string): void {
     const nx = quality === "eco" ? 64 : 96;
+    if (nx === 64) this.freeBubbles.clear();
     if (!this.water || this.water.nx === nx) return;
     const old = this.water, next = new WaterField(quality === "eco" ? "eco" : "high");
     for (const i of next.active) {
@@ -246,6 +251,13 @@ export class JellyWorld {
         entryAt = this.time; this.emit({ type: "waterEnter", id: body.id, intensity: Math.min(1, Math.abs(body.vy) / .4) });
       }
       const sample = water.sample(body.px, body.pz);
+      let bubbleAt = old?.bubbleAt ?? -10;
+      const fastEntry = old && old.fraction <= .01 && fraction > .01 && Math.abs(body.vy) > .2;
+      const dive = old && old.fraction < .55 && fraction >= .55;
+      if (body.mascot && !reduced && water.nx !== 64 && (fastEntry || dive) && this.time - bubbleAt > .8) {
+        bubbleAt = this.time;
+        this.freeBubbles.emit({ x: body.px, y: body.py, z: body.pz, radius: bodyFootprint(body.toSample(), Math.sin(body.yaw), Math.cos(body.yaw)), yaw: body.yaw, id: body.id }, sample.height, Math.abs(body.vy) / .4);
+      }
       if (fraction > .03 && !body.grabbing && sample.height > BASIN.level + .00015 && sample.vy > .0008 && this.time - crestAt > .8) {
         crestAt = this.time;
         const intensity = Math.min(1, sample.vy / .04);
@@ -259,7 +271,7 @@ export class JellyWorld {
         if (beat >= 0 && now !== beat) water.addImpulse(body.px, body.pz, Math.min(.05, Math.max(.025, body.radius * 1.3)), PADDLE.amount);
         beat = now;
       } else beat = -1;
-      this.waterTracks.set(body.id, { x: body.px, z: body.pz, fraction, crestAt, entryAt, beat });
+      this.waterTracks.set(body.id, { x: body.px, z: body.pz, fraction, crestAt, entryAt, beat, bubbleAt });
     }
     for (const id of this.waterTracks.keys()) if (!live.has(id)) this.waterTracks.delete(id);
   }
@@ -345,6 +357,7 @@ export class JellyWorld {
     this.cursorX = 0.08;
     this.time = 0;
     this.water = this.basin ? new WaterField() : null; this.waterTracks.clear(); this.waveMachine = new WaveMachine();
+    this.freeBubbles.reset();
     this.topologyTime = 0;
     this.cooldowns.clear();
     this.contactAges.clear();
@@ -455,6 +468,7 @@ export class JellyWorld {
     this.time += dt;
     if (this.water) {
       this.coupleWater(reduced);
+      this.freeBubbles.step(this.water, dt, !reduced && this.water.nx !== 64);
       if (!reduced) this.water.addImpulse(-.23, -.04, .045, Math.sin(this.time * 1.1) * .000003);
       this.waveMachine.step(this.water, this.time, reduced);
       this.water.step();
@@ -686,7 +700,7 @@ export class JellyWorld {
   snapshot(): WorldSnapshot {
     return structuredClone({version:1 as const,bodies:this.bodies,links:this.links,cursorX:this.cursorX,time:this.time,nextId,
       config:this.config,cooldowns:[...this.cooldowns],contactAges:[...this.contactAges],topologyTime:this.topologyTime,basin:this.basin,
-      ...(this.water ? { water:this.water.snapshot(), waterTracks:[...this.waterTracks], waveMachine:this.waveMachine.snapshot() } : {})});
+      ...(this.water ? { water:this.water.snapshot(), waterTracks:[...this.waterTracks], waveMachine:this.waveMachine.snapshot(), freeBubbles:this.freeBubbles.snapshot() } : {})});
   }
 
   captureSnapshot(): WorldSnapshot { return this.snapshot(); }
@@ -715,6 +729,7 @@ export class JellyWorld {
     this.water = this.basin ? new WaterField(copy.water?.nx === 64 ? "eco" : "high", copy.water?.reflection, copy.water?.damping) : null;
     if (this.water && copy.water) this.water.restore(copy.water);
     this.waterTracks = new Map(copy.waterTracks ?? []);
+    this.freeBubbles.restore(this.basin ? copy.freeBubbles : undefined);
     this.waveMachine = new WaveMachine(); if (copy.waveMachine) this.waveMachine.restore(copy.waveMachine);
     this.contactCache.clear();
     this.config=copy.config;this.cooldowns=new Map(copy.cooldowns);this.contactAges=new Map(copy.contactAges);this.topologyTime=copy.topologyTime;

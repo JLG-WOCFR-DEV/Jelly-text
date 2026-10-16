@@ -115,6 +115,6 @@ Codex n’a pas de téléphone. Il prépare tout pour que le propriétaire n’a
 | --- | --- |
 | 0 — Escalade et course | FAIT — [recette](../docs/verification/escalade-2026-10-16/README.md), contrôles complets verts, double relecture sans écart |
 | 1 — Lumière au sol | FAIT — [recette](../docs/verification/lumiere-sol-2026-10-16/README.md), p95 18,6 ms avec huit mascottes en Tempête |
-| 2 — Bulle qui s’échappe | À FAIRE |
+| 2 — Bulle qui s’échappe | FAIT — [recette](../docs/verification/bulles-libres-2026-10-16/README.md), double relecture identique, ressources stables sur 50 cycles |
 | 3 — Alléger le runtime | À FAIRE |
 | 4 — Banc mobile | À FAIRE |

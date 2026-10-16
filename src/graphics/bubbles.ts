@@ -101,6 +101,10 @@ export class MascotBubbles {
     return this.mesh.count;
   }
 
+  get renderResources(): { geometry: THREE.BufferGeometry; material: THREE.Material } {
+    return { geometry: this.geometry, material: this.material };
+  }
+
   update(
     document: Readonly<SceneDocument>,
     bodies: readonly BodySample[],

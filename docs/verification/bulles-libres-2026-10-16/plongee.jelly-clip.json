@@ -1,0 +1,461 @@
+{
+  "format": "jelly-clip",
+  "version": 1,
+  "scene": {
+    "format": "jelly-text",
+    "version": 1,
+    "name": "Bain de lettres",
+    "text": "JELLY",
+    "objects": [
+      {
+        "id": "bath-mascot",
+        "char": "blob",
+        "flavor": "blueberry",
+        "recipeId": "jelly",
+        "mascot": true,
+        "companionId": "mascot-13tpwtc-17tr928",
+        "position": [
+          -0.02,
+          0.24,
+          0.015
+        ],
+        "geometry": {
+          "size": 1.15,
+          "spacing": 0.022,
+          "thickness": 1,
+          "roundness": 1
+        },
+        "parameters": {
+          "softness": 0.6,
+          "adhesion": 0.55,
+          "melt": 0.35,
+          "preserveLetters": 0.8
+        }
+      },
+      {
+        "id": "bath-0",
+        "char": "J",
+        "flavor": "strawberry",
+        "recipeId": "jelly",
+        "position": [
+          -0.092,
+          0.10200000000000001,
+          0.02
+        ],
+        "geometry": {
+          "size": 0.6,
+          "spacing": 0.022,
+          "thickness": 1,
+          "roundness": 1
+        },
+        "parameters": {
+          "softness": 0.6,
+          "adhesion": 0.55,
+          "melt": 0.35,
+          "preserveLetters": 0.8
+        }
+      },
+      {
+        "id": "bath-1",
+        "char": "E",
+        "flavor": "lemon",
+        "recipeId": "jelly",
+        "position": [
+          -0.17,
+          0.10200000000000001,
+          0.085
+        ],
+        "geometry": {
+          "size": 0.6,
+          "spacing": 0.022,
+          "thickness": 1,
+          "roundness": 1
+        },
+        "parameters": {
+          "softness": 0.6,
+          "adhesion": 0.55,
+          "melt": 0.35,
+          "preserveLetters": 0.8
+        }
+      },
+      {
+        "id": "bath-2",
+        "char": "L",
+        "flavor": "lime",
+        "recipeId": "jelly",
+        "position": [
+          -0.2,
+          0.10200000000000001,
+          -0.06
+        ],
+        "geometry": {
+          "size": 0.6,
+          "spacing": 0.022,
+          "thickness": 1,
+          "roundness": 1
+        },
+        "parameters": {
+          "softness": 0.6,
+          "adhesion": 0.55,
+          "melt": 0.35,
+          "preserveLetters": 0.8
+        }
+      },
+      {
+        "id": "bath-3",
+        "char": "L",
+        "flavor": "yuzu",
+        "recipeId": "jelly",
+        "position": [
+          0.12,
+          0.10200000000000001,
+          -0.1
+        ],
+        "geometry": {
+          "size": 0.6,
+          "spacing": 0.022,
+          "thickness": 1,
+          "roundness": 1
+        },
+        "parameters": {
+          "softness": 0.6,
+          "adhesion": 0.55,
+          "melt": 0.35,
+          "preserveLetters": 0.8
+        }
+      },
+      {
+        "id": "bath-4",
+        "char": "Y",
+        "flavor": "cassis",
+        "recipeId": "jelly",
+        "position": [
+          0.14,
+          0.10200000000000001,
+          0.1
+        ],
+        "geometry": {
+          "size": 0.6,
+          "spacing": 0.022,
+          "thickness": 1,
+          "roundness": 1
+        },
+        "parameters": {
+          "softness": 0.6,
+          "adhesion": 0.55,
+          "melt": 0.35,
+          "preserveLetters": 0.8
+        }
+      }
+    ],
+    "nextObjectId": 1,
+    "cursorX": 0.08,
+    "engine": "hybrid",
+    "quality": "high",
+    "fusionMode": "off",
+    "defaults": {
+      "flavor": "blueberry",
+      "recipeId": "jelly",
+      "geometry": {
+        "size": 1,
+        "spacing": 0.022,
+        "thickness": 1,
+        "roundness": 1
+      },
+      "parameters": {
+        "softness": 0.6,
+        "adhesion": 0.55,
+        "melt": 0.35,
+        "preserveLetters": 0.8
+      }
+    },
+    "light": {
+      "preset": "soft",
+      "azimuth": -38,
+      "elevation": 58,
+      "intensity": 1.15
+    },
+    "waveMachine": {
+      "mode": "swell"
+    },
+    "floor": "pool",
+    "camera": {
+      "position": [
+        0.05,
+        0.2,
+        0.35
+      ],
+      "target": [
+        -0.02,
+        0.065,
+        0.04
+      ]
+    },
+    "labProfile": "light"
+  },
+  "durationMs": 10636.299999988081,
+  "sampleHz": 60,
+  "events": [
+    {
+      "atMs": 0,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.19918402405507962,
+            0.5341736178205105,
+            0.8821006779582096
+          ],
+          "target": [
+            0,
+            0.150033,
+            0
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 0,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.20588042766607642,
+            0.5470881104988616,
+            0.9117561796640528
+          ],
+          "target": [
+            0,
+            0.150033,
+            0
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 0,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.19228245649799666,
+            0.520863451817565,
+            0.8515365930625568
+          ],
+          "target": [
+            0,
+            0.150033,
+            0
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 59.299999988079435,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.19104664757018094,
+            0.5161840519364633,
+            0.8460637249536588
+          ],
+          "target": [
+            0,
+            0.14773694590825717,
+            0
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 393.8999999880798,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.15165926642356573,
+            0.3628522912871142,
+            0.6716338941615059
+          ],
+          "target": [
+            0,
+            0.07036656318452295,
+            0
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 393.8999999880798,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.14940346065121482,
+            0.35850180872615184,
+            0.6616438971696661
+          ],
+          "target": [
+            0,
+            0.07036656318452295,
+            0
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 644.69999998808,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.15616653159357063,
+            0.3841102281599547,
+            0.6915946399143847
+          ],
+          "target": [
+            0,
+            0.08293191722949678,
+            0
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 1026.3999999880798,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.14751228352440307,
+            0.35113305648669835,
+            0.6532686841794998
+          ],
+          "target": [
+            0,
+            0.06664508111820636,
+            0
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 1061.69999998808,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.15193412921218774,
+            0.3599146043399379,
+            0.6728511436539747
+          ],
+          "target": [
+            0,
+            0.06689878371643271,
+            0
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 1278.2999999880794,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.15262188650419,
+            0.37068840263623626,
+            0.6758969259471278
+          ],
+          "target": [
+            0,
+            0.07634619294958388,
+            0
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 10254.39999998808,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.20552445457514787,
+            0.4664081699340634,
+            0.9101797274042274
+          ],
+          "target": [
+            0,
+            0.07003957896770638,
+            0
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 10254.39999998808,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.21222085818614472,
+            0.4793226626124145,
+            0.9398352291100706
+          ],
+          "target": [
+            0,
+            0.07003957896770638,
+            0
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 10404.19999998808,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.20554522352321342,
+            0.46618619493357505,
+            0.9102717041742319
+          ],
+          "target": [
+            0,
+            0.06977754956737729,
+            0
+          ]
+        },
+        "selection": []
+      }
+    }
+  ],
+  "loop": false
+}

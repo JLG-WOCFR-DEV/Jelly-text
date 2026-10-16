@@ -1,0 +1,717 @@
+{
+  "steps": [
+    {
+      "name": "01-sortie-du-corps",
+      "canvas": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "121",
+        "dirtyBricks": "0",
+        "simulationTime": "0.394",
+        "paused": "1",
+        "floor": "pool",
+        "floating": "6",
+        "waveMode": "swell",
+        "wavePhase": "1.757795889508577",
+        "waveAmplitude": "0.0006757297668038405",
+        "waterEnergy": "2.332444784573029e-7",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.60",
+        "eyes": "1.00",
+        "mascot": "-0.020,0.061,0.015,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "0",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "fall",
+        "bubbles": "31",
+        "freeBubbles": "3",
+        "bubblePops": "0",
+        "inclusions": "4",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "high",
+        "caustic": "1024",
+        "allocated": "77674544",
+        "tethers": "0",
+        "geometries": "43",
+        "textures": "46",
+        "transaction": "",
+        "frameSamples": "63",
+        "bodyEvent": "waveLift:2"
+      },
+      "bubbles": {
+        "count": 3,
+        "states": [
+          {
+            "id": 1,
+            "x": -0.049477316859337,
+            "y": 0.05843857341809156,
+            "z": 0.05810890074691066,
+            "radius": 0.0016846767561510205,
+            "rise": 0.026897845041006806,
+            "age": 0.05416666666666666,
+            "popping": -1
+          },
+          {
+            "id": 2,
+            "x": -0.02002704535047977,
+            "y": 0.05843806959993634,
+            "z": 0.06721054245657815,
+            "radius": 0.0016832815674133598,
+            "rise": 0.026888543782755733,
+            "age": 0.05416666666666666,
+            "popping": -1
+          },
+          {
+            "id": 3,
+            "x": 0.009512673421805212,
+            "y": 0.05843823753932138,
+            "z": 0.05812462537107844,
+            "radius": 0.0016837466303259133,
+            "rise": 0.026891644202172757,
+            "age": 0.05416666666666666,
+            "popping": -1
+          }
+        ]
+      },
+      "memory": {
+        "geometries": 43,
+        "textures": 46,
+        "uniformBuffers": 271,
+        "storageAttributes": 4,
+        "indirectStorageAttributes": 1
+      }
+    },
+    {
+      "name": "02-remontee",
+      "canvas": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "111",
+        "dirtyBricks": "0",
+        "simulationTime": "0.645",
+        "paused": "1",
+        "floor": "pool",
+        "floating": "6",
+        "waveMode": "swell",
+        "wavePhase": "2.87979326579064",
+        "waveAmplitude": "0.0015696803840877873",
+        "waterEnergy": "5.470118756962815e-7",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.34",
+        "eyes": "0.46",
+        "mascot": "-0.020,0.104,0.015,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "lift",
+        "bubbles": "32",
+        "freeBubbles": "3",
+        "bubblePops": "0",
+        "inclusions": "4",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "high",
+        "caustic": "1024",
+        "allocated": "77674544",
+        "tethers": "0",
+        "geometries": "43",
+        "textures": "46",
+        "transaction": "",
+        "frameSamples": "63",
+        "bodyEvent": "impact:2"
+      },
+      "bubbles": {
+        "count": 3,
+        "states": [
+          {
+            "id": 1,
+            "x": -0.04944148802689943,
+            "y": 0.06516303467834342,
+            "z": 0.05805049735880381,
+            "radius": 0.0016846767561510205,
+            "rise": 0.026897845041006806,
+            "age": 0.3041666666666668,
+            "popping": -1
+          },
+          {
+            "id": 2,
+            "x": -0.020137953093831536,
+            "y": 0.06516020554562531,
+            "z": 0.06710992904632501,
+            "radius": 0.0016832815674133598,
+            "rise": 0.026888543782755733,
+            "age": 0.3041666666666668,
+            "popping": -1
+          },
+          {
+            "id": 3,
+            "x": 0.00962463492930675,
+            "y": 0.06516114858986456,
+            "z": 0.0582089557271121,
+            "radius": 0.0016837466303259133,
+            "rise": 0.026891644202172757,
+            "age": 0.3041666666666668,
+            "popping": -1
+          }
+        ]
+      },
+      "memory": {
+        "geometries": 43,
+        "textures": 46,
+        "uniformBuffers": 271,
+        "storageAttributes": 4,
+        "indirectStorageAttributes": 1
+      }
+    },
+    {
+      "name": "03-eclatement",
+      "canvas": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "132",
+        "dirtyBricks": "0",
+        "simulationTime": "1.062",
+        "paused": "1",
+        "floor": "pool",
+        "floating": "6",
+        "waveMode": "swell",
+        "wavePhase": "4.749788892927407",
+        "waveAmplitude": "0.0031638504801097312",
+        "waterEnergy": "0.0000018834531911314464",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.67",
+        "eyes": "0.36",
+        "mascot": "-0.020,0.074,0.015,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "0",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "joy",
+        "bubbles": "32",
+        "freeBubbles": "3",
+        "bubblePops": "3",
+        "inclusions": "4",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "high",
+        "caustic": "1024",
+        "allocated": "77674544",
+        "tethers": "0",
+        "geometries": "43",
+        "textures": "46",
+        "transaction": "",
+        "frameSamples": "63",
+        "bodyEvent": "waveLift:3"
+      },
+      "bubbles": {
+        "count": 3,
+        "states": [
+          {
+            "id": 1,
+            "x": -0.04954954985507066,
+            "y": 0.07535662946812183,
+            "z": 0.057883842268196664,
+            "radius": 0.0016846767561510205,
+            "rise": 0.026897845041006806,
+            "age": 0.720833333333332,
+            "popping": 0.0375
+          },
+          {
+            "id": 2,
+            "x": -0.02017360739840038,
+            "y": 0.07523455996398389,
+            "z": 0.06705147112662581,
+            "radius": 0.0016832815674133598,
+            "rise": 0.026888543782755733,
+            "age": 0.720833333333332,
+            "popping": 0.041666666666666664
+          },
+          {
+            "id": 3,
+            "x": 0.00977921232469154,
+            "y": 0.07527138602108871,
+            "z": 0.05839064565513952,
+            "radius": 0.0016837466303259133,
+            "rise": 0.026891644202172757,
+            "age": 0.720833333333332,
+            "popping": 0.0375
+          }
+        ]
+      },
+      "memory": {
+        "geometries": 43,
+        "textures": 46,
+        "uniformBuffers": 268,
+        "storageAttributes": 4,
+        "indirectStorageAttributes": 1
+      }
+    },
+    {
+      "name": "04-cinquante-cycles",
+      "canvas": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "3",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "6.889",
+        "paused": "1",
+        "floor": "pool",
+        "floating": "3",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "3",
+        "mouth": "0.08",
+        "eyes": "1.00",
+        "mascot": "-0.115,0.089,-0.042,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "0",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest rest rest",
+        "bubbles": "93",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "high",
+        "caustic": "1024",
+        "allocated": "78464420",
+        "tethers": "0",
+        "geometries": "66",
+        "textures": "46",
+        "transaction": "",
+        "bodyEvent": "waveLift:4",
+        "p95": "66.8",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "bubbles": {
+        "count": 0,
+        "states": []
+      },
+      "memory": {
+        "geometries": 66,
+        "textures": 46,
+        "uniformBuffers": 354,
+        "storageAttributes": 4,
+        "indirectStorageAttributes": 1
+      }
+    }
+  ],
+  "errors": [],
+  "cycles": [
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    },
+    {
+      "geometries": 66,
+      "textures": 46,
+      "uniformBuffers": 354,
+      "storageAttributes": 4,
+      "indirectStorageAttributes": 1
+    }
+  ],
+  "replays": [
+    {
+      "samples": 2400,
+      "sha256": "9754df588120eac9183b50f431529d93cb9763871d29eb515d05f693663cdf41",
+      "maxBubbles": 3,
+      "pops": 3
+    },
+    {
+      "samples": 2400,
+      "sha256": "9754df588120eac9183b50f431529d93cb9763871d29eb515d05f693663cdf41",
+      "maxBubbles": 3,
+      "pops": 3
+    }
+  ],
+  "resourceBaseline": {
+    "geometries": 66,
+    "textures": 46,
+    "uniformBuffers": 354,
+    "storageAttributes": 4,
+    "indirectStorageAttributes": 1
+  }
+}
