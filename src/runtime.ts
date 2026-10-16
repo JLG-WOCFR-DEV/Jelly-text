@@ -4,7 +4,7 @@ import { createEnvironment } from "./graphics/environment.ts";
 import { createTable } from "./graphics/table.ts";
 import { nextWaveMode } from "./physics/wave-machine.ts";
 import { Basin } from "./graphics/basin.ts";
-import { BASIN, inBasin, submergedFraction } from "./physics/water.ts";
+import { BASIN } from "./physics/water.ts";
 import { loadFloorTextures } from "./graphics/floor-textures.ts";
 import { FLOOR_TEXTURE_URLS } from "./graphics/floor-assets.ts";
 import { loadSalon } from "./graphics/salon.ts";
@@ -22,7 +22,7 @@ import { bounceTargetIds, movedPosition } from "./object-gestures.ts";
 import { mountChrome } from "./ui/chrome.ts";
 import { createWelcomeDocument, createJellyApp, captureRecordedCommand, createDocumentCommandReplay, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
 import { AdaptiveQualityController, resolvedQuality } from "./services/quality.ts";
-import { DiagnosticsCollector, browserEnvironment, diagnosticsEnabled, distribution, measureCPU, type FrameMeasurement, type StageDurations } from "./diagnostics/metrics.ts";
+import { DiagnosticsCollector, diagnosticsEnabled, measureCPU, type FrameMeasurement, type StageDurations } from "./diagnostics/metrics.ts";
 import { runComparison, checkAbort, type BenchmarkGpuSampleListener } from "./services/comparison.ts";
 import { GestureRecorder, ReplayClock, type RecordedClip, type RecordedIntent } from "./services/recording.ts";
 import { FrameSequenceExporter } from "./services/export.ts";
@@ -44,6 +44,7 @@ import { breathingSamples } from "./graphics/mascot-breath.ts";
 import { groundLight } from "./graphics/ground-light.ts";
 import { PropMeshes } from "./graphics/props.ts";
 import { releaseMascotControl } from "./physics/mascot-control.ts";
+import { createCanvasDiagnostics, canvasEnvironment, beginDiagnosticGpuFrame } from "./runtime/canvas-diagnostics.ts";
 import { createExplorerSession } from "./runtime/explorer-session.ts";
 import { surfaceTouch, type SurfaceTouch } from "./gel-touch.ts";
 import { JellyVoice, jellyCue, soundEnabled, type JellyCueKind } from "./jelly-sound.ts";
@@ -228,12 +229,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   input.explore=exploreKeys;
   renderer.domElement.tabIndex = -1;
   const quality=new AdaptiveQualityController(initial.quality);
-  const reportEnvironment=()=>{
-    const info=(renderer.backend as unknown as {device:{adapterInfo?:Record<string,string>}}).device.adapterInfo;
-    const adapter=info?Object.fromEntries(["vendor","architecture","device","description"].map(key=>[key,info[key]??""])):null;
-    const environment=browserEnvironment({engine:liveDocument.engine,quality:liveDocument.quality,document:liveDocument},adapter),size=renderer.getSize(new THREE.Vector2());
-    environment.viewport={width:size.x,height:size.y,dpr:renderer.getPixelRatio()};return environment;
-  };
+  const reportEnvironment=()=>canvasEnvironment(renderer,liveDocument);
   let collector=new DiagnosticsCollector(reportEnvironment());
   const diagnosticUrl=diagnosticsEnabled();
   let wasCollectingDiagnostics=false;
@@ -241,7 +237,6 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let benchmarkGpuListener:BenchmarkGpuSampleListener|null=null;
   let ui:ReturnType<typeof mountChrome>|null=null;
   let last=0,lastPublish=0,ignoreDt=true,loopOrigin=0;
-  const frameSamples:number[]=[];
   const applyPresentation=(doc:Readonly<SceneDocument>,previous?:Readonly<SceneDocument>):void=>{
     if(!previous||JSON.stringify(previous.light)!==JSON.stringify(doc.light))lighting.apply(doc.light);
     if(!previous||previous.floor!==doc.floor){
@@ -262,13 +257,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }
     caustics.invalidate();
   };
-  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();waterSound.clear();moodTime=0;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());frameSamples.length=0;delete renderer.domElement.dataset.p95;delete renderer.domElement.dataset.median;delete renderer.domElement.dataset.bodyEvent;};
-  const beginGpuFrame=(timestamp:number):void=>{
-    measuredTimestamp=timestamp;
-    const target=collector,listener=benchmarkGpuListener;
-    const attach=(s:import("./graphics/gpu-timing.ts").GpuTimingSample)=>{if(listener)listener(s);else target.attachGpuSample(s.timestampMs,s.gpuMs);};
-    host.hybrid?.surface.beginTiming(measuredTimestamp,attach);host.laboratory?.beginTiming(measuredTimestamp,attach);
-  };
+  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();waterSound.clear();moodTime=0;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;applyPresentation(doc);caustics.updateBounds(host.bounds());canvasDiagnostics.reset();};
+  const beginGpuFrame=(timestamp:number):void=>{measuredTimestamp=timestamp;beginDiagnosticGpuFrame(host,measuredTimestamp,collector,benchmarkGpuListener);};
   const render=(cpu:StageDurations={}):void=>{
     const reduced=reducedQuery.matches;
     if(host.hybrid&&host.hybrid.world.onBodyEvent!==onBodyEvent)host.hybrid.world.onBodyEvent=onBodyEvent;
@@ -315,66 +305,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(host.mesh)measureCPU(cpu,"caustics",()=>caustics.render(renderer,scene,host.mesh!));
     measureCPU(cpu,"composition",()=>composite.render());
   };
-  const paintCanvasDataset=():void=>{
-    const metrics=host.metrics();
-    renderer.domElement.dataset.mesher="gpu";renderer.domElement.dataset.engine=liveDocument.engine;renderer.domElement.dataset.bodyCount=String(liveDocument.objects.length);renderer.domElement.dataset.grabbing=input.grab?"1":"0";
-    if(liveTouch)renderer.domElement.dataset.reach=String(liveTouch.bodyId);else delete renderer.domElement.dataset.reach;
-    if(liveTouch?.caress)renderer.domElement.dataset.caress="1";else delete renderer.domElement.dataset.caress;
-    renderer.domElement.dataset.bricks=String(metrics?.bricks??0);renderer.domElement.dataset.dirtyBricks=String(metrics?.dirtyBricks??0);renderer.domElement.dataset.simulationTime=simTime.toFixed(3);
-    renderer.domElement.dataset.paused=paused?"1":"0";
-    renderer.domElement.dataset.floor=liveDocument.floor;
-    renderer.domElement.dataset.floating=String(liveDocument.floor==="pool"?host.samples().filter(body=>inBasin(body.px,body.pz)&&submergedFraction(body)>.01).length:0);
-    const waveState=host.hybrid?.world.waveMachine.state;
-    renderer.domElement.dataset.waveMode=waveState?.effective??"off";
-    renderer.domElement.dataset.wavePhase=String(waveState?.phase??0);
-    renderer.domElement.dataset.waveAmplitude=String(waveState?.amplitude??0);
-    renderer.domElement.dataset.waterEnergy=String(host.hybrid?.world.water?.energy()??0);
-    renderer.domElement.dataset.decorMeshes=String(salon.group.visible?salon.meshCount:0);
-    renderer.domElement.dataset.contactShadows=String(contactShadows.mesh.count);
-    const pose=explorer.mascotBody();
-    const facePose=pose?mascotFaces.pose(host.objectId(pose.id)??""):undefined;
-    if(facePose){renderer.domElement.dataset.mouth=facePose.mouthOpen.toFixed(2);renderer.domElement.dataset.eyes=facePose.eyeOpen.toFixed(2);}
-    else{delete renderer.domElement.dataset.mouth;delete renderer.domElement.dataset.eyes;}
-    const attention=pose?readingAttention(pose.id):undefined;
-    if(attention?.world)renderer.domElement.dataset.readingPhase=attention.progress.toFixed(1);else delete renderer.domElement.dataset.readingPhase;
-    if(pose){
-      renderer.domElement.dataset.mascot=`${pose.px.toFixed(3)},${pose.py.toFixed(3)},${pose.pz.toFixed(3)},${pose.yaw.toFixed(3)}`;
-      renderer.domElement.dataset.solidContacts=String(pose.dents.length);
-      renderer.domElement.dataset.contactDepth=pose.dents.reduce((sum,dent)=>sum+dent.depth,0).toFixed(5);
-      renderer.domElement.dataset.grounded=host.hybrid?.world.grounded(pose)?"1":"0";
-      renderer.domElement.dataset.climbing=pose.climbing?"1":"0";
-      renderer.domElement.dataset.running=pose.control?.running?"1":"0";
-    }else{
-      delete renderer.domElement.dataset.mascot;
-      delete renderer.domElement.dataset.solidContacts;delete renderer.domElement.dataset.contactDepth;
-      delete renderer.domElement.dataset.grounded;
-      delete renderer.domElement.dataset.climbing;delete renderer.domElement.dataset.running;
-    }
-    let taps=0;for(const list of pokes.values())taps+=list.length;
-    renderer.domElement.dataset.taps=String(taps);
-    const faces=mascotFaces.report();
-    ui?.setMascotFaces(faces);
-    if(faces.length)renderer.domElement.dataset.face=faces.map(item=>item.situation).join(" ");
-    else delete renderer.domElement.dataset.face;
-    renderer.domElement.dataset.bubbles=String(mascotBubbles.liveCount());
-    renderer.domElement.dataset.freeBubbles=String(freeBubbles.liveCount());
-    renderer.domElement.dataset.bubblePops=String(host.hybrid?.world.freeBubbles.pops??0);
-    renderer.domElement.dataset.inclusions=String(inclusions.liveCount());
-    renderer.domElement.dataset.eaten=String(eatenLetters.liveCount());
-    renderer.domElement.dataset.welcome=host.samples().filter(body=>body.mascot&&!readingAttention(body.id)).map(body=>welcomeCue(body.id)?.kind??"").filter(Boolean).join(" ");
-    renderer.domElement.dataset.reading=host.samples().filter(body=>body.mascot).map(body=>readingAttention(body.id)?.kind??"").filter(Boolean).join(" ");
-    const renderQuality=quality.getSettings();
-    renderer.domElement.dataset.quality=liveDocument.quality;
-    renderer.domElement.dataset.caustic=String(renderQuality.causticSize);
-    if(metrics?.allocatedBufferBytes!=null)renderer.domElement.dataset.allocated=String(metrics.allocatedBufferBytes);
-    else delete renderer.domElement.dataset.allocated;
-    renderer.domElement.dataset.tethers=String(host.tethers().length);
-    renderer.domElement.dataset.geometries=String(renderer.info.memory.geometries);
-    renderer.domElement.dataset.textures=String(renderer.info.memory.textures);
-    const bodyEvent=host.hybrid?.world.lastEvent;
-    if(bodyEvent)renderer.domElement.dataset.bodyEvent=`${bodyEvent.type}:${bodyEvent.id}`;
-    else delete renderer.domElement.dataset.bodyEvent;
-  };
+  const canvasDiagnostics=createCanvasDiagnostics({dataset:renderer.domElement.dataset,host,input,salon,contactShadows,mascotFaces,mascotBubbles,freeBubbles,inclusions,eatenLetters,quality,pokes,
+    mascotBody:explorer.mascotBody,readingAttention,welcomeCue,memory:()=>renderer.info.memory,
+    state:()=>({document:liveDocument,time:simTime,paused,touch:liveTouch}),ui:()=>ui});
   const currentCheckpoint=():Checkpoint=>({engine:host.capture(),paused,time:simTime,moods:moods.snapshot()});
   const restore=async(checkpoint:Checkpoint,document:Readonly<SceneDocument>):Promise<void>=>{
     input.grab=null;input.controls.enabled=true;replayGrab=null;replayWalk=null;replayWalkId=null;replayJumpPending=false;replaySimulationPaused=false;commandReplay=null;
@@ -550,7 +483,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
               while(!playClock.complete){
                 const now=await nextAnimationFrame(signal),dt=Math.max(0,(now-previous)/1000);previous=now;
                 if(!paused){playTime=Math.min(source.durationMs,playTime+dt*1000);await playClock.advanceTo(playTime,signal);}
-                render();paintCanvasDataset();app.reportSimulation({time:playTime/1000,paused,status:"busy"});
+                render();canvasDiagnostics.paint();app.reportSimulation({time:playTime/1000,paused,status:"busy"});
                 ui?.setProgress(`Lecture · ${(playTime/1000).toFixed(1)} / ${(source.durationMs/1000).toFixed(1)} s`);
               }
               return {completed:true};
@@ -805,25 +738,11 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       host.sampleDiagnostics(now);
       const metrics=host.metrics();if(metrics?.error){paused=true;simulationError=metrics.error;}
       const settings=quality.observe(frameMs,now);if(settings){rendererHandle.setPixelBudget(settings.pixelBudget);caustics.setSize(settings.causticSize);}
-      paintCanvasDataset();
-      const liveTx=app.getState().presentation.transaction;
-      renderer.domElement.dataset.transaction=liveTx?liveTx.id:"";
-      if(!bootHitch&&frameMs>0&&frameMs<200){
-        frameSamples.push(frameMs);
-        if(frameSamples.length>180)frameSamples.shift();
-      }
-      if(frameSamples.length>=45){
-        const stats=distribution(frameSamples);
-        if(stats.p95Ms!==null)renderer.domElement.dataset.p95=stats.p95Ms.toFixed(1);
-        if(stats.medianMs!==null)renderer.domElement.dataset.median=stats.medianMs.toFixed(1);
-        renderer.domElement.dataset.frameSamples=String(stats.samples);
-      }
+      canvasDiagnostics.paint();
+      canvasDiagnostics.frame(frameMs,bootHitch,app.getState().presentation.transaction);
       if(now-lastPublish>500){
         lastPublish=now;app.reportSimulation({time:simTime,paused,status:simulationError?"error":paused?"paused":"running",error:simulationError});
-        if(collectDiagnostics){
-          const report=collector.snapshot();
-          ui?.setDiagnostics(JSON.stringify({engine:liveDocument.engine,environment:report.environment,phases:{preparation:report.preparationFrames,paused:report.pausedFrames,steady:report.frame.samples},rendererTrackedResources:{...renderer.info.memory},frame:report.frame,cpu:report.cpu,gpu:report.gpu,resources:metrics},null,2));
-        }
+        if(collectDiagnostics)canvasDiagnostics.report(collector.snapshot(),metrics);
         if(simulationError)ui?.setProgress(simulationError);
         else if(recording)ui?.setProgress(`Enregistrement · ${(recordingTimeline.elapsedMs/1000).toFixed(1)} s`);
         else if(metrics?.nearBoundary)ui?.setProgress("La matière approche de la limite du laboratoire.");

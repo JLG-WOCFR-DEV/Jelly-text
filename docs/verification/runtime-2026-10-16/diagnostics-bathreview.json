@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-16T13:55:05.816Z",
+  "base": "http://127.0.0.1:5273/",
+  "steps": [
+    {
+      "name": "01-bain",
+      "time": "1.266",
+      "face": "rest",
+      "eaten": "0",
+      "bodies": "6",
+      "floating": "6",
+      "ripples": null,
+      "event": "waveHit:2"
+    },
+    {
+      "name": "02-apres-8s",
+      "time": "8.407",
+      "face": "rest",
+      "eaten": "0",
+      "bodies": "6",
+      "floating": "6",
+      "ripples": null,
+      "event": "waveLift:2"
+    },
+    {
+      "name": "03-apres-16s",
+      "time": "16.461",
+      "face": "rest",
+      "eaten": "43",
+      "bodies": "5",
+      "floating": "5",
+      "ripples": null,
+      "event": "waveLift:4"
+    }
+  ]
+}

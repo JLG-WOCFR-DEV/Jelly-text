@@ -4,6 +4,7 @@ import { createDefaultDocument, createJellyApp, MockJellyRuntime } from "../src/
 import type { RecordedIntent } from "../src/services/recording.ts";
 import type { InteractionMode } from "../src/app/types.ts";
 import { JellyWorld } from "../src/physics/world.ts";
+import { createCanvasDiagnostics, type CanvasDiagnosticsPorts } from "../src/runtime/canvas-diagnostics.ts";
 
 let assertions=0;
 function assert(ok:unknown,message:string):void {assertions++;if(!ok)throw new Error(message);}
@@ -42,4 +43,26 @@ session.resetRecording();
 await app.dispatch({type:"select",ids:["mascot"]});await app.dispatch({type:"deleteSelection"});
 session.changeMode("explore");await turns();
 assert(input.mode==="move"&&!session.keys.enabled&&progress.includes("Ajoute une mascotte"),"missing mascot returns to move with the established message");
+const dataset:DOMStringMap={reach:"stale",caress:"1",readingPhase:"stale",bodyEvent:"stale"};
+let withPose=true;
+const counter={liveCount:()=>3};
+const diagnosticHost={...host,metrics:()=>({bricks:12,dirtyBricks:2,allocatedBufferBytes:42}),samples:()=>world.samples(),tethers:()=>[]} as unknown as CanvasDiagnosticsPorts["host"];
+const canvasDiagnostics=createCanvasDiagnostics({dataset,host:diagnosticHost,input:{grab:null},salon:{group:{visible:true},meshCount:13},contactShadows:{mesh:{count:1}},
+  mascotFaces:{pose:()=>undefined,report:()=>[]},mascotBubbles:counter,freeBubbles:counter,inclusions:counter,eatenLetters:counter,
+  quality:{getSettings:()=>({pixelBudget:1_000_000,causticSize:256})},pokes:new Map([[body.id,[1,2]]]),mascotBody:()=>withPose?body:null,
+  readingAttention:()=>undefined,welcomeCue:()=>undefined,memory:()=>({geometries:4,textures:5}),
+  state:()=>({document,time:1.23456,paused:true,touch:null}),ui:()=>null});
+canvasDiagnostics.paint();
+assert(dataset.simulationTime==="1.235"&&dataset.paused==="1"&&dataset.bricks==="12"&&dataset.allocated==="42","diagnostic precision and resource values remain established");
+assert(dataset.mascot===`${body.px.toFixed(3)},${body.py.toFixed(3)},${body.pz.toFixed(3)},${body.yaw.toFixed(3)}`&&dataset.taps==="2"&&dataset.freeBubbles==="3","pose and effect counters preserve formatting");
+assert(!("reach" in dataset)&&!("caress" in dataset)&&!("readingPhase" in dataset)&&!("bodyEvent" in dataset),"optional stale diagnostics are removed");
+withPose=false;canvasDiagnostics.paint();
+assert(!("mascot" in dataset)&&!("running" in dataset)&&!("contactDepth" in dataset),"missing mascot clears pose diagnostics");
+for(let i=0;i<44;i++)canvasDiagnostics.frame(16,false,null);
+assert(!("p95" in dataset),"frame statistics wait for 45 accepted frames");
+canvasDiagnostics.frame(18,false,{id:"test" as never});
+assert(dataset.p95==="16.0"&&dataset.median==="16.0"&&dataset.frameSamples==="45"&&dataset.transaction==="test","frame statistics and transaction preserve values");
+canvasDiagnostics.frame(900,false,null);canvasDiagnostics.frame(20,true,null);
+assert(dataset.frameSamples==="45"&&dataset.transaction==="","interruptions and boot frames do not contaminate frame samples");
+canvasDiagnostics.reset();assert(!("p95" in dataset)&&!("median" in dataset)&&dataset.frameSamples==="45","reset matches the existing contract, including the retained sample label");
 console.log(`verify-runtime: ${assertions} assertions passed`);
