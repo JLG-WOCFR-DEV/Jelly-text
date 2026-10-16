@@ -13,3 +13,5 @@ Preuves avant/après : artifacts/ui-refresh-2026-09-26. Parcours : scène → Aj
 ## Préférences apprises
 
 16 octobre 2026 : les portraits 2D des menus doivent être doux et accueillants. Le propriétaire trouve les anciennes projections du visage 3D presque terrifiantes. Dessiner pour leur petite taille : silhouettes rondes, petits yeux, sourires mesurés, sans grandes cavités noires ni sourcils menaçants. Les formes et les couleurs doivent correspondre au personnage choisi, avec une même famille visuelle dans Ajouter, Mascotte et Scènes.
+
+16 octobre 2026 : **le petit fantôme est le personnage par défaut**, à l’accueil et pour les nouveaux personnages. Les autres silhouettes restent des choix explicites.

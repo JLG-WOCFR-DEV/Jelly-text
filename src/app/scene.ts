@@ -4,7 +4,7 @@ import type { FlavorName } from "../flavors.ts";
 import { glyphAdvance, normalizeChar } from "../sdf/glyphs.ts";
 import { DEFAULT_GEOMETRY, DEFAULT_MATERIAL, LIGHT_PRESETS, PARAMETERS, RECIPES } from "./registry.ts";
 import { MAX_EATEN, type EatenLetter, type GeometryParameters, type MaterialParameters, type RecipeId, type SceneDocument, type SceneObject, type Vec3 } from "./types.ts";
-import { MASCOT_SHAPES, isMascotShape } from "../sdf/mascot-shapes.ts";
+import { DEFAULT_MASCOT_SHAPE, MASCOT_SHAPES, isMascotShape } from "../sdf/mascot-shapes.ts";
 
 export const MAX_SCENE_OBJECTS = 128;
 export const MAX_TEXT_LENGTH = 4096;
@@ -32,10 +32,12 @@ export function createDefaultDocument(): SceneDocument {
   };
 }
 
-/** Live first launch: the default blob plus the word JELLY. Tests keep `createDefaultDocument`. */
+/** Live first launch: the default character plus the word JELLY. */
 export function createWelcomeDocument(): SceneDocument {
   const document = createDefaultDocument();
   document.name = "JELLY";
+  document.objects[0]!.mascot = true;
+  document.objects[0]!.mascotShape = DEFAULT_MASCOT_SHAPE;
   appendText(document, "JELLY");
   return document;
 }

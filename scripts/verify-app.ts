@@ -35,8 +35,8 @@ throws(() => {
   decodeScene(JSON.stringify(raw));
 }, "an object without flavor is refused");
 equal(createWelcomeDocument().text, "JELLY", "the live welcome scene spells JELLY");
-assert(createWelcomeDocument().objects.some((object) => object.char === "blob"), "the welcome scene keeps the drop");
-assert(createWelcomeDocument().objects.every((object) => object.mascot !== true), "the welcome drop is not a mascot");
+assert(createWelcomeDocument().objects.some((object) => object.char === "blob"), "the welcome scene includes the character body");
+assert(createWelcomeDocument().objects[0]!.mascot === true && createWelcomeDocument().objects[0]!.mascotShape === "ghost", "the welcome character is the default little ghost");
 equal(createDefaultDocument().light.preset, "soft", "new scenes start in Studio bleu");
 
 const { app, adapter } = createMockApp();

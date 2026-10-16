@@ -4,7 +4,7 @@ import { expressionBoard, type FaceSituation } from "../graphics/expression.ts";
 import { FACE_LABELS, mountExpressionBoard } from "./expression-board.ts";
 import { paintMascotPortrait } from "./mascot-portrait.ts";
 import { createButton, el, labeled, section, select } from "./controls.ts";
-import { MASCOT_SHAPES, mascotShapeLabel, type MascotShape } from "../sdf/mascot-shapes.ts";
+import { DEFAULT_MASCOT_SHAPE, MASCOT_SHAPES, mascotShapeLabel, type MascotShape } from "../sdf/mascot-shapes.ts";
 import { onSoundChange, setSoundEnabled, soundEnabled } from "../jelly-sound.ts";
 import { companionEnabled, onCompanionPreferenceChange, setCompanionEnabled } from "../services/companion-memory.ts";
 
@@ -22,7 +22,7 @@ export function mountMascotPanel(app: JellyApp, options: {
   choose.dataset.testid = "mascot-target";
   const shape = select(MASCOT_SHAPES.map(value => ({ value: value.id, label: value.label })));
   shape.dataset.testid = "mascot-shape";
-  let addShape: MascotShape = "drop";
+  let addShape: MascotShape = DEFAULT_MASCOT_SHAPE;
   const preview = el("div", "mascot-reaction");
   const mark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   mark.setAttribute("viewBox", "0 0 64 72"); mark.setAttribute("aria-hidden", "true");
@@ -70,7 +70,7 @@ export function mountMascotPanel(app: JellyApp, options: {
     if (!allowed() || mode === "explore") return;
     pending = true; render(app.getState());
     try {
-      const result = await options.run({ type: "addBlob", mascot: true, ...(addShape !== "drop" ? { mascotShape: addShape } : {}) });
+      const result = await options.run({ type: "addBlob", mascot: true, mascotShape: addShape });
       const ids = result.ok ? (result.data as { ids?: string[] } | undefined)?.ids : undefined;
       if (ids?.length && !disposed) await options.run({ type: "select", ids });
     }

@@ -1,6 +1,6 @@
 import { parseText, type AppCommand, type AppState, type CommandResult, type JellyApp, type InteractionMode } from "../app/index.ts";
 import { bindSceneIsolation, createButton, createIconButton, el, labeled, select, setControlName } from "./controls.ts";
-import { MASCOT_SHAPES, type MascotShape } from "../sdf/mascot-shapes.ts";
+import { DEFAULT_MASCOT_SHAPE, MASCOT_SHAPES, type MascotShape } from "../sdf/mascot-shapes.ts";
 import { sceneTextSignal } from "./scene-text-signal.ts";
 import type { SceneTextSignal } from "../services/scene-reading.ts";
 import { mascotPortrait, paintMascotPortrait } from "./mascot-portrait.ts";
@@ -156,10 +156,10 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   capture.addEventListener("click", signalText);
   const objects = el("div", "add-objects");
   const mascotShape = select(MASCOT_SHAPES.map(shape => ({ value: shape.id, label: shape.label })));
-  mascotShape.value = "drop";
+  mascotShape.value = DEFAULT_MASCOT_SHAPE;
   mascotShape.dataset.testid = "add-mascot-shape";
   const blob = createButton("Goutte", () => insert({ type: "addBlob" }), onError);
-  const mascot = createButton("Mascotte", () => insert({ type: "addBlob", mascot: true, ...(mascotShape.value !== "drop" ? { mascotShape: mascotShape.value as MascotShape } : {}) }), onError);
+  const mascot = createButton("Mascotte", () => insert({ type: "addBlob", mascot: true, mascotShape: mascotShape.value as MascotShape }), onError);
   const block = createButton("Bloc", () => insert({ type: "addBlob", prop: "block" }), onError);
   const ramp = createButton("Rampe", () => insert({ type: "addBlob", prop: "ramp" }), onError);
   const post = createButton("Poteau", () => insert({ type: "addBlob", prop: "post" }), onError);
@@ -171,7 +171,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   const blobIcon = el("span", "object-preview preview-drop"); blobIcon.setAttribute("aria-hidden", "true");
   const mascotIcon = el("span", "object-preview preview-mascot"); mascotIcon.setAttribute("aria-hidden", "true");
   blobIcon.append(mascotPortrait("drop", "blueberry", false));
-  const mascotDrawing = mascotPortrait(); mascotIcon.append(mascotDrawing);
+  const mascotDrawing = mascotPortrait(DEFAULT_MASCOT_SHAPE); mascotIcon.append(mascotDrawing);
   const onMascotShape = () => paintMascotPortrait(mascotDrawing, mascotShape.value as MascotShape);
   mascotShape.addEventListener("change", onMascotShape);
   const blockIcon = el("span", "object-preview preview-block"); blockIcon.setAttribute("aria-hidden", "true");

@@ -11,6 +11,8 @@ export const MASCOT_SHAPES = [
   { id: "ghost", label: "Petit fantôme" },
 ] as const;
 export type MascotShape = typeof MASCOT_SHAPES[number]["id"];
+/** New character choice; an omitted shape in an existing document still means drop. */
+export const DEFAULT_MASCOT_SHAPE: MascotShape = "ghost";
 export function isMascotShape(value: unknown): value is MascotShape { return MASCOT_SHAPES.some(shape => shape.id === value); }
 export function mascotShapeCode(shape: MascotShape = "drop"): number { return MASCOT_SHAPES.findIndex(value => value.id === shape); }
 export function mascotShapeLabel(shape: MascotShape = "drop"): string { return MASCOT_SHAPES[mascotShapeCode(shape)]?.label ?? "Goutte"; }

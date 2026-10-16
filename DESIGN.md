@@ -84,6 +84,8 @@ Compact rounded rectangles distinguish controls from larger rounded surfaces. Th
 
 ## Components
 
+The default companion is **Petit fantôme**: the fresh welcome scene, initial character choices and the Mascotte/Duo presentation scenes use this silhouette. Other shapes remain explicit choices; saved characters keep their authored shape.
+
 - **Toolbar:** icon controls carry accessible French names. Move and deform expose their selected state; unavailable actions dim and disable. Keyboard focus has a visible two-pixel outline with an offset.
 - **Ajouter:** opens a labeled text field plus Goutte and Mascotte choices. Opening focuses the field; successful insertion closes the panel and returns focus to Ajouter. Escape closes it; an outside pointer closes it. Empty text cannot be submitted.
 - **Help:** provides short gesture instructions and a Compris action. Dismissal is remembered. Opening help closes Ajouter, and opening Ajouter closes help.

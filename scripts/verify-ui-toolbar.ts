@@ -52,7 +52,7 @@ assert(app.getState().document.objects.length === initialCount && !button("redo"
 button("redo").click(); await flush();
 assert(app.getState().document.text === "SOS", "Redo restores the word");
 button("open-add").click(); await flush(); button("add-mascot").click(); await flush();
-assert(app.getState().document.objects.at(-1)?.mascot === true, "Add mascot creates an actual scene object");
+assert(app.getState().document.objects.at(-1)?.mascot === true && app.getState().document.objects.at(-1)?.mascotShape === "ghost", "Add mascot creates the default ghost");
 button("open-add").click(); await flush();
 const shape = toolbar.element.querySelector('[data-testid="add-mascot-shape"]') as HTMLSelectElement;
 assert(shape.querySelectorAll("option").length === 6 && !shape.textContent?.includes("Haricot"), "the creator offers exactly the original drop and the five selected silhouettes");

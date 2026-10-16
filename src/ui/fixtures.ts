@@ -2,7 +2,7 @@ import { COLOR_OPTIONS, RECIPES, clone, createDefaultDocument, LIGHT_PRESETS, va
 import type { SceneDocument } from "../app/index.ts";
 import { DEFAULT_FLAVOR } from "../flavors.ts";
 import { SCENE_FIXTURES } from "../diagnostics/fixtures.ts";
-import { MASCOT_SHAPES, mascotShapeBounds } from "../sdf/mascot-shapes.ts";
+import { DEFAULT_MASCOT_SHAPE, MASCOT_SHAPES, mascotShapeBounds } from "../sdf/mascot-shapes.ts";
 import { LETTER } from "../constants.ts";
 import { BASIN } from "../physics/water.ts";
 
@@ -31,6 +31,7 @@ export const UI_SCENES = SCENE_FIXTURES.map((fixture) => {
   // Presentation belongs to this demonstration, never to scene decoding: an
   // imported/saved Studio bleu keeps its floor, light and camera verbatim.
   if (fixture.id === "mascot") {
+    for (const object of document.objects) if (object.mascot) object.mascotShape = DEFAULT_MASCOT_SHAPE;
     document.name = "Mascotte · Douceur au salon";
     document.floor = "salon";
     document.camera = { position: [.012, .062, .15], target: [0, .037, 0] };
@@ -45,8 +46,8 @@ duo.name = "Duo · Gelée et bonbon";
 duo.text = ""; duo.floor = "wood"; duo.quality = "high"; duo.fusionMode = "off";
 duo.camera = { position: [.07, .14, .42], target: [0, .038, 0] };
 duo.objects = [
-  { id: "duo-jelly", char: "blob", mascot: true, flavor: "blueberry", recipeId: "jelly", position: [-.055, .032, 0], geometry: clone(duo.defaults.geometry), parameters: clone(RECIPES.find(recipe => recipe.id === "jelly")!.parameters) },
-  { id: "duo-candy", char: "blob", mascot: true, flavor: "strawberry", recipeId: "bonbon", position: [.055, .032, 0], geometry: { ...duo.defaults.geometry, size: .85 }, parameters: clone(RECIPES.find(recipe => recipe.id === "bonbon")!.parameters) },
+  { id: "duo-jelly", char: "blob", mascot: true, mascotShape: DEFAULT_MASCOT_SHAPE, flavor: "blueberry", recipeId: "jelly", position: [-.055, .032, 0], geometry: clone(duo.defaults.geometry), parameters: clone(RECIPES.find(recipe => recipe.id === "jelly")!.parameters) },
+  { id: "duo-candy", char: "blob", mascot: true, mascotShape: DEFAULT_MASCOT_SHAPE, flavor: "strawberry", recipeId: "bonbon", position: [.055, .032, 0], geometry: { ...duo.defaults.geometry, size: .85 }, parameters: clone(RECIPES.find(recipe => recipe.id === "bonbon")!.parameters) },
 ];
 duo.cursorX = .16;
 UI_SCENES.push({ id: "duo", title: duo.name, description: "Deux mascottes indépendantes : une gelée souple et un petit bonbon qui rebondit. Fusion désactivée.", laboratoryCompatible: false, document: validateScene(duo) });

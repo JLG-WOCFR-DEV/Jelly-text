@@ -33,7 +33,7 @@ const shape = panel.element.querySelector('[data-testid="mascot-shape"]') as HTM
 shape.value = "bunny"; shape.dispatchEvent(new MiniEvent("change", { bubbles: true }) as unknown as Event); await flush();
 assert(app.getState().document.objects.find(object=>object.id===first)!.mascotShape === "bunny", "the shape control edits the selected live mascot");
 await app.dispatch({type:"undo"});
-assert(shape.value === "drop", "undo restores the original silhouette in both document and control");
+assert(shape.value === "ghost", "undo restores the default ghost in both document and control");
 button("mascot-add").click(); await flush();
 const second = app.getState().document.objects.filter(object => object.mascot)[1]!.id;
 assert(choose.value === second && choose.querySelectorAll("option").length === 2, `new mascots retain independent selectable identities (picker=${choose.value}, second=${second}, options=${choose.querySelectorAll("option").length})`);
