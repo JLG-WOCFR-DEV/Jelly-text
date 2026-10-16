@@ -30,6 +30,7 @@ import { yawWorldXZ, unyawWorldXZ } from "../sdf/mascot-profile.ts";
 import { mascotShapeBounds, type MascotShape } from "../sdf/mascot-shapes.ts";
 import type { SurfaceTouch } from "../gel-touch.ts";
 import { updateSolidContacts, type SolidDent } from "./solid-contact.ts";
+import { stepMascotControl, type MascotControl, type ClimbContact } from "./mascot-control.ts";
 
 export type WorldConfig = {
   fusionMode: "off" | "contact" | "slow";
@@ -99,6 +100,9 @@ export class JellyBody {
   gulp = 0;
   yaw = 0;
   walking = false;
+  control: MascotControl | null = null;
+  climbing: ClimbContact | null = null;
+  climbCooldown = 0;
   dents: SolidDent[] = [];
   config: WorldConfig = {...DEFAULT_WORLD_CONFIG};
 
@@ -490,6 +494,7 @@ export class JellyWorld {
         continue;
       }
       const poked = !!touch && touch.bodyId === body.id && !(grab && grab.bodyId === body.id);
+      if (body.control) stepMascotControl(body, this.solids, this.grounded(body), this.swimming(body), dt);
       // A finger poke has to wake a sleeper, otherwise the cage never leans and never relaxes.
       // No poke keeps the previous sleep skip.
       if (body.asleep && !(grab && grab.bodyId === body.id)) {
@@ -503,7 +508,7 @@ export class JellyWorld {
       if (grab && grab.bodyId === body.id) {
         this.integrateGrab(body, grab, dt);
       } else {
-        body.vy -= PHYS.gravity * dt;
+        if (!body.climbing) body.vy -= PHYS.gravity * dt;
         if (this.basin) applyBuoyancy(body, dt, this.time, reduced, this.water);
         const damp = Math.exp(-PHYS.airDamping * dt);
         body.vx *= damp;
@@ -694,6 +699,9 @@ export class JellyWorld {
     for (const body of this.bodies) {
       if (!Number.isFinite(body.yaw)) body.yaw = 0;
       body.walking = body.walking === true;
+      body.control ??= null;
+      body.climbing ??= null;
+      body.climbCooldown = Number.isFinite(body.climbCooldown) ? body.climbCooldown : 0;
       body.windup = Number.isFinite(body.windup) ? body.windup : 0;
       body.windupStrength = Number.isFinite(body.windupStrength) ? body.windupStrength : 0;
       body.swallowedBy = Number.isFinite(body.swallowedBy) ? body.swallowedBy : 0;

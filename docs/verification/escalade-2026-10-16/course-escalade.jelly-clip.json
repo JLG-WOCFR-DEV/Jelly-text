@@ -1,0 +1,330 @@
+{
+  "format": "jelly-clip",
+  "version": 1,
+  "scene": {
+    "format": "jelly-text",
+    "version": 1,
+    "name": "Recette escalade · salon",
+    "text": "",
+    "objects": [
+      {
+        "id": "hero",
+        "char": "blob",
+        "flavor": "blueberry",
+        "recipeId": "jelly",
+        "mascot": true,
+        "companionId": "mascot-ecrq82-bqgaxg",
+        "position": [
+          0.55,
+          0.035,
+          -0.35
+        ],
+        "geometry": {
+          "size": 1,
+          "spacing": 0.022,
+          "thickness": 1,
+          "roundness": 1
+        },
+        "parameters": {
+          "softness": 0.6,
+          "adhesion": 0.55,
+          "melt": 0.35,
+          "preserveLetters": 0.8
+        }
+      }
+    ],
+    "nextObjectId": 1,
+    "cursorX": 0.05,
+    "engine": "hybrid",
+    "quality": "high",
+    "fusionMode": "off",
+    "defaults": {
+      "flavor": "blueberry",
+      "recipeId": "jelly",
+      "geometry": {
+        "size": 1,
+        "spacing": 0.022,
+        "thickness": 1,
+        "roundness": 1
+      },
+      "parameters": {
+        "softness": 0.6,
+        "adhesion": 0.55,
+        "melt": 0.35,
+        "preserveLetters": 0.8
+      }
+    },
+    "light": {
+      "preset": "soft",
+      "azimuth": -22,
+      "elevation": 52,
+      "intensity": 0.88
+    },
+    "floor": "salon",
+    "camera": {
+      "position": [
+        0.55,
+        0.37,
+        0.32
+      ],
+      "target": [
+        0.55,
+        0.12,
+        -0.38
+      ]
+    },
+    "labProfile": "light"
+  },
+  "durationMs": 11399.899999952317,
+  "sampleHz": 60,
+  "events": [
+    {
+      "atMs": 0,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.19067262867780277,
+            0.08588336029784771
+          ],
+          "target": [
+            0.55,
+            0.035,
+            -0.35
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 0,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.19067262867780277,
+            0.08588336029784777
+          ],
+          "target": [
+            0.55,
+            0.035,
+            -0.35
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 7.699999964237122,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.19062845918230187,
+            0.08588336029784771
+          ],
+          "target": [
+            0.55,
+            0.034955830504499116,
+            -0.35
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 274.1999999642371,
+      "intent": {
+        "type": "walk",
+        "objectId": "hero",
+        "x": 0,
+        "z": -1,
+        "running": true
+      }
+    },
+    {
+      "atMs": 1408.7999999642366,
+      "intent": {
+        "type": "walk",
+        "objectId": "hero",
+        "x": 0,
+        "z": 0,
+        "running": true
+      }
+    },
+    {
+      "atMs": 1423.9999999642364,
+      "intent": {
+        "type": "walk",
+        "objectId": "hero",
+        "x": 0,
+        "z": 0,
+        "running": false
+      }
+    },
+    {
+      "atMs": 1441.0999999642368,
+      "intent": {
+        "type": "jump",
+        "objectId": "hero"
+      }
+    },
+    {
+      "atMs": 1707.4999999642364,
+      "intent": {
+        "type": "walk",
+        "objectId": "hero",
+        "x": 0,
+        "z": 0,
+        "active": false
+      }
+    },
+    {
+      "atMs": 1707.4999999642364,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.5897755505333298,
+            0.1276085898836563
+          ],
+          "target": [
+            0.55,
+            0.4343771737489789,
+            -0.3075068651125263
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 1707.4999999642364,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "moveObjects",
+          "positions": [
+            {
+              "id": "hero",
+              "position": [
+                0.55,
+                0.4343771737489789,
+                -0.3075068651125263
+              ]
+            }
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 1707.4999999642364,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.5897755505333298,
+            0.1276085898836563
+          ],
+          "target": [
+            0.55,
+            0.4343771737489789,
+            -0.3075068651125263
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 1843.7999999523158,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.5877262236690964,
+            0.15861362906677084
+          ],
+          "target": [
+            0.55,
+            0.43171876665116427,
+            -0.27820725058343954
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 10918.099999952316,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.18358510658057822,
+            0.31730596596863325
+          ],
+          "target": [
+            0.55,
+            0.02788,
+            -0.11866833245698602
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 10918.099999952316,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.18358510658057822,
+            0.31730596596863325
+          ],
+          "target": [
+            0.55,
+            0.02788,
+            -0.11866833245698602
+          ]
+        },
+        "selection": []
+      }
+    },
+    {
+      "atMs": 11001.499999952315,
+      "intent": {
+        "type": "command",
+        "command": {
+          "type": "setCamera",
+          "position": [
+            0.55,
+            0.18358510658057822,
+            0.31730596596863325
+          ],
+          "target": [
+            0.55,
+            0.02788,
+            -0.11866833245698602
+          ]
+        },
+        "selection": []
+      }
+    }
+  ],
+  "loop": false
+}

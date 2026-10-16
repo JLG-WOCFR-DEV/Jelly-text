@@ -7,6 +7,7 @@ import type { AppCommand, SceneDocument } from "../app/types.ts";
 import type { BodySample } from "../sdf/field.ts";
 import type { GrabState } from "../physics/world.ts";
 import type { Bounds } from "../sdf/bricks.ts";
+import { sceneSolids } from "../physics/scene-solids.ts";
 
 export type EngineCheckpoint={mode:"hybrid";state:HybridCheckpoint}|{mode:"volumetric"};
 /** Exactly one live simulation and surface. The host owns all engine resource transitions. */
@@ -70,6 +71,7 @@ export class EngineHost {
   async restore(checkpoint:EngineCheckpoint,doc:Readonly<SceneDocument>):Promise<void>{
     if(checkpoint.mode==="hybrid"&&this.hybrid){this.hybrid.restore(checkpoint.state);this.doc=doc;}
     else {await this.prepare(doc);if(checkpoint.mode==="hybrid")this.hybrid!.restore(checkpoint.state);}
+    if(this.hybrid)this.hybrid.world.solids=sceneSolids(doc);
   }
   sampleDiagnostics(now:number):void{this.hybrid?.surface.sampleDiagnostics(now);this.laboratory?.sampleDiagnostics(now);}
   metrics(){return this.hybrid?{...this.hybrid.metrics,particles:0,error:this.hybrid.metrics.overflow?"Capacité de maillage dépassée dans une brique.":null,nearBoundary:false}:this.laboratory?{...this.laboratory.metrics,bricks:0,dirtyBricks:0}:null;}

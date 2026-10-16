@@ -215,17 +215,26 @@ export class PlayInput {
   follow(x: number, y: number, z: number): void {
     if (this.grab) return;
     const target = this.controls.target;
-    const desiredY = Math.max(0.02, y * 0.35 + 0.02);
+    const desiredY = Math.max(0.02, y);
     const dx = x - target.x;
     const dy = desiredY - target.y;
     const dz = z - target.z;
-    const k = 0.05;
+    const k = 0.08;
     target.x += dx * k;
     target.y += dy * k;
     target.z += dz * k;
     this.camera.position.x += dx * k;
     this.camera.position.y += dy * k;
     this.camera.position.z += dz * k;
+    const lag = desiredY - target.y;
+    if (Math.abs(lag) > .07) {
+      const correction = lag - Math.sign(lag) * .07;
+      target.y += correction; this.camera.position.y += correction;
+    }
+    // A portrait framing cannot contain a climbing body and the apex of its jump.
+    const ox = this.camera.position.x - target.x, oy = this.camera.position.y - target.y, oz = this.camera.position.z - target.z;
+    const distance = Math.hypot(ox, oy, oz);
+    if (distance > 1e-6 && distance < .5) this.camera.position.set(target.x + ox * .5 / distance, target.y + oy * .5 / distance, target.z + oz * .5 / distance);
     if (this.camera.position.y < 0.08) this.camera.position.y = 0.08;
   }
 
@@ -355,7 +364,7 @@ export class PlayInput {
     this.explore?.up(event);
   };
 
-  private onWindowBlur = ():void => {this.hoverNdc=null;this.explore?.clear();this.finishPointer(true);};
+  private onWindowBlur = ():void => {this.hoverNdc=null;this.explore?.clear();this.finishPointer(true);if(this.mode==="explore")this.onEscape?.();};
   private finishAdmission(token:number, pending:PendingPointer, ok:boolean):void {
     if (this.admitToken !== token || this.pending !== pending || !this.grab) return;
     this.admitting=false;

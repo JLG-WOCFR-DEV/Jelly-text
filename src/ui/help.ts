@@ -15,14 +15,15 @@ export const HELP_ITEMS: readonly HelpItem[] = [
   { title: "Matière", text: "Dans Matière : Souplesse et Fonte. Adhérence s’y ajoute en Hybride. Elles suivent la sélection, sinon les prochaines formes." },
   { title: "Couleur", text: "Yuzu, cassis, cola et tofu soyeux gardent une inclusion visible à travers la gelée : un quartier, des baies, un cube, un bloc." },
   { title: "Rebondir", text: "Espace, hors d’un champ, fait rebondir la sélection." },
-  { title: "Explorer", text: "ZQSD ou flèches pour marcher, Espace saute, Échap quitte. Le clavier marche même si Explorer a encore le focus. Tu peux entrer dans les lettres." },
+  { title: "Incarner", text: "Sélectionne une mascotte, puis Incarner. ZQSD ou flèches pour marcher, Maj pour courir, Espace pour sauter, Échap pour quitter. Le clavier marche même si Incarner a encore le focus. Tu peux entrer dans les lettres." },
+  { title: "Grimper", text: "Avance contre un mur du salon, un bloc ou un poteau pour monter. Relâche pour rester collé, recule ou saute pour te détacher. Il faut un peu d’adhérence." },
   { title: "Obstacles", text: "Ajouter → Bloc ou Rampe. Collision solide, sans gelée ni fusion." },
   { title: "Machine à vagues", text: "Choisis le Bassin d’eau dans Réglages → Lumière, puis Arrêt, Douce, Houle ou Tempête. Toucher le caisson change aussi le mode. En mouvement réduit, la machine est limitée à Douce." },
   { title: "Visage", text: "Le visage cligne, regarde et réagit à la marche, à la prise, au saut et au rebond. Au survol, la gelée se penche vers le pointeur. Un passage léger envoie une onde. Au relâchement, elle sonne, plus aiguë si elle est ferme." },
-  { title: "Fusionner", text: "Rapproche deux formes, ou marche dedans en Explorer. Deux visages restent distincts." },
+  { title: "Fusionner", text: "Rapproche deux formes, ou marche dedans avec Incarner. Deux visages restent distincts." },
   { title: "Hybride", text: "Lettres souples. Cmd ou Ctrl+Z annule. La qualité Éco réduit les bulles internes." },
   { id: "laboratory", title: "Laboratoire", text: "Trois formes max. Léger est le profil proposé." },
-  { title: "Limites", text: "Pas de vidéo, pas de fond transparent. Promenade tactile plus tard. Une erreur reste visible jusqu’au prochain geste." },
+  { title: "Limites", text: "Pas de vidéo, pas de fond transparent. Une erreur reste visible jusqu’au prochain geste." },
 ];
 
 export function helpItems(laboratory: boolean): readonly HelpItem[] {

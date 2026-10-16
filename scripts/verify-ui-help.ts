@@ -31,11 +31,11 @@ assert((first.element.querySelector('[data-testid="help-full"]') as HTMLElement)
 assert(HELP_ITEMS.length >= 5, "help covers the first gestures and engine limits");
 assert(HELP_ITEMS.some((item) => item.text.includes("Pas de vidéo")), "limits mention the missing video export");
 assert(HELP_ITEMS.some((item) => item.text.includes("Ajouter") && item.text.includes("Texte")), "help describes explicit text insertion");
-assert(HELP_ITEMS.some((item) => item.title === "Explorer" && item.text.includes("ZQSD")), "help documents AZERTY exploration");
-assert(HELP_ITEMS.some((item) => item.title === "Explorer" && item.text.includes("entrer dans les lettres")), "help mentions walking into letters");
+assert(HELP_ITEMS.some((item) => item.title === "Incarner" && item.text.includes("ZQSD")), "help documents AZERTY exploration");
+assert(HELP_ITEMS.some((item) => item.title === "Incarner" && item.text.includes("entrer dans les lettres")), "help mentions walking into letters");
 assert(HELP_ITEMS.some((item) => item.title === "Obstacles" && item.text.includes("Bloc") && item.text.includes("Rampe")), "help documents solid obstacles");
 assert(HELP_ITEMS.some((item) => item.title === "Limites" && item.text.includes("erreur")), "help mentions recoverable errors");
-assert(HELP_ITEMS.some((item) => item.title === "Explorer" && item.text.includes("focus")), "help says locomotion works while Explorer keeps focus");
+assert(HELP_ITEMS.some((item) => item.title === "Incarner" && item.text.includes("focus")), "help says locomotion works while Explorer keeps focus");
 assert(HELP_ITEMS.some((item) => item.title === "Fusionner" && item.text.includes("Deux visages")), "help keeps two faces distinct");
 assert(HELP_ITEMS.some((item) => item.title === "Rebondir" && item.text.includes("Espace")), "help documents bounce on Space");
 assert(HELP_ITEMS.some((item) => item.title === "Visage" && item.text.includes("cligne") && item.text.includes("marche")), "help mentions the reacting face");

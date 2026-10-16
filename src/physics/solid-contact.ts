@@ -11,7 +11,7 @@ type ContactBody = { px:number; py:number; pz:number; vx:number; vz:number; dent
 const clamp=(x:number,a:number,b:number)=>Math.min(b,Math.max(a,x));
 
 /** Side distance and outward normal, with a true circular footprint for posts. */
-function side(solid:SolidBody,x:number,z:number):{distance:number;nx:number;nz:number} {
+export function solidSide(solid:SolidBody,x:number,z:number):{distance:number;nx:number;nz:number} {
   const dx=x-solid.px,dz=z-solid.pz;
   if(solid.kind==="post"){
     const length=Math.hypot(dx,dz);
@@ -24,7 +24,7 @@ function side(solid:SolidBody,x:number,z:number):{distance:number;nx:number;nz:n
 
 /** Rest-space radius in a horizontal direction; neither meshing padding nor
  * the broad collision sphere determines how wide the visible gel is. */
-function footprint(sample:BodySample,nx:number,nz:number):number {
+export function bodyFootprint(sample:BodySample,nx:number,nz:number):number {
   const size=(sample.geometry?.size??1)*Math.max(.04,sample.scale*(1-sample.slurp*.88));
   const [lx,lz]=unyawWorldXZ(nx,nz,sample.yaw??0);
   if(sample.mascot && sample.mascotShape && sample.mascotShape!=="drop"){const point=mascotRestPoint(lx,0,lz,sample.mascotShape);return Math.hypot(point[0],point[2])*size/Math.sqrt(Math.max(.42,sample.squash));}
@@ -41,7 +41,7 @@ export function updateSolidContacts(body:ContactBody,solids:readonly SolidBody[]
     const top=solid.py+solid.hy,bottom=solid.py-solid.hy;
     // Ramps retain their walkable slope; tops retain their support solver.
     if(solid.kind==="ramp"||sample.py>top+.002||sample.py+sample.radius<bottom)continue;
-    const contact=side(solid,sample.px,sample.pz),extent=footprint(sample,contact.nx,contact.nz);
+    const contact=solidSide(solid,sample.px,sample.pz),extent=bodyFootprint(sample,contact.nx,contact.nz);
     const overlap=extent-contact.distance;
     if(overlap<=.0001)continue;
     const sy=Math.max(.42,sample.squash),sxz=Math.sqrt(sy);

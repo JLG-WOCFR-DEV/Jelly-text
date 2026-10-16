@@ -31,6 +31,12 @@ assert(!input.buttons().left, "losing pointer capture cannot leave walking stuck
 node("jump").dispatchEvent(pointer("pointerdown", 4));
 assert(input.consumeJump() && !input.consumeJump(), "held jump sends one actual impulse");
 node("jump").dispatchEvent(pointer("pointerup", 4));
+node("run").dispatchEvent(pointer("pointerdown", 11));
+node("forward").dispatchEvent(pointer("pointerdown", 12));
+assert(input.buttons().run && input.buttons().forward, "running can be held alongside a direction on touch screens");
+node("run").dispatchEvent(pointer("pointercancel", 11));
+assert(!input.buttons().run && input.buttons().forward, "cancelling run preserves the held direction");
+node("forward").dispatchEvent(pointer("pointerup", 12));
 node("forward").dispatchEvent(pointer("pointerdown", 5, 2));
 assert(!input.buttons().forward, "secondary mouse buttons do not drive the mascot");
 const down = key("keydown", "Enter"); node("back").dispatchEvent(down);

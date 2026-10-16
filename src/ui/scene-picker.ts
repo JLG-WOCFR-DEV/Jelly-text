@@ -36,7 +36,7 @@ const SCENE_COPY: Record<string, { title: string; line: string }> = {
   oo: { title: "Contact", line: "Deux lettres qui se touchent et gardent leurs ouvertures." },
   spread: { title: "Écartées", line: "Trois lettres loin l’une de l’autre, pour un détail local." },
   b8: { title: "Petites ouvertures", line: "B et 8, pour voir les trous de la gelée." },
-  walk: { title: "Promenade", line: "Une mascotte devant JELLY. ZQSD marche, Espace saute." },
+  walk: { title: "Promenade", line: "Une mascotte devant JELLY. ZQSD marche, Maj court, Espace saute." },
   fusion: { title: "Fusion", line: "Approche le personnage sur le côté d’une lettre." },
   garden: { title: "Petit jardin", line: "Monte la rampe, puis va vers les lettres." },
   squeeze: { title: "Passage étroit", line: "Fais passer la mascotte entre les poteaux : la gelée se resserre puis reprend sa forme." },

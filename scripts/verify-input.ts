@@ -45,6 +45,12 @@ function keyboard(key:string,target:TestElement,extras:Record<string,unknown>={}
 }
 const camera=new THREE.PerspectiveCamera(36,1280/720,.01,10);camera.position.set(0,.15,.4);
 const canvas=new TestElement('CANVAS');const input=new PlayInput(camera,canvas as unknown as HTMLCanvasElement);
+input.controls.target.set(0, 0, 0); camera.position.set(0, .04, .12);
+input.follow(0, .35, 0);
+assert(.35 - input.controls.target.y <= .07 + 1e-9, 'fast vertical motion cannot leave the body outside the followed frame');
+for (let i = 0; i < 120; i++) input.follow(0, .35, 0);
+assert(input.controls.target.y > .34 && camera.position.distanceTo(input.controls.target) >= .5 - 1e-9, 'exploration follows the full body height and leaves room for wall jumps');
+input.controls.target.set(0, 0, 0); camera.position.set(0, .15, .4);
 let insertions:string[]=[];input.typed=char=>insertions.push(char);
 const editor=new TestElement();editor.setAttribute('contenteditable','true');const child=new TestElement('SPAN');child.parentElement=editor;
 win.dispatchEvent(keyboard('A',child));
@@ -151,6 +157,9 @@ chromeButton.setAttribute('data-testid','tool-explore');
 doc.activeElement=chromeButton;
 win.dispatchEvent(keyboard('Escape',chromeButton));
 assert(escapes===exploreEscapes+1,'Escape still leaves explore while its command keeps focus');
+const beforeBlur = escapes;
+win.dispatchEvent(new Event('blur'));
+assert(escapes===beforeBlur+1,'losing window focus leaves Explorer so a wall grip cannot remain active');
 doc.activeElement=null;
 explore.clear();
 const field=new TestInput();

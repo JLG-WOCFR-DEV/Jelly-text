@@ -12,7 +12,7 @@ export type RecordedIntent =
   | { type: "grab-start"; objectId: string; localPoint: Vector3Tuple; target: Vector3Tuple }
   | { type: "grab-move"; objectId: string; target: Vector3Tuple }
   | { type: "grab-end"; objectId: string }
-  | { type: "walk"; objectId: string; x: number; z: number }
+  | { type: "walk"; objectId: string; x: number; z: number; running?: boolean; active?: boolean }
   | { type: "jump"; objectId: string }
   | { type: "bounce"; objectId: string }
   | RecordedCommandIntent;
@@ -61,7 +61,9 @@ function validIntent(value: unknown): value is RecordedIntent {
   if (intent.type === "walk") {
     return typeof intent.x === "number" && Number.isFinite(intent.x)
       && typeof intent.z === "number" && Number.isFinite(intent.z)
-      && Math.hypot(intent.x, intent.z) <= 1.01;
+      && Math.hypot(intent.x, intent.z) <= 1.01
+      && (intent.running === undefined || typeof intent.running === "boolean")
+      && (intent.active === undefined || typeof intent.active === "boolean");
   }
   if (intent.type === "jump" || intent.type === "bounce") return true;
   return intent.type === "grab-end";
@@ -78,7 +80,7 @@ export class GestureRecorder<Scene> {
   private events: TimedIntent[] = [];
   private pendingMove: TimedIntent | null = null;
   private activeObject: string | null = null;
-  private lastWalk: { x: number; z: number } | null = null;
+  private lastWalk: Extract<RecordedIntent, { type: "walk" }> | null = null;
   private lastInputMs = 0;
   private finished = false;
 
@@ -101,10 +103,11 @@ export class GestureRecorder<Scene> {
     this.lastInputMs = atMs;
     const event = { atMs, intent: structuredClone(intent) };
     if (intent.type === "walk") {
-      if (this.lastWalk && intent.x === this.lastWalk.x && intent.z === this.lastWalk.z) return;
+      if (this.lastWalk && intent.objectId === this.lastWalk.objectId && intent.x === this.lastWalk.x && intent.z === this.lastWalk.z
+        && !!intent.running === !!this.lastWalk.running && (intent.active !== false) === (this.lastWalk.active !== false)) return;
       this.flushMove();
       this.append(event);
-      this.lastWalk = { x: intent.x, z: intent.z };
+      this.lastWalk = { ...intent };
       return;
     }
     if (intent.type === "grab-move") {
@@ -219,7 +222,7 @@ export class ReplayClock {
           } else if (event.intent.type === "grab-end") this.active = null;
           checkAbort(signal);
         }
-        if (this.elapsed >= targetMs - 1e-7) break;
+        if (this.elapsed >= targetMs - 1e-7) { this.elapsed = targetMs; break; }
         const nextEvent = this.clip.events[this.cursor]?.atMs ?? Infinity;
         const nextTick = (Math.floor((this.elapsed + 1e-7) / this.stepMs) + 1) * this.stepMs;
         const next = Math.min(targetMs, nextEvent, nextTick);

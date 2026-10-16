@@ -338,6 +338,11 @@ assert(deltas.every((dt) => dt <= 1 / 240 + 1e-9), "replay uses bounded fixed ti
 assert(applied[0].type === "grab-start" && applied.at(-1)!.type === "grab-end" && replay.complete, "discrete gestures delivered in order");
 await replay.advanceTo(1000.4);
 assert(replay.complete, "a frame past the duration completes instead of throwing");
+const fractionalDuration = 10658.9;
+const endReplay = new ReplayClock({ ...clip, durationMs: fractionalDuration, events: [] }, { apply() {}, step() {} });
+await endReplay.advanceTo(fractionalDuration - 5e-8);
+await endReplay.advanceTo(fractionalDuration);
+assert(endReplay.complete && endReplay.elapsedMs === fractionalDuration, "the final fractional frame closes the transport despite tick tolerance");
 await rejects(() => replay.advanceTo(200), "backwards seek requires restored scene");
 const abortedReplay = new AbortController(); abortedReplay.abort();
 await rejects(() => new ReplayClock(clip, { apply() {}, step() {} }).advanceTo(100, abortedReplay.signal), "replay cancellation honored");

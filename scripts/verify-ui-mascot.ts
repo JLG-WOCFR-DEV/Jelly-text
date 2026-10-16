@@ -70,7 +70,7 @@ panel.setMode("move");
 button("mascot-explore").click(); await flush();
 assert(currentMode === "explore" && choose.disabled && button("mascot-bounce").disabled, "explore protects the chosen mascot and disables competing actions");
 const exploreTx = app.beginTransaction("Explorer");
-assert(!button("mascot-explore").disabled && button("mascot-explore").textContent === "Quitter l’exploration", "exploration can be exited during its own transaction");
+assert(!button("mascot-explore").disabled && button("mascot-explore").textContent === "Quitter la mascotte", "exploration can be exited during its own transaction");
 button("mascot-explore").click(); await flush();
 assert(currentMode === "move", "exit restores the move tool");
 await app.commitTransaction(exploreTx);

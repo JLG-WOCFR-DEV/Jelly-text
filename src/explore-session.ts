@@ -28,18 +28,19 @@ export function followLookHeight(py: number): number {
   return Math.max(0.02, py);
 }
 
-export const EXPLORE_NEED_MASCOT = "Ajoute une mascotte pour explorer.";
+export const EXPLORE_NEED_MASCOT = "Ajoute une mascotte pour l’incarner.";
 
 export function exploreMascotId(objects: readonly { id: string; mascot?: boolean }[], selection: readonly string[] = []): string | null {
   return objects.find(object => object.mascot && selection.includes(object.id))?.id ?? objects.find((object) => object.mascot)?.id ?? null;
 }
 
-export function walkSignature(walk: { x: number; z: number }): string {
-  return `${walk.x},${walk.z}`;
+type RecordedWalk = { x: number; z: number; running?: boolean };
+export function walkSignature(walk: RecordedWalk): string {
+  return `${walk.x},${walk.z}${walk.running ? ",run" : ""}`;
 }
 
 /** Direction changes (and the first stop after motion) are the only walk events a clip needs. */
-export function walkRecordingDelta(previous: string, walk: { x: number; z: number }): { sig: string; emit: { x: number; z: number } | null } {
+export function walkRecordingDelta(previous: string, walk: RecordedWalk): { sig: string; emit: RecordedWalk | null } {
   const sig = walkSignature(walk);
   if (sig === previous) return { sig, emit: null };
   if (sig === "0,0" && previous === "") return { sig, emit: null };

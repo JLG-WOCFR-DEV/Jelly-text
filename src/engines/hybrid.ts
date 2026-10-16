@@ -5,6 +5,7 @@ import { bodyBounds, type Bounds } from "../sdf/bricks.ts";
 import type { SceneDocument, SceneObject } from "../app/types.ts";
 import { PHYS } from "../constants.ts";
 import type { SurfaceTouch } from "../gel-touch.ts";
+import { sceneSolids } from "../physics/scene-solids.ts";
 
 export type HybridCheckpoint={world:WorldSnapshot;ids:[string,number][];accumulator:number};
 export type HybridFrameStep={requestedSeconds:number;acceptedSeconds:number;discardedSeconds:number;substeps:number;remainderSeconds:number};
@@ -22,6 +23,7 @@ export class HybridEngine {
   load(doc:Readonly<SceneDocument>):void{
     this.world.reset(true);this.world.removeBodies(this.world.bodies.map(b=>b.id));this.ids.clear();this.accumulator=0;
     this.world.configureDefaults({...doc.defaults.parameters,...doc.defaults.geometry,fusionMode:doc.fusionMode});
+    this.world.solids=sceneSolids(doc);
     this.world.setBasin(doc.floor === "pool");this.world.setWaterQuality(doc.quality);
     if(this.world.basin)this.world.setWaveMachine(doc.waveMachine?.mode??"off",this.reduced());
     for(const object of doc.objects)if(!object.prop)this.add(object,doc.fusionMode);
@@ -37,6 +39,7 @@ export class HybridEngine {
     [b.px,b.py,b.pz]=object.position;b.scale=1;b.vx=b.vy=b.vz=0;
   }
   applyDocument(next:Readonly<SceneDocument>,previous:Readonly<SceneDocument>):void{
+    this.world.solids=sceneSolids(next);
     this.world.setBasin(next.floor === "pool");this.world.setWaterQuality(next.quality);
     if(this.world.basin)this.world.setWaveMachine(next.waveMachine?.mode??"off",this.reduced());
     const live=new Set(next.objects.map(o=>o.id));

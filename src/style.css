@@ -247,7 +247,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .explore-direction[data-direction="back"] svg { transform: rotate(180deg); }
 .explore-direction[data-direction="right"] svg { transform: rotate(90deg); }
 .explore-pad-controls .chrome-button[aria-pressed="true"] { color: white; background: var(--studio-accent); }
-.explore-jump { min-width: 88px; height: 54px; background: var(--studio-accent); color: white; }
+.explore-pad-actions { display: grid; gap: 6px; }
+.explore-jump, .explore-run { min-width: 88px; height: 48px; }
+.explore-jump { background: var(--studio-accent); color: white; }
+.explore-climb-hint { margin: 10px 0 0; }
 .control-label { font-size: 13px; font-weight: 500; }
 .control-field { display: flex; flex-direction: column; gap: 5px; margin: 4px 0; min-width: 0; }
 .control-field input:not([type="range"]), .control-field select, .control-field textarea, .library-row input { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fffbf4; font-size: 14px; }

@@ -4,6 +4,7 @@ export type ExploreButtons = {
   left: boolean;
   right: boolean;
   jump: boolean;
+  run: boolean;
 };
 export type ExploreControl = keyof ExploreButtons;
 
@@ -12,13 +13,14 @@ const BACK = new Set(["s", "arrowdown"]);
 const LEFT = new Set(["q", "a", "arrowleft"]);
 const RIGHT = new Set(["d", "arrowright"]);
 
-export function exploreKey(key: string): "forward" | "back" | "left" | "right" | "jump" | "leave" | null {
-  const k = key.length === 1 ? key.toLowerCase() : key.toLowerCase();
+export function exploreKey(key: string): ExploreControl | "leave" | null {
+  const k = key.toLowerCase();
   if (FORWARD.has(k)) return "forward";
   if (BACK.has(k)) return "back";
   if (LEFT.has(k)) return "left";
   if (RIGHT.has(k)) return "right";
   if (k === " " || k === "spacebar" || k === "space") return "jump";
+  if (k === "shift") return "run";
   if (k === "escape") return "leave";
   return null;
 }
@@ -28,18 +30,20 @@ export function exploreConsumes(event: KeyboardEvent): boolean {
 }
 
 export class ExploreInput {
-  private held = new Set<"forward" | "back" | "left" | "right">();
+  private held = new Map<string, ExploreControl>();
   private jumpPressed = false;
   private controls = new Set<ExploreControl>();
   enabled = false;
 
   buttons(): ExploreButtons {
+    const held = new Set(this.held.values());
     return {
-      forward: this.held.has("forward") || this.controls.has("forward"),
-      back: this.held.has("back") || this.controls.has("back"),
-      left: this.held.has("left") || this.controls.has("left"),
-      right: this.held.has("right") || this.controls.has("right"),
+      forward: held.has("forward") || this.controls.has("forward"),
+      back: held.has("back") || this.controls.has("back"),
+      left: held.has("left") || this.controls.has("left"),
+      right: held.has("right") || this.controls.has("right"),
       jump: this.jumpPressed,
+      run: held.has("run") || this.controls.has("run"),
     };
   }
 
@@ -59,14 +63,12 @@ export class ExploreInput {
       if (!event.repeat) this.jumpPressed = true;
       return true;
     }
-    this.held.add(action);
+    this.held.set(event.code || event.key.toLowerCase(), action);
     return true;
   }
 
   up(event: KeyboardEvent): void {
-    const action = exploreKey(event.key);
-    if (!action || action === "leave" || action === "jump") return;
-    this.held.delete(action);
+    this.held.delete(event.code || event.key.toLowerCase());
   }
 
   consumeJump(): boolean {
@@ -83,7 +85,7 @@ export class ExploreInput {
 }
 
 export function walkVector(
-  buttons: ExploreButtons,
+  buttons: Pick<ExploreButtons, "forward" | "back" | "left" | "right"> & Partial<ExploreButtons>,
   cameraForwardX: number,
   cameraForwardZ: number,
 ): { x: number; z: number } {
@@ -105,6 +107,7 @@ export const EXPLORE_SPEED = 0.22;
 export const EXPLORE_ACCEL = 2.4;
 export const EXPLORE_BRAKE = 3.2;
 export const EXPLORE_JUMP = 0.92;
+export const EXPLORE_RUN = 2;
 /** In the basin, walking becomes swimming: slower, gliding, and a jump is a small hop that splashes. */
 export const SWIM = { speed: .6, accel: .7, brake: .5, hop: .5 } as const;
 
@@ -137,12 +140,13 @@ export function applyWalk(
   grounded: boolean,
   dt: number,
   swimming = false,
+  running = false,
 ): void {
   const moving = !!(walk.x || walk.z);
   const rate = swimming ? (moving ? EXPLORE_ACCEL * SWIM.accel : EXPLORE_BRAKE * SWIM.brake)
     : grounded ? (moving ? EXPLORE_ACCEL : EXPLORE_BRAKE) : EXPLORE_ACCEL * 0.4;
   const k = 1 - Math.exp(-rate * dt);
-  const speed = EXPLORE_SPEED * (swimming ? SWIM.speed : 1);
+  const speed = EXPLORE_SPEED * (swimming ? SWIM.speed : 1) * (running ? EXPLORE_RUN : 1);
   body.vx += (walk.x * speed - body.vx) * k;
   body.vz += (walk.z * speed - body.vz) * k;
   body.walking = !!(walk.x || walk.z);

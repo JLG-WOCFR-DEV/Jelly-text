@@ -11,7 +11,8 @@ export function mountExplorePad(options: {
   element.setAttribute("aria-label", "Commandes de la mascotte");
   element.hidden = element.inert = true;
   const head = el("div", "explore-pad-head");
-  const hint = el("p", "control-hint", "Maintiens une flèche pour marcher.");
+  const instructions = "ZQSD · Maj courir · Espace sauter";
+  const hint = el("p", "control-hint", instructions);
   hint.id = "explore-pad-hint";
   const leave = createButton("Terminer", options.onLeave);
   leave.dataset.testid = "explore-leave";
@@ -20,6 +21,8 @@ export function mountExplorePad(options: {
   const directions = el("div", "explore-directions");
   directions.setAttribute("role", "group"); directions.setAttribute("aria-label", "Marcher");
   controls.append(directions);
+  const actions = el("div", "explore-pad-actions");
+  controls.append(actions);
   const nodes = new Map<ExploreControl, HTMLButtonElement>();
   const owners = new Map<ExploreControl, Set<string>>();
   const captures = new Map<number, HTMLButtonElement>();
@@ -45,13 +48,14 @@ export function mountExplorePad(options: {
     for (const timer of timers) clearTimeout(timer);
     timers.clear();
   };
-  const names: Record<ExploreControl, string> = { forward: "Avancer", back: "Reculer", left: "Aller à gauche", right: "Aller à droite", jump: "Faire sauter la mascotte" };
-  for (const action of ["forward", "left", "back", "right", "jump"] as const) {
-    const node = el("button", action === "jump" ? "chrome-button explore-jump" : "chrome-button explore-direction");
+  const names: Record<ExploreControl, string> = { forward: "Avancer", back: "Reculer", left: "Aller à gauche", right: "Aller à droite", jump: "Faire sauter la mascotte", run: "Maintenir pour courir" };
+  for (const action of ["forward", "left", "back", "right", "run", "jump"] as const) {
+    const auxiliary = action === "jump" || action === "run";
+    const node = el("button", auxiliary ? `chrome-button explore-${action}` : "chrome-button explore-direction");
     node.type = "button"; node.dataset.testid = `explore-${action}`; node.dataset.direction = action;
     node.setAttribute("aria-label", names[action]); node.setAttribute("aria-pressed", "false");
     node.setAttribute("aria-describedby", hint.id);
-    if (action === "jump") node.textContent = "Sauter";
+    if (auxiliary) node.textContent = action === "jump" ? "Sauter" : "Courir";
     else {
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
@@ -100,9 +104,9 @@ export function mountExplorePad(options: {
       node.removeEventListener("click", click); node.removeEventListener("blur", blur);
       window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
     });
-    if (action === "jump") controls.append(node); else directions.append(node);
+    if (auxiliary) actions.append(node); else directions.append(node);
   }
-  element.append(head, controls);
+  element.append(head, controls, el("p", "control-hint explore-climb-hint", "Avance contre un mur pour grimper. Relâche pour rester collé ; recule ou saute pour lâcher."));
   const visibility = () => { if (document.hidden) clear(); };
   window.addEventListener("blur", clear); document.addEventListener("visibilitychange", visibility);
   return {
@@ -114,7 +118,7 @@ export function mountExplorePad(options: {
       enabled = next;
       element.hidden = element.inert = !active;
       for (const node of nodes.values()) node.disabled = !enabled;
-      hint.textContent = available ? "Maintiens une flèche pour marcher." : "Commandes suspendues · reprends pour jouer.";
+      hint.textContent = available ? instructions : "Commandes suspendues · reprends pour jouer.";
     },
     dispose() { clear(); disposed = true; cleanups.forEach(cleanup => cleanup()); window.removeEventListener("blur", clear); document.removeEventListener("visibilitychange", visibility); element.remove(); },
   };

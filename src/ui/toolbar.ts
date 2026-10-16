@@ -53,7 +53,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   const move = createIconButton("Déplacer les objets", "move", () => chooseMode("move"), onError);
   const deform = createIconButton("Malaxer la gelée", "hand", () => chooseMode("deform"), onError);
   const bounce = createIconButton("Faire rebondir", "bounce", () => options.onBounce?.(), onError);
-  const explore = createIconButton("Explorer", "explore", () => chooseMode(mode === "explore" ? "move" : "explore"), onError);
+  const explore = createIconButton("Incarner une mascotte", "explore", () => chooseMode(mode === "explore" ? "move" : "explore"), onError);
   const home = createIconButton("Revenir au départ", "home", () => options.onExploreReturn?.(), onError);
   move.dataset.testid = "tool-move"; deform.dataset.testid = "tool-deform";
   bounce.dataset.testid = "tool-bounce"; explore.dataset.testid = "tool-explore"; home.dataset.testid = "tool-explore-return";
@@ -86,7 +86,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   brand.append(el("strong", "studio-wordmark", "Jelly Text"), metadata);
   const rail = el("div", "studio-tool-rail");
   rail.append(history, tools, view, utility);
-  for (const [control, text] of [[move, "Déplacer"], [deform, "Malaxer"], [explore, "Explorer"]] as const) {
+  for (const [control, text] of [[move, "Déplacer"], [deform, "Malaxer"], [explore, "Incarner"]] as const) {
     control.classList.add("tool-labeled");
     const label = el("span", "tool-label", text);
     label.setAttribute("aria-hidden", "true");
