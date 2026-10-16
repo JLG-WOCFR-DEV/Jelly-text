@@ -28,3 +28,9 @@ La fixture observe les positions et projette la mascotte pour cliquer dessus. El
 - `npm run check` complet : Portly `tmp_07fe2ef4`, vert, TypeScript et distribution inclus.
 
 Les tests CPU ne constituent pas une mesure de performance sur téléphone.
+
+## Publication vérifiée
+
+Version 3 sur [la démo publique](https://jelly-text-playground.jewoc.chatgpt.site/), déploiement réussi à 15:07:52 UTC. Le build est issu de la révision applicative `eca27bf4b8b1f4455cb65e05ad860e8e5e46e2d5` (les ajouts de mobilier et de contrôle sont dans `89275a8`).
+
+`review-public-controls.mjs`, Portly `tmp_e185a7b9`, passe dans un contexte visiteur sans connexion : sélection réelle, action **Incarner**, entrée en contrôle et retour par Échap. Le changement de largeur de 1 px conserve la vue (déplacement du centre des pixels de la mascotte : **0,083 px**), sans erreur JavaScript. [Captures et états publiés](public/). Les sauts sur les supports sont qualifiés par la recette locale décrite ci-dessus ; cette vérification du site publié ne prétend pas les rejouer tous.

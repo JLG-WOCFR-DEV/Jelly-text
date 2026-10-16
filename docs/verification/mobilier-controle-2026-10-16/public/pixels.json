@@ -1,0 +1,18 @@
+{
+  "before": {
+    "pixels": 241031,
+    "center": [
+      662.157784683298,
+      499.6924835394617
+    ]
+  },
+  "after": {
+    "pixels": 240988,
+    "center": [
+      662.0874732351818,
+      499.73702839975437
+    ]
+  },
+  "centerDriftPx": 0.08323427367788927,
+  "claim": "Public deployed render, 1 px viewport change, no private camera probe."
+}

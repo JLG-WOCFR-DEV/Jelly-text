@@ -1,8 +1,8 @@
 """Pixel check of the blue mascot in the public screenshots; no image alteration."""
 from pathlib import Path
 from PIL import Image
-import json,math
-p=Path('docs/verification/retour-scene-2026-10-16/public')
+import json,math,sys
+p=Path(sys.argv[1] if len(sys.argv)>1 else 'docs/verification/retour-scene-2026-10-16/public')
 def measure(name):
     im=Image.open(p/f'{name}.png').convert('RGB');points=[]
     for y in range(200,min(820,im.height)):
