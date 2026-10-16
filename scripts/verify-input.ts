@@ -3,6 +3,8 @@ import { PlayInput } from '../src/input.ts';
 import { consumeTextInput } from '../src/ui/text-input.ts';
 import { JellyWorld } from '../src/physics/world.ts';
 import { ExploreInput } from '../src/explore.ts';
+import { admitObjectTransaction } from '../src/gestures.ts';
+import type { GrabState } from '../src/physics/world.ts';
 // Minimal DOM surface: events travel through the production PlayInput listeners.
 // These tests supplement a real-browser capture/IME smoke test, not emulate layout.
 class TestElement extends EventTarget {
@@ -84,7 +86,7 @@ releaseText();capture.value='Z';capture.dispatchEvent(new Event('input'));assert
 assert(capture.dataset.jellyTextCapture===undefined,'text ownership marker removed on dispose');
 
 function pointer(type:string,id=1,x=640,y=360,extras:Record<string,unknown>={}){
-  const event=new Event(type,{cancelable:true});Object.defineProperties(event,Object.fromEntries(Object.entries({pointerId:id,isPrimary:true,pointerType:'mouse',button:0,buttons:type==='pointerup'?0:1,clientX:x,clientY:y,shiftKey:false,ctrlKey:false,metaKey:false,target:canvas,...extras}).map(([key,value])=>[key,{value}])));return event;
+  const event=new Event(type,{cancelable:true});Object.defineProperties(event,Object.fromEntries(Object.entries({pointerId:id,isPrimary:true,pointerType:'mouse',button:0,buttons:type==='pointerup'?0:1,clientX:x,clientY:y,timeStamp:performance.now(),shiftKey:false,ctrlKey:false,metaKey:false,target:canvas,...extras}).map(([key,value])=>[key,{value}])));return event;
 }
 const world=new JellyWorld();const blob=world.spawnBlob('lime',true);blob.px=0;blob.py=.034;
 input.setFieldSource(()=>world.samples(),()=>[]);input.update();camera.updateMatrixWorld();
@@ -172,4 +174,72 @@ assert(machineTaps===1&&input.grab===null&&input.controls.enabled,'dragging the 
 canvas.dispatchEvent(pointer('pointerdown'));win.dispatchEvent(pointer('pointercancel'));win.dispatchEvent(pointer('pointerup'));
 assert(machineTaps===1&&input.controls.enabled,'cancelling a machine tap never activates it');
 input.dispose();const old=insertions.length;win.dispatchEvent(keyboard('A',canvas));assert(insertions.length===old,'input dispose removes global shortcuts');
+
+// The runtime admits a physical grab asynchronously. Reproduce a flick through
+// real pointer listeners, including a direction change delivered by pointerup.
+const flick = new PlayInput(camera, canvas as unknown as HTMLCanvasElement);
+flick.setMode('deform'); flick.setFieldSource(() => world.samples(), () => []);
+let pointerTime = 1000;
+const originalNow = Object.getOwnPropertyDescriptor(performance, 'now');
+Object.defineProperty(performance, 'now', { configurable: true, value: () => pointerTime });
+let released: GrabState | null = null;
+const failures: string[] = [];
+const checkFlick = (value: unknown, message: string) => { if (!value) failures.push(message); };
+const drainAdmission = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+flick.onGrabBegin = (id, x, y, z) => admitObjectTransaction({
+  whenIdle: () => Promise.resolve(), stillHeld: () => flick.ownsPointer(id), begin: () => 'test-flick',
+}).then(ok => { if (ok) world.beginGrab(id, x, y, z); return ok; });
+flick.onGrabEnd = cancelled => { released = flick.grab && { ...flick.grab }; if (cancelled) world.cancelGrab(flick.grab); else world.endGrab(flick.grab); };
+const pressFlick = async () => {
+  blob.px = 0; blob.py = .034; blob.pz = 0; blob.vx = blob.vy = blob.vz = 0; blob.grabbing = false;
+  released = null; camera.position.set(0, .034, 1.4); camera.lookAt(0, .034, 0); camera.updateMatrixWorld();
+  canvas.dispatchEvent(pointer('pointerdown'));
+  pointerTime += 20; win.dispatchEvent(pointer('pointermove', 1, 740, 360));
+  await drainAdmission();
+};
+try {
+  await pressFlick();
+  checkFlick((flick.grab?.targetX ?? 0) > .08, `async admission must keep the first drag point; got x=${flick.grab?.targetX}`);
+  pointerTime += 20; win.dispatchEvent(pointer('pointermove', 1, 760, 320));
+  pointerTime += 20; win.dispatchEvent(pointer('pointerup', 1, 420, 380));
+  const reversed = released as GrabState | null;
+  checkFlick(!!reversed && reversed.targetX < -.08 && reversed.velX < 0, `release must use the final leftward direction; got ${JSON.stringify(reversed)}`);
+  checkFlick(blob.vx < 0, 'the physical body must inherit the final leftward stroke');
+  const releasedX = blob.px;
+  for(let i=0;i<12;i++)world.step(null,false);
+  checkFlick(blob.px < releasedX, 'the released mascot must continue left instead of resetting to a drop point');
+  await pressFlick();
+  pointerTime += 20; win.dispatchEvent(pointer('pointermove', 1, 760, 320));
+  pointerTime += 20; win.dispatchEvent(pointer('pointermove', 1, 670, 350));
+  pointerTime += 10; win.dispatchEvent(pointer('pointerup', 1, 670, 350));
+  const returned = released as GrabState | null;
+  checkFlick(!!returned && returned.targetX > 0 && returned.velX < 0, `a return stroke must go left even while right of the initial hit; got ${JSON.stringify(returned)}`);
+  await pressFlick();
+  pointerTime += 20; win.dispatchEvent(pointer('pointermove', 1, 760, 320));
+  pointerTime += 400; flick.update();
+  checkFlick(!!flick.grab&&Math.hypot(flick.grab.velX,flick.grab.velY,flick.grab.velZ)<.01, 'a stationary hand also stops velocity while the grab remains held');
+  win.dispatchEvent(pointer('pointerup', 1, 760, 320));
+  const stopped = released as GrabState | null;
+  checkFlick(!!stopped && Math.hypot(stopped.velX, stopped.velY, stopped.velZ) < .01, `holding still before release must stop the throw; got ${JSON.stringify(stopped)}`);
+  blob.mascot = true; blob.cage = blob.makeCage();
+  await pressFlick();
+  for(let i=0;i<12;i++)world.step(flick.grab,false);
+  checkFlick(!!flick.grab && Math.abs(flick.grab.targetX-blob.px)<.068, `the mascot must follow a fast hand within its own width, instead of stretching from a fixed origin; hand=${flick.grab?.targetX}, body=${blob.px}`);
+  win.dispatchEvent(pointer('pointercancel',1,1000,100));
+  checkFlick(blob.vx===0&&blob.vy===0&&blob.vz===0, 'cancellation never turns the final cursor point into a throw');
+  let flickTaps = 0; flick.onTap = () => flickTaps++;
+  await pressFlick();
+  pointerTime += 20; win.dispatchEvent(pointer('pointermove',1,760,320));
+  pointerTime += 20; win.dispatchEvent(pointer('pointerup',1,640,360));
+  checkFlick(flickTaps===0, 'a swing returning to its initial point remains a throw, not a tap');
+  await pressFlick();
+  pointerTime += 120; win.dispatchEvent(pointer('pointermove',1,760,320));
+  checkFlick(!!flick.grab&&flick.grab.velX>0, 'sparse pointer events on a slow frame must retain the new stroke velocity');
+  pointerTime += 10; win.dispatchEvent(pointer('pointerup',1,760,320));
+  checkFlick(!!released&&(released as GrabState).velX>0, 'a sparse but recent movement still throws when released');
+} finally {
+  flick.dispose();
+  if (originalNow) Object.defineProperty(performance, 'now', originalNow); else delete (performance as unknown as { now?: unknown }).now;
+}
+if (failures.length) throw new Error(failures.join('\n'));
 console.log('verify-input: ok (editor ownership, IME, repeats, deletion, selection, pointer identity, cancellation, dispose)');

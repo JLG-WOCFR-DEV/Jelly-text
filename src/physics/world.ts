@@ -565,7 +565,12 @@ export class JellyWorld {
     const dy = desiredY - body.py;
     const dz = desiredZ - body.pz;
     const dist = Math.hypot(dx, dy, dz);
-    const maxLeap = Math.min(.015, Math.max(.001, (PHYS.maxGrabForce / body.mass) * dt * dt));
+    // A rapid sweep must carry the centre as well as stretch the skin. The
+    // former 1 mm/tick floor left it near the first lift while the hand moved
+    // elsewhere. Catch up by distance (also available in replay), with the
+    // existing 15 mm/tick ceiling keeping the motion continuous.
+    const catchUp = dist * (1 - Math.exp(-28 * dt));
+    const maxLeap = Math.min(.015, Math.max(.001, (PHYS.maxGrabForce / body.mass) * dt * dt, catchUp));
     const leap = dist > maxLeap && dist > 1e-8 ? maxLeap / dist : 1;
     body.px += dx * leap;
     body.py += dy * leap;

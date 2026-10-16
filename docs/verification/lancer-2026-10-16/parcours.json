@@ -1,0 +1,26 @@
+[
+  {
+    "step": "avant gauche",
+    "paused": "0",
+    "pose": "0.354,0.036,-0.099,0.000"
+  },
+  {
+    "step": "après gauche",
+    "event": "release:2",
+    "gesture": "rest",
+    "paused": "0",
+    "pose": "0.283,0.117,-0.111,0.000"
+  },
+  {
+    "step": "avant droite",
+    "paused": "0",
+    "pose": "0.248,0.036,-0.117,0.000"
+  },
+  {
+    "step": "après droite",
+    "event": "release:2",
+    "gesture": "rest",
+    "paused": "0",
+    "pose": "0.366,0.100,-0.139,0.000"
+  }
+]

@@ -9,8 +9,9 @@ import type { InteractionMode } from "./app/types.ts";
 import { exploreConsumes, type ExploreInput } from "./explore.ts";
 
 type PointerSample = { t: number; x: number; y: number; z: number };
-type PendingPointer = { decoration?: string; id: number; clientX: number; clientY: number; additive: boolean; hit: {x:number;y:number;z:number;nearest:number;solidId?:string}|null; controlsEnabled: boolean };
+type PendingPointer = { decoration?: string; id: number; clientX: number; clientY: number; atMs: number; additive: boolean; hit: {x:number;y:number;z:number;nearest:number;solidId?:string}|null; controlsEnabled: boolean };
 type GesturePhase = "rest" | "candidate" | "admitting" | "active";
+const THROW_MEMORY_MS = 80;
 
 function isThenable<T>(value: unknown): value is PromiseLike<T> {
   return typeof value === "object" && value !== null && "then" in value && typeof (value as PromiseLike<T>).then === "function";
@@ -121,6 +122,7 @@ export class PlayInput {
   private readonly origin = new THREE.Vector3();
   private readonly dir = new THREE.Vector3();
   private history: PointerSample[] = [];
+  private lastMotionAt = 0;
   private pending: PendingPointer | null = null;
   private admitToken = 0;
   private admitting = false;
@@ -228,6 +230,7 @@ export class PlayInput {
   }
 
   update(): void {
+    if(this.grab&&this.history.length&&performance.now()-this.lastMotionAt>THROW_MEMORY_MS)this.grab.velX=this.grab.velY=this.grab.velZ=0;
     if (!this.grab) {
       this.controls.update();
     }
@@ -263,7 +266,7 @@ export class PlayInput {
     const picked = hit ? { ...hit } : solid ? { x: solid.x, y: solid.y, z: solid.z, nearest: -1, solidId: solid.id } : null;
     const decoration = !picked ? this.pickDecoration?.(this.raycaster) : null;
     this.canvas.dataset.hit = decoration ?? (picked ? picked.solidId ?? String(picked.nearest) : 'miss');
-    this.pending = { decoration: decoration ?? undefined, id:event.pointerId,clientX:event.clientX,clientY:event.clientY,additive:event.shiftKey,hit:picked,controlsEnabled:this.controls.enabled };
+    this.pending = { decoration: decoration ?? undefined, id:event.pointerId,clientX:event.clientX,clientY:event.clientY,atMs:event.timeStamp,additive:event.shiftKey,hit:picked,controlsEnabled:this.controls.enabled };
     this.paintGesture();
     if (decoration) {
       this.controls.enabled = false; event.preventDefault();
@@ -301,6 +304,11 @@ export class PlayInput {
       if (Math.hypot(event.clientX-pending.clientX,event.clientY-pending.clientY)<3) return;
       const hit=pending.hit;
       this.grab={bodyId:hit.nearest,targetX:hit.x,targetY:hit.y,targetZ:hit.z,velX:0,velY:0,velZ:0};
+      this.history=[{t:pending.atMs,x:hit.x,y:Math.max(.01,hit.y),z:hit.z}];
+      this.lastMotionAt=pending.atMs;
+      // Admission may await the app queue. Keep this point, and every later
+      // point while waiting, instead of restarting at the original hit.
+      this.trackPointer(event,pending);
       const token=++this.admitToken;
       const admitted=this.onGrabBegin?.(hit.nearest,hit.x,hit.y,hit.z);
       if (admitted === false) {
@@ -319,10 +327,8 @@ export class PlayInput {
       }
       // Begin the checkpoint before selection queues an application command.
       this.onSelect?.(hit.nearest,pending.additive);
-      this.history=[{t:performance.now(),x:hit.x,y:hit.y,z:hit.z}];
       this.paintGesture();
-    }
-    this.trackPointer(event, pending);
+    } else this.trackPointer(event, pending);
     if (this.admitting) return;
     this.emitDrag(pending);
   };
@@ -336,9 +342,12 @@ export class PlayInput {
       if (still) this.onDecorationTap?.(id);
       return;
     }
+    // The up event can carry the last turn of a flick, even when no move was
+    // dispatched at that point. A held-still release must also age momentum.
+    if(this.grab&&!this.admitting){this.trackPointer(event,pending);this.emitDrag(pending);}
     if(!this.grab&&still)this.onSelect?.(pending.hit?.solidId?null:pending.hit?.nearest??null,pending.additive,pending.hit?.solidId??null);
-    const tapped=still&&!pending.hit?.solidId&&typeof pending.hit?.nearest==="number"&&pending.hit.nearest>=0?pending.hit.nearest:null;
-    this.finishPointer(false);
+    const tapped=!this.grab&&still&&!pending.hit?.solidId&&typeof pending.hit?.nearest==="number"&&pending.hit.nearest>=0?pending.hit.nearest:null;
+    this.finishPointer(this.admitting);
     if(tapped!==null)this.onTap?.(tapped);
   };
   private onPointerCancel = (event: PointerEvent):void => {if(this.pending?.id===event.pointerId)this.finishPointer(true);};
@@ -355,7 +364,6 @@ export class PlayInput {
       return;
     }
     if (pending.hit) this.onSelect?.(pending.hit.solidId?null:pending.hit.nearest, pending.additive, pending.hit.solidId??null);
-    this.history=[{t:performance.now(),x:this.grab.targetX,y:this.grab.targetY,z:this.grab.targetZ}];
     this.paintGesture();
     this.emitDrag(pending);
   }
@@ -365,16 +373,32 @@ export class PlayInput {
     this.setNdc(event);
     this.raycaster.setFromCamera(this.ndc,this.camera);
     if (!this.raycaster.ray.intersectPlane(this.plane,this.hit)) return;
-    const now=performance.now();
+    const now=event.timeStamp;
     this.grab.targetX=this.hit.x;this.grab.targetY=Math.max(.01,this.hit.y);this.grab.targetZ=this.hit.z;
-    this.history.push({t:now,x:this.hit.x,y:this.hit.y,z:this.hit.z});
-    if(this.history.length>6)this.history.shift();
-    const first=this.history[0]??{t:now,x:pending.hit.x,y:pending.hit.y,z:pending.hit.z};
+    const sample={t:now,x:this.grab.targetX,y:this.grab.targetY,z:this.grab.targetZ};
+    const last=this.history.at(-1),before=this.history.at(-2);
+    const moving=!last||Math.hypot(sample.x-last.x,sample.y-last.y,sample.z-last.z)>.00001;
+    if(moving){
+      if(last&&now-this.lastMotionAt>THROW_MEMORY_MS)this.history=[last];
+      this.lastMotionAt=now;
+    }
+    if(last&&before){
+      const dx=sample.x-last.x,dy=sample.y-last.y,dz=sample.z-last.z;
+      // A new stroke owns the throw. Averaging it with the outward swing can
+      // cancel a return stroke or send the body in the opposite direction.
+      if(Math.hypot(dx,dy,dz)>.0001&&dx*(last.x-before.x)+dy*(last.y-before.y)+dz*(last.z-before.z)<0)this.history=[last];
+    }
+    this.history.push(sample);
+    // Keep one boundary point before the window: low-frequency input still
+    // supplies a useful velocity, instead of being mistaken for a stopped hand.
+    while(this.history.length>2&&(now-this.history[1]!.t>THROW_MEMORY_MS||this.history.length>16))this.history.shift();
+    if(now-this.lastMotionAt>THROW_MEMORY_MS){this.grab.velX=this.grab.velY=this.grab.velZ=0;return;}
+    const first=this.history[0]??sample;
     const dt=Math.max(.008,(now-first.t)/1000);
     const clampVelocity=(v:number)=>Math.max(-1.5,Math.min(1.5,v));
-    this.grab.velX=clampVelocity((this.hit.x-first.x)/dt);
-    this.grab.velY=clampVelocity((this.hit.y-first.y)/dt);
-    this.grab.velZ=clampVelocity((this.hit.z-first.z)/dt);
+    this.grab.velX=clampVelocity((sample.x-first.x)/dt);
+    this.grab.velY=clampVelocity((sample.y-first.y)/dt);
+    this.grab.velZ=clampVelocity((sample.z-first.z)/dt);
   }
 
   private emitDrag(pending: PendingPointer): void {
