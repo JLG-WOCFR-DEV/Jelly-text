@@ -99,6 +99,8 @@ Un éditeur de texte habité :
 
 ## R8 — Qualification sur mobile réel
 
+Le [banc et le mode d’emploi HTTPS](../docs/verification/mobile-banc-2026-10-16.md) sont préparés par le lot 4 du plan 009. La qualification ci-dessous reste ouverte jusqu’aux mesures du propriétaire sur un téléphone identifié.
+
 - Un téléphone avec WebGPU identifié : 1, 4 et 8 personnages, bassin en Houle, toucher (boop, caresse, chatouille), sons, mouvement réduit, chauffe sur 10 minutes, reprise d’onglet.
 - Ajuster la qualité Éco si la cadence n’atteint pas 30 images/s.
 

@@ -14,7 +14,7 @@ import { createJellyMaterial } from "./graphics/jelly-material.ts";
 import { createComposite } from "./graphics/composite.ts";
 import { CausticField } from "./graphics/caustics.ts";
 import { SceneLighting } from "./graphics/lighting.ts";
-import { capturePng, exportDimensions } from "./graphics/capture.ts";
+import { capturePng, exportDimensions, pngUrl } from "./graphics/capture.ts";
 import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
 import { PlayInput } from "./input.ts";
 import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
@@ -23,7 +23,7 @@ import { mountChrome } from "./ui/chrome.ts";
 import { createWelcomeDocument, createJellyApp, captureRecordedCommand, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
 import { AdaptiveQualityController, resolvedQuality } from "./services/quality.ts";
 import { DiagnosticsCollector, diagnosticsEnabled, measureCPU, type FrameMeasurement, type StageDurations } from "./diagnostics/metrics.ts";
-import { runComparison, checkAbort, type BenchmarkGpuSampleListener } from "./services/comparison.ts";
+import { runComparison, type BenchmarkGpuSampleListener } from "./services/comparison.ts";
 import { GestureRecorder, ReplayClock, type RecordedClip, type RecordedIntent } from "./services/recording.ts";
 import { verifyLaboratoryGPU } from "./lab/verify-gpu.ts";
 import { seedLaboratory } from "./lab/seed.ts";
@@ -40,7 +40,8 @@ import { presentMascotGraphics } from "./mascot-present.ts";
 import { breathingSamples } from "./graphics/mascot-breath.ts";
 import { groundLight } from "./graphics/ground-light.ts";
 import { PropMeshes } from "./graphics/props.ts";
-import { createRuntimeReplay } from "./runtime/replay.ts";
+import { createRuntimeReplay, nextAnimationFrame } from "./runtime/replay.ts";
+import { runMobileMeasurements } from "./runtime/mobile-measurements.ts";
 import { createCanvasDiagnostics, canvasEnvironment, beginDiagnosticGpuFrame } from "./runtime/canvas-diagnostics.ts";
 import { createExplorerSession } from "./runtime/explorer-session.ts";
 import { surfaceTouch, type SurfaceTouch } from "./gel-touch.ts";
@@ -57,8 +58,6 @@ const BASE_COMMANDS=["setEngine","setLabProfile","setColor","applyRecipe","setLi
 const HYBRID_COMMANDS=[...BASE_COMMANDS,"setWaveMachine","addText","applyText","addBlob","setMascotShape","deleteSelection","swallowLetter","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
 const success=(data?:unknown):CommandResult=>({ok:true,data});
 const fail=(message:string):CommandResult=>({ok:false,code:"recoverable-error",message});
-const pngUrl=(blob:Blob):Promise<string>=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
-function nextAnimationFrame(signal:AbortSignal):Promise<number>{return new Promise((resolve,reject)=>{checkAbort(signal);const abort=()=>{cancelAnimationFrame(id);reject(new DOMException("Annulé","AbortError"));};const id=requestAnimationFrame(now=>{signal.removeEventListener("abort",abort);resolve(now);});signal.addEventListener("abort",abort,{once:true});});}
 
 type Checkpoint={engine:EngineCheckpoint;paused:boolean;time:number;moods:ReturnType<MoodTracker["snapshot"]>};
 export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onStage:(message:string)=>void,onFatal:(error:Error,document?:SceneDocument)=>void,initialDocument:SceneDocument=createWelcomeDocument()):Promise<()=>void>{
@@ -202,8 +201,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     hoverMark=hover?{x:hover.x,y:hover.y}:null;
     return surfaceTouch({bodies,hover,press:held?{bodyId:held.id,x:held.x,y:held.y,z:held.z}:null,right,up,reduced:reducedQuery.matches,imprint:input.mode==="deform",stroke});
   };
-  const initial=initialDocument;
-  let liveDocument:Readonly<SceneDocument>=initial;
+  let liveDocument:Readonly<SceneDocument>=initialDocument;
   let operation:AbortController|null=null,recording:GestureRecorder<SceneDocument>|null=null,clip:RecordedClip<SceneDocument>|null=null;
   let recordingTimeline=new RecordingTimeline();
   let playing=false,framePending=false;
@@ -219,7 +217,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const exploreKeys=explorer.keys;
   input.explore=exploreKeys;
   renderer.domElement.tabIndex = -1;
-  const quality=new AdaptiveQualityController(initial.quality);
+  const quality=new AdaptiveQualityController(initialDocument.quality);
   const reportEnvironment=()=>canvasEnvironment(renderer,liveDocument);
   let collector=new DiagnosticsCollector(reportEnvironment());
   const diagnosticUrl=diagnosticsEnabled();
@@ -475,8 +473,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       }
     },
   };
-  try{onStage("Préparation de la surface GPU…");await prepare(initial);}catch(error){host.dispose();input.dispose();voice.dispose();table.dispose();salon.dispose();basin.dispose();contactShadows.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
-  const app=createJellyApp(adapter,initial);
+  try{onStage("Préparation de la surface GPU…");await prepare(initialDocument);}catch(error){host.dispose();input.dispose();voice.dispose();table.dispose();salon.dispose();basin.dispose();contactShadows.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
+  const app=createJellyApp(adapter,initialDocument);
   // Local facade edits (name, frame-all) also belong to the document. A temporary
   // replay owns its own document until the interactive checkpoint is restored.
   const unsubscribeDocument=app.subscribe(state=>{if(!manual)liveDocument=state.document;});
@@ -523,6 +521,13 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     reportOcclusion:()=>{if(!disposed)rendererHandle.resize();},
     onGpuCheck:()=>runExclusive("Validation CPU / GPU…",async()=>{host.dispose();return {field:await verifyGpuField(renderer),laboratoryGelContact:await verifyLaboratoryGPU(renderer,{profile:"light",material:"gel",seconds:.5}),laboratoryViscousContact:await verifyLaboratoryGPU(renderer,{profile:"light",material:"viscous",seconds:.5}),laboratoryGelSettled:await verifyLaboratoryGPU(renderer,{profile:"light",material:"gel",seconds:1})};}),
     onDiagnosticExport:()=>collector.snapshot(),
+    onMobileMeasure:async(mode,progress,signal)=>{
+      if(recording||playing||input.mode==="explore")throw new Error("Termine l’enregistrement, la lecture ou le mode Incarner avant la mesure.");
+      ui?.closeHelp();await app.dispatch({type:"openPanel",panel:null});
+      try{await nextAnimationFrame(signal);rendererHandle.resize();return await runExclusive("Mesures sur cet appareil…",operationSignal=>runMobileMeasurements({host,prepare:async doc=>{await prepare(doc);paused=false;await renderer.compileAsync(scene,camera);},render,advanceTime:seconds=>{simTime+=seconds;},nextFrame:nextAnimationFrame,environment:reportEnvironment,quality,
+        applyQuality:settings=>{rendererHandle.suspendResize(false);rendererHandle.setPixelBudget(settings.pixelBudget);rendererHandle.suspendResize(true);caustics.setSize(settings.causticSize);},reduced:()=>reducedQuery.matches},mode,state=>{progress(state);ui?.setProgress(`${state.phase==="warmup"?"Préparation":"Mesure"} · ${state.count} pers. · ${Math.floor(state.elapsedMs/1000)} / ${state.durationMs/1000} s`);},AbortSignal.any([signal,operationSignal])));}
+      finally{if(!disposed)await app.dispatch({type:"openPanel",panel:"measurements"});}
+    },
   });
   input.setFieldSource(()=>host.samples(),()=>host.tethers(),()=>props.solids(liveDocument));
   const dispatch=(command:AppCommand)=>{void app.dispatch(command).then(result=>{if(!result.ok)ui?.setProgress(result.message);});};

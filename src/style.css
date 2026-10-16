@@ -635,6 +635,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .wave-modes .chrome-button { min-height: 44px; padding: 0 6px; }
 .wave-modes .chrome-button.is-selected { background: var(--studio-selected); border-color: #c7d2bd; }
 .wave-controls .control-hint { margin: 0; }
+/* Local device measurements use the existing settings panel and its type scale. */
+.mobile-measurements progress { width: 100%; accent-color: #34472e; }
+.mobile-measurements .control-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mobile-measurements .control-hint { overflow-wrap: anywhere; }
+.measurement-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 12px; }
+.measurement-table caption { text-align: left; margin: 16px 0 8px; }
+.measurement-table th, .measurement-table td { text-align: right; padding: 10px 4px; border-bottom: 1px solid #d8dbd3; }
+.measurement-table th:first-child { text-align: left; }
 .mascot-selection { position: absolute; left: 50%; bottom: max(16px,env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 16px; width: max-content; max-width: calc(100% - 32px); padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--bar); box-shadow: 0 4px 18px #252a2414; pointer-events: auto; }
 .mascot-selection[hidden] { display: none; }
 .mascot-selection .control-label, .mascot-selection small { display: block; }

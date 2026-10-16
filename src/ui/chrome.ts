@@ -33,6 +33,7 @@ import { mountEditorShortcuts } from "./editor-shortcuts.ts";
 import { mountExplorePad } from "./explore-pad.ts";
 import type { ExploreControl } from "../explore.ts";
 import { mountMascotSelection } from "./mascot-selection.ts";
+import { mountMobileMeasurements, type MobileMeasurementsOptions } from "./mobile-measurements.ts";
 
 export type ChromeOptions = {
   onSceneTextInput?: (signal: SceneTextSignal) => void;
@@ -42,6 +43,7 @@ export type ChromeOptions = {
   onExploreControl?: (action: ExploreControl, pressed: boolean) => void;
   onGpuCheck?: () => Promise<unknown>;
   onDiagnosticExport?: () => unknown;
+  onMobileMeasure?: MobileMeasurementsOptions["run"];
   reportOcclusion?: ReportOcclusion;
 };
 type Gate = { control: HTMLButtonElement | HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement; command?: AppCommand["type"]; available?: (state: Readonly<AppState>, capabilities: Readonly<EngineCapabilities>) => boolean; allowBusy?: boolean | ((state: Readonly<AppState>) => boolean) };
@@ -269,6 +271,8 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   });
   diagnostics.append(gpuCheck, gpuResult, comparisonUi.element, diagnosticText);
   cleanups.push(() => comparisonUi.dispose());
+  const mobileMeasurements=mountMobileMeasurements({run:options.onMobileMeasure,download});
+  cleanups.push(()=>mobileMeasurements.dispose());
   const cancelOperation = button("Annuler l’opération", () => run({ type: "cancelOperation" }));
   cancelOperation.dataset.testid = "cancel-operation";
   cancelOperation.hidden = true;
@@ -295,6 +299,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     importUi.render(state);
     exportImageUi.render(state);
     animationUi.render(state);
+    mobileMeasurements.render(state);
     const decisions = new Map<Gate["control"], boolean>();
     for (const gate of gates) {
       const allowBusy = typeof gate.allowBusy === "function" ? gate.allowBusy(state) : gate.allowBusy;
@@ -335,6 +340,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       { id: "studio", label: "Studio", icon: "studio", content: studio },
       { id: "mascot", label: "Mascotte", icon: "mascot", content: mascotUi.element },
       { id: "export", label: "Export", icon: "export", content: exportPanel },
+      { id: "measurements", label: "Mesures", icon: "debug", content: mobileMeasurements.element },
       { id: "diagnostics", label: "Debug", icon: "debug", content: diagnostics },
     ],
     onEscape(event) {

@@ -105,3 +105,5 @@ export function createRuntimeReplay(ports:RuntimeReplayPorts){
   return {apply:applyIntent,step:stepReplay,clock:newClock,reset,play,exportFrames,advanceTransport,
     hasTransport:()=>!!playClock,clearTransport:()=>{playClock=null;}};
 }
+
+export function nextAnimationFrame(signal:AbortSignal):Promise<number>{return new Promise((resolve,reject)=>{checkAbort(signal);const abort=()=>{cancelAnimationFrame(id);reject(new DOMException("Annulé","AbortError"));};const id=requestAnimationFrame(now=>{signal.removeEventListener("abort",abort);resolve(now);});signal.addEventListener("abort",abort,{once:true});});}

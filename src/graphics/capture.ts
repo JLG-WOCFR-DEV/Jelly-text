@@ -19,3 +19,5 @@ export async function capturePng(renderer:THREE.WebGPURenderer,camera:THREE.Pers
     checkAbort(signal);if(!blob.size)throw new Error("L’image produite est vide.");return blob;
   }finally{renderer.setPixelRatio(oldDpr);renderer.setSize(oldSize.x,oldSize.y,false);renderer.setRenderTarget(target);camera.aspect=oldAspect;camera.updateProjectionMatrix();}
 }
+
+export const pngUrl=(blob:Blob):Promise<string>=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});

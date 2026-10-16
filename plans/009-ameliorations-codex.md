@@ -123,4 +123,4 @@ Demandes ajoutées pendant l’exécution par le propriétaire :
 | 1 — Lumière au sol | FAIT — [recette](../docs/verification/lumiere-sol-2026-10-16/README.md), p95 18,6 ms avec huit mascottes en Tempête |
 | 2 — Bulle qui s’échappe | FAIT — [recette](../docs/verification/bulles-libres-2026-10-16/README.md), double relecture identique, ressources stables sur 50 cycles |
 | 3 — Alléger le runtime | FAIT — [trois extractions et recette](../docs/verification/runtime-2026-10-16/README.md), 696 lignes (−25,3 %), limite du sélecteur historique du bain documentée |
-| 4 — Banc mobile | À FAIRE |
+| 4 — Banc mobile | FAIT — [banc et guide HTTPS](../docs/verification/mobile-banc-2026-10-16.md), trois mesures réelles de 60 s sur viewport simulé, export et restauration validés ; mesures sur téléphone à faire par le propriétaire |
