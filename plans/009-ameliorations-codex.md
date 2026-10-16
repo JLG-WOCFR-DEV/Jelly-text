@@ -108,8 +108,8 @@ Codex n’a pas de téléphone. Il prépare tout pour que le propriétaire n’a
 Demandes ajoutées pendant l’exécution par le propriétaire :
 
 - Corriger le retour apparent au début sur GPT Sites : **FAIT**, [cause, régression et publication de la version 2](../docs/verification/retour-scene-2026-10-16/README.md).
-- Pouvoir sauter et se poser sur le mobilier du salon : **EN COURS**.
-- Afficher un bouton « Incarner » lorsqu’une mascotte est sélectionnée : **À FAIRE**.
+- Pouvoir sauter et se poser sur le mobilier du salon : **FAIT**, [recette et supports](../docs/verification/mobilier-controle-2026-10-16/README.md).
+- Afficher un bouton « Incarner » lorsqu’une mascotte est sélectionnée : **FAIT**, [recette sur ordinateur et écran étroit](../docs/verification/mobilier-controle-2026-10-16/README.md).
 
 - **R0 et R4** (sons) : ils attendent les retours d’écoute du propriétaire.
 - Mesures mobiles réelles, publication, hébergement, GitHub Actions.

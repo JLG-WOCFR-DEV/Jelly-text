@@ -3,7 +3,7 @@ import { walkRecordingDelta } from "../src/explore-session.ts";
 import { PHYS } from "../src/constants.ts";
 import { JellyWorld } from "../src/physics/world.ts";
 import { releaseMascotControl } from "../src/physics/mascot-control.ts";
-import { SALON_WALLS, sceneSolids } from "../src/physics/scene-solids.ts";
+import { SALON_WALLS, SALON_FURNITURE, sceneSolids } from "../src/physics/scene-solids.ts";
 import { bodyHalfHeight } from "../src/sdf/field.ts";
 import { solidFromPosition } from "../src/physics/solids.ts";
 import { GestureRecorder, ReplayClock, parseClip, serializeClip } from "../src/services/recording.ts";
@@ -91,7 +91,7 @@ assert(salon.body.climbing?.id === "salon:back" && salon.body.py > .15 && salon.
 const snapshot = salon.world.snapshot(); salon.world.step(null, false); salon.world.restore(snapshot);
 assert(salon.world.bodies[0]!.climbing?.id === "salon:back", "checkpoints preserve wall grip");
 const doc = createDefaultDocument();
-assert(sceneSolids({ ...doc, floor: "salon", objects: [] }).length === SALON_WALLS.length, "salon activates its wall collisions");
+assert(sceneSolids({ ...doc, floor: "salon", objects: [] }).length === SALON_WALLS.length+SALON_FURNITURE.length, "salon activates its wall and furniture collisions");
 assert(sceneSolids({ ...doc, floor: "plain", objects: [] }).length === 0, "other floors have no invisible salon walls");
 
 const recorder = new GestureRecorder({});

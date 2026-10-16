@@ -11,7 +11,31 @@ export const SALON_WALLS: readonly SolidBody[] = [
   { id: "salon:window", kind: "block", px: -.511, py: .277, pz: -.22, hx: .003, hy: .103, hz: .103 },
 ];
 
+// Static supports match scripts/build-salon.py. They belong to the room, not editable props.
+export const SALON_FURNITURE: readonly SolidBody[] = [
+  {id:"salon:sofa-base",kind:"block",px:-.03,py:.050,pz:-.29,hx:.215,hy:.024,hz:.084},
+  {id:"salon:sofa-back",kind:"block",px:-.03,py:.123,pz:-.359,hx:.215,hy:.073,hz:.024},
+  ...[-.226,.166].map((px,i)=>({id:`salon:sofa-arm-${i}`,kind:"block" as const,px,py:.095,pz:-.29,hx:.020,hy:.047,hz:.084})),
+  ...[-.125,.065].flatMap((px,i)=>[
+    {id:`salon:sofa-seat-${i}`,kind:"block" as const,px,py:.086,pz:-.280,hx:.0915,hy:.015,hz:.0655},
+    {id:`salon:sofa-cushion-${i}`,kind:"block" as const,px,py:.139,pz:-.330,hx:.0905,hy:.0455,hz:.022},
+  ]),
+  ...[-.161,.093].map((px,i)=>({id:`salon:sofa-pillow-${i}`,kind:"block" as const,px,py:.139,pz:-.296,hx:.033,hy:.033,hz:.0115})),
+  ...[-.209,.149].flatMap((px,i)=>[-.345,-.235].map((pz,j)=>({id:`salon:sofa-foot-${i}-${j}`,kind:"post" as const,px,py:.016,pz,hx:.006,hy:.016,hz:.006}))),
+  {id:"salon:table-top",kind:"post",px:.293,py:.088,pz:-.267,hx:.051,hy:.006,hz:.051},
+  ...[[.266,-.285],[.320,-.285],[.293,-.239]].map(([px,pz],i)=>({id:`salon:table-leg-${i}`,kind:"post" as const,px:px!,py:.0435,pz:pz!,hx:.004,hy:.0395,hz:.004})),
+  {id:"salon:book-bottom",kind:"block",px:.28,py:.098,pz:-.267,hx:.024,hy:.004,hz:.0165},
+  {id:"salon:book-top",kind:"block",px:.279,py:.105,pz:-.267,hx:.0215,hy:.003,hz:.015},
+  {id:"salon:cup",kind:"post",px:.318,py:.105,pz:-.251,hx:.009,hy:.009,hz:.009},
+  {id:"salon:lamp-base",kind:"post",px:.393,py:.005,pz:-.337,hx:.025,hy:.005,hz:.025},
+  {id:"salon:lamp-stem",kind:"post",px:.393,py:.143,pz:-.337,hx:.003,hy:.133,hz:.003},
+  // The shade uses its inner cylinder, so its flat upper surface has no invisible overhang.
+  {id:"salon:lamp-shade",kind:"post",px:.393,py:.281,pz:-.337,hx:.034,hy:.033,hz:.034},
+  {id:"salon:plant-pot",kind:"post",px:-.343,py:.032,pz:-.282,hx:.036,hy:.032,hz:.036},
+  {id:"salon:plant-soil",kind:"post",px:-.343,py:.0655,pz:-.282,hx:.038,hy:.001,hz:.038},
+];
+
 export function sceneSolids(document: Readonly<SceneDocument>): SolidBody[] {
   const props = document.objects.filter(object => object.prop).map(object => solidFromPosition(object.id, object.prop!, object.position, object.geometry.size));
-  return document.floor === "salon" ? [...props, ...SALON_WALLS.map(wall => ({ ...wall }))] : props;
+  return document.floor === "salon" ? [...props, ...[...SALON_WALLS,...SALON_FURNITURE].map(solid => ({ ...solid }))] : props;
 }

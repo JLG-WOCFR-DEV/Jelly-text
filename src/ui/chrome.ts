@@ -32,6 +32,7 @@ import { mountPositionEditor } from "./position-editor.ts";
 import { mountEditorShortcuts } from "./editor-shortcuts.ts";
 import { mountExplorePad } from "./explore-pad.ts";
 import type { ExploreControl } from "../explore.ts";
+import { mountMascotSelection } from "./mascot-selection.ts";
 
 export type ChromeOptions = {
   onSceneTextInput?: (signal: SceneTextSignal) => void;
@@ -143,6 +144,10 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     onLeave: () => { toolbarUi.setMode("move"); mascotUi.setMode("move"); padMode = "move"; options.onModeChange?.("move"); render(app.getState()); },
   });
   cleanups.push(() => explorePad.dispose());
+  const mascotSelection=mountMascotSelection({extraBusy:()=>gpuCheckPending,onExplore:()=>{
+    toolbarUi.setMode("explore");mascotUi.setMode("explore");padMode="explore";helpUi?.close();options.onModeChange?.("explore");render(app.getState());
+  }});
+  cleanups.push(()=>mascotSelection.dispose());
   const exportPanel = el("div", "panel-content");
   const diagnostics = el("div", "panel-content");
   const recipeUi = mountRecipePicker(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
@@ -283,6 +288,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     objectListUi.render(state);
     positionUi.render(state);
     mascotUi.render(state);
+    mascotSelection.render(state,padMode);
     explorePad.render(padMode === "explore" && state.presentation.panel === null, !state.simulation.paused && state.simulation.status !== "busy" && state.simulation.status !== "error" && !gpuCheckPending);
     saveUi.render(state);
     libraryUi.render(state);
@@ -364,7 +370,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     onState: render,
   });
   shell.dock.append(cancelOperation);
-  shell.root.append(explorePad.element);
+  shell.root.append(explorePad.element,mascotSelection.element);
 
   let helpStorage: Pick<Storage, "getItem" | "setItem"> | null = null;
   try {
