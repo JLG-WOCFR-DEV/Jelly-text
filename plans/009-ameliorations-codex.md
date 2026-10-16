@@ -14,6 +14,8 @@
 
 ## Règles à respecter
 
+Demande complémentaire du propriétaire pendant l’exécution : publier une version stable sur GPT Sites pour la montrer, puis reprendre ce plan. [Démo et qualification de publication](../docs/verification/sites-2026-10-16.md). Cette autorisation remplace l’interdiction de publication pour cette démo ; aucun push sur GitHub ni GitHub Action.
+
 1. Lire d’abord : `AGENTS.md`, `DESIGN.md`, `ROADMAP.md`, ce plan, le plan 008 et les recettes citées.
 2. **Préserver le travail non commité.** Ne jamais lancer `git checkout`, `git stash`, `git reset` ni reformater les fichiers modifiés. Le lot 0 qualifie l’escalade existante ; il ne la réécrit pas.
 3. **Un lot à la fois, dans l’ordre.** Un commit par lot, avec un message en français dans le style du dépôt. Pas de push, pas de publication, **aucune GitHub Action** ni service payant.
