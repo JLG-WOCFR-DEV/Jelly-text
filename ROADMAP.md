@@ -1,6 +1,8 @@
 # Jelly Text — vers une mascotte proche de Softie
 
-**Plan confié à Codex (16 octobre 2026) : [009 — améliorations](plans/009-ameliorations-codex.md)** : escalade, lumière au sol, bulles libres, allègement du runtime, banc mobile.
+**Plan confié à Codex (17 octobre 2026) : [010 — ergonomie grand public](plans/010-ergonomie-codex.md)** : barre mobile sans défilement, réglages sans jargon et mode développeur, indices au bon moment, défis du salon. Il suit la refonte « Jouer d’abord » (geste Toucher unique, clavier qui incarne) et le mobilier sautable avec bassin au salon.
+
+**Plan précédent (16 octobre 2026) : [009 — améliorations](plans/009-ameliorations-codex.md)** : escalade, lumière au sol, bulles libres, allègement du runtime, banc mobile.
 
 **Feuille de route en cours (14 octobre 2026) : [008 — mascotte vivante et jeux d’eau](plans/008-roadmap-mascotte-eau.md)**, dont la [machine à vagues (plan 007)](plans/007-bassin-machine-a-vagues.md) confiée à Codex.
 
