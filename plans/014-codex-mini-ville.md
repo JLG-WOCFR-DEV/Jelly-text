@@ -95,7 +95,7 @@ Toutes les maisons passent par une fonction `house(pal, b)` dans `candy_kit.py`.
 
 | Lot | État | Commit | Recette |
 | --- | --- | --- | --- |
-| X0 — Draco | À faire | | |
+| X0 — Draco | Fait : modèles compressés, trois décors chargés, check vert | lot X0 (présent commit) | [X0](../docs/verification/014-x0-draco/README.md) |
 | X1 — Maisons | À faire | | |
 | X2 — Bâtiments signatures | À faire | | |
 | X3 — Petits objets | À faire | | |

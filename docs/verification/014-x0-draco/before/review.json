@@ -1,0 +1,10 @@
+{
+  "base": "http://127.0.0.1:5281/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-mini-ville"
+    }
+  ],
+  "failure": "Error: the mini-town is the decor"
+}

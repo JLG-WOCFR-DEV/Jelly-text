@@ -8,7 +8,7 @@ const feet=state=>Number(state.mascot.split(',')[1]);
 try{
  const page=await browser.newPage({viewport:{width:1280,height:860}});page.on('pageerror',e=>report.errors.push(String(e)));
  await page.goto(base);await page.evaluate(()=>localStorage.clear());await page.reload();
- await page.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});
+ await page.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.mascot,{timeout:90000});
  const help=page.getByTestId('help-dismiss');if(await help.isVisible())await help.click();await page.waitForTimeout(2000);
  const state=()=>page.locator('canvas[data-engine]').evaluate(c=>({...c.dataset}));
  const shot=async name=>{await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:82});const value=await state();report.steps.push({name,mascot:value.mascot,floor:value.floor,grounded:value.grounded,floating:value.floating,paused:value.paused,tool:value.tool});console.log(name,value.floor,value.mascot,value.floating);return value;};

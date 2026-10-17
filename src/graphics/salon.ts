@@ -1,5 +1,6 @@
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 
 /** Static Blender decor. It never enters the selectable jelly object collection. */
 export class SalonDecor {
@@ -46,6 +47,11 @@ export class SalonDecor {
 }
 
 export async function loadSalon(url: string): Promise<SalonDecor> {
-  const gltf = await new GLTFLoader().loadAsync(url);
-  return new SalonDecor(gltf.scene);
+  const draco = new DRACOLoader().setDecoderPath("./draco/");
+  try {
+    const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(url);
+    return new SalonDecor(gltf.scene);
+  } finally {
+    draco.dispose();
+  }
 }

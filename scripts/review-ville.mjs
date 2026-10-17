@@ -8,7 +8,7 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:860}});page.on('pageerror',e=>report.errors.push(String(e)));
  page.on('response',r=>{if(r.status()>=400&&!r.url().includes('favicon'))report.errors.push(`${r.status()} ${r.url()}`);});
  await page.goto(base);await page.evaluate(()=>{localStorage.clear();localStorage.setItem('jelly-coach-enabled','0');});await page.reload();
- await page.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});await page.waitForTimeout(1200);
+ await page.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.mascot,{timeout:90000});await page.waitForTimeout(1200);
  const help=page.getByTestId('help-dismiss');if(await help.isVisible())await help.click();
  const state=()=>page.locator('canvas[data-engine]').evaluate(c=>({...c.dataset}));
  const pos=s=>s.mascot.split(',').map(Number);
@@ -16,7 +16,7 @@ try{
  const play=async()=>{const resume=page.getByRole('button',{name:'Reprendre',exact:true});if(await resume.isVisible())await resume.click();};
 
  await page.getByTestId('settings').click();await page.locator('.panel-nav').getByRole('button',{name:'Scènes',exact:true}).click();
- await page.locator('[data-scene="town"]').click();await page.keyboard.press('Escape');await page.waitForTimeout(3500);await play();await page.waitForTimeout(1500);
+ await page.locator('[data-scene="town"]').click();await page.keyboard.press('Escape');await page.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.floor==='town',{timeout:90000});await play();await page.waitForTimeout(3500);
  const start=await state();await shot('01-mini-ville',{floor:start.floor,mascot:start.mascot,p95:start.p95,median:start.median});
  assert(start.floor==='town','the mini-town is the decor');
 

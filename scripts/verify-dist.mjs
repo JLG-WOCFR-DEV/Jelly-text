@@ -6,6 +6,16 @@ function assert(value, message) {
 }
 
 const htmlPath = join("dist", "index.html");
+for (const name of ['draco_decoder.js', 'draco_wasm_wrapper.js', 'draco_decoder.wasm']) {
+  assert(readFileSync(join('dist', 'draco', name)).equals(readFileSync(join('node_modules/three/examples/jsm/libs/draco/gltf', name))), `local Draco ${name} matches Three.js`);
+}
+for (const [name, budget] of [['town', 2_500_000], ['candy', 1_200_000]]) {
+  const bytes = readFileSync(join('src', 'assets', `${name}.glb`));
+  assert(bytes.length <= budget, `${name} GLB fits its download budget`);
+  const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
+  assert(gltf.extensionsRequired?.includes('KHR_draco_mesh_compression'), `${name} requires local Draco`);
+  assert(gltf.meshes.length <= 16, `${name} stays merged by material`);
+}
 assert(existsSync(htmlPath), "vite build writes dist/index.html");
 const html = readFileSync(htmlPath, "utf8");
 assert(!html.includes("/src/"), "production HTML does not point at /src");

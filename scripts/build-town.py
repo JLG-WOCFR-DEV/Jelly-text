@@ -184,7 +184,9 @@ bpy.context.scene["description"] = "Jelly Text: candy mini-town. Cream banks, S-
 asset_dir = ROOT / "assets" / "town"; runtime_dir = ROOT / "src" / "assets"
 bpy.ops.wm.save_as_mainfile(filepath=str(asset_dir / "town.blend"), compress=True)
 bpy.ops.export_scene.gltf(filepath=str(runtime_dir / "town.glb"), export_format="GLB", export_yup=True,
-                          export_extras=True, export_cameras=False, export_lights=False, export_animations=False)
+                          export_extras=True, export_cameras=False, export_lights=False, export_animations=False,
+                          export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
+                          export_draco_position_quantization=14, export_draco_normal_quantization=10)
 polygons = sum(len(obj.data.polygons) for obj in bpy.context.scene.objects if obj.type == "MESH")
 print(f"Town exported: {len(bpy.context.scene.objects)} material meshes, {polygons} source polygons")
 
