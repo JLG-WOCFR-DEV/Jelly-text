@@ -12,7 +12,8 @@ const REACH = .006;
 const DETACH_SECONDS = .3;
 /** Walking into furniture no higher than a sofa seat hops onto it; taller pieces need a jump. */
 export const HOP_MAX = .11;
-const HOP_PROBE = .012, HOP_CLEARANCE = .028, HOP_SECONDS = .25, HOP_CARRY = .8;
+// A step as small as the sofa back above its cushions (1 cm) still needs a hop: there is no step-up.
+const HOP_PROBE = .012, MIN_STEP = .004, HOP_CLEARANCE = .028, HOP_SECONDS = .25, HOP_CARRY = .8;
 
 /** Swimming into the basin wall hauls the mascot onto the coping; the swim hop alone cannot clear it. */
 const HAUL_BOOST = 1.45, HAUL_CLEARANCE = .018, COPING_LIFT = .02;
@@ -36,7 +37,7 @@ function hopTarget(body: JellyBody, solids: readonly SolidBody[], half: number, 
     for (const solid of solids) {
       if (solid.surface !== "furniture") continue;
       const top = heightOnSolid(solid, ax, az);
-      if (top === null || top <= feet + HOP_PROBE) continue;
+      if (top === null || top <= feet + MIN_STEP) continue;
       if (top - feet > HOP_MAX) { if (trigger) return null; continue; }
       if (trigger || target !== null) target = Math.max(target ?? top, top);
     }

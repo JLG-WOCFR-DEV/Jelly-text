@@ -16,6 +16,8 @@ export type ScenePickerOptions = {
   run: (command: AppCommand) => Promise<CommandResult>;
   onError?: (error: unknown) => void;
   extraBusy?: () => boolean;
+  /** Test and laboratory scenes are developer tools. */
+  developer?: boolean;
 };
 
 export type ScenePickerHandle = {
@@ -86,7 +88,7 @@ export function mountScenePicker(app: JellyApp, options: ScenePickerOptions): Sc
 
   const warning = el("p", "control-hint");
   warning.dataset.testid = "scene-replace-warning";
-  warning.textContent = "Charger remplace la composition courante. Avec l’historique hybride, Annuler retrouve la précédente.";
+  warning.textContent = options.developer === false ? "Charger remplace la composition courante. Annuler retrouve la précédente." : "Charger remplace la composition courante. Avec l’historique hybride, Annuler retrouve la précédente.";
 
   const history = el("p", "control-hint");
   history.dataset.testid = "scene-history-hint";
@@ -190,7 +192,7 @@ export function mountScenePicker(app: JellyApp, options: ScenePickerOptions): Sc
   const others = el("div", "scene-group");
   if (otherList.childNodes.length) others.append(el("h3", undefined, "Autres scènes"), otherList);
   const tests = el("div", "scene-group");
-  if (testsList.childNodes.length) tests.append(testsToggle, testsList);
+  if (testsList.childNodes.length && options.developer !== false) tests.append(testsToggle, testsList);
   element.append(warning, history, current, discovery, others, tests);
 
   function render(state: Readonly<AppState>): void {
@@ -206,7 +208,8 @@ export function mountScenePicker(app: JellyApp, options: ScenePickerOptions): Sc
     for (const { fixture, card, engine } of cards) {
       const overLab = lab && fixture.document.objects.length > capabilities.maxObjects;
       const enabled = loadOn && !overLab;
-      engine.textContent = overLab
+      // Players see the size of the scene; engine compatibility is a developer detail.
+      engine.textContent = options.developer === false ? `${fixture.document.objects.length} objet${fixture.document.objects.length > 1 ? "s" : ""}` : overLab
         ? `Non proposée au laboratoire · ${fixture.document.objects.length} objets, limite ${capabilities.maxObjects}`
         : fixture.laboratoryCompatible
           ? `${fixture.document.objects.length} objet${fixture.document.objects.length > 1 ? "s" : ""} · hybride et laboratoire`

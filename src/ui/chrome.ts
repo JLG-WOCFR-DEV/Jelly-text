@@ -33,9 +33,20 @@ import { mountEditorShortcuts } from "./editor-shortcuts.ts";
 import { mountExplorePad } from "./explore-pad.ts";
 import type { ExploreControl } from "../explore.ts";
 import { mountMascotSelection } from "./mascot-selection.ts";
+import { mountColorMenu, objectLabel } from "./color-menu.ts";
+import { browserDevStorage, readDevMode, writeDevMode } from "../services/dev-mode.ts";
+import { Coach, CUE_TEXT, type CoachSignal } from "../services/coach.ts";
+import { mountCoachBubble } from "./coach-bubble.ts";
+import { CHALLENGES, ChallengeLog, type ChallengeId } from "../services/challenges.ts";
+import { mountChallengesCard } from "./challenges-card.ts";
+import { companionEnabled, onCompanionPreferenceChange } from "../services/companion-memory.ts";
 import { mountMobileMeasurements, type MobileMeasurementsOptions } from "./mobile-measurements.ts";
 
 export type ChromeOptions = {
+  /** Shows engine, laboratory and measurement tools. Defaults to this browser's choice or `?dev=1`. */
+  developer?: boolean;
+  /** Reload after the developer switch; injected by tests. */
+  reload?: () => void;
   onSceneTextInput?: (signal: SceneTextSignal) => void;
   onModeChange?: (mode: InteractionMode) => void;
   onBounce?: () => void;
@@ -65,6 +76,8 @@ function observedResolutionFromReport(report: string): string | null {
 export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOptions = {}) {
   let disposed = false;
   let gpuCheckPending = false;
+  let coachElement: HTMLElement | null = null;
+  const developer = options.developer ?? readDevMode(browserDevStorage(), typeof location === "undefined" ? "" : location.search);
   const gates: Gate[] = [];
   const cleanups: (() => void)[] = [];
   let helpUi: HelpHandle | null = null;
@@ -140,6 +153,9 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     onBounce: options.onBounce,
   });
   cleanups.push(() => mascotUi.dispose());
+  const challengeLog = new ChallengeLog(browserDraftStorage());
+  const challengesUi = mountChallengesCard(challengeLog, { run, onError: reportError });
+  mascotUi.element.append(challengesUi.element);
   let padMode: InteractionMode = "move";
   const explorePad = mountExplorePad({
     onControl: options.onExploreControl,
@@ -162,11 +178,11 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const lightUi = mountLightPanel(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
   lightPanel.append(lightUi.element);
   cleanups.push(() => lightUi.dispose());
-  const engineUi = mountEnginePanel(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  const engineUi = mountEnginePanel(app, { run, onError: reportError, extraBusy: () => gpuCheckPending, developer });
   lightPanel.append(engineUi.element);
   cleanups.push(() => engineUi.dispose());
 
-  const sceneUi = mountScenePicker(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
+  const sceneUi = mountScenePicker(app, { run, onError: reportError, extraBusy: () => gpuCheckPending, developer });
   scenePanel.append(sceneUi.element);
   cleanups.push(() => sceneUi.dispose());
 
@@ -292,6 +308,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     objectListUi.render(state);
     positionUi.render(state);
     mascotUi.render(state);
+    challengesUi.render(state);
     mascotSelection.render(state,padMode);
     explorePad.render(padMode === "explore" && state.presentation.panel === null, !state.simulation.paused && state.simulation.status !== "busy" && state.simulation.status !== "error" && !gpuCheckPending);
     saveUi.render(state);
@@ -326,6 +343,11 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
         const box = helpUi.element.getBoundingClientRect();
         if (box.width > 0 && box.height > 0) published.push({ id: "help", x: box.x, y: box.y, width: box.width, height: box.height });
       }
+      // The shell may publish while mounting, before the bubble exists.
+      if (coachElement && !coachElement.hidden) {
+        const box = coachElement.getBoundingClientRect();
+        if (box.width > 0 && box.height > 0) published.push({ id: "coach", x: box.x, y: box.y, width: box.width, height: box.height });
+      }
       if (!explorePad.element.hidden) {
         const box = explorePad.element.getBoundingClientRect();
         if (box.width > 0 && box.height > 0) published.push({ id: "explore-pad", x: box.x, y: box.y, width: box.width, height: box.height });
@@ -335,16 +357,19 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     title: "Jelly Text",
     panels: [
       { id: "material", label: "Matière", icon: "material", content: material },
-      { id: "light", label: "Lumière", icon: "light", content: lightPanel },
+      { id: "light", label: "Décor", icon: "light", content: lightPanel },
       { id: "scenes", label: "Scènes", icon: "scenes", content: scenePanel },
       { id: "studio", label: "Studio", icon: "studio", content: studio },
       { id: "mascot", label: "Mascotte", icon: "mascot", content: mascotUi.element },
       { id: "export", label: "Export", icon: "export", content: exportPanel },
-      { id: "measurements", label: "Mesures", icon: "debug", content: mobileMeasurements.element },
-      { id: "diagnostics", label: "Debug", icon: "debug", content: diagnostics },
+      ...(developer ? [
+        { id: "measurements", label: "Mesures", icon: "debug", content: mobileMeasurements.element },
+        { id: "diagnostics", label: "Debug", icon: "debug", content: diagnostics },
+      ] : []),
     ],
     onEscape(event) {
       if (toolbarUi.closeAdd()) { event.preventDefault(); event.stopPropagation(); return true; }
+      if (coachBubble.hide()) { event.preventDefault(); event.stopPropagation(); return true; }
       if (helpUi?.isOpen()) {
         event.preventDefault();
         event.stopPropagation();
@@ -376,7 +401,30 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     onState: render,
   });
   shell.dock.append(cancelOperation);
-  shell.root.append(explorePad.element,mascotSelection.element);
+  const colorMenu = mountColorMenu({ run, onError: reportError });
+  cleanups.push(() => colorMenu.dispose());
+  // Hints: the runtime reports what happens; the coach decides, the bubble shows one at a time.
+  const coarse = typeof matchMedia === "function" && matchMedia("(any-pointer: coarse)").matches;
+  const coach = new Coach(browserDraftStorage(), () => performance.now(), coarse);
+  coach.enabled = companionEnabled("coach");
+  const stopCoachPreference = onCompanionPreferenceChange(() => { coach.enabled = companionEnabled("coach"); if (!coach.enabled) coachBubble.hide(); });
+  const coachBubble = mountCoachBubble();
+  coachElement = coachBubble.element;
+  const coachQuiet = () => {
+    const state = app.getState();
+    return !state.presentation.transaction && !state.presentation.operation && state.presentation.panel === null && state.simulation.status !== "busy"
+      && !gpuCheckPending && !helpUi?.isOpen() && !colorMenu.isOpen() && toolbarUi.element.querySelector("#jelly-add")?.hasAttribute("hidden") !== false;
+  };
+  const pollCue = () => {
+    if (coachBubble.isVisible()) return;
+    const id = coach.due(coachQuiet());
+    if (id) { coach.markSeen(id); coachBubble.show(id, CUE_TEXT[id]); }
+  };
+  const cueTimer = setInterval(pollCue, 400);
+  const onAnyKey = (event: KeyboardEvent) => { if (!event.repeat && event.key !== "Shift") { coach.observe({ type: "key" }); coachBubble.hide(); } };
+  window.addEventListener("keydown", onAnyKey, true);
+  cleanups.push(() => { clearInterval(cueTimer); stopCoachPreference(); window.removeEventListener("keydown", onAnyKey, true); coachBubble.dispose(); });
+  shell.root.append(explorePad.element,mascotSelection.element,colorMenu.element,coachBubble.element);
 
   let helpStorage: Pick<Storage, "getItem" | "setItem"> | null = null;
   try {
@@ -390,6 +438,12 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   helpUi = mountHelp({
     storage: helpStorage,
     laboratory: app.getCapabilities().availableEngines.includes("volumetric"),
+    developer,
+    onDeveloperToggle: on => {
+      if (!writeDevMode(browserDevStorage(), on)) return false;
+      (options.reload ?? (() => location.reload()))();
+      return true;
+    },
   });
   shell.root.append(helpUi.element);
   helpUi.attach();
@@ -447,5 +501,27 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     },
     setToolMode(mode: InteractionMode) { toolbarUi.setMode(mode); mascotUi.setMode(mode); padMode = mode; render(app.getState()); },
     setMascotFaces(faces: readonly { id: string; situation: FaceSituation }[]) { mascotUi.setFaces(faces); },
+    /** Opens the colour menu for an object the runtime has already selected. */
+    openColorMenu(objectId: string, clientX: number, clientY: number) {
+      const state = app.getState();
+      const object = state.document.objects.find(item => item.id === objectId);
+      if (!object || state.simulation.status === "busy" || gpuCheckPending || state.presentation.transaction) return;
+      toolbarUi.closeAdd();
+      colorMenu.open(objectLabel(state, objectId), object.flavor, clientX, clientY);
+    },
+    closeColorMenu() { colorMenu.close(false); },
+    /** A goal met by the embodied mascot: true the first time, with a toast and the card updated. */
+    completeChallenge(id: ChallengeId): boolean {
+      if (!challengeLog.complete(id)) return false;
+      coachBubble.show(`challenge-${id}`, `Défi réussi · ${CHALLENGES.find(item => item.id === id)!.label}`);
+      challengesUi.render(app.getState());
+      return true;
+    },
+    /** Live session events only; replays and exports never call this. */
+    cue(signal: CoachSignal) {
+      coach.observe(signal);
+      if (signal.type === "gesture") coachBubble.hide();
+      pollCue();
+    },
   };
 }

@@ -83,5 +83,18 @@ app.reportSimulation({ status: "ready" });
 button("open-add").click(); await flush();
 toolbar.capture.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Escape" }) as unknown as KeyboardEvent);
 assert(panel.hidden && document.activeElement === button("open-add"), "Escape closes Add and restores focus");
+// Phone menu: each entry clicks the original control, so both paths share one action.
+await app.dispatch({ type: "openPanel", panel: null }); await flush();
+button("tool-more").click(); await flush();
+const items = () => [...document.querySelectorAll('[role="menuitem"]')].map(node => (node as HTMLElement).dataset.item);
+assert(items().join() === "bounce,frame,help,settings", `the Plus menu holds the secondary actions: ${items().join()}`);
+(document.querySelector('[data-item="settings"]') as HTMLButtonElement).click(); await flush();
+assert(app.getState().presentation.panel !== null, "Plus → Réglages opens the settings like the toolbar button");
+await app.dispatch({ type: "openPanel", panel: null }); await flush();
+toolbar.setMode("explore");
+button("tool-more").click(); await flush();
+assert(items().includes("home") && (document.querySelector('[data-item="bounce"]') as HTMLButtonElement).disabled, "embodied: Revenir au départ appears and Rebondir follows the toolbar's availability");
+button("tool-more").click(); await flush();
+toolbar.setMode("move");
 unsubscribe(); toolbar.dispose();
 console.log(`UI toolbar: ${assertions} assertions passed.`);

@@ -47,6 +47,7 @@ import { runMobileMeasurements } from "./runtime/mobile-measurements.ts";
 import { createCanvasDiagnostics, canvasEnvironment, beginDiagnosticGpuFrame } from "./runtime/canvas-diagnostics.ts";
 import { createExplorerSession } from "./runtime/explorer-session.ts";
 import { exploreMascotId } from "./explore-session.ts";
+import { ChallengeTracker } from "./services/challenges.ts";
 import { surfaceTouch, type SurfaceTouch } from "./gel-touch.ts";
 import { JellyVoice, jellyCue, soundEnabled, type JellyCueKind } from "./jelly-sound.ts";
 import { waterReaction, WaterSoundCadence } from "./water-reactions.ts";
@@ -169,6 +170,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(body){body.swallowedBy=0;body.swallow=0;body.slurp=0;body.asleep=false;}
   };
   const onBodyEvent=(event:BodyEvent)=>{
+    if((event.type==="waterEnter"||event.type==="swallow")&&input.mode==="explore"&&event.id===explorer.mascotBody()?.id)challengeEvents.push(event.type);
     if(event.type==="settled")return;
     const reaction=waterReaction(event,reducedQuery.matches);
     if(reaction){
@@ -228,7 +230,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let measuredTimestamp=0;
   let benchmarkGpuListener:BenchmarkGpuSampleListener|null=null;
   let ui:ReturnType<typeof mountChrome>|null=null;
-  let last=0,lastPublish=0,ignoreDt=true,loopOrigin=0;
+  let last=0,lastPublish=0,ignoreDt=true,loopOrigin=0,lastCoachSample=0;
+  // Living-room goals: the embodied mascot, live sessions only, on the simulation clock.
+  const challenges=new ChallengeTracker();let challengeBody=-1;const challengeEvents:("waterEnter"|"swallow")[]=[];
   const applyPresentation=(doc:Readonly<SceneDocument>,previous?:Readonly<SceneDocument>):void=>{
     if(!previous||JSON.stringify(previous.light)!==JSON.stringify(doc.light))lighting.apply(doc.light);
     if(!previous||previous.floor!==doc.floor){
@@ -407,6 +411,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       }finally{manual=false;last=performance.now();}
       replay.clearTransport();collector=new DiagnosticsCollector(reportEnvironment());
       if(["applyText","loadScene","setEngine","setLabProfile"].includes(command.type)||(command.type==="setParameter"&&command.restart)){paused=true;simTime=0;simulationError=null;}
+      if(command.type==="loadScene"&&liveCompanion())ui?.cue({type:"scene",hasMascot:next.objects.some(object=>object.mascot)});
       if(command.type==="reset"){simTime=0;simulationError=null;}
       if(command.type==="applyRecipe"&&next.engine==="volumetric")simulationError=null;
       if(recordedCommand)record(recordedCommand);
@@ -566,11 +571,19 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     return input.mode==="explore";
   };
   input.onExploreTouch=()=>{explorer.leave();ui?.setToolMode("move");input.setMode("move");};
+  // Right click on a shape: select it, then offer its colours at the pointer.
+  input.onContextPick=({bodyId,solidId},clientX,clientY)=>{
+    const objectId=solidId??(bodyId===null?null:host.objectId(bodyId));
+    if(!objectId||manual||playing||operation){ui?.closeColorMenu();return;}
+    if(input.mode==="explore"){explorer.leave();ui?.setToolMode("move");input.setMode("move");}
+    void app.whenIdle().then(()=>app.dispatch({type:"select",ids:[objectId]})).then(result=>{if(result.ok)ui?.openColorMenu(objectId,clientX,clientY);}).catch(error=>ui?.setProgress(facadeErrorText(error)));
+  };
   input.pickDecoration=raycaster=>hasBasin(liveDocument.floor)&&basin.machine.hit(raycaster)?"wave-machine":null;
   input.onDecorationTap=()=>{if(!manual&&!playing&&!operation)dispatch({type:"setWaveMachine",mode:nextWaveMode(liveDocument.waveMachine?.mode??"off",reducedQuery.matches)});};
   input.onTap=id=>{if(input.mode!=="explore")poke(id);};
   input.onSelect=(id,additive,objectId)=>{
     const selected=objectId??(id===null||id<0?null:host.objectId(id));
+    if(selected&&input.mode!=="explore"&&liveCompanion())ui?.cue({type:"select",mascot:!!liveDocument.objects.find(object=>object.id===selected)?.mascot});
     const current=app.getState().presentation.selection;
     dispatch({type:"select",ids:selected?additive?(current.includes(selected)?current.filter(x=>x!==selected):[...current,selected]):[selected]:[]});
   };
@@ -628,6 +641,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     queueMove({type:"moveObjects",positions:[{id:grabObject,position:movedPosition(moveOrigin,delta,restingHeight(x,z,bodyHalfHeight(body),supports,grabObject))}]});
   };
   input.onGrabEnd=cancelled=>{
+    if(!cancelled&&grabObject&&liveCompanion())ui?.cue({type:"gesture",kind:moveOrigin?"place":"grab"});
     const restorePause=moveOrigin?pauseBeforeMove:null;
     if(moveOrigin){
       moveOrigin=null;grabObject=null;
@@ -679,7 +693,20 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         else {liveTouch=null;clearStroke();host.step(dt,grab);}
         const acceptedDt=simulation?.acceptedSeconds??dt;
         simTime+=acceptedDt;if(recording)recordingTimeline.advance(acceptedDt);
-        if(input.mode==="explore")explorer.recoverAndFollow();
+        if(input.mode==="explore"){
+          explorer.recoverAndFollow();
+          // Hints watch the embodied mascot four times a second: near the sofa, or swimming.
+          const body=explorer.mascotBody();
+          if(body&&host.hybrid&&liveCompanion()){
+            if(body.id!==challengeBody){challengeBody=body.id;challenges.reset();}
+            const met=challenges.step({floor:liveDocument.floor,time:simTime,px:body.px,py:body.py,pz:body.pz,half:bodyHalfHeight(body.toSample()),grounded:host.hybrid.world.grounded(body),climbing:body.climbing,solids:host.hybrid.world.solids,events:challengeEvents.splice(0)});
+            for(const id of met)if(ui?.completeChallenge(id))moods.stimulate(body.id,{type:"tickle"});
+          }else challengeEvents.length=0;
+          if(body&&host.hybrid&&liveCompanion()&&now-lastCoachSample>250){
+            lastCoachSample=now;
+            ui?.cue({type:"explore",x:body.px,z:body.pz,feet:body.py-bodyHalfHeight(body.toSample()),swimming:host.hybrid.world.swimming(body),floor:liveDocument.floor,solids:host.hybrid.world.solids});
+          }
+        }
       });
       else {liveTouch=null;clearStroke();}
       if(recording&&grabObject&&input.grab)record({type:"grab-move",objectId:grabObject,target:[input.grab.targetX,input.grab.targetY,input.grab.targetZ]});
@@ -711,6 +738,6 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   ignoreDt=true;last=0;loopOrigin=0;
   onStage("");
   renderer.setAnimationLoop(frame);
-  requestAnimationFrame(()=>{ if(!disposed){host.refresh();frameAll();} });
+  requestAnimationFrame(()=>{ if(!disposed){host.refresh();frameAll();if(liveCompanion())ui?.cue({type:"scene",hasMascot:liveDocument.objects.some(object=>object.mascot)});} });
   return stop;
 }

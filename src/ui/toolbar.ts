@@ -5,6 +5,7 @@ import { sceneTextSignal } from "./scene-text-signal.ts";
 import type { SceneTextSignal } from "../services/scene-reading.ts";
 import { mascotPortrait, paintMascotPortrait } from "./mascot-portrait.ts";
 import { floorWithBasin, hasBasin, hasSalon } from "../app/floor.ts";
+import { mountMenu } from "./menu.ts";
 
 export type ToolbarOptions = {
   run: (command: AppCommand) => Promise<CommandResult>;
@@ -71,7 +72,35 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     return run({ type: "openPanel", panel: app.getState().presentation.panel ? null : "material" });
   }, onError);
   settings.dataset.testid = "settings";
+  utility.classList.add("toolbar-utility");
   utility.append(settings);
+  // On a phone the rail keeps undo, the two play modes and pause; the rest moves into one menu.
+  // Each entry clicks the original control, so both paths share one action and one availability.
+  const moreGroup = group("Plus d’actions");
+  moreGroup.classList.add("toolbar-more-group");
+  const more = mountMenu({
+    label: "", align: "end", onError,
+    items: () => [
+      // The narrowest phones also hand Rétablir to the menu (see the 360 px rule in style.css).
+      ...(window.innerWidth <= 360 ? [{ id: "redo", label: "Rétablir", disabled: redo.disabled, onSelect: () => redo.click() }] : []),
+      { id: "bounce", label: "Rebondir", hint: typeof matchMedia === "function" && matchMedia("(any-pointer: coarse)").matches ? undefined : "Espace", disabled: bounce.disabled, onSelect: () => bounce.click() },
+      { id: "frame", label: "Tout cadrer", disabled: frame.disabled, onSelect: () => frame.click() },
+      ...(mode === "explore" ? [{ id: "home", label: "Revenir au départ", disabled: home.disabled, onSelect: () => home.click() }] : []),
+      { id: "help", label: "Aide", onSelect: () => element.querySelector<HTMLButtonElement>('[data-testid="open-help"]')?.click() },
+      { id: "settings", label: "Réglages", disabled: settings.disabled, onSelect: () => settings.click() },
+    ],
+  });
+  more.trigger.className = "chrome-button chrome-icon-button toolbar-more";
+  more.trigger.textContent = "";
+  more.trigger.dataset.icon = "more";
+  more.trigger.dataset.testid = "tool-more";
+  more.trigger.append(el("span", "visually-hidden", "Plus d’actions"));
+  setControlName(more.trigger, "Plus d’actions");
+  more.popup.setAttribute("aria-label", "Plus d’actions");
+  moreGroup.append(more.trigger);
+  more.trigger.addEventListener("click", () => closeAdd(false));
+  const onWide = () => { if (window.innerWidth > 800) more.close(false); };
+  window.addEventListener("resize", onWide);
 
   const brand = el("div", "studio-brand");
   const compositionName = createButton("", () => {
@@ -87,7 +116,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   const metadata = el("div", "studio-meta"); metadata.append(compositionName, draftStatus);
   brand.append(el("strong", "studio-wordmark", "Jelly Text"), metadata);
   const rail = el("div", "studio-tool-rail");
-  rail.append(history, tools, view, utility);
+  rail.append(history, tools, view, utility, moreGroup);
   for (const [control, text] of [[move, "Toucher"], [explore, "Incarner"]] as const) {
     control.classList.add("tool-labeled");
     const label = el("span", "tool-label", text);
@@ -192,7 +221,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     if (!open) endAttention();
     panel.hidden = panel.inert = !open;
     add.setAttribute("aria-expanded", String(open));
-    if (open) { options.onAddOpen?.(); void run({ type: "openPanel", panel: null }); capture.focus({ preventScroll: true }); }
+    if (open) { more.close(false); options.onAddOpen?.(); void run({ type: "openPanel", panel: null }); capture.focus({ preventScroll: true }); }
     window.dispatchEvent(new Event("resize"));
   }
   function closeAdd(focus = false): boolean {
@@ -268,8 +297,8 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
         ? "La sauvegarde automatique a échoué. Exporte la composition en fichier depuis Export pour la conserver."
         : "La composition est sauvegardée automatiquement après une modification. Elle sera reprise dans ce navigateur. Les mouvements instantanés ne sont pas conservés.";
     },
-    setMode(next: InteractionMode) { mode = next; render(latest); },
+    setMode(next: InteractionMode) { mode = next; more.close(false); render(latest); },
     focusCapture() { if (!add.disabled) setAddOpen(true); },
-    dispose() { disposed = true; endAttention(); isolate(); mascotShape.removeEventListener("change", onMascotShape); form.removeEventListener("submit", onSubmit); capture.removeEventListener("input", onInput); capture.removeEventListener("compositionstart", onCompositionStart); capture.removeEventListener("compositionend", onCompositionEnd); capture.removeEventListener("blur", endAttention); capture.removeEventListener("focus", signalText); capture.removeEventListener("keyup", signalText); capture.removeEventListener("click", signalText); element.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", outside); },
+    dispose() { disposed = true; endAttention(); isolate(); more.dispose(); window.removeEventListener("resize", onWide); mascotShape.removeEventListener("change", onMascotShape); form.removeEventListener("submit", onSubmit); capture.removeEventListener("input", onInput); capture.removeEventListener("compositionstart", onCompositionStart); capture.removeEventListener("compositionend", onCompositionEnd); capture.removeEventListener("blur", endAttention); capture.removeEventListener("focus", signalText); capture.removeEventListener("keyup", signalText); capture.removeEventListener("click", signalText); element.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", outside); },
   };
 }

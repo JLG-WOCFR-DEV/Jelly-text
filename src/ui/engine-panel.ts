@@ -17,6 +17,8 @@ export type EnginePanelOptions = {
   run: (command: AppCommand) => Promise<CommandResult>;
   onError?: (error: unknown) => void;
   extraBusy?: () => boolean;
+  /** Without developer tools, only the quality choice remains; a laboratory scene gets a way back. */
+  developer?: boolean;
 };
 
 export type EnginePanelHandle = {
@@ -218,7 +220,11 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
   });
   advanced.addEventListener("toggle", () => syncAdvanced());
 
-  element.append(qualityHint, labeled("Qualité", quality), qualityNote, pending, advanced);
+  const backToStandard = createButton("Revenir au moteur standard", () => run({ type: "setEngine", engine: "hybrid", restart: true }), onError);
+  backToStandard.dataset.testid = "engine-back-to-standard";
+  const backHint = el("p", "control-hint", "Cette composition utilise un moteur expérimental : la mascotte et le bassin n’y sont pas disponibles.");
+  const backGroup = el("div", "engine-back"); backGroup.append(backHint, backToStandard); backGroup.hidden = true;
+  element.append(qualityHint, labeled("Qualité", quality), qualityNote, pending, ...(options.developer === false ? [backGroup] : [advanced]));
 
   function showResolution(): void {
     resolution.textContent = observedResolution
@@ -228,6 +234,8 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
   showResolution();
 
   function render(state: Readonly<AppState>): void {
+    backGroup.hidden = state.document.engine !== "volumetric";
+    backToStandard.disabled = state.simulation.status === "busy" || options.extraBusy?.() === true || !!state.presentation.transaction;
     const capabilities: Readonly<EngineCapabilities> = app.getCapabilities();
     const busy = state.simulation.status === "busy" || extraBusy?.() === true;
     const engineOn = capabilities.commands.includes("setEngine") && !busy;

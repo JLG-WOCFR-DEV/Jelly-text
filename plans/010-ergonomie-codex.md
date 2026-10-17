@@ -204,7 +204,9 @@
 
 | Lot | État | Commit | Recette |
 | --- | --- | --- | --- |
-| 0 — Barre mobile | À faire | | |
-| 1 — Réglages grand public | À faire | | |
-| 2 — Indices | À faire | | |
-| 3 — Défis du salon | À faire | | |
+| 0 — Barre mobile | Fait par Claude (17 octobre) | voir `git log` | [ergonomie-2026-10-17](../docs/verification/ergonomie-2026-10-17/README.md) |
+| 1 — Réglages grand public | Fait par Claude (17 octobre) | idem | idem |
+| 2 — Indices | Fait par Claude (17 octobre) | idem | idem |
+| 3 — Défis du salon | Fait par Claude (17 octobre) | idem | idem |
+
+Le propriétaire a finalement demandé à Claude d’exécuter ce plan, avec en plus le choix des couleurs au clic droit sur ordinateur. Les écarts au plan sont notés dans la recette : bulle d’indice en haut sur téléphone pour ne pas couvrir la croix, `MIN_STEP` ajouté à la physique pour atteindre le dossier.

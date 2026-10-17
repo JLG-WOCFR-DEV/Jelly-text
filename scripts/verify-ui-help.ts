@@ -18,7 +18,8 @@ const storage = {
 let resizes = 0;
 window.addEventListener("resize", () => { resizes += 1; });
 const beforeFocus = document.activeElement;
-const first = mountHelp({ storage, isMobile: () => false });
+const toggles: boolean[] = [];
+const first = mountHelp({ storage, isMobile: () => false, developer: true, onDeveloperToggle: on => { toggles.push(on); return true; } });
 document.body.append(first.element);
 first.attach();
 assert(first.isOpen() && !first.element.hidden && first.element.dataset.mode === "compact", "first launch shows the compact welcome");
@@ -60,11 +61,24 @@ first.setLaboratory(false);
 assert((first.element.querySelector('[data-testid="help-laboratory"]') as HTMLElement).hidden, "unavailable laboratory is hidden");
 first.setLaboratory(true);
 assert(!(first.element.querySelector('[data-testid="help-laboratory"]') as HTMLElement).hidden, "laboratory returns when advertised");
+const devSwitch = first.element.querySelector('[data-testid="dev-mode-toggle"]') as HTMLButtonElement;
+assert(!(first.element.querySelector('[data-testid="help-dev"]') as HTMLElement).hidden && devSwitch.getAttribute("aria-checked") === "true", "the full help offers the developer switch, on in developer mode");
+devSwitch.click();
+assert(toggles.join() === "false", "the switch asks to turn developer tools off");
 
 first.element.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Escape" }) as unknown as KeyboardEvent);
 assert(!first.isOpen() && first.element.hidden && first.element.inert, "Escape dismisses help");
 assert(storage.getItem(HELP_STORAGE_KEY) === "1", "dismiss is remembered");
 first.dispose();
+
+const player = mountHelp({ storage: null, isMobile: () => false, onDeveloperToggle: () => false });
+assert(!player.element.querySelector('[data-testid="help-laboratory"]') && ![...player.element.querySelectorAll("strong")].some(node => node.textContent === "Hybride"), "players never read engine help");
+assert((player.element.querySelector('[data-testid="help-dev"]') as HTMLElement).hidden, "the developer switch stays out of the welcome");
+player.open();
+const refused = player.element.querySelector('[data-testid="dev-mode-toggle"]') as HTMLButtonElement;
+refused.click();
+assert(refused.disabled && player.element.querySelector('[data-testid="help-dev-text"]')!.textContent!.includes("indisponible"), "a window that cannot remember says so instead of reloading");
+player.dispose();
 
 const returning = mountHelp({ storage, isMobile: () => true });
 document.body.append(returning.element);

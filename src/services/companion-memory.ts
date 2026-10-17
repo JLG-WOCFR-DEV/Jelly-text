@@ -46,10 +46,10 @@ export class CompanionMemory {
 
 export function isEvening(date: Date): boolean { const hour = date.getHours(); return hour >= 20 || hour < 6; }
 
-export type CompanionPreference = "welcome" | "reading";
+export type CompanionPreference = "welcome" | "reading" | "coach";
 const listeners = new Set<() => void>();
-const values: Record<CompanionPreference, boolean> = { welcome: true, reading: true };
-for (const key of ["welcome", "reading"] as const) {
+const values: Record<CompanionPreference, boolean> = { welcome: true, reading: true, coach: true };
+for (const key of ["welcome", "reading", "coach"] as const) {
   try { values[key] = browserDraftStorage()?.getItem(`jelly-${key}-enabled`) !== "0"; } catch { /* Default on. */ }
 }
 export const companionEnabled = (key: CompanionPreference): boolean => values[key];

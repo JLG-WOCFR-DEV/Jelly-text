@@ -200,6 +200,16 @@ canvas.dispatchEvent(pointer('pointerdown',1,640,360,{altKey:true}));win.dispatc
 assert(lifts.at(-1)===true,'Alt-drag places precisely');
 win.dispatchEvent(pointer('pointerup',1,655,360));
 input.onExploreTouch=null;
+// Desktop right click names the shape under the pointer, and never opens the browser menu over the scene.
+const picks:{bodyId:number|null;solidId:string|null}[]=[];input.onContextPick=pick=>picks.push(pick);
+const context=pointer('contextmenu');canvas.dispatchEvent(context);
+assert(picks.at(-1)?.bodyId===blob.id&&context.defaultPrevented,'right click picks the shape and keeps the browser menu away');
+canvas.dispatchEvent(pointer('contextmenu',1,10,10));
+assert(picks.at(-1)?.bodyId===null&&picks.at(-1)?.solidId===null,'right click on the background picks nothing');
+canvas.dispatchEvent(pointer('pointerdown'));const held=pointer('contextmenu');canvas.dispatchEvent(held);
+assert(picks.length===2&&held.defaultPrevented,'a touch long press firing contextmenu stays with the lift');
+win.dispatchEvent(pointer('pointerup'));
+input.onContextPick=null;
 await new Promise(resolve=>setTimeout(resolve,LONG_PRESS_MS+30));
 canvas.dispatchEvent(pointer('pointerdown'));
 await new Promise(resolve=>setTimeout(resolve,LONG_PRESS_MS+30));

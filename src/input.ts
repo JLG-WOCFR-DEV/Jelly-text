@@ -122,6 +122,8 @@ export class PlayInput {
   onExploreKey: (() => boolean) | null = null;
   /** A press on a shape while embodying: leave Incarner, then the press continues as a touch. */
   onExploreTouch: (() => void) | null = null;
+  /** Desktop right click on a shape or an obstacle: its object, or null for the background, and the screen point. */
+  onContextPick: ((pick: { bodyId: number | null; solidId: string | null }, clientX: number, clientY: number) => void) | null = null;
   onGrabEnd: ((cancelled: boolean) => void) | null = null;
   onDragMove: ((id: number, delta: readonly [number, number, number]) => void) | null = null;
   mode: InteractionMode = "move";
@@ -162,6 +164,7 @@ export class PlayInput {
     this.controls.saveState();
 
     canvas.addEventListener("pointerdown", this.onPointerDown, { capture: true });
+    canvas.addEventListener("contextmenu", this.onContextMenu);
     window.addEventListener("pointermove", this.onPointerMove);
     window.addEventListener("pointerup", this.onPointerUp);
     window.addEventListener("pointercancel", this.onPointerCancel);
@@ -271,6 +274,7 @@ export class PlayInput {
   dispose(): void {
     this.finishPointer(true);
     this.canvas.removeEventListener("pointerdown", this.onPointerDown, { capture: true });
+    this.canvas.removeEventListener("contextmenu", this.onContextMenu);
     window.removeEventListener("pointermove", this.onPointerMove);
     window.removeEventListener("pointerup", this.onPointerUp);
     window.removeEventListener("pointercancel", this.onPointerCancel);
@@ -315,6 +319,19 @@ export class PlayInput {
     event.preventDefault();
     try { this.canvas.setPointerCapture(event.pointerId); } catch { /* no capture on synthetic events */ }
     this.plane.setFromNormalAndCoplanarPoint(this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(-1).normalize(),new THREE.Vector3(picked.x,picked.y,picked.z));
+  };
+
+  private onContextMenu = (event: MouseEvent): void => {
+    if (!this.onContextPick) return;
+    // A touch long press also fires contextmenu: it belongs to the lift, not to the colour menu.
+    event.preventDefault();
+    if (this.pending || this.grab) return;
+    this.setNdc(event);
+    this.raycaster.setFromCamera(this.ndc, this.camera);
+    const { origin, direction } = this.raycaster.ray;
+    const hit = raycastField(origin.x,origin.y,origin.z,direction.x,direction.y,direction.z,this.bodies(),this.tethers(),this.camera.far);
+    const solid = !hit ? raycastSolid(origin.x,origin.y,origin.z,direction.x,direction.y,direction.z,this.solids(),this.camera.far) : null;
+    this.onContextPick({ bodyId: hit && hit.nearest >= 0 ? hit.nearest : null, solidId: solid?.id ?? null }, event.clientX, event.clientY);
   };
 
   private onPointerLeave = (): void => { this.hoverNdc = null; };
@@ -520,7 +537,7 @@ export class PlayInput {
     }
   };
 
-  private setNdc(event: PointerEvent): void {
+  private setNdc(event: PointerEvent | MouseEvent): void {
     const rect = this.canvas.getBoundingClientRect();
     this.ndc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     this.ndc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;

@@ -125,10 +125,19 @@ export function mountMascotPanel(app: JellyApp, options: {
   };
   paintReading();
   const stopReading = onCompanionPreferenceChange(paintReading);
+  const coach = createButton("", () => setCompanionEnabled("coach", !companionEnabled("coach")), options.onError);
+  coach.dataset.testid = "mascot-coach";
+  coach.classList.add("mascot-sound");
+  const paintCoach = () => {
+    const on = companionEnabled("coach"); coach.setAttribute("aria-pressed", String(on));
+    coach.textContent = on ? "Indices : activés" : "Indices : coupés";
+  };
+  paintCoach();
+  const stopCoach = onCompanionPreferenceChange(paintCoach);
   const expressions = el("details", "engine-advanced");
   const board = mountExpressionBoard();
   expressions.append(el("summary", undefined, "Ses expressions"), board.element);
-  play.append(labeled("Mascotte à jouer", choose), labeled("Forme du personnage", shape), preview, actions, hint, add, sound, welcome, el("p", "control-hint", "Son humeur et ta dernière visite restent dans ce navigateur."), reading, el("p", "control-hint", "Dans le texte de scène : bonjour, dodo, miam… ou le nom de sa forme."));
+  play.append(labeled("Mascotte à jouer", choose), labeled("Forme du personnage", shape), preview, actions, hint, add, sound, welcome, el("p", "control-hint", "Son humeur et ta dernière visite restent dans ce navigateur."), reading, el("p", "control-hint", "Dans le texte de scène : bonjour, dodo, miam… ou le nom de sa forme."), coach);
   element.append(play, expressions);
   function renderReaction(state: Readonly<AppState>) {
     const id = target(state);
@@ -162,7 +171,7 @@ export function mountMascotPanel(app: JellyApp, options: {
     explore.disabled = mode === "explore" ? state.simulation.status === "busy" || !!options.extraBusy?.() : !available || !mascots.length || !options.onModeChange;
     explore.textContent = mode === "explore" ? "Quitter la mascotte" : "Incarner";
     add.disabled = !available || !app.getCapabilities().commands.includes("addBlob") || state.document.objects.length >= app.getCapabilities().maxObjects;
-    hint.textContent = state.document.engine !== "hybrid" ? "Choisis le moteur hybride dans Lumière pour jouer avec une mascotte."
+    hint.textContent = state.document.engine !== "hybrid" ? "Reviens au moteur standard dans Décor pour jouer avec une mascotte."
       : !mascots.length ? "Ajoute ta première mascotte pour commencer."
       : mode === "explore" ? "ZQSD ou flèches pour marcher, Maj pour courir, Espace pour sauter. Avance contre un meuble pour sauter dessus. Échap pour quitter."
       : "Flèches ou ZQSD pour la faire marcher tout de suite. Glisse sur son corps pour l’attraper et la lancer.";
@@ -176,6 +185,6 @@ export function mountMascotPanel(app: JellyApp, options: {
       if (signature === faceSignature || disposed) return;
       faceSignature = signature; faces = next; renderReaction(latest);
     },
-    dispose() { disposed = true; stopSound(); stopWelcome(); stopReading(); choose.removeEventListener("change", onChoose); shape.removeEventListener("change", onShape); board.dispose(); element.remove(); },
+    dispose() { disposed = true; stopSound(); stopWelcome(); stopReading(); stopCoach(); choose.removeEventListener("change", onChoose); shape.removeEventListener("change", onShape); board.dispose(); element.remove(); },
   };
 }

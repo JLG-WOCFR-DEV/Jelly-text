@@ -1,0 +1,92 @@
+{
+  "base": "http://127.0.0.1:5273/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-barre-320",
+      "rail": {
+        "scroll": 266,
+        "client": 266
+      },
+      "pageScroll": 0,
+      "small": []
+    },
+    {
+      "name": "01-barre-360",
+      "rail": {
+        "scroll": 306,
+        "client": 306
+      },
+      "pageScroll": 0,
+      "small": []
+    },
+    {
+      "name": "01-barre-390",
+      "rail": {
+        "scroll": 336,
+        "client": 336
+      },
+      "pageScroll": 0,
+      "small": []
+    },
+    {
+      "name": "02-menu-plus-390"
+    },
+    {
+      "name": "01-barre-414",
+      "rail": {
+        "scroll": 360,
+        "client": 360
+      },
+      "pageScroll": 0,
+      "small": []
+    },
+    {
+      "name": "01-barre-600",
+      "rail": {
+        "scroll": 546,
+        "client": 546
+      },
+      "pageScroll": 0,
+      "small": []
+    },
+    {
+      "name": "01-barre-1280",
+      "rail": {
+        "scroll": 567,
+        "client": 567
+      },
+      "pageScroll": 0,
+      "small": []
+    },
+    {
+      "name": "03-clic-droit-couleurs",
+      "title": "Couleur · J"
+    },
+    {
+      "name": "04-couleur-appliquee",
+      "undo": "Annuler : Changer la couleur"
+    },
+    {
+      "name": "05-reglages-joueur",
+      "forbidden": null
+    },
+    {
+      "name": "06-reglages-dev"
+    },
+    {
+      "name": "07-indice-fleches"
+    },
+    {
+      "name": "08-defi-canape",
+      "toast": "Défi réussi · Monter sur le canapé"
+    },
+    {
+      "name": "09-carte-defis",
+      "count": "1 / 6"
+    }
+  ],
+  "colourUndo": "Annuler : Changer la couleur",
+  "forbidden": null,
+  "toast": "Défi réussi · Monter sur le canapé"
+}

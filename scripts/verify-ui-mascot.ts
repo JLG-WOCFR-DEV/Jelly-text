@@ -76,7 +76,7 @@ laboratory.engine = "volumetric"; laboratory.objects = []; laboratory.text = "";
 const loaded = await app.dispatch({ type: "loadScene", scene: laboratory });
 assert(loaded.ok, "laboratory test uses an available engine and a valid document");
 assert(button("mascot-add").disabled && button("mascot-explore").disabled, "volumetric mode does not promise an attached face");
-assert(panel.element.querySelector('[data-testid="mascot-play-hint"]')!.textContent?.includes("hybride"), "unsupported mode explains how to recover");
+assert(panel.element.querySelector('[data-testid="mascot-play-hint"]')!.textContent?.includes("moteur standard"), "unsupported mode explains how to recover");
 const poses = expressionBoard();
 assert(poses.joy.mouthOpen > .6 && poses.joy.eyeOpen < .4, "joy has a clear open grin and smiling eyes");
 assert(tongueReveal(poses.joy) > .5 && tongueReveal(poses.grab) === 0 && tongueReveal(poses.rest) === 0, "tongue belongs to the happy opening, never effort or a closed mouth");

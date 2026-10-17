@@ -7,6 +7,7 @@ export type HelpItem = { title: string; text: string; id?: string };
 export const HELP_ITEMS: readonly HelpItem[] = [
   { title: "Saisir", text: "Ajouter → Texte, puis valide ton mot." },
   { title: "Sélectionner", text: "Clique une forme, Maj-clic pour en ajouter." },
+  { title: "Clic droit", text: "Sur une forme : choisis sa couleur sans ouvrir les réglages." },
   { title: "Studio", text: "Clique le nom de la composition en haut. Recherche et sélectionne les objets, puis règle leur position en centimètres." },
   { title: "Raccourcis", text: "Cmd ou Ctrl+A sélectionne tout, +D duplique, +S sauvegarde ici. Cmd ou Ctrl+Maj+E ouvre l’export. Hors des champs de saisie." },
   { title: "Reprendre", text: "La composition se sauvegarde automatiquement dans ce navigateur et revient au rechargement. Les mouvements instantanés ne sont pas conservés. Export permet d’emporter un fichier." },
@@ -16,14 +17,12 @@ export const HELP_ITEMS: readonly HelpItem[] = [
   { title: "Couleur", text: "Yuzu, cassis, cola et tofu soyeux gardent une inclusion visible à travers la gelée : un quartier, des baies, un cube, un bloc." },
   { title: "Rebondir", text: "Espace, hors d’un champ, fait rebondir la sélection." },
   { title: "Incarner", text: "Appuie sur une flèche ou ZQSD : la mascotte sélectionnée (sinon la première) prend vie. Maj pour courir, Espace pour sauter, Échap ou un toucher sur une forme pour revenir. Tu peux entrer dans les lettres." },
-  { title: "Mobilier", text: "Avance contre l’assise du canapé ou la table : la mascotte saute dessus. Espace pour les accoudoirs et le dossier. Déplacer pose aussi un objet sur un meuble." },
   { title: "Grimper", text: "Avance contre un mur du salon, un bloc ou un poteau pour monter. Relâche pour rester collé, recule ou saute pour te détacher. Il faut un peu d’adhérence." },
-  { title: "Bassin au salon", text: "Ajouter → Bassin d’eau l’installe devant le canapé. Nage contre le bord pour te hisser hors de l’eau." },
   { title: "Obstacles", text: "Ajouter → Bloc ou Rampe. Collision solide, sans gelée ni fusion." },
-  { title: "Machine à vagues", text: "Installe un bassin (Ajouter ou Réglages → Lumière), puis Arrêt, Douce, Houle ou Tempête. Toucher le caisson change aussi le mode. En mouvement réduit, la machine est limitée à Douce." },
+  { title: "Machine à vagues", text: "Installe un bassin (Ajouter ou Réglages → Décor), puis Arrêt, Douce, Houle ou Tempête. Toucher le caisson change aussi le mode. En mouvement réduit, la machine est limitée à Douce." },
   { title: "Visage", text: "Le visage cligne, regarde et réagit à la marche, à la prise, au saut et au rebond. Au survol, la gelée se penche vers le pointeur. Un passage léger envoie une onde. Au relâchement, elle sonne, plus aiguë si elle est ferme." },
   { title: "Fusionner", text: "Rapproche deux formes, ou marche dedans avec Incarner. Deux visages restent distincts." },
-  { title: "Hybride", text: "Lettres souples. Cmd ou Ctrl+Z annule. La qualité Éco réduit les bulles internes." },
+  { id: "engine", title: "Hybride", text: "Lettres souples. Cmd ou Ctrl+Z annule. La qualité Éco réduit les bulles internes." },
   { id: "laboratory", title: "Laboratoire", text: "Trois formes max. Léger est le profil proposé." },
   { title: "Limites", text: "Pas de vidéo, pas de fond transparent. Une erreur reste visible jusqu’au prochain geste." },
 ];
@@ -38,6 +37,10 @@ export type HelpOptions = {
   storage?: HelpStorage | null;
   isMobile?: () => boolean;
   laboratory?: boolean;
+  /** Developer tools are on: engine help is listed and the switch reads "on". */
+  developer?: boolean;
+  /** Persists the choice and reloads; false when this window cannot remember it. */
+  onDeveloperToggle?: (on: boolean) => boolean;
 };
 
 export type HelpHandle = {
@@ -104,7 +107,10 @@ export function mountHelp(options: HelpOptions = {}): HelpHandle {
   const list = el("ul", "help-list help-full");
   list.dataset.testid = "help-full";
   const rows = new Map<string, HTMLLIElement>();
+  const developer = options.developer === true;
   for (const item of HELP_ITEMS) {
+    // Engine wording is a developer tool; players keep the gestures and the limits.
+    if (!developer && (item.id === "engine" || item.id === "laboratory")) continue;
     const row = el("li");
     if (item.id) {
       row.dataset.testid = `help-${item.id}`;
@@ -122,7 +128,20 @@ export function mountHelp(options: HelpOptions = {}): HelpHandle {
   dismiss.type = "button";
   dismiss.dataset.testid = "help-dismiss";
   actions.append(expand, dismiss);
-  element.append(title, compact, list, actions);
+  const devRow = el("label", "help-dev");
+  devRow.dataset.testid = "help-dev";
+  const devSwitch = el("button", "help-dev-switch");
+  devSwitch.type = "button"; devSwitch.dataset.testid = "dev-mode-toggle";
+  devSwitch.setAttribute("role", "switch"); devSwitch.setAttribute("aria-checked", String(developer));
+  devSwitch.setAttribute("aria-label", "Outils de développement");
+  const devText = el("span", "control-hint", "Outils de développement");
+  devText.dataset.testid = "help-dev-text";
+  devRow.append(devText, devSwitch);
+  devSwitch.addEventListener("click", () => {
+    if (!options.onDeveloperToggle) return;
+    if (!options.onDeveloperToggle(!developer)) { devText.textContent = "Outils de développement · indisponible dans cette fenêtre"; devSwitch.disabled = true; }
+  });
+  element.append(title, compact, list, devRow, actions);
 
   let mode: HelpMode = "closed";
   let disposed = false;
@@ -160,6 +179,7 @@ export function mountHelp(options: HelpOptions = {}): HelpHandle {
     title.textContent = next === "full" ? "Gestes et limites" : "Pour commencer";
     hideBlock(compact, next !== "compact");
     hideBlock(list, next !== "full");
+    hideBlock(devRow, next !== "full" || !options.onDeveloperToggle);
     hideBlock(expand, next !== "compact");
     if (!open && persistDismiss) persist(storage);
     if (open && focus) focusDismiss();
