@@ -1,0 +1,70 @@
+import { JellyWorld } from "../src/physics/world.ts";
+import { sceneSolids } from "../src/physics/scene-solids.ts";
+import { sceneWaters } from "../src/physics/scene-waters.ts";
+import { createDefaultDocument, validateScene } from "../src/app/scene.ts";
+import { bodyHalfHeight } from "../src/sdf/field.ts";
+import { PHYS } from "../src/constants.ts";
+import { TOWN, townBanks, townDeckTop } from "../src/physics/town-layout.ts";
+
+let assertions = 0;
+function assert(ok: unknown, message: string): void { assertions++; if (!ok) throw new Error(message); }
+const doc = createDefaultDocument(); doc.objects = []; doc.floor = "town";
+const top = TOWN.base.top;
+
+function walk(start: [number, number], control: (step: number) => { x: number; z: number; jump?: boolean }, seconds: number, adhesion = 0) {
+  const world = new JellyWorld(), body = world.spawnBlob("blueberry", true)!;
+  body.mascot = true; body.mascotShape = "ghost"; body.config.fusionMode = "off"; body.config.adhesion = adhesion; body.cage = body.makeCage();
+  body.px = start[0]; body.pz = start[1]; body.py = .3; world.solids = sceneSolids(doc); world.setWaters(sceneWaters(doc));
+  for (let i = 0; i < 240; i++) world.step(null, false);
+  const trace: { x: number; z: number; feet: number; wading: number; climbing: boolean }[] = [];
+  for (let i = 0; i < Math.round(seconds / PHYS.step); i++) {
+    const c = control(i); body.control = { x: c.x, z: c.z, running: false, jump: !!c.jump };
+    world.step(null, false);
+    trace.push({ x: body.px, z: body.pz, feet: body.py - bodyHalfHeight(body.toSample()), wading: world.wading(body), climbing: !!body.climbing });
+  }
+  return { world, body, trace };
+}
+const idle = () => ({ x: 0, z: 0 });
+
+assert(validateScene(doc).floor === "town", "compositions accept the mini-town");
+// The banks cover the base exactly, minus the three river reaches.
+const area = (r: { x0: number; x1: number; z0: number; z1: number }) => (r.x1 - r.x0) * (r.z1 - r.z0);
+const wet = TOWN.river.segments.reduce((sum, s) => sum + area(s), 0), dry = townBanks().reduce((sum, r) => sum + area(r), 0);
+assert(Math.abs(dry + wet - 4 * TOWN.base.hx * TOWN.base.hz) < 1e-9, "banks and river tile the base without gaps or overlaps");
+for (const b of TOWN.buildings) for (const s of TOWN.river.segments) assert(b.x + b.w / 2 <= s.x0 || b.x - b.w / 2 >= s.x1 || b.z + b.d / 2 <= s.z0 || b.z - b.d / 2 >= s.z1, `${b.id} stands on dry ground`);
+
+// The square: a mascot rests on the cream ground.
+assert(Math.abs(walk([-.4, -.06], idle, .5).trace.at(-1)!.feet - top) < .006, "a mascot stands on the town square");
+// Each reach carries its own current along the S.
+for (const [label, start, axis, sign] of [["north reach", [.34, -.45], "z", 1], ["middle reach", [.2, .06], "x", -1], ["south reach", [-.12, .05], "z", 1]] as const) {
+  const { trace } = walk(start as [number, number], idle, 2.5);
+  const moved = (trace.at(-1)![axis] - trace[0]![axis]) * sign;
+  assert(trace.at(-1)!.wading > 0 && moved > .04, `${label}: the current carries the mascot downstream (${moved.toFixed(3)} m)`);
+}
+// Both bridges carry walkers across, dry, over the crown.
+TOWN.bridges.forEach(({ x, z }, i) => {
+  const { trace } = walk([x - .2, z], () => ({ x: 1, z: 0 }), 3.5);
+  const deck = trace.filter(t => Math.abs(t.x - x) < .07);
+  assert(deck.length > 15 && deck.every(t => t.wading === 0) && Math.max(...deck.map(t => t.feet)) > townDeckTop(0) - .006, `bridge ${i + 1} carries the mascot over the river`);
+  assert(trace.at(-1)!.x > x + .1, `bridge ${i + 1} leads to the other bank`);
+});
+// Walking into a house hops onto its roof; walking on climbs to the ridge.
+const house = TOWN.buildings.find(b => b.id === "house-7")!;
+const roof = walk([house.x - .13, house.z], () => ({ x: 1, z: 0 }), 2.2);
+assert(Math.max(...roof.trace.map(t => t.feet)) > top + house.h + TOWN.roofRise - .008, "a mascot hops onto a roof and reaches its ridge");
+// The clock tower is climbed, all the way up, with a sticky jelly.
+const tower = TOWN.buildings.find(b => b.kind === "tower")!;
+const climb = walk([tower.x, tower.z + .1], () => ({ x: 0, z: -1 }), 4.5, .55);
+assert(climb.trace.some(t => t.climbing) && Math.max(...climb.trace.map(t => t.feet)) > top + tower.h - .01, "the clock tower can be climbed to its top");
+// The market hall can be walked under.
+const hall = TOWN.buildings.find(b => b.kind === "hall")!;
+const under = walk([hall.x, hall.z + .12], () => ({ x: 0, z: -1 }), 2);
+assert(under.trace.some(t => Math.abs(t.z - hall.z) < .02 && Math.abs(t.feet - top) < .006), "the market hall can be walked under");
+// The fountain: hop over the rim and wade in still water under the statue.
+const f = TOWN.fountain;
+const bath = walk([f.x, f.z + .2], () => ({ x: 0, z: -1 }), 2.4);
+const inside = bath.trace.filter(t => t.wading > 0);
+assert(inside.length > 30 && inside.every(t => Math.hypot(t.x - f.x, t.z - f.z) < f.radius), "a mascot hops over the rim and wades in the fountain");
+const still = walk([f.x + .075, f.z + .02], idle, 2);
+assert(Math.hypot(still.trace.at(-1)!.x - still.trace[60]!.x, still.trace.at(-1)!.z - still.trace[60]!.z) < .01, "the fountain's water is still");
+console.log(`verify-town: ${assertions} assertions passed`);

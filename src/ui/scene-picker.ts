@@ -29,6 +29,7 @@ export type ScenePickerHandle = {
 /** Editorial labels only. The fixture documents stay the source of the scene. */
 const SCENE_COPY: Record<string, { title: string; line: string }> = {
   mascot: { title: "Mascotte", line: "Un visage à déplacer, malaxer et faire rebondir." },
+  town: { title: "Mini-ville", line: "Une ville en sucre : grimpe sur les toits, traverse les ponts, patauge dans la fontaine." },
   river: { title: "Rivière rose", line: "Un diorama en sucre. Marche dans l’eau rose qui coule, traverse le pont en réglisse." },
   plunge: { title: "Plongeon au salon", line: "Le bassin au milieu du salon. Incarne le fantôme sur le canapé et saute dans l’eau." },
   shapes: { title: "Petite famille", line: "Mochi, Nuage, Lapin, Étoile et Petit fantôme. Cinq formes à rencontrer." },
@@ -50,7 +51,7 @@ const SCENE_COPY: Record<string, { title: string; line: string }> = {
   lab: { title: "Laboratoire", line: "Trois lettres GEL, dans la limite du laboratoire." },
 };
 
-const DISCOVERY_IDS = ["mascot", "river", "plunge", "duo", "jelly", "blob", "pool", "waves", "bath", "shapes", "squeeze", "fusion", "garden"] as const;
+const DISCOVERY_IDS = ["mascot", "town", "river", "plunge", "duo", "jelly", "blob", "pool", "waves", "bath", "shapes", "squeeze", "fusion", "garden"] as const;
 const TEST_IDS = ["mascots", "ten", "lab"] as const;
 
 function byIds(ids: readonly string[]) {

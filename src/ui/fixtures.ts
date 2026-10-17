@@ -7,6 +7,7 @@ import { LETTER } from "../constants.ts";
 import { BASIN } from "../physics/water.ts";
 import { SALON_POOL_SHIFT_Z } from "../app/floor.ts";
 import { CANDY } from "../physics/candy-layout.ts";
+import { TOWN } from "../physics/town-layout.ts";
 
 /** Explicit conversion from diagnostic descriptions to the editable v1 document. */
 export const UI_SCENES = SCENE_FIXTURES.map((fixture) => {
@@ -121,6 +122,19 @@ river.objects = [
 ];
 river.cursorX = .1;
 UI_SCENES.push({ id: "river", title: river.name, description: "Un diorama en sucre : une eau rose qui coule, un pont en réglisse, des arbres en barbe à papa. Les bonbons marchent dans l’eau.", laboratoryCompatible: false, document: validateScene(river) });
+
+// The mini-town: the ghost on the fountain square, a candy by the market hall, a letter riding the river.
+const town = createDefaultDocument();
+town.name = "Mini-ville"; town.floor = "town"; town.fusionMode = "contact"; town.text = "J";
+town.camera = { position: [.62, .79, 1.05], target: [0, .07, 0] };
+const ground = TOWN.base.top + .05;
+town.objects = [
+  { id: "town-ghost", char: "blob", mascot: true, mascotShape: DEFAULT_MASCOT_SHAPE, flavor: DEFAULT_FLAVOR, recipeId: "jelly", position: [-.08, ground, -.08], geometry: clone(town.defaults.geometry), parameters: clone(town.defaults.parameters) },
+  { id: "town-candy", char: "blob", mascot: true, mascotShape: "mochi", flavor: "strawberry", recipeId: "bonbon", position: [.56, ground, -.24], geometry: { ...town.defaults.geometry, size: .85 }, parameters: clone(RECIPES.find(recipe => recipe.id === "bonbon")!.parameters) },
+  { id: "town-j", char: "J", flavor: "yuzu", recipeId: "jelly", position: [.34, .06, -.46], geometry: { ...town.defaults.geometry, size: .7 }, parameters: clone(town.defaults.parameters) },
+];
+town.cursorX = .1;
+UI_SCENES.push({ id: "town", title: town.name, description: "Une petite ville en sucre : rivière rose en S, deux ponts en réglisse, maisons à toits en chocolat, tour de l’horloge et fontaine à la statue lumineuse.", laboratoryCompatible: false, document: validateScene(town) });
 
 export function sceneForUI(id: string): SceneDocument | null {
   const scene = UI_SCENES.find((fixture) => fixture.id === id);

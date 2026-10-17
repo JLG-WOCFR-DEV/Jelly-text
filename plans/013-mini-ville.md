@@ -74,3 +74,14 @@ Codex attend C3 avant de modéliser, car les cotes viennent de `town-layout.ts`.
 
 - La ville **remplace-t-elle** la Rivière rose ou s'ajoute-t-elle comme un décor de plus ? Proposition : elle s'ajoute (« Mini-ville »), et la Rivière rose reste une petite scène.
 - La statue représente-t-elle **le fantôme** (le personnage par défaut) ?
+
+## État (18 octobre 2026)
+
+| # | État | Recette |
+| --- | --- | --- |
+| C3 — Plan et physique | **Fait** (Claude), avec une maquette Blender générée depuis le plan | [mini-ville-2026-10-18](../docs/verification/mini-ville-2026-10-18/README.md) |
+| C2 — Statue en SSS et fontaine | **Fait** (Claude) | même recette |
+| X1–X5 — Passe artistique, objets, scène, défis, recettes | À faire : [plan 014 pour Codex](014-codex-mini-ville.md) | |
+| C1 — Lumière cuite façon GI | À faire (Claude), **après** X1–X3 | |
+
+Décisions du propriétaire : la ville **s'ajoute** comme décor ; la statue représente **le fantôme**.

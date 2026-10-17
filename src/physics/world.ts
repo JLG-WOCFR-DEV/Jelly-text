@@ -47,8 +47,10 @@ export type BodyEventKind = "grab" | "release" | "impact" | "settled" | "crouch"
 export const GRAFT_SECONDS = 1.5;
 /** Pulling a grafted letter this far from its seat tears it off. */
 export const GRAFT_TEAR = .035;
-/** Canal: x within ±hx, z within ±hz, water up to `level`, current `flow` m/s towards +z. */
-export type River = { hx: number; hz: number; level: number; flow: number };
+/** Shallow water one wades in: a river reach carrying its current (m/s along x and z), or a still round pool. */
+export type WaterRegion =
+  | { kind: "reach"; x0: number; x1: number; z0: number; z1: number; level: number; fx: number; fz: number }
+  | { kind: "pool"; x: number; z: number; radius: number; level: number };
 const RIVER_DRAG = 1.6;
 /** A part grafted within this angle of the face slides to the nearest side, never covering it. */
 export const FACE_CLEAR = 55 * Math.PI / 180;
@@ -225,27 +227,32 @@ export class JellyWorld {
   lastEvent: BodyEvent | null = null;
   onBodyEvent: ((event: BodyEvent) => void) | null = null;
 
-  /** A shallow flowing canal: bodies wade in it, slowed down and carried downstream (+z). */
-  river: River | null = null;
-  setRiver(river: River | null): void {
-    if (JSON.stringify(this.river) === JSON.stringify(river)) return;
-    this.river = river ? { ...river } : null;
+  /** Shallow waters: bodies wade in them, slowed down, and carried by a reach's current. */
+  waters: WaterRegion[] = [];
+  setWaters(waters: readonly WaterRegion[]): void {
+    if (JSON.stringify(this.waters) === JSON.stringify(waters)) return;
+    this.waters = waters.map(water => ({ ...water }));
     for (const body of this.bodies) this.wake(body);
   }
-  /** 0 to 1: how deep in the canal the body stands. */
+  private waterAt(x: number, z: number): WaterRegion | null {
+    return this.waters.find(water => water.kind === "reach" ? x >= water.x0 && x <= water.x1 && z >= water.z0 && z <= water.z1
+      : Math.hypot(x - water.x, z - water.z) <= water.radius) ?? null;
+  }
+  /** 0 to 1: how deep in the water the body stands. */
   wading(body: JellyBody): number {
-    const river = this.river;
-    if (!river || Math.abs(body.px) > river.hx || Math.abs(body.pz) > river.hz) return 0;
+    const water = this.waters.length ? this.waterAt(body.px, body.pz) : null;
+    if (!water) return 0;
     const half = bodyHalfHeight(body.toSample());
-    return clamp((river.level - (body.py - half)) / (2 * half), 0, 1);
+    return clamp((water.level - (body.py - half)) / (2 * half), 0, 1);
   }
   private wade(body: JellyBody, dt: number): void {
     const depth = this.wading(body); if (!depth) return;
-    // Water drags the stride, and the current carries the body along whatever its feet do:
+    // Water drags the stride, and a current carries the body along whatever its feet do:
     // floor grip or an idle mascot's brake would otherwise cancel a velocity-only push.
     const drag = Math.exp(-RIVER_DRAG * depth * dt);
     body.vx *= drag; body.vz *= drag;
-    body.pz += this.river!.flow * depth * dt;
+    const water = this.waterAt(body.px, body.pz);
+    if (water?.kind === "reach") { body.px += water.fx * depth * dt; body.pz += water.fz * depth * dt; }
   }
 
   setBasin(active: boolean): void {
@@ -580,7 +587,7 @@ export class JellyWorld {
       } else {
         if (!body.climbing) body.vy -= PHYS.gravity * dt;
         if (this.basin) applyBuoyancy(body, dt, this.time, reduced, this.water);
-        if (this.river) this.wade(body, dt);
+        if (this.waters.length) this.wade(body, dt);
         const damp = Math.exp(-PHYS.airDamping * dt);
         body.vx *= damp;
         body.vy *= damp;

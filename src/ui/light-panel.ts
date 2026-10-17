@@ -39,6 +39,7 @@ const FLOORS: ReadonlyArray<{ value: FloorKind; label: string }> = [
   { value: "salon", label: "Salon · plancher en bois" },
   { value: "salon-pool", label: "Salon avec bassin d’eau" },
   { value: "candy", label: "Rivière de bonbons" },
+  { value: "town", label: "Mini-ville en sucre" },
   { value: "pool", label: "Bassin d’eau" },
   { value: "ceramic", label: "Céramique" },
   { value: "wood", label: "Plancher en bois" },

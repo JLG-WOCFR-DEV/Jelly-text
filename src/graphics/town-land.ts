@@ -1,0 +1,169 @@
+import * as THREE from "three/webgpu";
+import { attribute, cameraPosition, color, dot, float, max, mix, normalize, normalWorld, positionWorld, pow, sin, smoothstep, uniform, vec3 } from "three/tsl";
+import { LETTER } from "../constants.ts";
+import { mascotRestPoint, mascotShapeBounds, sdMascotUnit } from "../sdf/mascot-shapes.ts";
+import { TOWN } from "../physics/town-layout.ts";
+import { loadSalon, type SalonDecor } from "./salon.ts";
+
+const vec3Uniform = () => uniform(new THREE.Vector3(.5, .8, .3)), floatUniform = () => uniform(0);
+type Vec3Uniform = ReturnType<typeof vec3Uniform>; type FloatUniform = ReturnType<typeof floatUniform>;
+
+/** Local thickness of the ghost along the inward normal, metres, from its own distance field. */
+function ghostThickness(point: readonly number[], normal: readonly number[], scale: number): number {
+  const unit = point.map(value => value / LETTER.height);
+  let inside = false;
+  for (let t = .02; t < 2.6; t += .03) {
+    const d = sdMascotUnit(unit[0]! - normal[0]! * t, unit[1]! - normal[1]! * t, unit[2]! - normal[2]! * t, "ghost");
+    if (d < 0) inside = true;
+    else if (inside) return t * LETTER.height * scale;
+  }
+  return 2.6 * LETTER.height * scale;
+}
+
+/**
+ * The glowing barley-sugar ghost on the fountain. Subsurface scattering is approximated in the
+ * shader, with no extra pass: light coming from behind passes through the thin parts (ears, edges)
+ * as a warm glow, a wrapped diffuse softens the terminator, and the dense core keeps a faint inner light.
+ */
+export function createGhostStatue(scale: number, lightDirection: Vec3Uniform, glowTime: FloatUniform): THREE.Mesh {
+  const geometry = new THREE.SphereGeometry(1, 96, 72);
+  const position = geometry.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < position.count; i++) {
+    const [x, y, z] = mascotRestPoint(position.getX(i), position.getY(i), position.getZ(i), "ghost");
+    position.setXYZ(i, x * scale, y * scale, z * scale);
+  }
+  geometry.computeVertexNormals();
+  const normals = geometry.attributes.normal as THREE.BufferAttribute;
+  const thickness = new Float32Array(position.count);
+  let thickest = 1e-6;
+  for (let i = 0; i < position.count; i++) {
+    const p = [position.getX(i) / scale, position.getY(i) / scale, position.getZ(i) / scale];
+    thickness[i] = ghostThickness(p, [normals.getX(i), normals.getY(i), normals.getZ(i)], scale);
+    thickest = Math.max(thickest, thickness[i]!);
+  }
+  for (let i = 0; i < thickness.length; i++) thickness[i] = Math.min(1, thickness[i]! / thickest);
+  geometry.setAttribute("thickness", new THREE.BufferAttribute(thickness, 1));
+
+  const material = new THREE.MeshPhysicalNodeMaterial({ roughness: .22, clearcoat: .9, clearcoatRoughness: .1 });
+  const thick = attribute<"float">("thickness", "float");
+  const N = normalWorld, V = normalize(cameraPosition.sub(positionWorld)), L = normalize(lightDirection);
+  // Back-lit transmission through thin parts (distorted by the normal), the classic fast SSS term.
+  const through = pow(max(dot(V, L.add(N.mul(.35)).negate()), 0), float(3)).mul(float(1).sub(thick).pow(1.5));
+  const wrap = max(dot(N, L).add(.55).div(1.55), 0);
+  const inner = float(1).sub(thick.mul(.6)).mul(float(.55).add(sin(glowTime.mul(.9)).mul(.1)));
+  // Light scattered back out near the silhouette, where the sugar is thin: a warm halo from any view.
+  const halo = pow(float(1).sub(max(dot(N, V), 0)), float(2.2)).mul(float(1).sub(thick).pow(.8));
+  material.colorNode = mix(color("#ffd3e2"), color("#f2679c"), thick).mul(wrap.mul(.5).add(.35));
+  material.emissiveNode = color("#ffb27a").mul(through.mul(3.2)).add(color("#ffa08c").mul(halo.mul(1.25))).add(color("#ff5c9e").mul(inner));
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = "ghost-statue"; mesh.castShadow = true; mesh.receiveShadow = false;
+  return mesh;
+}
+
+/**
+ * The mini-town: the Blender model (src/assets/town.glb, loaded on first use), its rose river
+ * flowing along the S, the fountain's still water and droplets, and the glowing ghost statue.
+ * Animations run on the simulation clock; reduced motion freezes them.
+ */
+export class TownLand {
+  readonly group = new THREE.Group();
+  private decor: SalonDecor | null = null;
+  private loading: Promise<void> | null = null;
+  private readonly flowTime = floatUniform();
+  private readonly glowTime = floatUniform();
+  private readonly lightDirection = vec3Uniform();
+  private readonly owned: THREE.Mesh[] = [];
+  private readonly droplets: THREE.InstancedMesh;
+  private readonly matrix = new THREE.Matrix4();
+  private disposed = false;
+  private readonly url: string;
+  private readonly onLoaded: () => void;
+
+  constructor(url: string, onLoaded: () => void = () => {}) {
+    this.url = url; this.onLoaded = onLoaded;
+    this.group.name = "jelly-town"; this.group.visible = false;
+    const { river, fountain, base } = TOWN;
+    for (const segment of river.segments) {
+      const along = segment.flow[0] !== 0 ? "x" : "z";
+      const material = new THREE.MeshPhysicalNodeMaterial({ roughness: .1, clearcoat: .6, clearcoatRoughness: .08, transparent: true, depthWrite: false });
+      const coord = along === "x" ? positionWorld.x.mul(segment.flow[0]) : positionWorld.z.mul(segment.flow[1]);
+      const across = along === "x" ? positionWorld.z : positionWorld.x;
+      const flow = this.flowTime.mul(river.speed);
+      const a = sin(coord.sub(flow).mul(46).add(across.mul(11))), b = sin(coord.sub(flow.mul(1.3)).mul(29).sub(across.mul(17)).add(1.7));
+      const ripple = a.add(b).mul(.25).add(.5), glint = pow(ripple, float(14));
+      material.colorNode = mix(color("#e8628c"), color("#ff9cc0"), ripple.mul(.35)).add(glint.mul(.18));
+      material.opacityNode = float(.74).add(glint.mul(.1));
+      this.addOwned(new THREE.PlaneGeometry(segment.x1 - segment.x0, segment.z1 - segment.z0).rotateX(-Math.PI / 2), material,
+        [(segment.x0 + segment.x1) / 2, river.level, (segment.z0 + segment.z1) / 2], "town-river", 2);
+    }
+    // The fountain pool: still water rippled by the falling droplets.
+    const pool = new THREE.MeshPhysicalNodeMaterial({ roughness: .08, clearcoat: .7, transparent: true, depthWrite: false });
+    const r = positionWorld.xz.sub(vec3(fountain.x, 0, fountain.z).xz).length();
+    const rings = sin(r.mul(260).sub(this.flowTime.mul(9))).mul(.5).add(.5).mul(smoothstep(.02, .09, r));
+    pool.colorNode = mix(color("#f07aa0"), color("#ffb0cc"), rings.mul(.3));
+    pool.opacityNode = float(.7);
+    this.addOwned(new THREE.CircleGeometry(fountain.radius - fountain.rimThickness, 64).rotateX(-Math.PI / 2), pool, [fountain.x, fountain.level, fountain.z], "town-fountain-water", 2);
+    this.addOwned(new THREE.CircleGeometry(5, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: "#efdfc7", roughness: .95 }), [0, -.0004, 0], "town-ground", 0, true);
+    // Statue on the pedestal, its base resting on the pedestal top.
+    const statue = createGhostStatue(fountain.statueScale, this.lightDirection, this.glowTime);
+    const bottom = mascotShapeBounds("ghost").min[1] * LETTER.height * fountain.statueScale;
+    statue.position.set(fountain.x, base.top + fountain.pedestal.height - bottom - .002, fountain.z);
+    this.group.add(statue); this.owned.push(statue);
+    // Droplets arcing from the statue's crown into the pool.
+    this.droplets = new THREE.InstancedMesh(new THREE.SphereGeometry(.0028, 8, 6), new THREE.MeshStandardNodeMaterial({ color: "#ff9cc2", roughness: .15, transparent: true, opacity: .85 }), DROPS);
+    this.droplets.name = "town-fountain-droplets"; this.droplets.frustumCulled = false;
+    this.group.add(this.droplets); this.owned.push(this.droplets);
+    this.placeDroplets(0);
+  }
+
+  private addOwned(geometry: THREE.BufferGeometry, material: THREE.Material, at: readonly number[], name: string, order: number, receive = false): void {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = name; mesh.position.set(at[0]!, at[1]!, at[2]!); mesh.renderOrder = order; mesh.receiveShadow = receive || order === 2;
+    this.group.add(mesh); this.owned.push(mesh);
+  }
+
+  private placeDroplets(time: number): void {
+    const { fountain, base } = TOWN;
+    const crown = base.top + fountain.pedestal.height + .072 * fountain.statueScale * .92;
+    for (let i = 0; i < DROPS; i++) {
+      const jet = i % JETS, phase = ((time * .9 + Math.floor(i / JETS) / (DROPS / JETS)) % 1);
+      const angle = jet / JETS * Math.PI * 2, reach = fountain.radius * .62;
+      const x = fountain.x + Math.cos(angle) * reach * phase, z = fountain.z + Math.sin(angle) * reach * phase;
+      const y = crown + .03 * phase - (crown + .03 - fountain.level) * phase * phase;
+      this.matrix.makeTranslation(x, Math.max(fountain.level, y), z);
+      this.droplets.setMatrixAt(i, this.matrix);
+    }
+    this.droplets.instanceMatrix.needsUpdate = true;
+  }
+
+  setActive(active: boolean): void {
+    this.group.visible = active && !this.disposed;
+    if (this.group.visible && !this.decor && !this.loading) {
+      this.loading = loadSalon(this.url).then(decor => {
+        if (this.disposed) { decor.dispose(); return; }
+        decor.group.name = "jelly-town-model";
+        decor.group.traverse(node => { if (node instanceof THREE.Mesh) for (const m of [node.material].flat()) if ("envMapIntensity" in m) (m as THREE.MeshStandardMaterial).envMapIntensity = .5; });
+        decor.setActive(true); this.decor = decor; this.group.add(decor.group); this.onLoaded();
+      }).catch(() => { this.loading = null; });
+    }
+  }
+
+  isLoaded(): boolean { return !!this.decor; }
+
+  /** `light` points from the scene towards the key light. */
+  update(simTime: number, reduced: boolean, light: THREE.Vector3): void {
+    this.lightDirection.value.copy(light).normalize();
+    if (reduced || !this.group.visible) return;
+    this.flowTime.value = simTime; this.glowTime.value = simTime;
+    this.placeDroplets(simTime);
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.decor?.dispose();
+    for (const mesh of this.owned) { mesh.geometry.dispose(); for (const m of [mesh.material].flat()) m.dispose(); }
+    this.group.removeFromParent(); this.group.clear();
+  }
+}
+const JETS = 6, DROPS = 48;

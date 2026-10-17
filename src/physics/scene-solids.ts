@@ -1,7 +1,24 @@
 import type { SceneDocument } from "../app/types.ts";
 import { solidFromPosition, type SolidBody } from "./solids.ts";
-import { hasCandy, hasSalon, salonShiftZ } from "../app/floor.ts";
+import { hasCandy, hasSalon, hasTown, salonShiftZ } from "../app/floor.ts";
 import { bridgeDeckTop, CANDY } from "./candy-layout.ts";
+import { TOWN, townBanks, townDeckTop } from "./town-layout.ts";
+
+type BridgeSpec = { hx: number; hz: number; thickness: number; railLift: number };
+/** An arched licorice deck along x (four ramps, open underneath) and its two rails. */
+function bridgeSolids(prefix: string, cx: number, cz: number, bridge: BridgeSpec, railZ: number, deckTop: (dx: number) => number): SolidBody[] {
+  const furniture = "furniture" as const, step = bridge.hx / 2, solids: SolidBody[] = [];
+  for (const side of [-1, 1] as const) for (const k of [0, 1]) {
+    const outer = bridge.hx - k * step, inner = outer - step, low = deckTop(outer), high = deckTop(inner);
+    solids.push({ id: `${prefix}deck-${side < 0 ? "left" : "right"}-${k}`, kind: "ramp", px: cx + side * (outer + inner) / 2, py: (low + high) / 2, pz: cz, hx: step / 2, hy: (high - low) / 2, hz: bridge.hz,
+      surface: furniture, thickness: bridge.thickness, ...(side > 0 ? { slope: -1 as const } : {}) });
+  }
+  // The rails' guard starts just above the crown, clear of the broad contact radius of anything
+  // wading underneath (5.5 cm for a mascot).
+  const railBottom = deckTop(0) + .006, railTop = deckTop(0) + bridge.railLift;
+  for (const z of [-1, 1]) solids.push({ id: `${prefix}rail-${z < 0 ? "back" : "front"}`, kind: "block", px: cx, py: (railBottom + railTop) / 2, pz: cz + z * railZ, hx: bridge.hx, hy: (railTop - railBottom) / 2, hz: .004, surface: furniture });
+  return solids;
+}
 
 // Matches the wall slabs and inset window in scripts/build-salon.py (metres, Y-up).
 export const SALON_WALLS: readonly SolidBody[] = [
@@ -43,26 +60,56 @@ export function candySolids(): SolidBody[] {
   const { base, river, bridge, post, posts, tree, trees, gumdrop, gumdrops } = CANDY;
   const bank = (base.hx - river.hx) / 2, furniture = "furniture" as const;
   const solids: SolidBody[] = [-1, 1].map(side => ({ id: `candy:bank-${side < 0 ? "left" : "right"}`, kind: "block" as const, px: side * (river.hx + bank), py: base.top / 2, pz: 0, hx: bank, hy: base.top / 2, hz: base.hz, surface: furniture }));
-  // The deck's arch as four ramps rising to the crown, thin enough to swim under.
-  const step = bridge.hx / 2;
-  for (const side of [-1, 1] as const) for (const k of [0, 1]) {
-    const outer = bridge.hx - k * step, inner = outer - step, low = bridgeDeckTop(outer), high = bridgeDeckTop(inner);
-    solids.push({ id: `candy:deck-${side < 0 ? "left" : "right"}-${k}`, kind: "ramp", px: side * (outer + inner) / 2, py: (low + high) / 2, pz: 0, hx: step / 2, hy: (high - low) / 2, hz: bridge.hz,
-      surface: furniture, thickness: bridge.thickness, ...(side > 0 ? { slope: -1 as const } : {}) });
-  }
-  // Rails keep walkers on the deck. Their guard starts just above the crown, clear of the broad
-  // contact radius of anything wading underneath (5.5 cm for a mascot).
-  const railBottom = bridgeDeckTop(0) + .006, railTop = bridgeDeckTop(0) + bridge.railLift;
-  for (const z of [-1, 1]) solids.push({ id: `candy:rail-${z < 0 ? "back" : "front"}`, kind: "block", px: 0, py: (railBottom + railTop) / 2, pz: z * Math.abs(posts[0][1]), hx: bridge.hx, hy: (railTop - railBottom) / 2, hz: .004, surface: furniture });
+  solids.push(...bridgeSolids("candy:", 0, 0, bridge, Math.abs(posts[0][1]), bridgeDeckTop));
   posts.forEach(([x, z], i) => solids.push({ id: `candy:post-${i}`, kind: "post", px: x, py: base.top + (post.height + post.cap) / 2, pz: z, hx: post.radius + .002, hy: (post.height + post.cap) / 2, hz: post.radius + .002, surface: furniture }));
   trees.forEach(([x, z], i) => solids.push({ id: `candy:trunk-${i}`, kind: "post", px: x, py: base.top + tree.trunkHeight / 2, pz: z, hx: tree.trunkBottom, hy: tree.trunkHeight / 2, hz: tree.trunkBottom, surface: furniture }));
   gumdrops.forEach(([x, z], i) => solids.push({ id: `candy:gumdrop-${i}`, kind: "post", px: x, py: base.top + gumdrop.height / 2, pz: z, hx: gumdrop.radius * .9, hy: gumdrop.height / 2, hz: gumdrop.radius * .9, surface: furniture }));
   return solids;
 }
 
+/** The mini-town's supports, from the same layout as its Blender model. */
+export function townSolids(): SolidBody[] {
+  const { base, bridge, bridges, buildings, fountain, roofRise, tree, trees, gumdrop, gumdrops, benches, bench, posts } = TOWN;
+  const furniture = "furniture" as const, top = base.top;
+  const solids: SolidBody[] = townBanks().map((r, i) => ({ id: `town:bank-${i}`, kind: "block" as const, px: (r.x0 + r.x1) / 2, py: top / 2, pz: (r.z0 + r.z1) / 2, hx: (r.x1 - r.x0) / 2, hy: top / 2, hz: (r.z1 - r.z0) / 2, surface: furniture }));
+  bridges.forEach(({ x, z }, i) => {
+    solids.push(...bridgeSolids(`town:bridge-${i}:`, x, z, bridge, bridge.hz + .006, townDeckTop));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) solids.push({ id: `town:bridge-${i}:post-${sx}${sz}`, kind: "post", px: x + sx * (bridge.hx + bridge.postInset), py: top + (bridge.postHeight + bridge.postCap) / 2, pz: z + sz * (bridge.hz + .006), hx: bridge.postRadius + .002, hy: (bridge.postHeight + bridge.postCap) / 2, hz: bridge.postRadius + .002, surface: furniture });
+  });
+  for (const b of buildings) {
+    if (b.kind === "hall") {
+      // An open market hall: four columns and a roof high enough to walk under.
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) solids.push({ id: `town:${b.id}-column-${sx}${sz}`, kind: "post", px: b.x + sx * (b.w / 2 - .01), py: top + b.h / 2, pz: b.z + sz * (b.d / 2 - .01), hx: .008, hy: b.h / 2, hz: .008, surface: furniture });
+      solids.push({ id: `town:${b.id}-roof`, kind: "block", px: b.x, py: top + b.h + .008, pz: b.z, hx: b.w / 2 + .01, hy: .008, hz: b.d / 2 + .01, surface: furniture });
+      continue;
+    }
+    // Walls: furniture one hops onto. The clock tower is a plain block: it is climbed.
+    solids.push({ id: `town:${b.id}`, kind: "block", px: b.x, py: top + b.h / 2, pz: b.z, hx: b.w / 2, hy: b.h / 2, hz: b.d / 2, ...(b.kind === "tower" ? {} : { surface: furniture }) });
+    if (b.kind === "tower") continue;
+    // A gabled roof: two ramps rising from the eaves to the ridge, which one can walk along.
+    const eaves = top + b.h, quarter = b.w / 4;
+    for (const side of [-1, 1] as const) solids.push({ id: `town:${b.id}-roof-${side < 0 ? "left" : "right"}`, kind: "ramp", px: b.x + side * quarter, py: eaves + roofRise / 2, pz: b.z, hx: quarter, hy: roofRise / 2, hz: b.d / 2, surface: furniture, ...(side > 0 ? { slope: -1 as const } : {}) });
+  }
+  // The fountain: a ring of rim stones, a pedestal and the statue of the ghost.
+  const rimRadius = fountain.radius - fountain.rimThickness / 2, stones = 18;
+  for (let i = 0; i < stones; i++) {
+    const a = i / stones * Math.PI * 2;
+    solids.push({ id: `town:fountain-rim-${i}`, kind: "post", px: fountain.x + Math.cos(a) * rimRadius, py: top + fountain.rim / 2, pz: fountain.z + Math.sin(a) * rimRadius, hx: fountain.rimThickness * .9, hy: fountain.rim / 2, hz: fountain.rimThickness * .9, surface: furniture });
+  }
+  const pedestalTop = top + fountain.pedestal.height, statue = .072 * fountain.statueScale;
+  solids.push({ id: "town:fountain-pedestal", kind: "post", px: fountain.x, py: top + fountain.pedestal.height / 2, pz: fountain.z, hx: fountain.pedestal.radius, hy: fountain.pedestal.height / 2, hz: fountain.pedestal.radius, surface: furniture });
+  solids.push({ id: "town:fountain-statue", kind: "post", px: fountain.x, py: pedestalTop + statue / 2, pz: fountain.z, hx: .03 * fountain.statueScale, hy: statue / 2, hz: .03 * fountain.statueScale, surface: furniture });
+  trees.forEach(([x, z], i) => solids.push({ id: `town:trunk-${i}`, kind: "post", px: x, py: top + tree.trunkHeight / 2, pz: z, hx: tree.trunkBottom, hy: tree.trunkHeight / 2, hz: tree.trunkBottom, surface: furniture }));
+  gumdrops.forEach(([x, z], i) => solids.push({ id: `town:gumdrop-${i}`, kind: "post", px: x, py: top + gumdrop.height / 2, pz: z, hx: gumdrop.radius * .9, hy: gumdrop.height / 2, hz: gumdrop.radius * .9, surface: furniture }));
+  benches.forEach(([x, z, turned], i) => solids.push({ id: `town:bench-${i}`, kind: "block", px: x, py: top + bench.seat / 2, pz: z, hx: (turned ? bench.d : bench.w) / 2, hy: bench.seat / 2, hz: (turned ? bench.w : bench.d) / 2, surface: furniture }));
+  posts.forEach(([x, z], i) => solids.push({ id: `town:post-${i}`, kind: "post", px: x, py: top + .025, pz: z, hx: .008, hy: .025, hz: .008, surface: furniture }));
+  return solids;
+}
+
 export function sceneSolids(document: Readonly<SceneDocument>): SolidBody[] {
   const props = document.objects.filter(object => object.prop).map(object => solidFromPosition(object.id, object.prop!, object.position, object.geometry.size));
   if (hasCandy(document.floor)) return [...props, ...candySolids()];
+  if (hasTown(document.floor)) return [...props, ...townSolids()];
   if (!hasSalon(document.floor)) return props;
   const dz = salonShiftZ(document.floor);
   return [

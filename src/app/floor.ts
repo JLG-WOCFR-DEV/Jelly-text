@@ -13,6 +13,8 @@ export function salonShiftZ(floor: FloorKind): number { return floor === "salon-
 
 /** The candy-river diorama: cream banks, a flowing rose canal, a licorice bridge. */
 export function hasCandy(floor: FloorKind): boolean { return floor === "candy"; }
+/** The candy mini-town: an S river, two bridges, a fountain square and its houses. */
+export function hasTown(floor: FloorKind): boolean { return floor === "town"; }
 
 /** Adding a basin keeps the living room when there is one. */
 export function floorWithBasin(floor: FloorKind): FloorKind { return hasSalon(floor) ? "salon-pool" : "pool"; }

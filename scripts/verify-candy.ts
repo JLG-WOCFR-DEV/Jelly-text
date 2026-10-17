@@ -5,17 +5,17 @@ import { bodyHalfHeight } from "../src/sdf/field.ts";
 import { PHYS } from "../src/constants.ts";
 import { bridgeDeckTop, CANDY } from "../src/physics/candy-layout.ts";
 import { heightOnSolid } from "../src/physics/solids.ts";
+import { sceneWaters } from "../src/physics/scene-waters.ts";
 
 let assertions = 0;
 function assert(ok: unknown, message: string): void { assertions++; if (!ok) throw new Error(message); }
 const doc = createDefaultDocument(); doc.objects = []; doc.floor = "candy";
-const river = { hx: CANDY.river.hx, hz: CANDY.base.hz, level: CANDY.river.level, flow: CANDY.river.flow };
 
 /** A ghost on the diorama, driven like Incarner. */
 function walk(start: [number, number], control: (step: number) => { x: number; z: number; jump?: boolean }, seconds: number) {
   const world = new JellyWorld(), body = world.spawnBlob("blueberry", true)!;
   body.mascot = true; body.mascotShape = "ghost"; body.config.fusionMode = "off"; body.config.adhesion = 0; body.cage = body.makeCage();
-  body.px = start[0]; body.pz = start[1]; body.py = .2; world.solids = sceneSolids(doc); world.setRiver(river);
+  body.px = start[0]; body.pz = start[1]; body.py = .2; world.solids = sceneSolids(doc); world.setWaters(sceneWaters(doc));
   for (let i = 0; i < 240; i++) world.step(null, false);
   const trace: { x: number; z: number; feet: number; wading: number }[] = [];
   for (let i = 0; i < Math.round(seconds / PHYS.step); i++) {
@@ -57,6 +57,5 @@ const below = under.trace.filter(t => Math.abs(t.z) < CANDY.bridge.hz);
 assert(below.length > 10 && below.every(t => t.feet < .01), "the mascot passes under the bridge, in the water");
 assert(under.trace.at(-1)!.z > CANDY.bridge.hz, "and comes out downstream");
 // Other floors keep no candy and no current.
-const plain = new JellyWorld(); plain.setRiver(null);
-assert(sceneSolids({ ...doc, floor: "wood" }).length === 0 && plain.river === null, "other floors have no diorama and no current");
+assert(sceneSolids({ ...doc, floor: "wood" }).length === 0 && sceneWaters({ ...doc, floor: "wood" }).length === 0, "other floors have no diorama and no current");
 console.log(`verify-candy: ${assertions} assertions passed`);
