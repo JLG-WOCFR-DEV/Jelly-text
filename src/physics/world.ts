@@ -624,6 +624,42 @@ export class JellyWorld {
     }
   }
 
+  /** Live chimeras, guest and host ids with the seat they settle into. */
+  grafts(): { host: number; guest: number; seat: [number, number, number, number] }[] {
+    return this.links.filter(link => link.graft).map(({ graft }) => ({ host: graft!.host, guest: graft!.guest, seat: [graft!.sx ?? graft!.lx, graft!.ly, graft!.sz ?? graft!.lz, graft!.syaw ?? graft!.yaw] }));
+  }
+
+  /** Makes the live chimeras match a composition: seats the listed parts, frees the others. */
+  setGrafts(list: readonly { host: number; guest: number; seat: readonly [number, number, number, number] }[]): void {
+    const wanted = new Map(list.map(item => [this.pairKey(item.host, item.guest), item]));
+    for (const link of this.links) {
+      if (!link.graft || wanted.has(this.pairKey(link.a, link.b))) continue;
+      // Freed parts step away a little so they do not graft straight back.
+      const host = this.bodies.find(body => body.id === link.graft!.host), guest = this.bodies.find(body => body.id === link.graft!.guest);
+      if (host && guest) {
+        const dx = guest.px - host.px, dz = guest.pz - host.pz, len = Math.hypot(dx, dz) || 1;
+        guest.px += dx / len * .008; guest.pz += dz / len * .008; this.wake(guest);
+        this.cooldowns.set(this.pairKey(host.id, guest.id), 2); this.contactAges.delete(this.pairKey(host.id, guest.id));
+      }
+    }
+    this.links = this.links.filter(link => !link.graft || wanted.has(this.pairKey(link.a, link.b)));
+    for (const item of list) {
+      const host = this.bodies.find(body => body.id === item.host), guest = this.bodies.find(body => body.id === item.guest);
+      if (!host?.mascot || !guest || guest.mascot) continue;
+      const [lx, ly, lz, yaw] = item.seat;
+      const current = this.links.find(link => link.graft && this.pairKey(link.a, link.b) === this.pairKey(host.id, guest.id))?.graft;
+      if (current && Math.abs((current.sx ?? current.lx) - lx) + Math.abs(current.ly - ly) + Math.abs((current.sz ?? current.lz) - lz) + Math.abs((current.syaw ?? current.yaw) - yaw) < 1e-9) continue;
+      const [ox, oz] = yawWorldXZ(lx, lz, host.yaw);
+      guest.px = host.px + ox; guest.py = host.py + ly; guest.pz = host.pz + oz; guest.yaw = host.yaw + yaw;
+      guest.vx = host.vx; guest.vy = host.vy; guest.vz = host.vz; guest.asleep = host.asleep;
+      const a = host.toSample(), b = guest.toSample(), mid: [number, number, number] = [(a.px + b.px) / 2, (a.py + b.py) / 2, (a.pz + b.pz) / 2];
+      this.links = this.links.filter(link => this.pairKey(link.a, link.b) !== this.pairKey(host.id, guest.id));
+      this.links.push({ a: host.id, b: guest.id, rest: Math.max(.008, pairDistance(a, b)), neckSteps: 0, anchorA: localAnchor(a, mid), anchorB: localAnchor(b, mid),
+        age: GRAFT_SECONDS, growth: 1, damage: 0, state: "adhesion", adhered: GRAFT_SECONDS, graft: { host: host.id, guest: guest.id, lx, ly, lz, yaw } });
+    }
+    this.updateFusion();
+  }
+
   /** Authoring drags also conform while paused; this changes no simulation time. */
   previewSolidContacts():void{for(const body of this.bodies)updateSolidContacts(body,this.solids,0,true);}
 

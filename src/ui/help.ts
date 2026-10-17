@@ -25,7 +25,8 @@ export const HELP_ITEMS: readonly HelpItem[] = [
   { title: "Fusionner", text: "Rapproche deux formes, ou marche dedans avec Incarner. Deux visages restent distincts." },
   { id: "engine", title: "Hybride", text: "Lettres souples. Cmd ou Ctrl+Z annule. La qualité Éco réduit les bulles internes." },
   { id: "laboratory", title: "Laboratoire", text: "Trois formes max. Léger est le profil proposé." },
-  { title: "Limites", text: "Pas de vidéo, pas de fond transparent. Une erreur reste visible jusqu’au prochain geste." },
+  { title: "Vidéo", text: "Export → Vidéo filme la scène en direct jusqu’à 15 s, sans l’interface." },
+  { title: "Limites", text: "Vidéo en direct seulement, pas de fond transparent. Une erreur reste visible jusqu’au prochain geste." },
 ];
 
 export function helpItems(laboratory: boolean): readonly HelpItem[] {

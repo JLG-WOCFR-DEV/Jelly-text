@@ -59,7 +59,7 @@ import type { FaceCues } from "./graphics/expression.ts";
 import { SceneReader, readingLean } from "./services/scene-reading.ts";
 
 const BASE_COMMANDS=["setEngine","setLabProfile","setColor","applyRecipe","setLight","setFloor","setCamera","setQuality","setPaused","frameAll","reset","loadScene","exportImage","compare","cancelOperation","startRecording","stopRecording","playRecording","stopPlayback","rewindRecording","exportAnimation"] as const;
-const HYBRID_COMMANDS=[...BASE_COMMANDS,"setWaveMachine","addText","applyText","addBlob","setMascotShape","deleteSelection","swallowLetter","duplicateSelection","setParameter","setFusionMode","moveObjects","alignSelection","recenter"] as const;
+const HYBRID_COMMANDS=[...BASE_COMMANDS,"setWaveMachine","addText","applyText","addBlob","setMascotShape","deleteSelection","swallowLetter","duplicateSelection","setParameter","setFusionMode","moveObjects","syncGrafts","alignSelection","recenter"] as const;
 const success=(data?:unknown):CommandResult=>({ok:true,data});
 const fail=(message:string):CommandResult=>({ok:false,code:"recoverable-error",message});
 
@@ -169,6 +169,22 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const body=host.hybrid?.world.bodies.find(item=>item.id===letter);
     if(body){body.swallowedBy=0;body.swallow=0;body.slurp=0;body.asleep=false;}
   };
+  // A chimera made or undone by the simulation alone enters the composition as its own undo step.
+  // During a gesture or Incarner, the commit of that transaction records it instead.
+  let chimeraPending=false;
+  const recordChimera=(kind:"graft"|"tear")=>{
+    if(chimeraPending||playing||operation||recording||input.mode==="explore"||gesture||app.getState().presentation.transaction)return;
+    chimeraPending=true;
+    void (async()=>{
+      try{
+        await app.whenIdle();
+        if(!host.hybrid||playing||operation||recording||input.mode==="explore"||gesture||app.getState().presentation.transaction)return;
+        const transaction=app.beginTransaction(kind==="graft"?"Devenir une chimère":"Arracher une partie");
+        await app.dispatch({type:"syncGrafts",positions:host.hybrid.positions(),grafts:host.hybrid.grafts()});
+        await app.commitTransaction(transaction);
+      }catch(error){ui?.setProgress(facadeErrorText(error));}finally{chimeraPending=false;}
+    })();
+  };
   const onBodyEvent=(event:BodyEvent)=>{
     if((event.type==="waterEnter"||event.type==="swallow"||event.type==="graft")&&input.mode==="explore"&&event.id===explorer.mascotBody()?.id)challengeEvents.push(event.type);
     if(event.type==="settled")return;
@@ -185,8 +201,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       return;
     }
     // A chimera is a little feast; tearing a part off is a small surprise.
-    if(event.type==="graft"){moods.stimulate(event.id,{type:"eat"});ring(event.id,"gulp");return;}
-    if(event.type==="tear"){moods.stimulate(event.id,{type:"poke"});ring(event.id,"release");return;}
+    if(event.type==="graft"){moods.stimulate(event.id,{type:"eat"});ring(event.id,"gulp");recordChimera(event.type);return;}
+    if(event.type==="tear"){moods.stimulate(event.id,{type:"poke"});ring(event.id,"release");recordChimera(event.type);return;}
     if(event.type==="gulp")moods.stimulate(event.id,{type:"eat"});
     if(event.type==="impact")moods.stimulate(event.id,{type:"impact",speed:event.speed??0});
     else if(event.type==="launch"||event.type==="grab"||event.type==="release")moods.stimulate(event.id,{type:event.type});
@@ -528,6 +544,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }catch(error){ui?.setProgress(facadeErrorText(error));}
   };
   ui=mountChrome(chromeRoot,app,{
+    videoCanvas:()=>renderer.domElement,
     onSceneTextInput:signal=>{if(liveCompanion()&&companionEnabled("reading"))reader.input(signal,cueTime);},
     onModeChange:explorer.changeMode,
     onBounce:()=>{void bounceSelection();},
@@ -658,7 +675,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     host.endGrab(input.grab,cancelled);if(grabObject)record({type:"grab-end",objectId:grabObject});grabObject=null;
     const transaction=gesture;gesture=null;if(!transaction)return;
     if(cancelled)void app.cancelTransaction(transaction).catch(error=>ui?.setProgress(facadeErrorText(error)));
-    else {if(!recording)void app.dispatch({type:"moveObjects",positions:host.hybrid?.positions()??[]});void app.commitTransaction(transaction).catch(error=>ui?.setProgress(facadeErrorText(error)));}
+    else {if(!recording)void app.dispatch({type:"syncGrafts",positions:host.hybrid?.positions()??[],grafts:host.hybrid?.grafts()??[]});void app.commitTransaction(transaction).catch(error=>ui?.setProgress(facadeErrorText(error)));}
   };
   const onCameraEnd=()=>{if(!manual&&!playing&&input.mode!=="explore"&&!input.ownsPointer()&&!gesture&&!app.getState().presentation.transaction)dispatch({type:"setCamera",position:camera.position.toArray(),target:input.controls.target.toArray()});};input.controls.addEventListener("end",onCameraEnd);
   const onVisibility=()=>{hidden=document.hidden;last=performance.now();quality.resetMeasurements();if(hidden){saveCompanions();exploreKeys.clear();input.escape();}};document.addEventListener("visibilitychange",onVisibility);

@@ -30,7 +30,7 @@ const welcomeTitles = [...(first.element.querySelector('[data-testid="help-compa
 assert(welcomeTitles.join() === "Jouer,Toucher,Ajouter", "the welcome leads with playing, touching and adding");
 assert((first.element.querySelector('[data-testid="help-full"]') as HTMLElement).hidden, "the full gesture list stays out of the welcome");
 assert(HELP_ITEMS.length >= 5, "help covers the first gestures and engine limits");
-assert(HELP_ITEMS.some((item) => item.text.includes("Pas de vidéo")), "limits mention the missing video export");
+assert(HELP_ITEMS.some((item) => item.title === "Vidéo" && item.text.includes("15 s")) && HELP_ITEMS.some((item) => item.title === "Limites" && item.text.includes("en direct")), "help offers the live video and its limit");
 assert(HELP_ITEMS.some((item) => item.text.includes("Ajouter") && item.text.includes("Texte")), "help describes explicit text insertion");
 assert(HELP_ITEMS.some((item) => item.title === "Incarner" && item.text.includes("ZQSD")), "help documents AZERTY exploration");
 assert(HELP_ITEMS.some((item) => item.title === "Incarner" && item.text.includes("entrer dans les lettres")), "help mentions walking into letters");

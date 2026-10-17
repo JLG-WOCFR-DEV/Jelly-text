@@ -39,12 +39,15 @@ import { Coach, CUE_TEXT, type CoachSignal } from "../services/coach.ts";
 import { mountCoachBubble } from "./coach-bubble.ts";
 import { CHALLENGES, ChallengeLog, type ChallengeId } from "../services/challenges.ts";
 import { mountChallengesCard } from "./challenges-card.ts";
+import { mountVideoPanel } from "./video-panel.ts";
 import { companionEnabled, onCompanionPreferenceChange } from "../services/companion-memory.ts";
 import { mountMobileMeasurements, type MobileMeasurementsOptions } from "./mobile-measurements.ts";
 
 export type ChromeOptions = {
   /** Shows engine, laboratory and measurement tools. Defaults to this browser's choice or `?dev=1`. */
   developer?: boolean;
+  /** The rendered scene, for Export → Vidéo. */
+  videoCanvas?: () => HTMLCanvasElement | null;
   /** Reload after the developer switch; injected by tests. */
   reload?: () => void;
   onSceneTextInput?: (signal: SceneTextSignal) => void;
@@ -254,6 +257,9 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   });
   exportPanel.append(exportImageUi.element);
   cleanups.push(() => exportImageUi.dispose());
+  const videoUi = mountVideoPanel({ canvas: options.videoCanvas ?? (() => null), run, onDownload: download, onError: reportError });
+  exportPanel.append(videoUi.element);
+  cleanups.push(() => videoUi.dispose());
   const animationUi = mountAnimationPanel(app, {
     run,
     onError: reportError,
@@ -309,6 +315,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     positionUi.render(state);
     mascotUi.render(state);
     challengesUi.render(state);
+    videoUi.render(state);
     mascotSelection.render(state,padMode);
     explorePad.render(padMode === "explore" && state.presentation.panel === null, !state.simulation.paused && state.simulation.status !== "busy" && state.simulation.status !== "error" && !gpuCheckPending);
     saveUi.render(state);
@@ -416,7 +423,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       && !gpuCheckPending && !helpUi?.isOpen() && !colorMenu.isOpen() && toolbarUi.element.querySelector("#jelly-add")?.hasAttribute("hidden") !== false;
   };
   const pollCue = () => {
-    if (coachBubble.isVisible()) return;
+    if (coachBubble.isVisible() || videoUi.isRecording()) return;
     const id = coach.due(coachQuiet());
     if (id) { coach.markSeen(id); coachBubble.show(id, CUE_TEXT[id]); }
   };
@@ -424,7 +431,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const onAnyKey = (event: KeyboardEvent) => { if (!event.repeat && event.key !== "Shift") { coach.observe({ type: "key" }); coachBubble.hide(); } };
   window.addEventListener("keydown", onAnyKey, true);
   cleanups.push(() => { clearInterval(cueTimer); stopCoachPreference(); window.removeEventListener("keydown", onAnyKey, true); coachBubble.dispose(); });
-  shell.root.append(explorePad.element,mascotSelection.element,colorMenu.element,coachBubble.element);
+  shell.root.append(explorePad.element,mascotSelection.element,colorMenu.element,coachBubble.element,videoUi.pill);
 
   let helpStorage: Pick<Storage, "getItem" | "setItem"> | null = null;
   try {

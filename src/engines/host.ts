@@ -69,8 +69,8 @@ export class EngineHost {
   bounds():Bounds{return this.hybrid?.bounds()??{min:[...LAB_DOMAIN.min],max:[...LAB_DOMAIN.max]};}
   capture():EngineCheckpoint{return this.hybrid?{mode:"hybrid",state:this.hybrid.capture()}:{mode:"volumetric"};}
   async restore(checkpoint:EngineCheckpoint,doc:Readonly<SceneDocument>):Promise<void>{
-    if(checkpoint.mode==="hybrid"&&this.hybrid){this.hybrid.restore(checkpoint.state);this.doc=doc;}
-    else {await this.prepare(doc);if(checkpoint.mode==="hybrid")this.hybrid!.restore(checkpoint.state);}
+    if(checkpoint.mode==="hybrid"&&this.hybrid){this.hybrid.restore(checkpoint.state,doc);this.doc=doc;}
+    else {await this.prepare(doc);if(checkpoint.mode==="hybrid")this.hybrid!.restore(checkpoint.state,doc);}
     if(this.hybrid)this.hybrid.world.solids=sceneSolids(doc);
   }
   sampleDiagnostics(now:number):void{this.hybrid?.surface.sampleDiagnostics(now);this.laboratory?.sampleDiagnostics(now);}

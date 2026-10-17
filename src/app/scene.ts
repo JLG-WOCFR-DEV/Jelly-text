@@ -3,7 +3,7 @@ import { DEFAULT_FLAVOR, FLAVOR_ORDER } from "../flavors.ts";
 import type { FlavorName } from "../flavors.ts";
 import { glyphAdvance, normalizeChar } from "../sdf/glyphs.ts";
 import { DEFAULT_GEOMETRY, DEFAULT_MATERIAL, LIGHT_PRESETS, PARAMETERS, RECIPES } from "./registry.ts";
-import { MAX_EATEN, type EatenLetter, type GeometryParameters, type MaterialParameters, type RecipeId, type SceneDocument, type SceneObject, type Vec3 } from "./types.ts";
+import { MAX_EATEN, type EatenLetter, type Graft, type GraftSeat, type GeometryParameters, type MaterialParameters, type RecipeId, type SceneDocument, type SceneObject, type Vec3 } from "./types.ts";
 import { DEFAULT_MASCOT_SHAPE, MASCOT_SHAPES, isMascotShape } from "../sdf/mascot-shapes.ts";
 
 export const MAX_SCENE_OBJECTS = 128;
@@ -100,6 +100,13 @@ function vector(value: unknown, label: string): Vec3 {
   if (!Array.isArray(value) || value.length !== 3) throw new Error(`${label} : trois coordonnées requises.`);
   return value.map((item) => number(item, label, -1000, 1000)) as Vec3;
 }
+/** A seat stays within a body's reach: a few centimetres from the mascot's centre. */
+function graft(value: unknown): Graft {
+  const input = record(value, "Chimère");
+  const seat = input.seat;
+  if (!Array.isArray(seat) || seat.length !== 4) throw new Error("Chimère : quatre valeurs de place requises.");
+  return { host: string(input.host, "Hôte de la chimère"), seat: [number(seat[0], "Place", -.3, .3), number(seat[1], "Place", -.3, .3), number(seat[2], "Place", -.3, .3), number(seat[3], "Orientation", -20, 20)] as unknown as GraftSeat };
+}
 function parameters(value: unknown): MaterialParameters {
   const input = record(value, "Matière");
   return { softness: number(input.softness, "Souplesse", 0, 1), adhesion: number(input.adhesion, "Adhérence", 0, 1), melt: number(input.melt, "Fonte", 0, 1), preserveLetters: number(input.preserveLetters, "Préserver les lettres", 0, 1) };
@@ -138,14 +145,22 @@ export function validateScene(input: unknown): SceneDocument {
     // Legacy scenes acquire an identity once, then carry it through edits and
     // save/load. No random generator or wall clock enters command replays.
     const companionId = object.mascot ? object.companionId ?? legacyCompanionId(raw, id) : undefined;
+    const graftedTo = object.graftedTo === undefined ? undefined : graft(object.graftedTo);
+    if (graftedTo && (object.mascot || object.prop)) throw new Error("Seule une lettre ou une goutte peut faire partie d’une mascotte.");
     return { id, char, flavor: choice(object.flavor, FLAVOR_ORDER, "Couleur"), recipeId: choice(object.recipeId, recipeIds, "Recette"),
       ...(object.mascot ? { mascot: true as const } : {}),
       ...(companionId ? { companionId } : {}),
       ...(object.mascotShape !== undefined ? { mascotShape: choice(object.mascotShape, MASCOT_SHAPES.map(shape => shape.id), "Forme de mascotte") } : {}),
       ...(eaten?.length ? { eaten } : {}),
       ...(object.prop === "block" || object.prop === "ramp" || object.prop === "post" ? { prop: object.prop } : {}),
+      ...(graftedTo ? { graftedTo } : {}),
       position: vector(object.position, "Position"), geometry: geometry(object.geometry), parameters: parameters(object.parameters) };
   });
+  for (const object of objects) {
+    if (!object.graftedTo) continue;
+    const host = objects.find(item => item.id === object.graftedTo!.host);
+    if (!host?.mascot) throw new Error("Une chimère doit être greffée sur une mascotte de la scène.");
+  }
   const defaults = record(raw.defaults, "Réglages par défaut");
   const light = record(raw.light, "Lumière");
   const camera = record(raw.camera, "Caméra");

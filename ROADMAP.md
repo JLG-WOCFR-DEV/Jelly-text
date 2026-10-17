@@ -1,6 +1,8 @@
 # Jelly Text — vers une mascotte proche de Softie
 
-**Plan confié à Codex (17 octobre 2026) : [010 — ergonomie grand public](plans/010-ergonomie-codex.md)** : barre mobile sans défilement, réglages sans jargon et mode développeur, indices au bon moment, défis du salon. Il suit la refonte « Jouer d’abord » (geste Toucher unique, clavier qui incarne) et le mobilier sautable avec bassin au salon.
+**Feuille de route (17 octobre 2026) : [011 — du jouet au jeu de salon](plans/011-feuille-de-route.md)**. Claude a fait le plus dur : chimère enregistrée dans la composition, vidéo WebM. Codex fait le reste avec le [plan 012](plans/012-codex-partage-mobile-defis.md) : accessibilité, partage, joystick tactile, défis du bassin, verre allégé, lien de composition, allègement du runtime.
+
+**Plan 010, exécuté par Claude : [ergonomie grand public](plans/010-ergonomie-codex.md)** : barre mobile sans défilement, réglages sans jargon et mode développeur, indices au bon moment, défis du salon. Il suit la refonte « Jouer d’abord » (geste Toucher unique, clavier qui incarne) et le mobilier sautable avec bassin au salon.
 
 **Plan précédent (16 octobre 2026) : [009 — améliorations](plans/009-ameliorations-codex.md)** : escalade, lumière au sol, bulles libres, allègement du runtime, banc mobile.
 

@@ -34,6 +34,8 @@ export type EatenLetter = { char: string; flavor: FlavorName };
 /** A mascot keeps this many swallowed letters; older ones dissolve. */
 export const MAX_EATEN = 6;
 
+export type GraftSeat = readonly [number, number, number, number];
+export type Graft = { host: ObjectId; seat: GraftSeat };
 export interface SceneObject {
   id: ObjectId;
   char: string;
@@ -44,6 +46,8 @@ export interface SceneObject {
   /** Mascot only: letters it has swallowed, oldest first, shown inside the gel. */
   eaten?: readonly EatenLetter[];
   prop?: PropKind;
+  /** Chimera: this letter or drop is part of a mascot, seated in its yaw frame (x, y, z metres, yaw radians). */
+  graftedTo?: Graft;
   flavor: FlavorName;
   recipeId: RecipeId | "custom";
   position: Vec3;
@@ -147,6 +151,8 @@ export type AppCommand =
   | { type: "setWaveMachine"; mode: WaveMode }
   | { type: "setCamera"; position: Vec3; target: Vec3 }
   | { type: "moveObjects"; positions: readonly { id: ObjectId; position: Vec3 }[] }
+  /** Records the live chimeras (and positions) in the composition: one undo step. */
+  | { type: "syncGrafts"; grafts: readonly ({ id: ObjectId } & Graft)[]; positions?: readonly { id: ObjectId; position: Vec3 }[] }
   | { type: "alignSelection"; axis: "x" | "y" | "z" }
   | { type: "recenter" }
   | { type: "setPaused"; paused: boolean }

@@ -28,6 +28,7 @@ export class HybridEngine {
     this.world.setBasin(hasBasin(doc.floor));this.world.setWaterQuality(doc.quality);
     if(this.world.basin)this.world.setWaveMachine(doc.waveMachine?.mode??"off",this.reduced());
     for(const object of doc.objects)if(!object.prop)this.add(object,doc.fusionMode);
+    this.world.setGrafts(this.graftsOf(doc));
     this.world.cursorX=doc.cursorX;this.surface.invalidate();this.refresh();
   }
   private add(object:SceneObject,mode:SceneDocument["fusionMode"]):void{
@@ -63,7 +64,21 @@ export class HybridEngine {
       if(JSON.stringify([old.parameters,old.geometry,previous.fusionMode])!==JSON.stringify([object.parameters,object.geometry,next.fusionMode]))this.world.configure({...object.parameters,...object.geometry,fusionMode:next.fusionMode},[id]);
       if(JSON.stringify(old.position)!==JSON.stringify(object.position)&&Math.hypot(b.px-object.position[0],b.py-object.position[1],b.pz-object.position[2])>1e-8){[b.px,b.py,b.pz]=object.position;b.vx=b.vy=b.vz=0;b.asleep=false;}
     }
+    // Chimeras in the composition win over the live ones only when the composition itself changed them.
+    const grafts=(doc:Readonly<SceneDocument>)=>JSON.stringify(doc.objects.map(o=>o.graftedTo??null));
+    if(grafts(next)!==grafts(previous))this.world.setGrafts(this.graftsOf(next));
     this.world.cursorX=next.cursorX;this.refresh();
+  }
+  /** Composition chimeras in physics ids. */
+  private graftsOf(doc:Readonly<SceneDocument>){
+    return doc.objects.flatMap(object=>{
+      const guest=this.ids.get(object.id),host=object.graftedTo?this.ids.get(object.graftedTo.host):undefined;
+      return object.graftedTo&&guest!==undefined&&host!==undefined?[{host,guest,seat:object.graftedTo.seat}]:[];
+    });
+  }
+  /** Live chimeras in composition ids, ready for `syncGrafts`. */
+  grafts():{id:string;host:string;seat:[number,number,number,number]}[]{
+    return this.world.grafts().flatMap(item=>{const id=this.objectId(item.guest),host=this.objectId(item.host);return id&&host?[{id,host,seat:item.seat}]:[];});
   }
   /** Exact progress for replay, capture and benchmark trajectories. */
   step(seconds:number,grab:GrabState|null,touch:SurfaceTouch|null=null):number{
@@ -89,6 +104,7 @@ export class HybridEngine {
     const boxes=samples.map(bodyBounds);return {min:[0,1,2].map(k=>Math.min(...boxes.map(b=>b.min[k]!))) as Bounds["min"],max:[0,1,2].map(k=>Math.max(...boxes.map(b=>b.max[k]!))) as Bounds["max"]};
   }
   capture():HybridCheckpoint{return {world:this.world.snapshot(),ids:[...this.ids],accumulator:this.accumulator};}
-  restore(checkpoint:HybridCheckpoint):void{this.world.restore(checkpoint.world);this.ids=new Map(checkpoint.ids);this.accumulator=checkpoint.accumulator;this.surface.invalidate();this.refresh();}
+  /** With the restored composition, chimeras follow it: a checkpoint taken just after a spontaneous graft still undoes it. */
+  restore(checkpoint:HybridCheckpoint,doc?:Readonly<SceneDocument>):void{this.world.restore(checkpoint.world);this.ids=new Map(checkpoint.ids);this.accumulator=checkpoint.accumulator;if(doc)this.world.setGrafts(this.graftsOf(doc));this.surface.invalidate();this.refresh();}
   dispose():void{this.surface.dispose();}
 }

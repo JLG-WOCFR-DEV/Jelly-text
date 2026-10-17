@@ -14,7 +14,7 @@ const autoFrameCommands = new Set(["addText", "addBlob", "applyText", "setMascot
 const labels: Partial<Record<AppCommand["type"], string>> = {
   setWaveMachine: "Machine à vagues",
   addText: "Ajouter du texte", applyText: "Modifier le texte", addBlob: "Ajouter une goutte", deleteSelection: "Supprimer", swallowLetter: "Avaler une lettre", duplicateSelection: "Dupliquer",
-  setColor: "Changer la couleur", setMascotShape: "Changer la forme du personnage", applyRecipe: "Changer la recette", setParameter: "Modifier un réglage", moveObjects: "Déplacer", alignSelection: "Aligner",
+  setColor: "Changer la couleur", setMascotShape: "Changer la forme du personnage", applyRecipe: "Changer la recette", setParameter: "Modifier un réglage", moveObjects: "Déplacer", syncGrafts: "Devenir une chimère", alignSelection: "Aligner",
   recenter: "Recentrer", reset: "Réinitialiser", loadScene: "Charger une scène", renameScene: "Renommer la scène", setLight: "Changer la lumière",
 };
 export const TRANSACTION_BUSY_MESSAGE = "Attendre la fin de la commande ou transaction précédente.";
@@ -343,7 +343,7 @@ export class JellyAppController implements JellyApp {
       }
       case "duplicateSelection": {
         if (!nextSelection.length) return failure("invalid-value", "Sélectionner un objet à dupliquer.");
-        const copies = targets().map((object) => { const copy = clone(object); copy.id = allocateObjectId(next); delete copy.companionId; copy.position[0] += 0.025; copy.position[2] += 0.025; return copy; });
+        const copies = targets().map((object) => { const copy = clone(object); copy.id = allocateObjectId(next); delete copy.companionId; delete copy.graftedTo; copy.position[0] += 0.025; copy.position[2] += 0.025; return copy; });
         next.objects.push(...copies); nextSelection = copies.map((copy) => copy.id);
         next.text += copies.filter((object) => object.char !== "blob").map((object) => object.char).join(""); break;
       }
@@ -405,6 +405,17 @@ export class JellyAppController implements JellyApp {
         if (!Array.isArray(command.positions) || new Set(command.positions.map((move) => move.id)).size !== command.positions.length) return failure("invalid-value", "Déplacement invalide.");
         for (const move of command.positions) { const object = next.objects.find((item) => item.id === move.id); if (!object) return failure("invalid-value", "Objet inconnu."); object.position = move.position; }
         break;
+      case "syncGrafts": {
+        if (!Array.isArray(command.grafts) || new Set(command.grafts.map(item => item.id)).size !== command.grafts.length) return failure("invalid-value", "Chimère invalide.");
+        for (const move of command.positions ?? []) { const object = next.objects.find((item) => item.id === move.id); if (!object) return failure("invalid-value", "Objet inconnu."); object.position = move.position; }
+        for (const object of next.objects) delete object.graftedTo;
+        for (const item of command.grafts) {
+          const object = next.objects.find(candidate => candidate.id === item.id);
+          if (!object) return failure("invalid-value", "Objet inconnu.");
+          object.graftedTo = { host: item.host, seat: [...item.seat] as unknown as typeof item.seat };
+        }
+        break;
+      }
       case "alignSelection": {
         if (!["x", "y", "z"].includes(command.axis) || nextSelection.length < 2) return failure("invalid-value", "Sélectionner au moins deux objets à aligner.");
         const axis = ["x", "y", "z"].indexOf(command.axis); const selected = targets();
@@ -428,6 +439,8 @@ export class JellyAppController implements JellyApp {
       default: return failure("unavailable", "Commande inconnue.");
     }
 
+    // A part follows its mascot: deleting, swallowing or replacing the host frees it.
+    for (const object of next.objects) if (object.graftedTo && !next.objects.some(host => host.id === object.graftedTo!.host && host.mascot)) delete object.graftedTo;
     next.nextObjectId = Math.max(next.nextObjectId, this.objectSequence);
     try { next = validateScene(next); } catch (error) { return failure("invalid-value", errorText(error)); }
     const capabilityError = this.checkDocument(next);

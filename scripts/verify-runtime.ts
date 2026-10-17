@@ -22,7 +22,7 @@ let reduced=false;
 const input={mode:"move" as InteractionMode,controls:{target:new Vector3(),enableDamping:true},
   setMode(mode:InteractionMode){this.mode=mode;},follow:(...pose:number[])=>{follow=pose;}};
 // Only the narrow host methods used by this module are doubled. Physics body and facade are real.
-const host={objectId:()=>"mascot",hybrid:{world,positions:()=>[{id:"mascot",position:[body.px,body.py,body.pz]}]}} as unknown as ExplorerSessionPorts["host"];
+const host={objectId:()=>"mascot",hybrid:{world,positions:()=>[{id:"mascot",position:[body.px,body.py,body.pz]}],grafts:()=>[]}} as unknown as ExplorerSessionPorts["host"];
 const session=createExplorerSession({host,input:input as ExplorerSessionPorts["input"],camera:{position:new Vector3(0,.1,.4)},
   canvas:{tabIndex:0,focus:()=>{focused++;}},app:()=>app,ui:()=>({setProgress:text=>{progress=text;},setToolMode:mode=>{input.mode=mode;}}),
   document:()=>document,reduced:()=>reduced,recording:()=>true,record:intent=>{recorded.push(intent);},entered:()=>{entered++;}});
