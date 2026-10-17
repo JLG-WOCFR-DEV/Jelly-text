@@ -5,6 +5,7 @@ import { SCENE_FIXTURES } from "../diagnostics/fixtures.ts";
 import { DEFAULT_MASCOT_SHAPE, MASCOT_SHAPES, mascotShapeBounds } from "../sdf/mascot-shapes.ts";
 import { LETTER } from "../constants.ts";
 import { BASIN } from "../physics/water.ts";
+import { SALON_POOL_SHIFT_Z } from "../app/floor.ts";
 
 /** Explicit conversion from diagnostic descriptions to the editable v1 document. */
 export const UI_SCENES = SCENE_FIXTURES.map((fixture) => {
@@ -95,6 +96,17 @@ bath.objects = [
 ];
 delete (bath.objects[0] as { mascotShape?: string }).mascotShape;
 UI_SCENES.push({ id: "bath", title: bath.name, description: "Une mascotte dans la houle et le mot JELLY qui flotte. Les lettres qui arrivent à sa bouche sont avalées.", laboratoryCompatible: false, document: validateScene(bath) });
+
+// The living room with its basin: the ghost waits on the sofa seat, a mochi already swims below.
+const plunge = createDefaultDocument();
+plunge.name = "Plongeon au salon"; plunge.text = ""; plunge.floor = "salon-pool"; plunge.fusionMode = "off";
+plunge.camera = { position: [.34, .40, .78], target: [0, .07, -.12] };
+plunge.objects = [
+  { id: "plunge-ghost", char: "blob", mascot: true, mascotShape: DEFAULT_MASCOT_SHAPE, flavor: DEFAULT_FLAVOR, recipeId: "jelly", position: [-.125, .16, -.28 + SALON_POOL_SHIFT_Z], geometry: clone(plunge.defaults.geometry), parameters: clone(plunge.defaults.parameters) },
+  { id: "plunge-mochi", char: "blob", mascot: true, mascotShape: "mochi", flavor: "strawberry", recipeId: "jelly", position: [.08, BASIN.level + .018, .03], geometry: clone(plunge.defaults.geometry), parameters: clone(plunge.defaults.parameters) },
+];
+plunge.cursorX = .08;
+UI_SCENES.push({ id: "plunge", title: plunge.name, description: "Le bassin s’est installé au salon. Le fantôme attend sur le canapé : incarne-le et plonge.", laboratoryCompatible: false, document: validateScene(plunge) });
 
 export function sceneForUI(id: string): SceneDocument | null {
   const scene = UI_SCENES.find((fixture) => fixture.id === id);

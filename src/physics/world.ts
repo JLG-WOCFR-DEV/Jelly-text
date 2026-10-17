@@ -23,7 +23,7 @@ import {
 import { clamp, mix } from "../sdf/ops.ts";
 import { createCage, stepCage, settleCage, cageEnergy, type CageState } from "./cage.ts";
 import { resolveSolid, heightOnSolid, type SolidBody } from "./solids.ts";
-import { BASIN, applyBuoyancy, basinFloor, inBasin, resolveBasin, submergedFraction } from "./water.ts";
+import { BASIN, applyBuoyancy, basinFloor, basinFootprint, inBasin, overCoping, resolveBasin, submergedFraction } from "./water.ts";
 import { WaveMachine, type WaveMachineSnapshot, type WaveMode } from "./wave-machine.ts";
 import { WaterField, type WaterFieldSnapshot } from "./water-field.ts";
 import { yawWorldXZ, unyawWorldXZ } from "../sdf/mascot-profile.ts";
@@ -435,6 +435,7 @@ export class JellyWorld {
   grounded(body: JellyBody): boolean {
     const half = bodyHalfHeight(body.toSample());
     if (body.py - half <= (this.basin ? basinFloor(body.px, body.pz) : PHYS.floor) + 0.004) return true;
+    if (this.basin && Math.abs(body.py - half - BASIN.rim) < .006 && overCoping(body.px, body.pz, basinFootprint(body.toSample()))) return true;
     for (const solid of this.solids) {
       const top = heightOnSolid(solid, body.px, body.pz);
       if (top !== null && Math.abs(body.py - half - top) < 0.006) return true;
@@ -508,7 +509,7 @@ export class JellyWorld {
         continue;
       }
       const poked = !!touch && touch.bodyId === body.id && !(grab && grab.bodyId === body.id);
-      if (body.control) stepMascotControl(body, this.solids, this.grounded(body), this.swimming(body), dt);
+      if (body.control) stepMascotControl(body, this.solids, this.grounded(body), this.swimming(body), dt, this.basin);
       // A finger poke has to wake a sleeper, otherwise the cage never leans and never relaxes.
       // No poke keeps the previous sleep skip.
       if (body.asleep && !(grab && grab.bodyId === body.id)) {
@@ -620,9 +621,14 @@ export class JellyWorld {
         }
         const bounce = mix(PHYS.restitution + 0.28, 0.06, body.config.melt);
         body.vy = Math.abs(body.vy) < .035 ? 0 : -body.vy * bounce;
-        const grip = Math.exp(-PHYS.friction * 18 * dt);
-        body.vx *= grip;
-        body.vz *= grip;
+        // Friction stops sliding objects. A walking mascot already brakes through its own control,
+        // and floor grip used to cap its stride at a fifth of the speed it keeps on furniture.
+        const walking = !!body.control && (body.control.x !== 0 || body.control.z !== 0);
+        if (!walking) {
+          const grip = Math.exp(-PHYS.friction * 18 * dt);
+          body.vx *= grip;
+          body.vz *= grip;
+        }
       }
     }
   }

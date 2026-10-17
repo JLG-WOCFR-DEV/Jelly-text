@@ -9,6 +9,8 @@ export type SolidBody = {
   hx: number;
   hy: number;
   hz: number;
+  /** Room surfaces: walls can be climbed but never crested; furniture is hopped onto, not climbed. */
+  surface?: "wall" | "furniture";
 };
 
 export function solidExtents(kind: PropKind, size = 1): { hx: number; hy: number; hz: number } {

@@ -12,6 +12,7 @@ import type { RenderQuality } from "../services/quality.ts";
 import type { mountChrome } from "../ui/chrome.ts";
 import { inBasin, submergedFraction } from "../physics/water.ts";
 import { distribution } from "../diagnostics/metrics.ts";
+import { hasBasin } from "../app/floor.ts";
 
 type Counter={liveCount():number};
 export type CanvasDiagnosticsPorts={
@@ -46,7 +47,7 @@ export function createCanvasDiagnostics(ports:CanvasDiagnosticsPorts){
     dataset.bricks=String(metrics?.bricks??0);dataset.dirtyBricks=String(metrics?.dirtyBricks??0);dataset.simulationTime=simTime.toFixed(3);
     dataset.paused=paused?"1":"0";
     dataset.floor=liveDocument.floor;
-    dataset.floating=String(liveDocument.floor==="pool"?host.samples().filter(body=>inBasin(body.px,body.pz)&&submergedFraction(body)>.01).length:0);
+    dataset.floating=String(hasBasin(liveDocument.floor)?host.samples().filter(body=>inBasin(body.px,body.pz)&&submergedFraction(body)>.01).length:0);
     const waveState=host.hybrid?.world.waveMachine.state;
     dataset.waveMode=waveState?.effective??"off";
     dataset.wavePhase=String(waveState?.phase??0);

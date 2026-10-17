@@ -8,6 +8,7 @@ import { BASIN } from "./physics/water.ts";
 import { loadFloorTextures } from "./graphics/floor-textures.ts";
 import { FLOOR_TEXTURE_URLS } from "./graphics/floor-assets.ts";
 import { loadSalon } from "./graphics/salon.ts";
+import { hasBasin, hasSalon, salonShiftZ } from "./app/floor.ts";
 import { SalonContactShadows } from "./graphics/contact-shadows.ts";
 import salonUrl from "./assets/salon.glb?url";
 import { createJellyMaterial } from "./graphics/jelly-material.ts";
@@ -18,7 +19,8 @@ import { capturePng, exportDimensions, pngUrl } from "./graphics/capture.ts";
 import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
 import { PlayInput } from "./input.ts";
 import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
-import { bounceTargetIds, movedPosition } from "./object-gestures.ts";
+import { bounceTargetIds, movedPosition, restingHeight } from "./object-gestures.ts";
+import { sceneSolids } from "./physics/scene-solids.ts";
 import { mountChrome } from "./ui/chrome.ts";
 import { createWelcomeDocument, createJellyApp, captureRecordedCommand, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
 import { AdaptiveQualityController, resolvedQuality } from "./services/quality.ts";
@@ -229,12 +231,13 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const applyPresentation=(doc:Readonly<SceneDocument>,previous?:Readonly<SceneDocument>):void=>{
     if(!previous||JSON.stringify(previous.light)!==JSON.stringify(doc.light))lighting.apply(doc.light);
     if(!previous||previous.floor!==doc.floor){
-      table.setKind(doc.floor);salon.setActive(doc.floor==="salon");env.setSalon(doc.floor==="salon");
-      basin.setActive(doc.floor==="pool");
-      env.setBasin(doc.floor==="pool");rendererHandle.setBasinView(doc.floor==="pool");
-      lighting.light.shadow.intensity=doc.floor==="salon"?.28:.14;
+      const room=hasSalon(doc.floor),water=hasBasin(doc.floor);
+      table.setKind(doc.floor);salon.setActive(room);salon.group.position.z=salonShiftZ(doc.floor);env.setSalon(room);
+      basin.setActive(water);
+      env.setBasin(water);rendererHandle.setBasinView(water);
+      lighting.light.shadow.intensity=room?.28:.14;
       lighting.invalidateShadow();
-      renderer.domElement.setAttribute("aria-label",`${doc.floor==="pool"?"Bassin d’eau : les personnages flottent et créent des ondulations.":`${doc.floor==="salon"?"Salon":"Plateau"} de gelée.`} Utilise Ajouter pour créer du texte ou une mascotte, puis Déplacer ou Malaxer pour jouer.`);
+      renderer.domElement.setAttribute("aria-label",`${water?`${room?"Salon avec bassin d’eau":"Bassin d’eau"} : les personnages flottent et créent des ondulations.`:`${room?"Salon":"Plateau"} de gelée.`} Utilise Ajouter pour créer du texte ou une mascotte, puis Déplacer ou Malaxer pour jouer.`);
     }
     if(input.mode!=="explore"&&(!previous||JSON.stringify(previous.camera)!==JSON.stringify(doc.camera))){
       camera.position.fromArray(doc.camera.position);input.controls.target.fromArray(doc.camera.target);camera.lookAt(input.controls.target);input.controls.update();
@@ -288,8 +291,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     eatenLetters.update(liveDocument,samples,id=>host.physicalId(id));
     if(host.hybrid)props.update(liveDocument);
     const lightOf=(body:import("./sdf/field.ts").BodySample)=>groundLight(body,simTime,reduced,breath(body.id),moods.look(body.id)?.tint,!!isolated?.has(body.id));
-    contactShadows.update(host.hybrid?samples:[],liveDocument.floor==="salon",props.solids(liveDocument),lightOf);
-    caustics.updateGround(host.hybrid?samples:[],lightOf,liveDocument.floor==="pool");
+    contactShadows.update(host.hybrid?samples:[],hasSalon(liveDocument.floor),props.solids(liveDocument),lightOf,salonShiftZ(liveDocument.floor));
+    caustics.updateGround(host.hybrid?samples:[],lightOf,hasBasin(liveDocument.floor));
     if(changed){caustics.updateBounds(host.bounds());lighting.invalidateShadow();}
     if(host.mesh)measureCPU(cpu,"caustics",()=>caustics.render(renderer,scene,host.mesh!));
     measureCPU(cpu,"composition",()=>composite.render());
@@ -312,7 +315,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     // Playable objects only. The GPU bbox is the brick volume; the salon remains background decor.
     const b=host.bounds();
     const min=new THREE.Vector3(...b.min),max=new THREE.Vector3(...b.max);
-    if(liveDocument.floor==="pool"){
+    if(hasBasin(liveDocument.floor)){
       min.min(new THREE.Vector3(-BASIN.rx*BASIN.outer,0,-BASIN.rz*BASIN.outer));
       max.max(new THREE.Vector3(BASIN.rx*BASIN.outer,BASIN.rim,BASIN.rz*BASIN.outer));
     }
@@ -326,15 +329,15 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const direction=camera.position.clone().sub(input.controls.target).normalize();
     const right=new THREE.Vector3().crossVectors(camera.up,direction).normalize();
     const up=new THREE.Vector3().crossVectors(direction,right).normalize();
-    const margin=liveDocument.floor==="pool"?.93:.82;
+    const margin=hasBasin(liveDocument.floor)?.93:.82;
     const tanY=Math.tan(angle)*margin,tanX=tanY*Math.max(.25,camera.aspect);
     // The salon keeps a room-sized view for words, but a lone mascot gets a hero close-up.
     const extent=Math.max(max.x-min.x,max.y-min.y,max.z-min.z);
     const room=Math.min(camera.aspect<.8?.78:.72,Math.max(.3,extent*3.2));
-    let fitted=liveDocument.floor==="salon"?Math.max(input.controls.minDistance,room):input.controls.minDistance;
+    let fitted=hasSalon(liveDocument.floor)?Math.max(input.controls.minDistance,room):input.controls.minDistance;
     const points:THREE.Vector3[]=[];
     const boxPoints=(lo:readonly number[],hi:readonly number[])=>{for(const x of [lo[0]!,hi[0]!])for(const y of [lo[1]!,hi[1]!])for(const z of [lo[2]!,hi[2]!])points.push(new THREE.Vector3(x,y,z));};
-    if(liveDocument.floor==="pool"){
+    if(hasBasin(liveDocument.floor)){
       boxPoints(b.min,b.max);
       for(const solid of props.solids(liveDocument))boxPoints([solid.px-solid.hx,solid.py-solid.hy,solid.pz-solid.hz],[solid.px+solid.hx,solid.py+solid.hy,solid.pz+solid.hz]);
       for(let i=0;i<64;i++){const theta=i/64*Math.PI*2;for(const y of [0,BASIN.rim])points.push(new THREE.Vector3(Math.cos(theta)*BASIN.rx*BASIN.outer,y,Math.sin(theta)*BASIN.rz*BASIN.outer));}
@@ -392,6 +395,10 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         }
         if(command.type==="setFloor"&&next.floor==="salon"&&previous.floor!=="salon"){
           camera.position.copy(input.controls.target).add(new THREE.Vector3(.38,.265,.84));input.controls.update();
+        }
+        if(command.type==="setFloor"&&next.floor==="salon-pool"&&previous.floor!=="salon-pool"){
+          // High enough to read the water, low enough to keep the sofa behind it.
+          camera.position.copy(input.controls.target).add(new THREE.Vector3(.30,.36,.80));input.controls.update();
         }
         if(command.type==="setFloor"&&next.floor==="pool"&&previous.floor!=="pool"){
           camera.position.copy(input.controls.target).add(new THREE.Vector3(.10,.43,.66));input.controls.update();
@@ -549,7 +556,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const transaction=app.getState().presentation.transaction;if(transaction)void app.cancelTransaction(transaction.id);else dispatch({type:"openPanel",panel:null});
   };
   input.onBounce=()=>{void bounceSelection();};
-  input.pickDecoration=raycaster=>liveDocument.floor==="pool"&&basin.machine.hit(raycaster)?"wave-machine":null;
+  input.pickDecoration=raycaster=>hasBasin(liveDocument.floor)&&basin.machine.hit(raycaster)?"wave-machine":null;
   input.onDecorationTap=()=>{if(!manual&&!playing&&!operation)dispatch({type:"setWaveMachine",mode:nextWaveMode(liveDocument.waveMachine?.mode??"off",reducedQuery.matches)});};
   input.onTap=id=>{if(input.mode!=="explore")poke(id);};
   input.onSelect=(id,additive,objectId)=>{
@@ -600,12 +607,14 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   input.onDragMove=(_id,delta)=>{
     if(!moveOrigin||!grabObject)return;
     const solid=props.solids(liveDocument).find(item=>item.id===grabObject);
+    // Dropping onto the sofa, the table or a block rests on it instead of sinking into it.
+    const supports=sceneSolids(liveDocument),x=moveOrigin[0]+delta[0],z=moveOrigin[2]+delta[2];
     if(solid){
-      queueMove({type:"moveObjects",positions:[{id:grabObject,position:movedPosition(moveOrigin,delta,solid.hy)}]});
+      queueMove({type:"moveObjects",positions:[{id:grabObject,position:movedPosition(moveOrigin,delta,restingHeight(x,z,solid.hy,supports,grabObject))}]});
       return;
     }
     const body=host.samples().find(b=>host.objectId(b.id)===grabObject);if(!body)return;
-    queueMove({type:"moveObjects",positions:[{id:grabObject,position:movedPosition(moveOrigin,delta,bodyHalfHeight(body))}]});
+    queueMove({type:"moveObjects",positions:[{id:grabObject,position:movedPosition(moveOrigin,delta,restingHeight(x,z,bodyHalfHeight(body),supports,grabObject))}]});
   };
   input.onGrabEnd=cancelled=>{
     const restorePause=moveOrigin?pauseBeforeMove:null;
@@ -647,10 +656,12 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       if(collectDiagnostics&&!wasCollectingDiagnostics)collector=new DiagnosticsCollector(reportEnvironment());
       wasCollectingDiagnostics=collectDiagnostics;
       const bootHitch=loopOrigin!==0&&now-loopOrigin<1500;
-      if(!paused&&dt>.5&&!bootHitch){paused=true;exploreKeys.clear();ui?.setProgress("Simulation mise en pause après une interruption supérieure à 500 ms. Reprends, choisis un profil moins coûteux ou relance en hybride.");}
+      // A long frame (occluded window, shader compile, GC) is dropped rather than pausing the toy:
+      // the engine already discards excess real time.
+      const stalled=dt>.5&&!bootHitch;
       if(collectDiagnostics)beginGpuFrame(now);
       if(playing&&replay.hasTransport()&&clip){liveTouch=null;clearStroke();if(await replay.advanceTransport(dt,clip)){playing=false;paused=true;}}
-      else if(!paused)measureCPU(cpu,"physics",()=>{
+      else if(!paused&&!stalled)measureCPU(cpu,"physics",()=>{
         const grab=input.mode==="explore"?null:input.grab;
         liveTouch=currentTouch();
         if(host.hybrid)simulation=host.hybrid.stepInteractive(dt,grab,input.mode==="explore"?explorer.applyIntent:undefined,liveTouch);

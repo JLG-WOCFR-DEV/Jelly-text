@@ -4,6 +4,7 @@ import { DEFAULT_MASCOT_SHAPE, MASCOT_SHAPES, type MascotShape } from "../sdf/ma
 import { sceneTextSignal } from "./scene-text-signal.ts";
 import type { SceneTextSignal } from "../services/scene-reading.ts";
 import { mascotPortrait, paintMascotPortrait } from "./mascot-portrait.ts";
+import { floorWithBasin, hasBasin, hasSalon } from "../app/floor.ts";
 
 export type ToolbarOptions = {
   run: (command: AppCommand) => Promise<CommandResult>;
@@ -181,9 +182,10 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   objects.append(blob, mascot);
   const props = el("div", "add-objects");
   props.append(block, ramp,post);
-  const basin = createButton("Bassin d’eau", () => insert({ type: "setFloor", floor: "pool" }), onError);
+  const basin = createButton("Bassin d’eau", () => insert({ type: "setFloor", floor: floorWithBasin(latest.document.floor) }), onError);
   basin.dataset.testid = "add-basin";
-  panel.append(head, form, el("p", "add-section-label", "Objets en gelée"), labeled("Forme du personnage", mascotShape), objects, el("p", "add-section-label", "Obstacles"), props, el("p", "add-section-label", "Décor"), basin, el("p", "control-hint", "Un bassin pour faire flotter les personnages de la scène."));
+  const basinHint = el("p", "control-hint", "Un bassin pour faire flotter les personnages de la scène.");
+  panel.append(head, form, el("p", "add-section-label", "Objets en gelée"), labeled("Forme du personnage", mascotShape), objects, el("p", "add-section-label", "Obstacles"), props, el("p", "add-section-label", "Décor"), basin, basinHint);
   element.append(brand, rail, add, exportAction, panel);
 
   function setAddOpen(open: boolean): void {
@@ -251,7 +253,9 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     blob.disabled = busy || mode === "explore" || !capabilities.commands.includes("addBlob");
     mascotShape.disabled = busy || mode === "explore" || !capabilities.commands.includes("addBlob");
     mascot.disabled = blob.disabled; block.disabled = blob.disabled; ramp.disabled = blob.disabled; post.disabled = blob.disabled;
-    basin.disabled = busy || submitting || mode === "explore" || state.document.engine !== "hybrid" || !capabilities.commands.includes("setFloor");
+    // In the living room the basin settles in front of the sofa; once installed, the action is spent.
+    basinHint.textContent = hasBasin(state.document.floor) ? "Le bassin est déjà installé." : hasSalon(state.document.floor) ? "Un bassin au milieu du salon, juste devant le canapé : on peut y plonger depuis l’assise." : "Un bassin pour faire flotter les personnages de la scène.";
+    basin.disabled = hasBasin(state.document.floor) || busy || submitting || mode === "explore" || state.document.engine !== "hybrid" || !capabilities.commands.includes("setFloor");
     add.disabled = busy || mode === "explore" || (blob.disabled && capture.disabled);
     settings.setAttribute("aria-expanded", String(state.presentation.panel !== null));
   }

@@ -166,7 +166,7 @@ export function mountMascotPanel(app: JellyApp, options: {
     add.disabled = !available || !app.getCapabilities().commands.includes("addBlob") || state.document.objects.length >= app.getCapabilities().maxObjects;
     hint.textContent = state.document.engine !== "hybrid" ? "Choisis le moteur hybride dans Lumière pour jouer avec une mascotte."
       : !mascots.length ? "Ajoute ta première mascotte pour commencer."
-      : mode === "explore" ? "ZQSD pour marcher, Maj pour courir, Espace pour sauter. Avance contre un mur pour grimper. Échap pour quitter."
+      : mode === "explore" ? "ZQSD pour marcher, Maj pour courir, Espace pour sauter. Avance contre un meuble pour sauter dessus, contre un mur pour grimper. Échap pour quitter."
       : mode === "deform" ? "Glisse sur son corps pour l’étirer, puis relâche pour la voir sourire."
       : "Rebondir lance la lecture. Malaxer te permet d’étirer son corps. Incarner te donne le contrôle de la mascotte sélectionnée.";
     renderReaction(state);

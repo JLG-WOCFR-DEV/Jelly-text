@@ -106,7 +106,7 @@ export function mountExplorePad(options: {
     });
     if (auxiliary) actions.append(node); else directions.append(node);
   }
-  element.append(head, controls, el("p", "control-hint explore-climb-hint", "Avance contre un mur pour grimper. Relâche pour rester collé ; recule ou saute pour lâcher."));
+  element.append(head, controls, el("p", "control-hint explore-climb-hint", "Avance contre un meuble pour sauter dessus, contre un mur pour grimper. Dans l’eau, nage vers le bord pour sortir."));
   const visibility = () => { if (document.hidden) clear(); };
   window.addEventListener("blur", clear); document.addEventListener("visibilitychange", visibility);
   return {

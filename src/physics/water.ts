@@ -64,16 +64,28 @@ export function applyBuoyancy(body: FloatingBody, dt: number, time: number, redu
 
 export function basinFloor(x: number, z: number): number { return inBasin(x, z) ? BASIN.bottom : PHYS.floor; }
 
+/** Radius the basin wall keeps between itself and a body's centre. */
+export function basinFootprint(sample: BodySample): number {
+  const bounds = sample.mascot ? mascotShapeBounds(sample.mascotShape) : null;
+  const restRadius = bounds ? Math.max(bounds.max[0],bounds.max[2]) * LETTER.height : BLOB_RADIUS;
+  return restRadius * (sample.geometry?.size ?? 1) * sample.scale / Math.sqrt(Math.max(.42, sample.squash));
+}
+
+/** The coping carries any body overlapping it, as the outer wall keeps that same footprint away. */
+export function overCoping(x: number, z: number, footprint: number): boolean {
+  return basinRadius(x, z) >= 1 && Math.hypot(x / (BASIN.rx * BASIN.outer + footprint), z / (BASIN.rz * BASIN.outer + footprint)) <= 1;
+}
+
 /** A submerged body meets the wall; lifting above the coping permits leaving. */
 export function resolveBasin(body: FloatingBody, oldX: number, oldZ: number, oldBottom: number): void {
   const sample = body.toSample(), half = bodyHalfHeight(sample), radius = basinRadius(body.px, body.pz);
   if (body.py - half >= BASIN.rim) return;
-  if (radius >= 1 && radius <= BASIN.outer && oldBottom >= BASIN.rim - .006) {
+  const footprint = basinFootprint(sample);
+  if (overCoping(body.px, body.pz, footprint) && oldBottom >= BASIN.rim - .006) {
     body.py = BASIN.rim + half; if (body.vy < 0) body.vy = 0; return;
   }
-  const bounds = sample.mascot ? mascotShapeBounds(sample.mascotShape) : null;
-  const restRadius = bounds ? Math.max(bounds.max[0],bounds.max[2]) * LETTER.height : BLOB_RADIUS;
-  const footprint = restRadius * (sample.geometry?.size ?? 1) * sample.scale / Math.sqrt(Math.max(.42, sample.squash));
+  // Stepping off the coping towards the water drops in; it used to snap the body back outside the wall.
+  if (radius < 1 && oldBottom >= BASIN.rim - .006) return;
   const wasInside = inBasin(oldX, oldZ);
   const rx = BASIN.rx * (wasInside ? 1 : BASIN.outer) + (wasInside ? -footprint : footprint);
   const rz = BASIN.rz * (wasInside ? 1 : BASIN.outer) + (wasInside ? -footprint : footprint);

@@ -21,7 +21,10 @@ assert(button("tool-move").getAttribute("aria-pressed") === "true", "move is the
 assert(button("tool-explore") && button("tool-bounce"), "explore and bounce are present in the toolbar");
 button("open-add").click(); await flush();
 button("add-basin").click(); await flush();
-assert(app.getState().document.floor === "pool" && panel.hidden, "Add basin changes the decor and closes creation");
+assert(app.getState().document.floor === "salon-pool" && panel.hidden, "Add basin installs the water in the living room and closes creation");
+button("open-add").click(); await flush();
+assert(button("add-basin").disabled, "an installed basin cannot be added twice");
+button("open-add").click(); await flush();
 assert(app.getState().document.objects.length === initialCount, "adding the water keeps the existing composition");
 await app.dispatch({type:"undo"}); await flush();
 assert(app.getState().document.floor === "salon", "one undo restores the original decor");

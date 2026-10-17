@@ -10,6 +10,7 @@ import {
   type TransactionId,
 } from "../app/index.ts";
 import { admitObjectTransaction } from "../gestures.ts";
+import { hasBasin } from "../app/floor.ts";
 import { createButton, el, labeled, select } from "./controls.ts";
 import { updateControlAvailability } from "./control-state.ts";
 import { mountWaveControls } from "./wave-controls.ts";
@@ -36,6 +37,7 @@ const PRESETS = [
 
 const FLOORS: ReadonlyArray<{ value: FloorKind; label: string }> = [
   { value: "salon", label: "Salon · plancher en bois" },
+  { value: "salon-pool", label: "Salon avec bassin d’eau" },
   { value: "pool", label: "Bassin d’eau" },
   { value: "ceramic", label: "Céramique" },
   { value: "wood", label: "Plancher en bois" },
@@ -230,7 +232,7 @@ export function mountLightPanel(app: JellyApp, options: LightPanelOptions): Ligh
       updateControlAvailability(restore, lightOn && light.preset === "custom");
       if (document.activeElement !== floor) floor.value = state.document.floor;
       updateControlAvailability(floor, floorOn);
-      for (const option of floor.querySelectorAll("option")) if ((option as HTMLOptionElement).value === "pool") (option as HTMLOptionElement).disabled = state.document.engine !== "hybrid";
+      for (const option of floor.querySelectorAll("option")) if (hasBasin((option as HTMLOptionElement).value as FloorKind)) (option as HTMLOptionElement).disabled = state.document.engine !== "hybrid";
       for (const row of sliders) {
         row.slider.render({
           value: light[row.key],

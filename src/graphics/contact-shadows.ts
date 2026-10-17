@@ -45,7 +45,7 @@ export class SalonContactShadows {
     this.tint.setUsage(THREE.DynamicDrawUsage);
   }
 
-  update(bodies: readonly BodySample[], salonActive: boolean, solids: readonly SolidBody[] = [], lightOf: GroundLightOf = () => STILL_GROUND_LIGHT): void {
+  update(bodies: readonly BodySample[], salonActive: boolean, solids: readonly SolidBody[] = [], lightOf: GroundLightOf = () => STILL_GROUND_LIGHT, salonShiftZ = 0): void {
     if (this.disposed) return;
     this.mesh.visible = salonActive || bodies.length > 0 || solids.length > 0;
     if (!this.mesh.visible) { this.mesh.count = 0; return; }
@@ -64,7 +64,7 @@ export class SalonContactShadows {
         this.tint.setXYZ(i, tint[0]!, tint[1]!, tint[2]!); tintChanged = true;
       }
     };
-    if (salonActive) for (const [x, z, width, depth, opacity] of FURNITURE) put(x, z, width, depth, opacity);
+    if (salonActive) for (const [x, z, width, depth, opacity] of FURNITURE) put(x, z + salonShiftZ, width, depth, opacity);
     for (const solid of solids) {
       if (count === CAPACITY) break;
       const airborne = Math.max(0, solid.py - solid.hy);

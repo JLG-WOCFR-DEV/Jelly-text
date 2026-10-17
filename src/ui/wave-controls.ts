@@ -1,6 +1,7 @@
 import type { AppState, JellyApp } from "../app/index.ts";
 import { effectiveWaveMode, WAVE_LABELS, WAVE_MODES } from "../physics/wave-machine.ts";
 import { createButton, el } from "./controls.ts";
+import { hasBasin } from "../app/floor.ts";
 import { updateControlAvailability } from "./control-state.ts";
 import type { LightPanelOptions } from "./light-panel.ts";
 
@@ -40,10 +41,10 @@ export function mountWaveControls(app: JellyApp, options: LightPanelOptions) {
   function render(state: Readonly<AppState>): void {
     current = state;
     const laboratory = state.document.engine !== "hybrid";
-    element.hidden = state.document.floor !== "pool" && !laboratory;
+    element.hidden = !hasBasin(state.document.floor) && !laboratory;
     element.inert = element.hidden;
     const mode = effectiveWaveMode(state.document.waveMachine?.mode ?? "off", media.matches);
-    const available = !laboratory && state.document.floor === "pool" && state.simulation.status !== "busy"
+    const available = !laboratory && hasBasin(state.document.floor) && state.simulation.status !== "busy"
       && !options.extraBusy?.() && app.getCapabilities().commands.includes("setWaveMachine");
     const description = laboratory ? "La machine à vagues nécessite le bassin en mode Hybride."
       : media.matches ? "Mouvement réduit : machine limitée à Douce."

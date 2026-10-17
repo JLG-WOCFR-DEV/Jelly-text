@@ -1,5 +1,6 @@
 import type { SceneDocument } from "../app/types.ts";
 import { solidFromPosition, type SolidBody } from "./solids.ts";
+import { hasSalon, salonShiftZ } from "../app/floor.ts";
 
 // Matches the wall slabs and inset window in scripts/build-salon.py (metres, Y-up).
 export const SALON_WALLS: readonly SolidBody[] = [
@@ -14,7 +15,8 @@ export const SALON_WALLS: readonly SolidBody[] = [
 // Static supports match scripts/build-salon.py. They belong to the room, not editable props.
 export const SALON_FURNITURE: readonly SolidBody[] = [
   {id:"salon:sofa-base",kind:"block",px:-.03,py:.050,pz:-.29,hx:.215,hy:.024,hz:.084},
-  {id:"salon:sofa-back",kind:"block",px:-.03,py:.123,pz:-.359,hx:.215,hy:.073,hz:.024},
+  // The back support reaches the wall: no hidden gap behind the sofa can trap a mascot.
+  {id:"salon:sofa-back",kind:"block",px:-.03,py:.123,pz:-.376,hx:.215,hy:.073,hz:.041},
   ...[-.226,.166].map((px,i)=>({id:`salon:sofa-arm-${i}`,kind:"block" as const,px,py:.095,pz:-.29,hx:.020,hy:.047,hz:.084})),
   ...[-.125,.065].flatMap((px,i)=>[
     {id:`salon:sofa-seat-${i}`,kind:"block" as const,px,py:.086,pz:-.280,hx:.0915,hy:.015,hz:.0655},
@@ -37,5 +39,11 @@ export const SALON_FURNITURE: readonly SolidBody[] = [
 
 export function sceneSolids(document: Readonly<SceneDocument>): SolidBody[] {
   const props = document.objects.filter(object => object.prop).map(object => solidFromPosition(object.id, object.prop!, object.position, object.geometry.size));
-  return document.floor === "salon" ? [...props, ...[...SALON_WALLS,...SALON_FURNITURE].map(solid => ({ ...solid }))] : props;
+  if (!hasSalon(document.floor)) return props;
+  const dz = salonShiftZ(document.floor);
+  return [
+    ...props,
+    ...SALON_WALLS.map(solid => ({ ...solid, pz: solid.pz + dz, surface: "wall" as const })),
+    ...SALON_FURNITURE.map(solid => ({ ...solid, pz: solid.pz + dz, surface: "furniture" as const })),
+  ];
 }

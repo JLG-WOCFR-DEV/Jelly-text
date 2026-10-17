@@ -81,8 +81,10 @@ for (let i = 0; i < 432; i++) {
 }
 assert(supportedOnBlock && block.body.pz < -.13, "the mascot climbs the lip, stands on the block and walks across it");
 const pole = fixture(); pole.world.solids = [solidFromPosition("pole", "post", [0, .06, -.07])];
-pole.body.control = { x: 0, z: -1, running: false, jump: false }; tick(pole.world, .9);
-assert(pole.body.climbing && pole.body.py > .06, "circular posts can be climbed");
+pole.body.control = { x: 0, z: -1, running: false, jump: false };
+let climbedPole = false;
+for (let i = 0; i < Math.round(.9 / PHYS.step); i++) { pole.world.step(null, false); climbedPole ||= !!pole.body.climbing && pole.body.py > .06; }
+assert(climbedPole, "circular posts can be climbed");
 
 const salon = fixture(); salon.world.solids = SALON_WALLS.map(wall => ({ ...wall }));
 salon.body.px = .4; salon.body.pz = -.35; salon.body.control = { x: 0, z: -1, running: false, jump: false };

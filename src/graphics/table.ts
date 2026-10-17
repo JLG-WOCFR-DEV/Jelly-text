@@ -62,7 +62,7 @@ export function createTable(caustics: CausticField, textures: FloorTextures): {
 
   return {
     mesh,
-    setKind: (kind) => {floorKind.value = kind === "salon" || kind === "wood" || kind === "pool" ? 2 : kind === "ceramic" ? 1 : 0;},
+    setKind: (kind) => {floorKind.value = kind === "salon" || kind === "salon-pool" || kind === "wood" || kind === "pool" ? 2 : kind === "ceramic" ? 1 : 0;},
     dispose: () => {
       if (disposed) return;
       disposed = true;
