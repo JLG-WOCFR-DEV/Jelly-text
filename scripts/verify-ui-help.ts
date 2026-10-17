@@ -37,7 +37,7 @@ assert(HELP_ITEMS.some((item) => item.title === "Incarner" && item.text.includes
 assert(HELP_ITEMS.some((item) => item.title === "Obstacles" && item.text.includes("Bloc") && item.text.includes("Rampe")), "help documents solid obstacles");
 assert(HELP_ITEMS.some((item) => item.title === "Limites" && item.text.includes("erreur")), "help mentions recoverable errors");
 assert(HELP_ITEMS.some((item) => item.title === "Incarner" && item.text.includes("flèche") && item.text.includes("toucher")), "help says a key embodies and a touch returns");
-assert(HELP_ITEMS.some((item) => item.title === "Fusionner" && item.text.includes("Deux visages")), "help keeps two faces distinct");
+assert(HELP_ITEMS.some((item) => item.title === "Fusionner" && item.text.includes("deux têtes") && item.text.includes("chaque visage")), "help explains the two-faced chimera");
 assert(HELP_ITEMS.some((item) => item.title === "Rebondir" && item.text.includes("Espace")), "help documents bounce on Space");
 assert(HELP_ITEMS.some((item) => item.title === "Visage" && item.text.includes("cligne") && item.text.includes("marche")), "help mentions the reacting face");
 assert(HELP_ITEMS.some((item) => item.title === "Visage" && item.text.includes("se penche") && item.text.includes("sonne")), "help mentions the lean and the ring");

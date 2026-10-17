@@ -37,7 +37,7 @@ const closeA = body(1, 0);
 const closeB = body(2, 0.03);
 assert(shouldMerge(closeA, closeB), "overlapping blobs merge");
 assert(canFuseIdentities({ mascot: true }, { mascot: undefined }), "a mascot can fuse with a drop");
-assert(!canFuseIdentities({ mascot: true }, { mascot: true }), "two mascots keep distinct faces");
+assert(canFuseIdentities({ mascot: true }, { mascot: true }), "two mascots may join; each keeps its own face");
 
 const farA = body(1, 0);
 const farB = body(2, 0.22, { fusion: 0 });

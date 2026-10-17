@@ -34,7 +34,7 @@ const SCENE_COPY: Record<string, { title: string; line: string }> = {
   pool: { title: "Au fil de l’eau", line: "Trois compagnons flottent dans le bassin. Déplace-les pour créer des ondulations." },
   waves: { title: "Grosses vagues", line: "La machine fait de la houle. Touche le caisson pour changer les vagues." },
   bath: { title: "Bain de lettres", line: "JELLY flotte autour d’elle : les lettres qui l’effleurent sont avalées." },
-  duo: { title: "Duo", line: "Une gelée souple et un petit bonbon. Choisis celui que tu accompagnes." },
+  duo: { title: "Duo", line: "Une gelée souple et un petit bonbon. Colle-les longtemps : une chimère à deux visages." },
   jelly: { title: "Lettres", line: "Le mot JELLY, pour lire les formes et les rapprocher." },
   blob: { title: "Matière", line: "Une goutte seule, à éclairer et à étirer." },
   oo: { title: "Contact", line: "Deux lettres qui se touchent et gardent leurs ouvertures." },

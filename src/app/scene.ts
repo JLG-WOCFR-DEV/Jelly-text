@@ -146,7 +146,7 @@ export function validateScene(input: unknown): SceneDocument {
     // save/load. No random generator or wall clock enters command replays.
     const companionId = object.mascot ? object.companionId ?? legacyCompanionId(raw, id) : undefined;
     const graftedTo = object.graftedTo === undefined ? undefined : graft(object.graftedTo);
-    if (graftedTo && (object.mascot || object.prop)) throw new Error("Seule une lettre ou une goutte peut faire partie d’une mascotte.");
+    if (graftedTo && object.prop) throw new Error("Un obstacle ne peut pas faire partie d’une mascotte.");
     return { id, char, flavor: choice(object.flavor, FLAVOR_ORDER, "Couleur"), recipeId: choice(object.recipeId, recipeIds, "Recette"),
       ...(object.mascot ? { mascot: true as const } : {}),
       ...(companionId ? { companionId } : {}),
@@ -159,7 +159,9 @@ export function validateScene(input: unknown): SceneDocument {
   for (const object of objects) {
     if (!object.graftedTo) continue;
     const host = objects.find(item => item.id === object.graftedTo!.host);
-    if (!host?.mascot) throw new Error("Une chimère doit être greffée sur une mascotte de la scène.");
+    if (!host?.mascot || host.id === object.id) throw new Error("Une chimère doit être greffée sur une mascotte de la scène.");
+    // One host per chimera: a part never carries parts of its own, and a host is never carried.
+    if (host.graftedTo || objects.some(item => item.graftedTo?.host === object.id)) throw new Error("Une chimère ne peut pas porter une autre chimère.");
   }
   const defaults = record(raw.defaults, "Réglages par défaut");
   const light = record(raw.light, "Lumière");

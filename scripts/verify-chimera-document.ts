@@ -67,6 +67,13 @@ for (const bad of [notMascot, { ...structuredClone(base), objects: [{ ...structu
 const far = structuredClone(base); far.objects[1]!.graftedTo = { host: "initial-blob", seat: [.9, 0, 0, 0] };
 try { validateScene(far); } catch { refused++; }
 assert(refused === 3, "a graft onto a non-mascot, a grafted mascot, or a seat out of reach is refused");
+// Two mascots: the second head can be recorded, but a chimera never carries another chimera.
+const duo = structuredClone(base); duo.objects.push({ ...structuredClone(duo.objects[0]!), id: "second-head", companionId: "second-head", position: [.03, .036, 0] });
+delete duo.objects[1]!.graftedTo; duo.objects[2]!.graftedTo = { host: "initial-blob", seat: [.07, 0, 0, 0] };
+assert(validateScene(duo).objects[2]!.graftedTo?.host === "initial-blob", "a second mascot can be recorded as a head of the chimera");
+const chain = structuredClone(duo); chain.objects[1]!.graftedTo = { host: "second-head", seat: [.05, 0, 0, 0] };
+let chained = false; try { validateScene(chain); } catch { chained = true; }
+assert(chained, "a carried head cannot carry a part of its own");
 const legacy = structuredClone(initial);
 assert(!validateScene(legacy).objects.some(o => o.graftedTo), "compositions without chimeras load unchanged");
 console.log(`verify-chimera-document: ${assertions} assertions passed`);

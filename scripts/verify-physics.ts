@@ -167,7 +167,9 @@ const faceA=twoFaces.spawnBlob(DEFAULT_FLAVOR,true)!;faceA.mascot=true;faceA.cag
 const faceB=twoFaces.spawnBlob(DEFAULT_FLAVOR,true)!;faceB.mascot=true;faceB.cage=faceB.makeCage();
 faceA.px=0;faceB.px=.05;faceA.py=faceB.py=.045;faceA.asleep=faceB.asleep=true;
 steps(twoFaces,160);
-assert(twoFaces.links.length===0,'two mascots keep distinct identities');
+assert(!twoFaces.links.some(link=>link.graft),'two mascots touching briefly are not yet one creature');
+steps(twoFaces,480);
+assert(twoFaces.links.some(link=>link.graft)&&faceA.mascot&&faceB.mascot,'two mascots left touching become one chimera and keep both faces');
 const snapshots=[];
 for(const hz of [30,60,120]){const world=new JellyWorld();world.spawn('O',DEFAULT_FLAVOR,false);const clock=new FixedStepper();for(let i=0;i<hz*2;i++)clock.advance(1/hz,()=>world.step(null,false));snapshots.push(world.snapshot());}
 for(const other of snapshots.slice(1)){close(other.time,snapshots[0]!.time,PHYS.step*.1,'fixed simulation time independent of display Hz');close(other.bodies[0]!.py,snapshots[0]!.bodies[0]!.py,.00001,'physics agrees across 30/60/120 Hz');}

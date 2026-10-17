@@ -87,6 +87,41 @@ assert(chimera("off").events.length === 0, "fusion off keeps the mascot and lett
   assert(walled.links.some(link => link.graft), "the chimera holds together against the wall");
 }
 
+// Two mascots: a chimera with two heads, both faces looking the same way.
+function twoHeads(steerB = false) {
+  const world = new JellyWorld(), events: BodyEvent[] = [];
+  world.onBodyEvent = event => { if (event.type === "graft") events.push(event); };
+  const make = (x: number, shape: "ghost" | "mochi") => { const body = world.spawnBlob("blueberry", true)!; body.mascot = true; body.mascotShape = shape; body.cage = body.makeCage(); body.px = x; body.pz = 0; body.py = bodyHalfHeight(body.toSample()); return body; };
+  const a = make(-.035, "ghost"), b = make(steerB ? .08 : .035, "mochi");
+  tick(world, 3, () => { if (steerB) b.control = { x: -1, z: 0, running: false, jump: false }; });
+  if (steerB) b.control = null;
+  return { world, a, b, events };
+}
+{
+  const { world: pair, a, b, events: grafts } = twoHeads();
+  assert(grafts.length === 1 && grafts[0]!.id === a.id && grafts[0]!.letter === b.id, "two mascots left touching become one chimera; the older one carries");
+  tick(pair, 1);
+  const seat = pair.links.find(link => link.graft)!.graft!;
+  assert(Math.abs(Math.abs(Math.atan2(seat.lx, seat.lz)) - Math.PI / 2) < .02 && Math.abs(seat.yaw) < 1e-6, "the second head sits beside the first and looks the same way");
+  assert(Math.abs(b.yaw - a.yaw) < 1e-6, "both faces turn together");
+  // Embodying the second head walks the whole creature; letting go stops it.
+  const start = [a.px, a.pz];
+  tick(pair, 1.5, () => { b.control = { x: 0, z: 1, running: false, jump: false }; });
+  assert(Math.hypot(a.px - start[0]!, a.pz - start[1]!) > .12 && Math.abs(Math.hypot(b.px - a.px, b.pz - a.pz) - Math.hypot(seat.lx, seat.lz)) < .003, "steering the passenger head walks the chimera");
+  b.control = null; tick(pair, 1.5);
+  const rest = [a.px, a.pz]; tick(pair, .5);
+  assert(!a.control && Math.hypot(a.px - rest[0]!, a.pz - rest[1]!) < .002, "releasing the passenger head stops the chimera");
+  // No chains: a third mascot pressed against the passenger is not carried by it.
+  const third = pair.spawnBlob("strawberry", true)!; third.mascot = true; third.cage = third.makeCage();
+  third.px = b.px + (b.px - a.px) * .95; third.pz = b.pz + (b.pz - a.pz) * .95; third.py = bodyHalfHeight(third.toSample());
+  tick(pair, 3);
+  assert(!pair.links.some(link => link.graft && (link.graft.host === b.id || link.graft.guest === a.id)), "a passenger never carries, and the host is never carried");
+}
+{
+  const { events: grafts, b } = twoHeads(true);
+  assert(grafts[0]?.id === b.id, "the embodied mascot carries the one it walks into");
+}
+
 // The goal counts it anywhere.
 const tracker = new ChallengeTracker();
 assert(tracker.step({ floor: "wood", time: 1, px: 0, py: .03, pz: 0, half: .03, grounded: true, climbing: null, solids: [], events: ["graft"] }).join() === "chimera", "becoming a chimera is a goal on every floor");

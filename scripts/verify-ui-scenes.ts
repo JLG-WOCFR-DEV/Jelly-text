@@ -78,7 +78,7 @@ assert(sceneForUI("unknown-fixture") === null, "an unknown fixture does not beco
 const oneMascot = sceneForUI("mascot");
 const duo = sceneForUI("duo");
 assert(duo?.objects.length === 2 && duo.objects.every(object => object.mascot) && duo.objects[0]?.id !== duo.objects[1]?.id, "Duo has two independent mascot identities");
-assert(duo?.fusionMode === "off" && duo.objects[0]?.recipeId === "jelly" && duo.objects[1]?.recipeId === "bonbon" && duo.objects[0]?.flavor !== duo.objects[1]?.flavor, "Duo preserves two colors and distinct materials without fusion");
+assert(duo?.fusionMode === "contact" && duo.objects[0]?.recipeId === "jelly" && duo.objects[1]?.recipeId === "bonbon" && duo.objects[0]?.flavor !== duo.objects[1]?.flavor, "Duo keeps two colors and distinct materials, and lets them become a chimera");
 assert(duo !== null && duo.objects[0]?.parameters.softness !== duo.objects[1]?.parameters.softness, "Duo uses real recipe parameters rather than a cosmetic label");
 assert(oneMascot?.objects.length === 1 && oneMascot.objects[0]?.mascot === true && oneMascot.quality === "high", "one-mascot demo is a high-quality hybrid drop");
 assert(oneMascot?.floor === "salon" && oneMascot.light.preset === "soft", "the hero rests on the salon wood floor under soft light");

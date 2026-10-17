@@ -19,12 +19,15 @@ export type Link = {
   graft?: Graft;
 };
 /** `lx/lz/yaw` is the current seat; `sx/sz/syaw` the seat it settles into, beside the face. */
-export type Graft = { host: number; guest: number; lx: number; ly: number; lz: number; yaw: number; sx?: number; sz?: number; syaw?: number };
+export type Graft = { host: number; guest: number; lx: number; ly: number; lz: number; yaw: number; sx?: number; sz?: number; syaw?: number;
+  /** A grafted mascot being embodied steers the whole chimera through its host. */
+  relay?: boolean };
 export type SurfaceContact = { anchorA: Point3; anchorB: Point3; gap: number; penetration: number };
 export function pairDistance(a: BodySample,b: BodySample):number {return Math.hypot(a.px-b.px,a.py-b.py,a.pz-b.pz);}
-/** Two faces stay distinct. A mascot can melt into letters and drops. */
-export function canFuseIdentities(a: { mascot?: boolean }, b: { mascot?: boolean }): boolean {
-  return !a.mascot || !b.mascot;
+/** Any two jelly bodies may join, two mascots included: each face stays drawn on its own body,
+ * so a two-mascot chimera keeps both faces. */
+export function canFuseIdentities(_a: { mascot?: boolean }, _b: { mascot?: boolean }): boolean {
+  return true;
 }
 /** Standing on a body, not walking through its volume. */
 export function perchedAbove(upper: BodySample, lower: BodySample): boolean {

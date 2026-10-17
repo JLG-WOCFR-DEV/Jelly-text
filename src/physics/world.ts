@@ -52,11 +52,14 @@ export const FACE_CLEAR = 55 * Math.PI / 180;
 const SIDE_SEAT = 72 * Math.PI / 180, SEAT_RATE = 8;
 
 /** Seat a graft beside the face: keep its distance and height, turn it around the body if it sits in front. */
-export function seatBesideFace(lx: number, lz: number, yaw: number): { sx: number; sz: number; syaw: number } {
+export function seatBesideFace(lx: number, lz: number, yaw: number, faceForward = false): { sx: number; sz: number; syaw: number } {
   const angle = Math.atan2(lx, lz), radius = Math.hypot(lx, lz);
-  if (Math.abs(angle) >= FACE_CLEAR || radius < 1e-6) return { sx: lx, sz: lz, syaw: yaw };
-  const side = (angle < 0 ? -1 : 1) * SIDE_SEAT;
-  return { sx: Math.sin(side) * radius, sz: Math.cos(side) * radius, syaw: yaw + side - angle };
+  // A second mascot is a second head: beside the first, both faces looking the same way.
+  const forward = (value: number) => faceForward ? 0 : value;
+  if (radius < 1e-6) return { sx: lx, sz: lz, syaw: forward(yaw) };
+  if (Math.abs(angle) >= FACE_CLEAR && !(faceForward && Math.abs(angle) > Math.PI / 2)) return { sx: lx, sz: lz, syaw: forward(yaw) };
+  const side = (angle < 0 ? -1 : 1) * (faceForward ? Math.PI / 2 : SIDE_SEAT);
+  return { sx: Math.sin(side) * radius, sz: Math.cos(side) * radius, syaw: forward(yaw + side - angle) };
 }
 /** `speed` is the closing speed of an impact, in m/s. `letter` is the body a mascot gulps or swallowed. */
 export type BodyEvent = { type: BodyEventKind; id: number; speed?: number; intensity?: number; letter?: number };
@@ -499,6 +502,14 @@ export class JellyWorld {
     this.applyLinkSprings(dt);
     this.updateFusion();
     const carried = new Set(this.links.filter(link => link.graft).map(link => link.graft!.guest));
+    // Embodying either head of a two-mascot chimera walks the whole creature.
+    for (const link of this.links) {
+      const graft = link.graft; if (!graft) continue;
+      const guest = this.bodies.find(body => body.id === graft.guest), host = this.bodies.find(body => body.id === graft.host);
+      if (!guest?.mascot || !host) continue;
+      if (guest.control) { host.control = guest.control; graft.relay = true; }
+      else if (graft.relay) { host.control = null; host.climbing = null; host.walking = false; graft.relay = false; }
+    }
 
     for (const body of this.bodies) {
       if (body.gulp > 0) body.gulp = Math.max(0, body.gulp - dt / (SWALLOW_SECONDS + .25));
@@ -624,6 +635,23 @@ export class JellyWorld {
     }
   }
 
+  /**
+   * Who carries whom. A mascot hosts; between two mascots, the embodied one (else the older) hosts.
+   * No chains: a part never hosts, and a host is never carried.
+   */
+  private graftPair(a: JellyBody, b: JellyBody): { host: JellyBody; guest: JellyBody } | null {
+    const guests = new Set(this.links.filter(link => link.graft).map(link => link.graft!.guest));
+    const hosts = new Set(this.links.filter(link => link.graft).map(link => link.graft!.host));
+    const candidates: [JellyBody, JellyBody][] = a.mascot && b.mascot
+      ? (a.control && !b.control ? [[a, b]] : b.control && !a.control ? [[b, a]] : hosts.has(b.id) ? [[b, a], [a, b]] : a.id < b.id ? [[a, b], [b, a]] : [[b, a], [a, b]])
+      : a.mascot ? [[a, b]] : b.mascot ? [[b, a]] : [];
+    for (const [host, guest] of candidates) {
+      if (guest.swallowedBy || guests.has(host.id) || guests.has(guest.id) || hosts.has(guest.id)) continue;
+      return { host, guest };
+    }
+    return null;
+  }
+
   /** Live chimeras, guest and host ids with the seat they settle into. */
   grafts(): { host: number; guest: number; seat: [number, number, number, number] }[] {
     return this.links.filter(link => link.graft).map(({ graft }) => ({ host: graft!.host, guest: graft!.guest, seat: [graft!.sx ?? graft!.lx, graft!.ly, graft!.sz ?? graft!.lz, graft!.syaw ?? graft!.yaw] }));
@@ -645,7 +673,7 @@ export class JellyWorld {
     this.links = this.links.filter(link => !link.graft || wanted.has(this.pairKey(link.a, link.b)));
     for (const item of list) {
       const host = this.bodies.find(body => body.id === item.host), guest = this.bodies.find(body => body.id === item.guest);
-      if (!host?.mascot || !guest || guest.mascot) continue;
+      if (!host?.mascot || !guest || host === guest || list.some(other => other.guest === host.id) || list.some(other => other.host === guest.id)) continue;
       const [lx, ly, lz, yaw] = item.seat;
       const current = this.links.find(link => link.graft && this.pairKey(link.a, link.b) === this.pairKey(host.id, guest.id))?.graft;
       if (current && Math.abs((current.sx ?? current.lx) - lx) + Math.abs(current.ly - ly) + Math.abs((current.sz ?? current.lz) - lz) + Math.abs((current.syaw ?? current.yaw) - yaw) < 1e-9) continue;
@@ -940,10 +968,11 @@ export class JellyWorld {
       const settledTogether=mascotMix&&touching&&link.state==='adhesion'&&link.damage<.05&&!bodyA.grabbing&&!bodyB.grabbing;
       link.adhered=settledTogether?(link.adhered??0)+dt:0;
       if(link.adhered>=GRAFT_SECONDS){
-        const host=bodyA.mascot?bodyA:bodyB,guest=host===bodyA?bodyB:bodyA;
-        if(!guest.mascot&&!guest.swallowedBy){
+        const pair=this.graftPair(bodyA,bodyB);
+        if(pair){
+          const {host,guest}=pair;
           const [lx,lz]=unyawWorldXZ(guest.px-host.px,guest.pz-host.pz,host.yaw);
-          link.graft={host:host.id,guest:guest.id,lx,ly:guest.py-host.py,lz,yaw:guest.yaw-host.yaw,...seatBesideFace(lx,lz,guest.yaw-host.yaw)};
+          link.graft={host:host.id,guest:guest.id,lx,ly:guest.py-host.py,lz,yaw:guest.yaw-host.yaw,...seatBesideFace(lx,lz,guest.yaw-host.yaw,!!guest.mascot)};
           this.emit({type:"graft",id:host.id,letter:guest.id});
         }
       }

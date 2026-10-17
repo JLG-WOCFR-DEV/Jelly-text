@@ -38,7 +38,7 @@ Ce qui manque pour passer du jouet au **jeu de salon** qu'on montre et qu'on par
 | Partage | Lien de composition (`#scene=`, compressé, validé, confirmation avant ouverture) | Codex | Plan 012, lot 5 |
 | Dette | Sortir indices, défis et chimère de `runtime.ts`, sans changer le comportement | Codex | Plan 012, lot 6 |
 | Chimère | Une partie greffée se pose sur le dessus des meubles (support vertical d'un corps composé) | Claude | Plus tard : demande de toucher au solveur de supports |
-| Chimère | Deux mascottes qui fusionnent en gardant deux visages (« le bonbon » de Duo) | Claude | **Décision du propriétaire** : est-ce souhaité ? Le moteur garde aujourd'hui exprès deux identités distinctes |
+| Chimère | Deux mascottes qui fusionnent en gardant deux visages (« le bonbon » de Duo) | Claude | **Fait** le 17 octobre sur décision du propriétaire, [recette](../docs/verification/duo-chimere-2026-10-17/README.md) |
 | Téléphone | Mesure sur un vrai téléphone (banc mobile déjà prêt) | Propriétaire | À faire, plan 008 R8 |
 | Démo | Republier la démo GPT Sites avec ces nouveautés | Propriétaire, puis Claude | Sur autorisation explicite |
 
