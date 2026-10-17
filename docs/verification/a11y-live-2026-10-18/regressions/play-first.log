@@ -1,0 +1,11 @@
+01-accueil move -0.046,0.036,0.000,0.000 Rien à annuler
+02-glisser-lancer move -0.046,0.036,0.000,0.000 Annuler : Déplacer un objet
+file:///Volumes/Dev/Code/Jelly-text-codex-012/scripts/review-play-first.mjs:6
+const assert=(ok,message)=>{if(!ok)throw new Error(message);};
+                                         ^
+
+Error: a quick drag grabs the jelly
+    at assert [90m(file:///Volumes/Dev/Code/Jelly-text-codex-012/[39mscripts/review-play-first.mjs:6:42[90m)[39m
+    at [90mfile:///Volumes/Dev/Code/Jelly-text-codex-012/[39mscripts/review-play-first.mjs:34:53
+
+Node.js v26.5.1

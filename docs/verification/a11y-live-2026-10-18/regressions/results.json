@@ -1,0 +1,33 @@
+[
+  {
+    "subject": "ergonomie",
+    "code": 0,
+    "seconds": 79.905
+  },
+  {
+    "subject": "play-first",
+    "code": 0,
+    "seconds": 13.38,
+    "attempts": [
+      1,
+      0
+    ],
+    "retrySeconds": 58,
+    "note": "Premier glisser admis comme appui long sous charge ; relance compl\u00e8te sans changement du produit ni des assertions : verte."
+  },
+  {
+    "subject": "salon-basin",
+    "code": 0,
+    "seconds": 40.058
+  },
+  {
+    "subject": "chimere",
+    "code": 0,
+    "seconds": 24.999
+  },
+  {
+    "subject": "video-chimera",
+    "code": 0,
+    "seconds": 25.739
+  }
+]

@@ -1,0 +1,45 @@
+{
+  "base": "http://127.0.0.1:5282/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-defi-annonce",
+      "announcement": "Défi réussi · Monter sur le canapé"
+    },
+    {
+      "name": "02-couleurs-clavier"
+    },
+    {
+      "name": "03-focus-settings",
+      "visible": true,
+      "outline": "2px",
+      "offset": "2px",
+      "shadow": "rgba(255, 255, 255, 0.9) 0px 0px 0px 4px",
+      "overflow": "visible"
+    },
+    {
+      "name": "03-focus-open-add",
+      "visible": true,
+      "outline": "2px",
+      "offset": "2px",
+      "shadow": "rgba(255, 255, 255, 0.9) 0px 0px 0px 4px",
+      "overflow": "visible"
+    },
+    {
+      "name": "03-focus-open-help",
+      "visible": true,
+      "outline": "2px",
+      "offset": "2px",
+      "shadow": "rgba(255, 255, 255, 0.9) 0px 0px 0px 4px",
+      "overflow": "visible"
+    }
+  ],
+  "cadence": {
+    "frames": 121,
+    "seconds": 2.0082000000238476,
+    "fps": 60.252962851590034,
+    "p50ms": 16.69999999999709,
+    "p95ms": 18.40000000000873
+  },
+  "elapsedSeconds": 102.808
+}

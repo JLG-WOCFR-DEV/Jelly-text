@@ -1,17 +1,24 @@
+import { editableKeyboardContext } from "../input.ts";
 import type { AppCommand, JellyApp } from "../app/index.ts";
 
 export function mountEditorShortcuts(app: JellyApp, options: {
   run(command: AppCommand): Promise<unknown>;
   save(): void;
+  color?: () => void;
   isExploring(): boolean;
   extraBusy?: () => boolean;
   onError?: (error: unknown) => void;
 }): () => void {
   const onKey = (event: KeyboardEvent) => {
-    if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || !(event.metaKey || event.ctrlKey)) return;
     const candidates = [event.target, document.activeElement, ...(event.composedPath?.() ?? [])];
     const protectedSelectors = ["input", "textarea", "select", "[contenteditable]", '[role="dialog"]', '[role="menu"]'];
     if (candidates.some(node => node instanceof Element && protectedSelectors.some(selector => node.closest(selector)))) return;
+    if (!event.defaultPrevented && !event.repeat && !event.isComposing && !event.altKey && !event.metaKey && !event.ctrlKey && event.key.toLowerCase() === "c" && !editableKeyboardContext(event)) {
+      const state = app.getState();
+      if (state.simulation.status === "busy" || state.presentation.transaction || options.extraBusy?.() || options.isExploring()) return;
+      event.preventDefault(); options.color?.(); return;
+    }
+    if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || !(event.metaKey || event.ctrlKey)) return;
     const state = app.getState();
     if (state.simulation.status === "busy" || state.presentation.transaction || options.extraBusy?.() || options.isExploring()) return;
     const key = event.key.toLowerCase();

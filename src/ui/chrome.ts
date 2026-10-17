@@ -3,6 +3,7 @@ import {
   type AppCommand, type AppState, type CommandResult, type EngineCapabilities,
   type JellyApp,
 } from "../app/index.ts";
+import { mountAnnouncer } from "./announcer.ts";
 import { mountScenePicker } from "./scene-picker.ts";
 import { updateControlAvailability } from "./control-state.ts";
 import { createButton, createIconButton, el, section } from "./controls.ts";
@@ -48,6 +49,7 @@ export type ChromeOptions = {
   developer?: boolean;
   /** The rendered scene, for Export → Vidéo. */
   videoCanvas?: () => HTMLCanvasElement | null;
+  onVideoReady?: () => void;
   /** Reload after the developer switch; injected by tests. */
   reload?: () => void;
   onSceneTextInput?: (signal: SceneTextSignal) => void;
@@ -81,8 +83,9 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   let gpuCheckPending = false;
   let coachElement: HTMLElement | null = null;
   const developer = options.developer ?? readDevMode(browserDevStorage(), typeof location === "undefined" ? "" : location.search);
+  const announcer = mountAnnouncer();
   const gates: Gate[] = [];
-  const cleanups: (() => void)[] = [];
+  const cleanups: (() => void)[] = [() => announcer.dispose()];
   let helpUi: HelpHandle | null = null;
   const objectUrls = new Set<string>();
   const library = new SceneLibrary();
@@ -431,7 +434,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const onAnyKey = (event: KeyboardEvent) => { if (!event.repeat && event.key !== "Shift") { coach.observe({ type: "key" }); coachBubble.hide(); } };
   window.addEventListener("keydown", onAnyKey, true);
   cleanups.push(() => { clearInterval(cueTimer); stopCoachPreference(); window.removeEventListener("keydown", onAnyKey, true); coachBubble.dispose(); });
-  shell.root.append(explorePad.element,mascotSelection.element,colorMenu.element,coachBubble.element,videoUi.pill);
+  shell.root.append(announcer.element,explorePad.element,mascotSelection.element,colorMenu.element,coachBubble.element,videoUi.pill);
 
   let helpStorage: Pick<Storage, "getItem" | "setItem"> | null = null;
   try {
@@ -477,6 +480,13 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   cleanups.push(mountEditorShortcuts(app, {
     run,
     save: () => draft.flush(true),
+    color: () => {
+      const state = app.getState(), id = state.presentation.selection[0];
+      const object = state.presentation.selection.length === 1 && state.document.objects.find(item => item.id === id);
+      if (!object) { announcer.say("Sélectionne une forme pour changer sa couleur."); return; }
+      toolbarUi.closeAdd(); helpUi?.close();
+      colorMenu.openAt(objectLabel(state, object.id), object.flavor, "center");
+    },
     isExploring: () => toolbar.dataset.tool === "explore",
     extraBusy: () => gpuCheckPending,
     onError: reportError,
@@ -489,6 +499,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       for (const url of objectUrls) URL.revokeObjectURL(url);
       shell.dispose();
     },
+    announce(text: string) { if (!disposed) announcer.say(text); },
     setDiagnostics(report: string) {
       if (disposed) return;
       diagnosticText.textContent = report;
@@ -520,7 +531,9 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     /** A goal met by the embodied mascot: true the first time, with a toast and the card updated. */
     completeChallenge(id: ChallengeId): boolean {
       if (!challengeLog.complete(id)) return false;
-      coachBubble.show(`challenge-${id}`, `Défi réussi · ${CHALLENGES.find(item => item.id === id)!.label}`);
+      const text = `Défi réussi · ${CHALLENGES.find(item => item.id === id)!.label}`;
+      coachBubble.show(`challenge-${id}`, text);
+      announcer.say(text);
       challengesUi.render(app.getState());
       return true;
     },

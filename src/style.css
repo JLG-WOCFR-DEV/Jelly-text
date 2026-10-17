@@ -741,3 +741,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .coach-bubble:not([hidden]), .mascot-selection:not([hidden]) { --jello-base: translateX(-50%); transform-origin: 50% 100%; animation: jello-in .42s cubic-bezier(.3, 1.4, .5, 1); }
 :root :is(.toolbar .chrome-icon-button, .toolbar .add-trigger, .studio-export, .tc-menu-item, .color-menu .flavor, .explore-pad .chrome-button) { transition: transform .38s cubic-bezier(.34, 1.8, .5, 1), background-color .15s; }
 :root :is(.toolbar .chrome-icon-button, .toolbar .add-trigger, .studio-export, .tc-menu-item, .color-menu .flavor, .explore-pad .chrome-button):active:not(:disabled) { transform: scale(.93, .88); transition-duration: .07s; }
+
+/* Focus keeps its contrast against both the glass and the scene. */
+:root .shell :is(button, input, select, textarea, summary, pre, [tabindex]):focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(255,255,255,.9);
+}
+.studio-tool-rail { overflow: visible; }

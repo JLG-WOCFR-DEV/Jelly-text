@@ -220,10 +220,10 @@
 
 | Lot | État | Commit | Recette |
 | --- | --- | --- | --- |
-| 0 — Accessibilité | À faire | | |
+| 0 — Accessibilité | Bloqué : annonce vidéo à raccorder au lot 1 ; reste implémenté et vérifié | Ce commit | [a11y-live](../docs/verification/a11y-live-2026-10-18/README.md) |
 | 1 — Partage | À faire | | |
 | 2 — Joystick | À faire | | |
 | 3 — Défis du bassin | À faire | | |
 | 4 — Verre allégé | À faire | | |
 | 5 — Lien de composition | À faire | | |
-| 6 — Alléger le runtime | À faire | | |
+| 6 — Alléger le runtime | Reporté après fusion | — | Décision du propriétaire : hors de cette exécution |
