@@ -51,7 +51,7 @@ try {
     await page.mouse.move(box.x + box.width * .23, box.y + box.height * .80, { steps: 20 });
     await page.mouse.up(); await page.waitForTimeout(700);
     await shot('trois-quarts');
-    await page.getByRole('button', { name: 'Malaxer la gelée', exact: true }).click();
+    await page.getByTestId('tool-move').click();
     let target = null;
     for (let y = .35; y <= .7 && !target; y += .045) for (let x = .25; x <= .75; x += .045) {
       const px = box.x + x * box.width, py = box.y + y * box.height;

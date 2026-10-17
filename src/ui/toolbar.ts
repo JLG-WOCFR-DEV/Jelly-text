@@ -50,16 +50,16 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   const redo = createIconButton("Rétablir", "redo", () => run({ type: "redo" }), onError);
   undo.dataset.testid = "undo"; redo.dataset.testid = "redo";
   history.append(undo, redo);
-  const tools = group("Manipuler les objets");
+  // Two ways to play, nothing to configure: touch the jelly, or become the mascot.
+  const tools = group("Jouer");
   const chooseMode = (next: InteractionMode) => { mode = next; options.onModeChange?.(next); render(latest); };
-  const move = createIconButton("Déplacer les objets", "move", () => chooseMode("move"), onError);
-  const deform = createIconButton("Malaxer la gelée", "hand", () => chooseMode("deform"), onError);
-  const bounce = createIconButton("Faire rebondir", "bounce", () => options.onBounce?.(), onError);
-  const explore = createIconButton("Incarner une mascotte", "explore", () => chooseMode(mode === "explore" ? "move" : "explore"), onError);
+  const move = createIconButton("Toucher la gelée · glisse pour lancer, appui long pour déplacer", "hand", () => chooseMode("move"), onError);
+  const bounce = createIconButton("Faire rebondir · Espace", "bounce", () => options.onBounce?.(), onError);
+  const explore = createIconButton("Incarner une mascotte · flèches ou ZQSD", "mascot", () => chooseMode(mode === "explore" ? "move" : "explore"), onError);
   const home = createIconButton("Revenir au départ", "home", () => options.onExploreReturn?.(), onError);
-  move.dataset.testid = "tool-move"; deform.dataset.testid = "tool-deform";
+  move.dataset.testid = "tool-move";
   bounce.dataset.testid = "tool-bounce"; explore.dataset.testid = "tool-explore"; home.dataset.testid = "tool-explore-return";
-  tools.append(move, deform, bounce, explore, home);
+  tools.append(move, explore, bounce, home);
   const view = group("Vue et lecture");
   const frame = createIconButton("Tout cadrer", "frame", () => run({ type: "frameAll" }), onError);
   const pause = createIconButton("Pause", "pause", () => run({ type: "setPaused", paused: !app.getState().simulation.paused }), onError);
@@ -88,7 +88,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   brand.append(el("strong", "studio-wordmark", "Jelly Text"), metadata);
   const rail = el("div", "studio-tool-rail");
   rail.append(history, tools, view, utility);
-  for (const [control, text] of [[move, "Déplacer"], [deform, "Malaxer"], [explore, "Incarner"]] as const) {
+  for (const [control, text] of [[move, "Toucher"], [explore, "Incarner"]] as const) {
     control.classList.add("tool-labeled");
     const label = el("span", "tool-label", text);
     label.setAttribute("aria-hidden", "true");
@@ -219,13 +219,13 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     undo.title = state.history.undoLabel ? `Annuler : ${state.history.undoLabel}` : "Rien à annuler";
     redo.title = state.history.redoLabel ? `Rétablir : ${state.history.redoLabel}` : "Rien à rétablir";
     frame.disabled = busy || !capabilities.commands.includes("frameAll");
-    move.disabled = busy || !capabilities.commands.includes("moveObjects"); deform.disabled = busy;
+    move.disabled = busy;
     bounce.disabled = busy || !capabilities.commands.includes("moveObjects") || mode === "explore";
     explore.disabled = busy || !capabilities.commands.includes("moveObjects");
     home.disabled = busy || mode !== "explore";
     home.hidden = mode !== "explore";
-    move.setAttribute("aria-pressed", String(mode === "move"));
-    deform.setAttribute("aria-pressed", String(mode === "deform"));
+    // The legacy stretch-only mode still lives behind the API; it reads as touching.
+    move.setAttribute("aria-pressed", String(mode !== "explore"));
     explore.setAttribute("aria-pressed", String(mode === "explore"));
     bounce.setAttribute("aria-pressed", "false");
     element.dataset.tool = mode;

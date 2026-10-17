@@ -62,10 +62,9 @@ export function mountMascotPanel(app: JellyApp, options: {
     } finally { pending = false; if (!disposed) render(app.getState()); }
   };
   const bounce = createButton("Faire rebondir", () => act("bounce"), options.onError);
-  const deform = createButton("Malaxer", () => act("deform"), options.onError);
   const explore = createButton("Incarner", () => act("explore"), options.onError);
-  bounce.dataset.testid = "mascot-bounce"; deform.dataset.testid = "mascot-deform"; explore.dataset.testid = "mascot-explore";
-  actions.append(bounce, deform, explore);
+  bounce.dataset.testid = "mascot-bounce"; explore.dataset.testid = "mascot-explore";
+  actions.append(explore, bounce);
   const add = createButton("Ajouter une mascotte", async () => {
     if (!allowed() || mode === "explore") return;
     pending = true; render(app.getState());
@@ -160,15 +159,13 @@ export function mountMascotPanel(app: JellyApp, options: {
     choose.disabled = !available || !mascots.length;
     shape.disabled = !available || (mascots.length > 0 && !app.getCapabilities().commands.includes("setMascotShape"));
     bounce.disabled = !available || !mascots.length || !options.onBounce;
-    deform.disabled = !available || !mascots.length || !options.onModeChange;
     explore.disabled = mode === "explore" ? state.simulation.status === "busy" || !!options.extraBusy?.() : !available || !mascots.length || !options.onModeChange;
     explore.textContent = mode === "explore" ? "Quitter la mascotte" : "Incarner";
     add.disabled = !available || !app.getCapabilities().commands.includes("addBlob") || state.document.objects.length >= app.getCapabilities().maxObjects;
     hint.textContent = state.document.engine !== "hybrid" ? "Choisis le moteur hybride dans Lumière pour jouer avec une mascotte."
       : !mascots.length ? "Ajoute ta première mascotte pour commencer."
-      : mode === "explore" ? "ZQSD pour marcher, Maj pour courir, Espace pour sauter. Avance contre un meuble pour sauter dessus, contre un mur pour grimper. Échap pour quitter."
-      : mode === "deform" ? "Glisse sur son corps pour l’étirer, puis relâche pour la voir sourire."
-      : "Rebondir lance la lecture. Malaxer te permet d’étirer son corps. Incarner te donne le contrôle de la mascotte sélectionnée.";
+      : mode === "explore" ? "ZQSD ou flèches pour marcher, Maj pour courir, Espace pour sauter. Avance contre un meuble pour sauter dessus. Échap pour quitter."
+      : "Flèches ou ZQSD pour la faire marcher tout de suite. Glisse sur son corps pour l’attraper et la lancer.";
     renderReaction(state);
   }
   return {

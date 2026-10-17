@@ -11,7 +11,9 @@ export function mountExplorePad(options: {
   element.setAttribute("aria-label", "Commandes de la mascotte");
   element.hidden = element.inert = true;
   const head = el("div", "explore-pad-head");
-  const instructions = "ZQSD · Maj courir · Espace sauter";
+  // A touch screen gets touch wording; keyboard shortcuts are noise on a phone.
+  const coarse = typeof matchMedia === "function" && matchMedia("(any-pointer: coarse)").matches;
+  const instructions = coarse ? "Maintiens une flèche pour marcher" : "ZQSD ou flèches · Maj courir · Espace sauter · Échap";
   const hint = el("p", "control-hint", instructions);
   hint.id = "explore-pad-hint";
   const leave = createButton("Terminer", options.onLeave);
@@ -106,7 +108,7 @@ export function mountExplorePad(options: {
     });
     if (auxiliary) actions.append(node); else directions.append(node);
   }
-  element.append(head, controls, el("p", "control-hint explore-climb-hint", "Avance contre un meuble pour sauter dessus, contre un mur pour grimper. Dans l’eau, nage vers le bord pour sortir."));
+  element.append(head, controls, el("p", "control-hint explore-climb-hint", "Contre un meuble : un saut. Contre un mur : on grimpe. Dans l’eau : nage vers le bord."));
   const visibility = () => { if (document.hidden) clear(); };
   window.addEventListener("blur", clear); document.addEventListener("visibilitychange", visibility);
   return {

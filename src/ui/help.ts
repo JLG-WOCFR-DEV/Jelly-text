@@ -10,12 +10,12 @@ export const HELP_ITEMS: readonly HelpItem[] = [
   { title: "Studio", text: "Clique le nom de la composition en haut. Recherche et sélectionne les objets, puis règle leur position en centimètres." },
   { title: "Raccourcis", text: "Cmd ou Ctrl+A sélectionne tout, +D duplique, +S sauvegarde ici. Cmd ou Ctrl+Maj+E ouvre l’export. Hors des champs de saisie." },
   { title: "Reprendre", text: "La composition se sauvegarde automatiquement dans ce navigateur et revient au rechargement. Les mouvements instantanés ne sont pas conservés. Export permet d’emporter un fichier." },
-  { title: "Déplacer", text: "L’outil flèches déplace une forme, même en pause." },
-  { title: "Malaxer", text: "Attrape avec l’outil main, étire en lecture, puis relâche. Échap annule." },
+  { title: "Toucher", text: "Glisse une forme pour l’attraper, l’étirer et la lancer, puis relâche. Échap annule." },
+  { title: "Déplacer", text: "Appui long puis glisse, ou Alt + glisse, pour poser une forme précisément. En pause et pour les obstacles, glisser déplace toujours." },
   { title: "Matière", text: "Dans Matière : Souplesse et Fonte. Adhérence s’y ajoute en Hybride. Elles suivent la sélection, sinon les prochaines formes." },
   { title: "Couleur", text: "Yuzu, cassis, cola et tofu soyeux gardent une inclusion visible à travers la gelée : un quartier, des baies, un cube, un bloc." },
   { title: "Rebondir", text: "Espace, hors d’un champ, fait rebondir la sélection." },
-  { title: "Incarner", text: "Sélectionne une mascotte, puis Incarner. ZQSD ou flèches pour marcher, Maj pour courir, Espace pour sauter, Échap pour quitter. Le clavier marche même si Incarner a encore le focus. Tu peux entrer dans les lettres." },
+  { title: "Incarner", text: "Appuie sur une flèche ou ZQSD : la mascotte sélectionnée (sinon la première) prend vie. Maj pour courir, Espace pour sauter, Échap ou un toucher sur une forme pour revenir. Tu peux entrer dans les lettres." },
   { title: "Mobilier", text: "Avance contre l’assise du canapé ou la table : la mascotte saute dessus. Espace pour les accoudoirs et le dossier. Déplacer pose aussi un objet sur un meuble." },
   { title: "Grimper", text: "Avance contre un mur du salon, un bloc ou un poteau pour monter. Relâche pour rester collé, recule ou saute pour te détacher. Il faut un peu d’adhérence." },
   { title: "Bassin au salon", text: "Ajouter → Bassin d’eau l’installe devant le canapé. Nage contre le bord pour te hisser hors de l’eau." },
@@ -67,9 +67,14 @@ function persist(storage: HelpStorage | null | undefined): void {
 }
 
 const WELCOME: readonly HelpItem[] = [
+  { title: "Jouer", text: "Flèches ou ZQSD : la mascotte marche tout de suite." },
+  { title: "Toucher", text: "Glisse une forme pour l’attraper et la lancer. Appui long pour la poser." },
   { title: "Ajouter", text: "Un mot, une goutte ou une mascotte." },
-  { title: "Déplacer", text: "Pose les formes, même en pause." },
-  { title: "Malaxer", text: "Étire la gelée pendant la lecture." },
+];
+const WELCOME_TOUCH: readonly HelpItem[] = [
+  { title: "Jouer", text: "Touche Incarner, puis maintiens une flèche." },
+  { title: "Toucher", text: "Glisse une forme pour l’attraper et la lancer. Appui long pour la poser." },
+  { title: "Ajouter", text: "Un mot, une goutte ou une mascotte." },
 ];
 
 type HelpMode = "closed" | "compact" | "full";
@@ -90,7 +95,7 @@ export function mountHelp(options: HelpOptions = {}): HelpHandle {
 
   const compact = el("ul", "help-list help-compact");
   compact.dataset.testid = "help-compact";
-  for (const item of WELCOME) {
+  for (const item of isMobile() ? WELCOME_TOUCH : WELCOME) {
     const row = el("li");
     row.append(el("strong", undefined, item.title), el("span", undefined, ` · ${item.text}`));
     compact.append(row);

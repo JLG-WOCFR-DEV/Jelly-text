@@ -27,7 +27,7 @@ try{
    if(before.mascot!==after.mascot&&held.tool==='move'){moved=true;break;}
  }
  report.moved=moved;
- await page.getByRole('button',{name:'Malaxer la gelée',exact:true}).click();
+ await page.getByTestId('tool-move').click();
  for(let i=0;i<3;i++){
    await page.mouse.move(640,500);await page.mouse.down();await page.mouse.move(700,430,{steps:15});await page.waitForTimeout(250);await page.mouse.up();await page.waitForTimeout(500);const after=await shot(`02-malaxer-${i}`);
    if(Number(after.simulationTime)+.01<last)throw new Error('Unrequested simulation rewind after kneading');last=Number(after.simulationTime);

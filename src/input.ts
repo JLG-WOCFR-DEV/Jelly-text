@@ -6,12 +6,14 @@ import { raycastField, type BodySample, type Tether } from "./sdf/field.ts";
 import { raycastSolid, type SolidBody } from "./physics/solids.ts";
 import type { GrabState } from "./physics/world.ts";
 import type { InteractionMode } from "./app/types.ts";
-import { exploreConsumes, type ExploreInput } from "./explore.ts";
+import { exploreConsumes, exploreKey, type ExploreInput } from "./explore.ts";
 
 type PointerSample = { t: number; x: number; y: number; z: number };
-type PendingPointer = { decoration?: string; id: number; clientX: number; clientY: number; atMs: number; additive: boolean; hit: {x:number;y:number;z:number;nearest:number;solidId?:string}|null; controlsEnabled: boolean };
-type GesturePhase = "rest" | "candidate" | "admitting" | "active";
+type PendingPointer = { decoration?: string; id: number; clientX: number; clientY: number; atMs: number; additive: boolean; precise: boolean; hit: {x:number;y:number;z:number;nearest:number;solidId?:string}|null; controlsEnabled: boolean };
+type GesturePhase = "rest" | "candidate" | "lift" | "admitting" | "active";
 const THROW_MEMORY_MS = 80;
+/** Holding still this long before dragging lifts the object for precise placement instead of a throw. */
+export const LONG_PRESS_MS = 380;
 
 function isThenable<T>(value: unknown): value is PromiseLike<T> {
   return typeof value === "object" && value !== null && "then" in value && typeof (value as PromiseLike<T>).then === "function";
@@ -77,6 +79,15 @@ export function openMenuOwnsEscape(event: KeyboardEvent): boolean {
   return false;
 }
 
+/** Arrow and ZQSD keys stay with the scene unless a field or a control that navigates with them has focus. */
+export function movementKeyOwned(event: KeyboardEvent): boolean {
+  if (editableKeyboardContext(event)) return true;
+  for (const candidate of keyboardCandidates(event)) {
+    if (candidate instanceof Element && candidate.closest('[role="slider"],[role="menu"],[role="menuitem"],[role="radiogroup"],[role="radio"],[role="listbox"],[role="option"],[role="tablist"],[role="tab"],[role="dialog"]')) return true;
+  }
+  return false;
+}
+
 /** Chrome and dialogs own keys; empty type-capture Backspace/Escape stay scene shortcuts. */
 export function protectedKeyboardContext(event: KeyboardEvent): boolean {
   const candidates = keyboardCandidates(event);
@@ -105,7 +116,12 @@ export class PlayInput {
   onDecorationTap: ((id: string) => void) | null = null;
   onBounce: (() => void) | null = null;
   explore: ExploreInput | null = null;
-  onGrabBegin: ((id: number, x: number, y: number, z: number) => boolean | void | Promise<boolean | void>) | null = null;
+  /** `precise` is a lift for placement (long press or Alt) rather than a grab that can be thrown. */
+  onGrabBegin: ((id: number, x: number, y: number, z: number, precise: boolean) => boolean | void | Promise<boolean | void>) | null = null;
+  /** A movement key pressed outside Incarner. Returns true once the scene has entered Incarner. */
+  onExploreKey: (() => boolean) | null = null;
+  /** A press on a shape while embodying: leave Incarner, then the press continues as a touch. */
+  onExploreTouch: (() => void) | null = null;
   onGrabEnd: ((cancelled: boolean) => void) | null = null;
   onDragMove: ((id: number, delta: readonly [number, number, number]) => void) | null = null;
   mode: InteractionMode = "move";
@@ -124,6 +140,7 @@ export class PlayInput {
   private history: PointerSample[] = [];
   private lastMotionAt = 0;
   private pending: PendingPointer | null = null;
+  private liftTimer: ReturnType<typeof setTimeout> | null = null;
   private admitToken = 0;
   private admitting = false;
   private bodies: () => readonly BodySample[] = () => [];
@@ -204,6 +221,7 @@ export class PlayInput {
   gesturePhase(): GesturePhase {
     if (this.grab && this.admitting) return "admitting";
     if (this.grab) return "active";
+    if (this.pending?.precise && this.pending.hit) return "lift";
     if (this.pending) return "candidate";
     return "rest";
   }
@@ -275,7 +293,9 @@ export class PlayInput {
     const picked = hit ? { ...hit } : solid ? { x: solid.x, y: solid.y, z: solid.z, nearest: -1, solidId: solid.id } : null;
     const decoration = !picked ? this.pickDecoration?.(this.raycaster) : null;
     this.canvas.dataset.hit = decoration ?? (picked ? picked.solidId ?? String(picked.nearest) : 'miss');
-    this.pending = { decoration: decoration ?? undefined, id:event.pointerId,clientX:event.clientX,clientY:event.clientY,atMs:event.timeStamp,additive:event.shiftKey,hit:picked,controlsEnabled:this.controls.enabled };
+    // Touching a shape while embodying hands the pointer back to the touch tool.
+    if (picked && this.mode === "explore" && this.onExploreTouch) this.onExploreTouch();
+    this.pending = { decoration: decoration ?? undefined, id:event.pointerId,clientX:event.clientX,clientY:event.clientY,atMs:event.timeStamp,additive:event.shiftKey,precise:!!event.altKey,hit:picked,controlsEnabled:this.controls.enabled };
     this.paintGesture();
     if (decoration) {
       this.controls.enabled = false; event.preventDefault();
@@ -283,6 +303,12 @@ export class PlayInput {
       return;
     }
     if (!picked || this.mode === "explore") return;
+    const pending = this.pending;
+    this.liftTimer = setTimeout(() => {
+      this.liftTimer = null;
+      if (this.pending !== pending || this.grab) return;
+      pending.precise = true; this.paintGesture();
+    }, LONG_PRESS_MS);
     // Capture runs before OrbitControls' bubble listener. Disabling controls here
     // gives the object ownership without preventing unrelated canvas listeners.
     this.controls.enabled = false;
@@ -319,7 +345,8 @@ export class PlayInput {
       // point while waiting, instead of restarting at the original hit.
       this.trackPointer(event,pending);
       const token=++this.admitToken;
-      const admitted=this.onGrabBegin?.(hit.nearest,hit.x,hit.y,hit.z);
+      this.clearLift();
+      const admitted=this.onGrabBegin?.(hit.nearest,hit.x,hit.y,hit.z,pending.precise||event.timeStamp-pending.atMs>=LONG_PRESS_MS);
       if (admitted === false) {
         this.grab=null;
         this.finishPointer(true);
@@ -415,8 +442,13 @@ export class PlayInput {
     this.onDragMove?.(this.grab.bodyId, [this.grab.targetX - pending.hit.x, this.grab.targetY - pending.hit.y, this.grab.targetZ - pending.hit.z]);
   }
 
+  private clearLift(): void {
+    if (this.liftTimer !== null) { clearTimeout(this.liftTimer); this.liftTimer = null; }
+  }
+
   private finishPointer(cancelled:boolean):void {
     const pending=this.pending;
+    this.clearLift();
     // Invalidate first: a late admission must not open a transaction after release.
     this.admitToken+=1;
     this.admitting=false;
@@ -464,6 +496,13 @@ export class PlayInput {
     }
     if (this.mode === "explore" && this.explore && exploreConsumes(event)) {
       if (this.explore.down(event)) { event.preventDefault(); return; }
+    }
+    // The keyboard plays straight away: a direction takes control of the mascot without a click.
+    const direction = exploreKey(event.key);
+    if (this.mode !== "explore" && this.explore && !event.repeat && direction && direction !== "jump" && direction !== "run" && direction !== "leave"
+      && !movementKeyOwned(event) && this.onExploreKey?.() && (this.mode as InteractionMode) === "explore") {
+      if (this.explore.down(event)) event.preventDefault();
+      return;
     }
     if(protectedKeyboardContext(event))return;
     if(event.key==='Backspace'){

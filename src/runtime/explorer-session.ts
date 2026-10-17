@@ -104,7 +104,8 @@ export function createExplorerSession(ports: ExplorerSessionPorts) {
           ports.entered();
           const body=mascotBody();
           exploreStart=body?{px:body.px,py:body.py,pz:body.pz}:null;
-          ui?.setProgress("Incarner · ZQSD pour marcher · Maj pour courir · Espace pour sauter · Avance contre un meuble pour sauter dessus · Échap pour quitter.");
+          // The pad beside the scene carries the controls; a second banner would only repeat them.
+          ui?.setProgress("");
         }).catch(error=>{
           ui?.setProgress(facadeErrorText(error));
           exploreKeys.enabled=false;ui?.setToolMode("move");input.setMode("move");

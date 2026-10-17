@@ -46,6 +46,7 @@ import { createRuntimeReplay, nextAnimationFrame } from "./runtime/replay.ts";
 import { runMobileMeasurements } from "./runtime/mobile-measurements.ts";
 import { createCanvasDiagnostics, canvasEnvironment, beginDiagnosticGpuFrame } from "./runtime/canvas-diagnostics.ts";
 import { createExplorerSession } from "./runtime/explorer-session.ts";
+import { exploreMascotId } from "./explore-session.ts";
 import { surfaceTouch, type SurfaceTouch } from "./gel-touch.ts";
 import { JellyVoice, jellyCue, soundEnabled, type JellyCueKind } from "./jelly-sound.ts";
 import { waterReaction, WaterSoundCadence } from "./water-reactions.ts";
@@ -201,7 +202,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const hover=input.hoverNdc;
     const stroke=hover&&hoverMark?{x:hover.x-hoverMark.x,y:hover.y-hoverMark.y}:null;
     hoverMark=hover?{x:hover.x,y:hover.y}:null;
-    return surfaceTouch({bodies,hover,press:held?{bodyId:held.id,x:held.x,y:held.y,z:held.z}:null,right,up,reduced:reducedQuery.matches,imprint:input.mode==="deform",stroke});
+    return surfaceTouch({bodies,hover,press:held?{bodyId:held.id,x:held.x,y:held.y,z:held.z}:null,right,up,reduced:reducedQuery.matches,imprint:true,stroke});
   };
   let liveDocument:Readonly<SceneDocument>=initialDocument;
   let operation:AbortController|null=null,recording:GestureRecorder<SceneDocument>|null=null,clip:RecordedClip<SceneDocument>|null=null;
@@ -237,7 +238,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       env.setBasin(water);rendererHandle.setBasinView(water);
       lighting.light.shadow.intensity=room?.28:.14;
       lighting.invalidateShadow();
-      renderer.domElement.setAttribute("aria-label",`${water?`${room?"Salon avec bassin d’eau":"Bassin d’eau"} : les personnages flottent et créent des ondulations.`:`${room?"Salon":"Plateau"} de gelée.`} Utilise Ajouter pour créer du texte ou une mascotte, puis Déplacer ou Malaxer pour jouer.`);
+      renderer.domElement.setAttribute("aria-label",`${water?`${room?"Salon avec bassin d’eau":"Bassin d’eau"} : les personnages flottent et créent des ondulations.`:`${room?"Salon":"Plateau"} de gelée.`} Glisse une forme pour l’attraper et la lancer, ou utilise les flèches pour jouer avec la mascotte.`);
     }
     if(input.mode!=="explore"&&(!previous||JSON.stringify(previous.camera)!==JSON.stringify(doc.camera))){
       camera.position.fromArray(doc.camera.position);input.controls.target.fromArray(doc.camera.target);camera.lookAt(input.controls.target);input.controls.update();
@@ -556,6 +557,15 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const transaction=app.getState().presentation.transaction;if(transaction)void app.cancelTransaction(transaction.id);else dispatch({type:"openPanel",panel:null});
   };
   input.onBounce=()=>{void bounceSelection();};
+  // A direction key outside Incarner takes control of the selected (or first) mascot at once.
+  input.onExploreKey=()=>{
+    if(manual||playing||operation||recording||!host.hybrid||input.ownsPointer()||gesture||app.getState().presentation.transaction)return false;
+    if(!exploreMascotId(liveDocument.objects,app.getState().presentation.selection))return false;
+    if(paused&&!simulationError)unpauseSim();
+    explorer.changeMode("explore");ui?.setToolMode("explore");
+    return input.mode==="explore";
+  };
+  input.onExploreTouch=()=>{explorer.leave();ui?.setToolMode("move");input.setMode("move");};
   input.pickDecoration=raycaster=>hasBasin(liveDocument.floor)&&basin.machine.hit(raycaster)?"wave-machine":null;
   input.onDecorationTap=()=>{if(!manual&&!playing&&!operation)dispatch({type:"setWaveMachine",mode:nextWaveMode(liveDocument.waveMachine?.mode??"off",reducedQuery.matches)});};
   input.onTap=id=>{if(input.mode!=="explore")poke(id);};
@@ -564,18 +574,19 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const current=app.getState().presentation.selection;
     dispatch({type:"select",ids:selected?additive?(current.includes(selected)?current.filter(x=>x!==selected):[...current,selected]):[selected]:[]});
   };
-  input.onGrabBegin=(id,x,y,z)=>{
+  input.onGrabBegin=(id,x,y,z,precise)=>{
     if(manual||playing||input.mode==="explore")return false;
     const generation=input.admissionGeneration();
     const solidId=input.pickedSolidId;
-    if(solidId&&input.mode!=="move")return false;
-    if(input.mode==="move"&&!host.hybrid)return false;
+    if(solidId&&(input.mode!=="move"||!host.hybrid))return false;
+    // One touch tool: a drag grabs and can throw; obstacles, a paused scene, a long press or Alt place precisely.
+    const placing=input.mode==="move"&&!!host.hybrid&&(!!solidId||precise||paused);
     ui?.setProgress("");
     return admitObjectTransaction({
       whenIdle:()=>app.whenIdle(),
       stillHeld:()=>input.ownsAdmission(generation,id),
       begin:()=>{
-        gesture=app.beginTransaction(input.mode==="move"?"Déplacer un objet":"Malaxer la gelée");
+        gesture=app.beginTransaction(placing?"Déplacer un objet":"Attraper la gelée");
         return gesture;
       },
     }).then(admitted=>{
@@ -594,7 +605,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         return true;
       }
       grabObject=host.objectId(id);
-      if(input.mode==="move") {
+      if(placing) {
         const body=host.samples().find(b=>b.id===id);if(!body){const transaction=gesture;gesture=null;grabObject=null;if(transaction)void app.cancelTransaction(transaction);return false;}
         moveOrigin=[body.px,body.py,body.pz];pauseBeforeMove=paused;paused=true;
         return true;
