@@ -2,7 +2,7 @@ import * as THREE from "three/webgpu";
 import { float, uv } from "three/tsl";
 
 /** Baked softboxes adapted from Softie (MIT); attribution in THIRD_PARTY.md. */
-export function createEnvironment(renderer: THREE.WebGPURenderer, scene: THREE.Scene): { setSalon: (active: boolean) => void; setBasin: (active: boolean) => void; dispose: () => void } {
+export function createEnvironment(renderer: THREE.WebGPURenderer, scene: THREE.Scene): { setSalon: (active: boolean) => void; setBasin: (active: boolean) => void; setCandy: (active: boolean) => void; dispose: () => void } {
   scene.background = new THREE.Color("#E9ECE7");
   scene.fog = new THREE.Fog("#E9ECE7", 1.55, 3.4);
   const studio = new THREE.Scene(); studio.background = new THREE.Color(0x8e98a4);
@@ -32,6 +32,16 @@ export function createEnvironment(renderer: THREE.WebGPURenderer, scene: THREE.S
       scene.fog = new THREE.Fog(active ? "#e7dece" : "#E9ECE7", 1.55, 3.4);
       hemi.color.set(active ? "#fff3de" : "#f4f7fb");
       hemi.groundColor.set(active ? "#9a8267" : "#6d6e74");
+    },
+    // The candy diorama sits in a warm sugared-cream studio.
+    setCandy(active) {
+      // Pastel sugar needs less grey studio light and deeper shadows to keep its colour.
+      scene.environmentIntensity = active ? .45 : .82;
+      hemi.intensity = active ? .32 : .13;
+      if (!active) return;
+      scene.background = new THREE.Color("#f3e6d3");
+      scene.fog = new THREE.Fog("#f3e6d3", 3.4, 8);
+      hemi.color.set("#fff4e6"); hemi.groundColor.set("#c9a98a");
     },
     setBasin(active) {
       if (scene.fog instanceof THREE.Fog) { scene.fog.near = active ? 3.2 : 1.55; scene.fog.far = active ? 7 : 3.4; }

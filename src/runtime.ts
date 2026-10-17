@@ -8,9 +8,12 @@ import { BASIN } from "./physics/water.ts";
 import { loadFloorTextures } from "./graphics/floor-textures.ts";
 import { FLOOR_TEXTURE_URLS } from "./graphics/floor-assets.ts";
 import { loadSalon } from "./graphics/salon.ts";
-import { hasBasin, hasSalon, salonShiftZ } from "./app/floor.ts";
+import { hasBasin, hasCandy, hasSalon, salonShiftZ } from "./app/floor.ts";
+import { CANDY } from "./physics/candy-layout.ts";
 import { SalonContactShadows } from "./graphics/contact-shadows.ts";
 import salonUrl from "./assets/salon.glb?url";
+import candyUrl from "./assets/candy.glb?url";
+import { CandyLand } from "./graphics/candy-land.ts";
 import { createJellyMaterial } from "./graphics/jelly-material.ts";
 import { createComposite } from "./graphics/composite.ts";
 import { CausticField } from "./graphics/caustics.ts";
@@ -78,7 +81,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const scene=new THREE.Scene(),env=createEnvironment(renderer,scene),caustics=new CausticField(),table=createTable(caustics,floorTextures),lighting=new SceneLighting(scene,caustics);
   const contactShadows=new SalonContactShadows();
   const basin=new Basin(caustics);
-  scene.add(table.mesh,salon.group,contactShadows.mesh,basin.group);
+  const candy=new CandyLand(candyUrl,()=>lighting.invalidateShadow());
+  scene.add(table.mesh,salon.group,contactShadows.mesh,basin.group,candy.group);
   const material=createJellyMaterial(),composite=createComposite(renderer,scene,camera);
   const mascotFaces=new MascotFaces();scene.add(mascotFaces.group);
   const mascotBubbles=new MascotBubbles();scene.add(mascotBubbles.group);
@@ -255,13 +259,15 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const applyPresentation=(doc:Readonly<SceneDocument>,previous?:Readonly<SceneDocument>):void=>{
     if(!previous||JSON.stringify(previous.light)!==JSON.stringify(doc.light))lighting.apply(doc.light);
     if(!previous||previous.floor!==doc.floor){
-      const room=hasSalon(doc.floor),water=hasBasin(doc.floor);
-      table.setKind(doc.floor);salon.setActive(room);salon.group.position.z=salonShiftZ(doc.floor);env.setSalon(room);
+      const room=hasSalon(doc.floor),water=hasBasin(doc.floor),sweets=hasCandy(doc.floor);
+      table.setKind(sweets?"plain":doc.floor);salon.setActive(room);salon.group.position.z=salonShiftZ(doc.floor);env.setSalon(room);
+      candy.setActive(sweets);table.mesh.visible=!sweets;
       basin.setActive(water);
       env.setBasin(water);rendererHandle.setBasinView(water);
-      lighting.light.shadow.intensity=room?.28:.14;
+      env.setCandy(sweets); // after the basin: its fog reset must not haze the diorama
+      lighting.light.shadow.intensity=sweets?.55:room?.28:.14;
       lighting.invalidateShadow();
-      renderer.domElement.setAttribute("aria-label",`${water?`${room?"Salon avec bassin d’eau":"Bassin d’eau"} : les personnages flottent et créent des ondulations.`:`${room?"Salon":"Plateau"} de gelée.`} Glisse une forme pour l’attraper et la lancer, ou utilise les flèches pour jouer avec la mascotte.`);
+      renderer.domElement.setAttribute("aria-label",`${sweets?"Rivière de bonbons : une eau rose coule sous un pont en réglisse.":water?`${room?"Salon avec bassin d’eau":"Bassin d’eau"} : les personnages flottent et créent des ondulations.`:`${room?"Salon":"Plateau"} de gelée.`} Glisse une forme pour l’attraper et la lancer, ou utilise les flèches pour jouer avec la mascotte.`);
     }
     if(input.mode!=="explore"&&(!previous||JSON.stringify(previous.camera)!==JSON.stringify(doc.camera))){
       camera.position.fromArray(doc.camera.position);input.controls.target.fromArray(doc.camera.target);camera.lookAt(input.controls.target);input.controls.update();
@@ -307,6 +313,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
     const isolated=host.hybrid?.surface.isolatedMascots;
     const samples=breathingSamples(host.samples(),simTime,reduced,id=>!!isolated?.has(id),breath);
+    candy.update(simTime,reduced);
     if(basin.update(samples,simTime,reduced,resolvedQuality(liveDocument.quality,quality.getSettings()),host.hybrid?.world.water,host.hybrid?.world.waveMachine.state))lighting.invalidateShadow();
     if(caressing!==null&&!paused&&performance.now()-lastPurr>900){lastPurr=performance.now();ring(caressing,"purr");}
     presentMascotGraphics({faces:mascotFaces,bubbles:mascotBubbles},liveDocument,samples,id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:liveCompanion()?cueDt:paused?0:undefined,caressing,pokes,moodOf:id=>moods.mood(id),companionOf:companionCue},quality.getSettings(),id=>moods.rise(id));
@@ -339,6 +346,11 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     // Playable objects only. The GPU bbox is the brick volume; the salon remains background decor.
     const b=host.bounds();
     const min=new THREE.Vector3(...b.min),max=new THREE.Vector3(...b.max);
+    if(hasCandy(liveDocument.floor)){
+      // The whole diorama, banks and trees, frames the view.
+      min.min(new THREE.Vector3(-CANDY.base.hx,0,-CANDY.base.hz));
+      max.max(new THREE.Vector3(CANDY.base.hx,CANDY.base.top+CANDY.tree.trunkHeight+CANDY.tree.canopy*2,CANDY.base.hz));
+    }
     if(hasBasin(liveDocument.floor)){
       min.min(new THREE.Vector3(-BASIN.rx*BASIN.outer,0,-BASIN.rz*BASIN.outer));
       max.max(new THREE.Vector3(BASIN.rx*BASIN.outer,BASIN.rim,BASIN.rz*BASIN.outer));
@@ -424,6 +436,10 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
           // High enough to read the water, low enough to keep the sofa behind it.
           camera.position.copy(input.controls.target).add(new THREE.Vector3(.30,.36,.80));input.controls.update();
         }
+        if(command.type==="setFloor"&&next.floor==="candy"&&previous.floor!=="candy"){
+          // A three-quarter view over the canal, like the reference diorama.
+          camera.position.copy(input.controls.target).add(new THREE.Vector3(.42,.46,.78));input.controls.update();
+        }
         if(command.type==="setFloor"&&next.floor==="pool"&&previous.floor!=="pool"){
           camera.position.copy(input.controls.target).add(new THREE.Vector3(.10,.43,.66));input.controls.update();
         }
@@ -505,7 +521,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       }
     },
   };
-  try{onStage("Préparation de la surface GPU…");await prepare(initialDocument);}catch(error){host.dispose();input.dispose();voice.dispose();table.dispose();salon.dispose();basin.dispose();contactShadows.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
+  try{onStage("Préparation de la surface GPU…");await prepare(initialDocument);}catch(error){host.dispose();input.dispose();voice.dispose();table.dispose();salon.dispose();candy.dispose();basin.dispose();contactShadows.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
   const app=createJellyApp(adapter,initialDocument);
   // Local facade edits (name, frame-all) also belong to the document. A temporary
   // replay owns its own document until the interactive checkpoint is restored.
@@ -686,7 +702,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(disposed)return;
     saveCompanions();window.removeEventListener("pagehide",saveCompanions);
     disposed=true;running=false;operation?.abort();renderer.setAnimationLoop(null);document.removeEventListener("visibilitychange",onVisibility);reducedQuery.removeEventListener("change",onReduced);
-    unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();basin.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
+    unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();candy.dispose();basin.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
   };
   fatalHandler=error=>{running=false;renderer.setAnimationLoop(null);paused=true;app.reportSimulation({paused:true,status:"error",error:error.message});onFatal(error,structuredClone(liveDocument));};
   const frame=async(now:number)=>{

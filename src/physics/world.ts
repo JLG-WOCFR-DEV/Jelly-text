@@ -47,6 +47,9 @@ export type BodyEventKind = "grab" | "release" | "impact" | "settled" | "crouch"
 export const GRAFT_SECONDS = 1.5;
 /** Pulling a grafted letter this far from its seat tears it off. */
 export const GRAFT_TEAR = .035;
+/** Canal: x within ±hx, z within ±hz, water up to `level`, current `flow` m/s towards +z. */
+export type River = { hx: number; hz: number; level: number; flow: number };
+const RIVER_DRAG = 1.6;
 /** A part grafted within this angle of the face slides to the nearest side, never covering it. */
 export const FACE_CLEAR = 55 * Math.PI / 180;
 const SIDE_SEAT = 72 * Math.PI / 180, SEAT_RATE = 8;
@@ -221,6 +224,29 @@ export class JellyWorld {
   private waterTracks = new Map<number, WaterTrack>();
   lastEvent: BodyEvent | null = null;
   onBodyEvent: ((event: BodyEvent) => void) | null = null;
+
+  /** A shallow flowing canal: bodies wade in it, slowed down and carried downstream (+z). */
+  river: River | null = null;
+  setRiver(river: River | null): void {
+    if (JSON.stringify(this.river) === JSON.stringify(river)) return;
+    this.river = river ? { ...river } : null;
+    for (const body of this.bodies) this.wake(body);
+  }
+  /** 0 to 1: how deep in the canal the body stands. */
+  wading(body: JellyBody): number {
+    const river = this.river;
+    if (!river || Math.abs(body.px) > river.hx || Math.abs(body.pz) > river.hz) return 0;
+    const half = bodyHalfHeight(body.toSample());
+    return clamp((river.level - (body.py - half)) / (2 * half), 0, 1);
+  }
+  private wade(body: JellyBody, dt: number): void {
+    const depth = this.wading(body); if (!depth) return;
+    // Water drags the stride, and the current carries the body along whatever its feet do:
+    // floor grip or an idle mascot's brake would otherwise cancel a velocity-only push.
+    const drag = Math.exp(-RIVER_DRAG * depth * dt);
+    body.vx *= drag; body.vz *= drag;
+    body.pz += this.river!.flow * depth * dt;
+  }
 
   setBasin(active: boolean): void {
     if (this.basin === active) return;
@@ -554,6 +580,7 @@ export class JellyWorld {
       } else {
         if (!body.climbing) body.vy -= PHYS.gravity * dt;
         if (this.basin) applyBuoyancy(body, dt, this.time, reduced, this.water);
+        if (this.river) this.wade(body, dt);
         const damp = Math.exp(-PHYS.airDamping * dt);
         body.vx *= damp;
         body.vy *= damp;
@@ -779,6 +806,8 @@ export class JellyWorld {
 
   private sleepCheck(body: JellyBody, grab: GrabState | null): void {
     if (this.basin && inBasin(body.px, body.pz)) { body.asleep = false; body.sleepTimer = 0; return; }
+    // The current never lets a wading body rest.
+    if (this.wading(body) > 0) { body.asleep = false; body.sleepTimer = 0; return; }
     if (grab && grab.bodyId === body.id) {
       body.sleepTimer = 0;
       body.asleep = false;

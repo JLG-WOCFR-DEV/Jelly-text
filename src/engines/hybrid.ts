@@ -6,7 +6,11 @@ import type { SceneDocument, SceneObject } from "../app/types.ts";
 import { PHYS } from "../constants.ts";
 import type { SurfaceTouch } from "../gel-touch.ts";
 import { sceneSolids } from "../physics/scene-solids.ts";
-import { hasBasin } from "../app/floor.ts";
+import { hasBasin, hasCandy } from "../app/floor.ts";
+import { CANDY } from "../physics/candy-layout.ts";
+
+/** The candy diorama's canal, or none. */
+function riverOf(doc:Readonly<SceneDocument>){return hasCandy(doc.floor)?{hx:CANDY.river.hx,hz:CANDY.base.hz,level:CANDY.river.level,flow:CANDY.river.flow}:null;}
 
 export type HybridCheckpoint={world:WorldSnapshot;ids:[string,number][];accumulator:number};
 export type HybridFrameStep={requestedSeconds:number;acceptedSeconds:number;discardedSeconds:number;substeps:number;remainderSeconds:number};
@@ -25,7 +29,7 @@ export class HybridEngine {
     this.world.reset(true);this.world.removeBodies(this.world.bodies.map(b=>b.id));this.ids.clear();this.accumulator=0;
     this.world.configureDefaults({...doc.defaults.parameters,...doc.defaults.geometry,fusionMode:doc.fusionMode});
     this.world.solids=sceneSolids(doc);
-    this.world.setBasin(hasBasin(doc.floor));this.world.setWaterQuality(doc.quality);
+    this.world.setBasin(hasBasin(doc.floor));this.world.setRiver(riverOf(doc));this.world.setWaterQuality(doc.quality);
     if(this.world.basin)this.world.setWaveMachine(doc.waveMachine?.mode??"off",this.reduced());
     for(const object of doc.objects)if(!object.prop)this.add(object,doc.fusionMode);
     this.world.setGrafts(this.graftsOf(doc));
@@ -42,7 +46,7 @@ export class HybridEngine {
   }
   applyDocument(next:Readonly<SceneDocument>,previous:Readonly<SceneDocument>):void{
     this.world.solids=sceneSolids(next);
-    this.world.setBasin(hasBasin(next.floor));this.world.setWaterQuality(next.quality);
+    this.world.setBasin(hasBasin(next.floor));this.world.setRiver(riverOf(next));this.world.setWaterQuality(next.quality);
     if(this.world.basin)this.world.setWaveMachine(next.waveMachine?.mode??"off",this.reduced());
     const live=new Set(next.objects.map(o=>o.id));
     const removed=[...this.ids].filter(([id])=>!live.has(id));this.world.removeBodies(removed.map(([,id])=>id));removed.forEach(([id])=>this.ids.delete(id));

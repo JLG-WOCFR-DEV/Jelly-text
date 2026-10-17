@@ -182,7 +182,7 @@ export function validateScene(input: unknown): SceneDocument {
     defaults: { flavor: choice(defaults.flavor, FLAVOR_ORDER, "Couleur"), recipeId: choice(defaults.recipeId, recipeIds, "Recette"), geometry: geometry(defaults.geometry), parameters: parameters(defaults.parameters) },
     light: { preset: choice(light.preset, ["soft", "side", "back", "custom"], "Éclairage"), azimuth: number(light.azimuth, "Azimut", -180, 180), elevation: number(light.elevation, "Hauteur lumière", 5, 89), intensity: number(light.intensity, "Intensité", 0, 5) },
     ...(raw.waveMachine !== undefined ? { waveMachine: { mode: choice(record(raw.waveMachine, "Machine à vagues").mode, WAVE_MODES, "Machine à vagues") } } : {}),
-    floor: choice(raw.floor ?? "wood", ["plain", "ceramic", "wood", "salon", "pool", "salon-pool"], "Sol"), camera: { position, target }, labProfile: choice(raw.labProfile ?? "light", ["light", "standard", "extended"], "Profil laboratoire"),
+    floor: choice(raw.floor ?? "wood", ["plain", "ceramic", "wood", "salon", "pool", "salon-pool", "candy"], "Sol"), camera: { position, target }, labProfile: choice(raw.labProfile ?? "light", ["light", "standard", "extended"], "Profil laboratoire"),
   };
 }
 

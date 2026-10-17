@@ -19,6 +19,7 @@ export const HELP_ITEMS: readonly HelpItem[] = [
   { title: "Incarner", text: "Appuie sur une flèche ou ZQSD : la mascotte sélectionnée (sinon la première) prend vie. Maj pour courir, Espace pour sauter, Échap ou un toucher sur une forme pour revenir. Tu peux entrer dans les lettres." },
   { title: "Grimper", text: "Avance contre un mur du salon, un bloc ou un poteau pour monter. Relâche pour rester collé, recule ou saute pour te détacher. Il faut un peu d’adhérence." },
   { title: "Obstacles", text: "Ajouter → Bloc ou Rampe. Collision solide, sans gelée ni fusion." },
+  { title: "Rivière rose", text: "Scènes → Rivière rose : marche dans l’eau rose, le courant t’emporte vers l’aval. Avance contre la berge pour en sortir, ou passe par le pont en réglisse." },
   { title: "Machine à vagues", text: "Installe un bassin (Ajouter ou Réglages → Décor), puis Arrêt, Douce, Houle ou Tempête. Toucher le caisson change aussi le mode. En mouvement réduit, la machine est limitée à Douce." },
   { title: "Visage", text: "Le visage cligne, regarde et réagit à la marche, à la prise, au saut et au rebond. Au survol, la gelée se penche vers le pointeur. Un passage léger envoie une onde. Au relâchement, elle sonne, plus aiguë si elle est ferme." },
   { title: "Chimère", text: "Une lettre, ou une autre mascotte, qui reste collée à la mascotte pendant un instant devient une partie d’elle : elle la suit, saute et tourne avec elle. Tire-la fort avec Toucher pour l’arracher." },

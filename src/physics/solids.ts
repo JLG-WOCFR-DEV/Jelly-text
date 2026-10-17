@@ -11,7 +11,17 @@ export type SolidBody = {
   hz: number;
   /** Room surfaces: walls can be climbed but never crested; furniture is hopped onto, not climbed. */
   surface?: "wall" | "furniture";
+  /** Ramp only: -1 rises towards -x instead of +x. */
+  slope?: -1;
+  /** Ramp only: a deck this thick, with open space below it (a bridge), instead of a solid wedge. */
+  thickness?: number;
 };
+
+/** 0 at a ramp's low end, 1 at its high end. */
+function rampRise(solid: SolidBody, dx: number): number {
+  const u = Math.min(1, Math.max(0, (dx + solid.hx) / Math.max(1e-6, 2 * solid.hx)));
+  return solid.slope === -1 ? 1 - u : u;
+}
 
 export function solidExtents(kind: PropKind, size = 1): { hx: number; hy: number; hz: number } {
   if (kind === "post") return { hx: .018 * size, hy: .06 * size, hz: .018 * size };
@@ -28,10 +38,7 @@ export function heightOnSolid(solid: SolidBody, x: number, z: number): number | 
   const dx = x - solid.px, dz = z - solid.pz;
   if (solid.kind === "post" && Math.hypot(dx,dz)>solid.hx+.001) return null;
   if (Math.abs(dx) > solid.hx + 0.004 || Math.abs(dz) > solid.hz + 0.004) return null;
-  if (solid.kind === "ramp") {
-    const u = Math.min(1, Math.max(0, (dx + solid.hx) / Math.max(1e-6, 2 * solid.hx)));
-    return solid.py - solid.hy + u * 2 * solid.hy;
-  }
+  if (solid.kind === "ramp") return solid.py - solid.hy + rampRise(solid, dx) * 2 * solid.hy;
   return solid.py + solid.hy;
 }
 
@@ -45,8 +52,8 @@ export function resolveSolid(body: { px: number; py: number; pz: number; vx: num
     let yBottom = solid.py - solid.hy;
     let yTop = solid.py + solid.hy;
     if (solid.kind === "ramp") {
-      const u = Math.min(1, Math.max(0, ((solid.px + px) - (solid.px - solid.hx)) / Math.max(1e-6, 2 * solid.hx)));
-      yTop = yBottom + u * 2 * solid.hy;
+      yTop = yBottom + rampRise(solid, px) * 2 * solid.hy;
+      if (solid.thickness !== undefined) yBottom = yTop - solid.thickness;
     }
     const overlapY = solid.kind==="ramp" && yTop - yBottom > 0.004 && body.py + half > yBottom && body.py - half < yTop;
     if (overlapY && qx * qx + qz * qz < 0.00002) {
@@ -58,7 +65,9 @@ export function resolveSolid(body: { px: number; py: number; pz: number; vx: num
     return false;
   }
   const bottom = body.py - half;
-  if (bottom < top && body.py + half > top - 0.02 && (solid.kind==="ramp" || previousBottom>=top-.006)) {
+  // A bridge deck carries what walks onto it; what swims underneath passes below.
+  const underDeck = solid.thickness !== undefined && previousBottom < top - solid.thickness;
+  if (!underDeck && bottom < top && body.py + half > top - 0.02 && (solid.kind==="ramp" || previousBottom>=top-.006)) {
     body.py = top + half;
     if (body.vy < 0) body.vy = Math.abs(body.vy) < .03 ? 0 : -body.vy * 0.22;
     return true;

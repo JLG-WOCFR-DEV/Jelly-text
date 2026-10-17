@@ -1,6 +1,7 @@
 import type { SceneDocument } from "../app/types.ts";
 import { solidFromPosition, type SolidBody } from "./solids.ts";
-import { hasSalon, salonShiftZ } from "../app/floor.ts";
+import { hasCandy, hasSalon, salonShiftZ } from "../app/floor.ts";
+import { bridgeDeckTop, CANDY } from "./candy-layout.ts";
 
 // Matches the wall slabs and inset window in scripts/build-salon.py (metres, Y-up).
 export const SALON_WALLS: readonly SolidBody[] = [
@@ -37,8 +38,31 @@ export const SALON_FURNITURE: readonly SolidBody[] = [
   {id:"salon:plant-soil",kind:"post",px:-.343,py:.0655,pz:-.282,hx:.038,hy:.001,hz:.038},
 ];
 
+/** The diorama's supports, from the same layout as the Blender model. The ground (y = 0) is the canal bed. */
+export function candySolids(): SolidBody[] {
+  const { base, river, bridge, post, posts, tree, trees, gumdrop, gumdrops } = CANDY;
+  const bank = (base.hx - river.hx) / 2, furniture = "furniture" as const;
+  const solids: SolidBody[] = [-1, 1].map(side => ({ id: `candy:bank-${side < 0 ? "left" : "right"}`, kind: "block" as const, px: side * (river.hx + bank), py: base.top / 2, pz: 0, hx: bank, hy: base.top / 2, hz: base.hz, surface: furniture }));
+  // The deck's arch as four ramps rising to the crown, thin enough to swim under.
+  const step = bridge.hx / 2;
+  for (const side of [-1, 1] as const) for (const k of [0, 1]) {
+    const outer = bridge.hx - k * step, inner = outer - step, low = bridgeDeckTop(outer), high = bridgeDeckTop(inner);
+    solids.push({ id: `candy:deck-${side < 0 ? "left" : "right"}-${k}`, kind: "ramp", px: side * (outer + inner) / 2, py: (low + high) / 2, pz: 0, hx: step / 2, hy: (high - low) / 2, hz: bridge.hz,
+      surface: furniture, thickness: bridge.thickness, ...(side > 0 ? { slope: -1 as const } : {}) });
+  }
+  // Rails keep walkers on the deck. Their guard starts just above the crown, clear of the broad
+  // contact radius of anything wading underneath (5.5 cm for a mascot).
+  const railBottom = bridgeDeckTop(0) + .006, railTop = bridgeDeckTop(0) + bridge.railLift;
+  for (const z of [-1, 1]) solids.push({ id: `candy:rail-${z < 0 ? "back" : "front"}`, kind: "block", px: 0, py: (railBottom + railTop) / 2, pz: z * Math.abs(posts[0][1]), hx: bridge.hx, hy: (railTop - railBottom) / 2, hz: .004, surface: furniture });
+  posts.forEach(([x, z], i) => solids.push({ id: `candy:post-${i}`, kind: "post", px: x, py: base.top + (post.height + post.cap) / 2, pz: z, hx: post.radius + .002, hy: (post.height + post.cap) / 2, hz: post.radius + .002, surface: furniture }));
+  trees.forEach(([x, z], i) => solids.push({ id: `candy:trunk-${i}`, kind: "post", px: x, py: base.top + tree.trunkHeight / 2, pz: z, hx: tree.trunkBottom, hy: tree.trunkHeight / 2, hz: tree.trunkBottom, surface: furniture }));
+  gumdrops.forEach(([x, z], i) => solids.push({ id: `candy:gumdrop-${i}`, kind: "post", px: x, py: base.top + gumdrop.height / 2, pz: z, hx: gumdrop.radius * .9, hy: gumdrop.height / 2, hz: gumdrop.radius * .9, surface: furniture }));
+  return solids;
+}
+
 export function sceneSolids(document: Readonly<SceneDocument>): SolidBody[] {
   const props = document.objects.filter(object => object.prop).map(object => solidFromPosition(object.id, object.prop!, object.position, object.geometry.size));
+  if (hasCandy(document.floor)) return [...props, ...candySolids()];
   if (!hasSalon(document.floor)) return props;
   const dz = salonShiftZ(document.floor);
   return [

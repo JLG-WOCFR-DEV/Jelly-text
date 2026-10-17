@@ -16,7 +16,7 @@ try{
  const glass=await page.locator('.shell .toolbar').evaluate(node=>{const s=getComputedStyle(node);return {backdrop:s.backdropFilter||s.webkitBackdropFilter,background:s.backgroundImage.slice(0,40),color:s.color};});
  report.glass=glass;assert(/blur/.test(glass.backdrop),'the toolbar is frosted glass');
  await shot('01-barre-verre-accueil',glass);
- await page.getByTestId('help-dismiss').click();
+ {const dismiss=page.getByTestId('help-dismiss');if(await dismiss.isVisible())await dismiss.click();}
  await page.getByTestId('open-add').click();await page.waitForTimeout(140);await shot('02-ajouter-rebond');await page.waitForTimeout(400);await shot('03-ajouter-verre');
  await page.keyboard.press('Escape');
  await page.getByTestId('settings').click();await page.locator('.panel-nav').getByRole('button',{name:'Mascotte',exact:true}).click();await page.waitForTimeout(500);await shot('04-panneau-verre');

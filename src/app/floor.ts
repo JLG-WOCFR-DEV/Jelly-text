@@ -11,5 +11,8 @@ export function hasBasin(floor: FloorKind): boolean { return floor === "pool" ||
 export const SALON_POOL_SHIFT_Z = -.05;
 export function salonShiftZ(floor: FloorKind): number { return floor === "salon-pool" ? SALON_POOL_SHIFT_Z : 0; }
 
+/** The candy-river diorama: cream banks, a flowing rose canal, a licorice bridge. */
+export function hasCandy(floor: FloorKind): boolean { return floor === "candy"; }
+
 /** Adding a basin keeps the living room when there is one. */
 export function floorWithBasin(floor: FloorKind): FloorKind { return hasSalon(floor) ? "salon-pool" : "pool"; }

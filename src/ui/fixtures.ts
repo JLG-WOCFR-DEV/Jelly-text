@@ -6,6 +6,7 @@ import { DEFAULT_MASCOT_SHAPE, MASCOT_SHAPES, mascotShapeBounds } from "../sdf/m
 import { LETTER } from "../constants.ts";
 import { BASIN } from "../physics/water.ts";
 import { SALON_POOL_SHIFT_Z } from "../app/floor.ts";
+import { CANDY } from "../physics/candy-layout.ts";
 
 /** Explicit conversion from diagnostic descriptions to the editable v1 document. */
 export const UI_SCENES = SCENE_FIXTURES.map((fixture) => {
@@ -107,6 +108,19 @@ plunge.objects = [
 ];
 plunge.cursorX = .08;
 UI_SCENES.push({ id: "plunge", title: plunge.name, description: "Le bassin s’est installé au salon. Le fantôme attend sur le canapé : incarne-le et plonge.", laboratoryCompatible: false, document: validateScene(plunge) });
+
+// The candy river: the ghost on one bank, the candy on the other, and a letter drifting downstream.
+const river = createDefaultDocument();
+river.name = "Rivière rose"; river.floor = "candy"; river.fusionMode = "contact"; river.text = "J";
+river.camera = { position: [.42, .53, .78], target: [0, .07, 0] };
+const bonbon = RECIPES.find(recipe => recipe.id === "bonbon")!;
+river.objects = [
+  { id: "river-ghost", char: "blob", mascot: true, mascotShape: DEFAULT_MASCOT_SHAPE, flavor: DEFAULT_FLAVOR, recipeId: "jelly", position: [-.2, CANDY.base.top + .05, .06], geometry: clone(river.defaults.geometry), parameters: clone(river.defaults.parameters) },
+  { id: "river-candy", char: "blob", mascot: true, mascotShape: "mochi", flavor: "strawberry", recipeId: "bonbon", position: [.2, CANDY.base.top + .05, -.06], geometry: { ...river.defaults.geometry, size: .85 }, parameters: clone(bonbon.parameters) },
+  { id: "river-j", char: "J", flavor: "yuzu", recipeId: "jelly", position: [0, .06, -.24], geometry: { ...river.defaults.geometry, size: .7 }, parameters: clone(river.defaults.parameters) },
+];
+river.cursorX = .1;
+UI_SCENES.push({ id: "river", title: river.name, description: "Un diorama en sucre : une eau rose qui coule, un pont en réglisse, des arbres en barbe à papa. Les bonbons marchent dans l’eau.", laboratoryCompatible: false, document: validateScene(river) });
 
 export function sceneForUI(id: string): SceneDocument | null {
   const scene = UI_SCENES.find((fixture) => fixture.id === id);

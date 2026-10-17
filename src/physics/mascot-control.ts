@@ -38,6 +38,8 @@ function hopTarget(body: JellyBody, solids: readonly SolidBody[], half: number, 
       if (solid.surface !== "furniture") continue;
       const top = heightOnSolid(solid, ax, az);
       if (top === null || top <= feet + MIN_STEP) continue;
+      // Beneath a bridge deck there is nothing to hop onto.
+      if (solid.thickness !== undefined && feet < top - solid.thickness - .01) continue;
       if (top - feet > HOP_MAX) { if (trigger) return null; continue; }
       if (trigger || target !== null) target = Math.max(target ?? top, top);
     }

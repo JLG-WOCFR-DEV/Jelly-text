@@ -66,7 +66,7 @@ for (const line of requiredLines) {
   assert(spoken(picker.element).includes(line), `scene catalog includes ${line}`);
 }
 const discoveryIds = [...picker.element.querySelectorAll('[data-testid="scene-discovery"] button')].map((node) => (node as HTMLElement).dataset.scene);
-assert(discoveryIds.slice(0,5).join() === "mascot,plunge,duo,jelly,blob" && discoveryIds.includes("squeeze") && discoveryIds.includes("shapes"), "the living-room basin follows the mascot; the family and narrow passage stay exposed");
+assert(discoveryIds.slice(0,6).join() === "mascot,river,plunge,duo,jelly,blob" && discoveryIds.includes("squeeze") && discoveryIds.includes("shapes"), "the living-room basin follows the mascot; the family and narrow passage stay exposed");
 const tests = picker.element.querySelector('[data-testid="scene-tests"]') as HTMLElement;
 const testsToggle = picker.element.querySelector('[data-testid="scene-tests-toggle"]') as HTMLButtonElement;
 assert(tests.hidden && tests.inert && testsToggle.getAttribute("aria-expanded") === "false", "load tests start folded");
