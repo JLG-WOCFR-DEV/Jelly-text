@@ -1,4 +1,4 @@
-import { GRAFT_SECONDS, GRAFT_TEAR, JellyWorld, type BodyEvent, type GrabState } from "../src/physics/world.ts";
+import { FACE_CLEAR, GRAFT_SECONDS, GRAFT_TEAR, JellyWorld, seatBesideFace, type BodyEvent, type GrabState } from "../src/physics/world.ts";
 import { bodyHalfHeight } from "../src/sdf/field.ts";
 import { PHYS } from "../src/constants.ts";
 import { unyawWorldXZ } from "../src/sdf/mascot-profile.ts";
@@ -24,6 +24,12 @@ function chimera(fusion: "contact" | "off" = "contact") {
 
 const { world, mascot, letter, events } = chimera();
 assert(events.length === 1 && events[0]!.type === "graft" && events[0]!.id === mascot.id && events[0]!.letter === letter.id, "a letter stuck to the walking mascot becomes part of it, once");
+const faceAngle = () => { const link = world.links.find(item => item.graft)!; return Math.abs(Math.atan2(link.graft!.lx, link.graft!.lz)); };
+assert(faceAngle() >= FACE_CLEAR - 1e-6, `a letter grafted in front slides beside the face (${(faceAngle() * 180 / Math.PI).toFixed(0)}°)`);
+const kept = seatBesideFace(.04, -.01, .3);
+assert(kept.sx === .04 && kept.sz === -.01 && kept.syaw === .3, "a part already beside or behind keeps its seat");
+const moved = seatBesideFace(.005, .05, 0);
+assert(Math.abs(Math.hypot(moved.sx, moved.sz) - Math.hypot(.005, .05)) < 1e-12 && Math.abs(Math.atan2(moved.sx, moved.sz)) >= FACE_CLEAR, "a front seat turns around the body at the same distance");
 const local = () => { const [x, z] = unyawWorldXZ(letter.px - mascot.px, letter.pz - mascot.pz, mascot.yaw); return [x, letter.py - mascot.py, z]; };
 const seat = local();
 tick(world, 2, () => { mascot.control = { x: 1, z: 0, running: true, jump: false }; });
@@ -64,6 +70,22 @@ const a = pair.spawn("O", "lime", true)!, b = pair.spawn("O", "yuzu", true)!; a.
 tick(pair, GRAFT_SECONDS * 3);
 assert(!grafts.length, "two letters fuse but never graft");
 assert(chimera("off").events.length === 0, "fusion off keeps the mascot and letters apart");
+
+// One rigid creature: a wall overlapping the part pushes the whole chimera out, by the same amount.
+{
+  const { world: walled, mascot: hero, letter: part } = chimera();
+  tick(walled, 1, () => { hero.control = null; });
+  const out = Math.hypot(part.px - hero.px, part.pz - hero.pz), nx = (part.px - hero.px) / out, nz = (part.pz - hero.pz) / out;
+  // A thin slab across the line from the mascot to its part, two centimetres into the part.
+  const wall = { id: "wall", kind: "block" as const, px: part.px + nx * .01, py: .2, pz: part.pz + nz * .01, hx: Math.abs(nx) > Math.abs(nz) ? .004 : .3, hy: .2, hz: Math.abs(nx) > Math.abs(nz) ? .3 : .004, surface: "wall" as const };
+  const offset = [part.px - hero.px, part.pz - hero.pz], heroBefore = [hero.px, hero.pz];
+  walled.solids = [wall];
+  tick(walled, .5, () => { hero.control = null; });
+  const moved = Math.hypot(hero.px - heroBefore[0]!, hero.pz - heroBefore[1]!);
+  assert(moved > .008, `the wall pushes the mascot back through its part (${moved.toFixed(4)} m)`);
+  assert(Math.abs(part.px - hero.px - offset[0]!) < .002 && Math.abs(part.pz - hero.pz - offset[1]!) < .002, "the part keeps its seat while the creature is pushed");
+  assert(walled.links.some(link => link.graft), "the chimera holds together against the wall");
+}
 
 // The goal counts it anywhere.
 const tracker = new ChallengeTracker();

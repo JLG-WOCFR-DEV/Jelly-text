@@ -32,7 +32,12 @@ Les recettes `review-ergonomie`, `review-play-first` et `review-salon-basin` rep
 
 `verify-chimera` (12 assertions : greffe unique en marchant dans un J, place gardée en tournant, saut commun, col dessiné, instantané rejoué à l'identique, petite traction sans effet, arrachage, lettres seules, fusion coupée, défi). Dans `verify-physics`, un contact bref se défait en reculant ; un contact long donne une chimère qui recule avec la mascotte. Puis `npm run check`.
 
+## Suite du même jour
+
+- **Une seule créature rigide.** La lettre greffée subit les poussées latérales des murs, des meubles et des obstacles (`updateSolidContacts`), et la mascotte est décalée du même vecteur ; sa vitesse vers l'obstacle est annulée. Test : un mur qui chevauche la lettre de 2 cm repousse la mascotte d'au moins 8 mm et la lettre garde sa place. Sans la correction, ce test échoue (0 mm).
+- **Le visage reste visible.** Une lettre greffée à moins de 55° de l'axe du visage glisse en 0,4 s environ jusqu'à 72° sur le côté le plus proche, à la même distance (instantanément en mouvement réduit).
+- **Greffe au repos.** Le critère de contact accepte aussi un col court (étirement ≤ 1,3) : posée contre le fantôme, la lettre restait soudée à quelques millimètres sans jamais compter comme collée. Une lettre traînée en reculant dépasse cet étirement et se détache toujours (`verify-physics`).
+
 ## Limites
 
-- Les collisions d'une lettre greffée avec les murs et les meubles ne sont pas calculées : elle peut traverser un meuble que la mascotte frôle.
-- Une lettre greffée devant le visage peut le masquer.
+- La lettre greffée ne se pose pas sur le dessus d'un meuble : seules ses faces latérales sont repoussées.

@@ -47,6 +47,17 @@ export type BodyEventKind = "grab" | "release" | "impact" | "settled" | "crouch"
 export const GRAFT_SECONDS = 1.5;
 /** Pulling a grafted letter this far from its seat tears it off. */
 export const GRAFT_TEAR = .035;
+/** A part grafted within this angle of the face slides to the nearest side, never covering it. */
+export const FACE_CLEAR = 55 * Math.PI / 180;
+const SIDE_SEAT = 72 * Math.PI / 180, SEAT_RATE = 8;
+
+/** Seat a graft beside the face: keep its distance and height, turn it around the body if it sits in front. */
+export function seatBesideFace(lx: number, lz: number, yaw: number): { sx: number; sz: number; syaw: number } {
+  const angle = Math.atan2(lx, lz), radius = Math.hypot(lx, lz);
+  if (Math.abs(angle) >= FACE_CLEAR || radius < 1e-6) return { sx: lx, sz: lz, syaw: yaw };
+  const side = (angle < 0 ? -1 : 1) * SIDE_SEAT;
+  return { sx: Math.sin(side) * radius, sz: Math.cos(side) * radius, syaw: yaw + side - angle };
+}
 /** `speed` is the closing speed of an impact, in m/s. `letter` is the body a mascot gulps or swallowed. */
 export type BodyEvent = { type: BodyEventKind; id: number; speed?: number; intensity?: number; letter?: number };
 export type BodySnapshot = Omit<JellyBody, "makeCage" | "toSample">;
@@ -571,16 +582,24 @@ export class JellyWorld {
       this.sleepCheck(body, grab);
     }
 
-    for (const link of [...this.links]) if (link.graft) this.carryGraft(link, grab);
+    for (const link of [...this.links]) if (link.graft) this.carryGraft(link, grab, dt, reduced);
     this.bodies = this.bodies.filter((b) => b.slurp < 0.98 || b.swallowedBy);
     const live = new Set(this.bodies.map((b) => b.id));
     this.links = this.links.filter((l) => live.has(l.a) && live.has(l.b));
   }
 
   /** The guest sits where it was grafted, turned with the host; a hand pulling it far enough tears it off. */
-  private carryGraft(link: Link, grab: GrabState | null): void {
+  private carryGraft(link: Link, grab: GrabState | null, dt: number, reduced: boolean): void {
     const graft = link.graft!, host = this.bodies.find(body => body.id === graft.host), guest = this.bodies.find(body => body.id === graft.guest);
     if (!host || !guest) return;
+    // Slide around the body towards the seat beside the face (instantly in reduced motion).
+    if (graft.sx !== undefined && graft.sz !== undefined && graft.syaw !== undefined) {
+      const k = reduced ? 1 : 1 - Math.exp(-SEAT_RATE * dt), radius = Math.hypot(graft.lx, graft.lz);
+      const from = Math.atan2(graft.lx, graft.lz), to = Math.atan2(graft.sx, graft.sz);
+      const angle = from + (to - from) * k;
+      graft.lx = Math.sin(angle) * radius; graft.lz = Math.cos(angle) * radius; graft.yaw += (graft.syaw - graft.yaw) * k;
+      if (Math.abs(to - angle) < 1e-4) { graft.lx = graft.sx; graft.lz = graft.sz; graft.yaw = graft.syaw; delete graft.sx; delete graft.sz; delete graft.syaw; }
+    }
     const [ox, oz] = yawWorldXZ(graft.lx, graft.lz, host.yaw);
     const x = host.px + ox, y = host.py + graft.ly, z = host.pz + oz;
     if (grab && grab.bodyId === guest.id) {
@@ -595,6 +614,14 @@ export class JellyWorld {
     guest.vx = host.vx; guest.vy = host.vy; guest.vz = host.vz;
     guest.yaw = host.yaw + graft.yaw;
     guest.asleep = host.asleep; guest.sleepTimer = host.sleepTimer;
+    // One rigid creature: a wall or a sofa pushing the part pushes the mascot just as much.
+    updateSolidContacts(guest, this.solids, dt, reduced);
+    const dx = guest.px - x, dz = guest.pz - z, push = Math.hypot(dx, dz);
+    if (push > 1e-7) {
+      host.px += dx; host.pz += dz;
+      const nx = dx / push, nz = dz / push, into = host.vx * nx + host.vz * nz;
+      if (into < 0) { host.vx -= nx * into; host.vz -= nz * into; guest.vx = host.vx; guest.vz = host.vz; }
+    }
   }
 
   /** Authoring drags also conform while paused; this changes no simulation time. */
@@ -870,16 +897,17 @@ export class JellyWorld {
       link.damage=clamp((link.damage??0)+(strained?dt/(.055+adhesion*.09):-dt/.2),0,1);
       link.neckSteps=Math.round(link.damage*(SMOOTH.neckHoldSteps));
       link.state=strained?'stretched':link.growth<1?'growing':'adhesion';
-      // Chimera: a letter whose surface stays against the mascot becomes part of it. Dragged behind
-      // on a neck, its surface leaves hers: it is only following, and walking away still breaks the joint.
-      const touching=currentContact.has(this.pairKey(a.id,b.id));
+      // Chimera: a letter that stays against the mascot becomes part of it, whether the surfaces touch
+      // or rest a few millimetres apart on a short neck. Dragged behind on a long neck, it is only
+      // following, and walking away still breaks the joint.
+      const touching=currentContact.has(this.pairKey(a.id,b.id))||stretch<=1.3;
       const settledTogether=mascotMix&&touching&&link.state==='adhesion'&&link.damage<.05&&!bodyA.grabbing&&!bodyB.grabbing;
       link.adhered=settledTogether?(link.adhered??0)+dt:0;
       if(link.adhered>=GRAFT_SECONDS){
         const host=bodyA.mascot?bodyA:bodyB,guest=host===bodyA?bodyB:bodyA;
         if(!guest.mascot&&!guest.swallowedBy){
           const [lx,lz]=unyawWorldXZ(guest.px-host.px,guest.pz-host.pz,host.yaw);
-          link.graft={host:host.id,guest:guest.id,lx,ly:guest.py-host.py,lz,yaw:guest.yaw-host.yaw};
+          link.graft={host:host.id,guest:guest.id,lx,ly:guest.py-host.py,lz,yaw:guest.yaw-host.yaw,...seatBesideFace(lx,lz,guest.yaw-host.yaw)};
           this.emit({type:"graft",id:host.id,letter:guest.id});
         }
       }
