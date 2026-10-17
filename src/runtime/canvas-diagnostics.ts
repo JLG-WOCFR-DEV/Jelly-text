@@ -93,6 +93,7 @@ export function createCanvasDiagnostics(ports:CanvasDiagnosticsPorts){
     if(metrics?.allocatedBufferBytes!=null)dataset.allocated=String(metrics.allocatedBufferBytes);
     else delete dataset.allocated;
     dataset.tethers=String(host.tethers().length);
+    dataset.grafts=String(host.hybrid?.world.links.filter(link=>link.graft).length??0);
     dataset.geometries=String(ports.memory().geometries);
     dataset.textures=String(ports.memory().textures);
     const bodyEvent=host.hybrid?.world.lastEvent;

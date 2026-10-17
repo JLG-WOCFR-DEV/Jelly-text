@@ -13,7 +13,7 @@
     },
     {
       "name": "02-bond-sur-assise",
-      "mascot": "-0.160,0.137,-0.252,-2.717",
+      "mascot": "-0.157,0.137,-0.245,-2.717",
       "floor": "salon",
       "grounded": "1",
       "floating": "0",
@@ -22,7 +22,7 @@
     },
     {
       "name": "03-salon-avec-bassin",
-      "mascot": "-0.168,0.110,-0.269,-2.717",
+      "mascot": "-0.170,0.110,-0.275,-2.717",
       "floor": "salon-pool",
       "grounded": "1",
       "floating": "4",
@@ -40,7 +40,7 @@
     },
     {
       "name": "05-plouf",
-      "mascot": "-0.018,0.086,-0.054,0.361",
+      "mascot": "-0.019,0.082,-0.058,0.361",
       "floor": "salon-pool",
       "grounded": "0",
       "floating": "2",
@@ -49,7 +49,7 @@
     },
     {
       "name": "06-sortie-du-bassin",
-      "mascot": "0.249,0.036,0.668,0.361",
+      "mascot": "0.220,0.036,0.592,0.361",
       "floor": "salon-pool",
       "grounded": "1",
       "floating": "1",

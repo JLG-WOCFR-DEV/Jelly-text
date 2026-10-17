@@ -57,5 +57,5 @@ assert(new ChallengeLog(store).done().has("seat") && JSON.parse(data.get(CHALLEN
 log.reset(); assert(new ChallengeLog(store).done().size === 0, "Recommencer clears it");
 const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
 const quiet = new ChallengeLog(broken); assert(quiet.complete("snack") && quiet.done().has("snack"), "blocked storage still records the visit");
-assert(CHALLENGES.length === 6 && CHALLENGES.every(item => item.label.length <= 32), "six short goals");
+assert(CHALLENGES.length === 7 && CHALLENGES.every(item => item.label.length <= 32), "seven short goals");
 console.log(`verify-challenges: ${assertions} assertions passed`);

@@ -42,7 +42,11 @@ export const DEFAULT_WORLD_CONFIG: Readonly<WorldConfig> = Object.freeze({
   fusionMode: "contact", softness: .45, adhesion: .55, melt: .25, preserveLetters: .85,
   size: 1, spacing: LETTER.cursorGap, thickness: 1, roundness: 1,
 });
-export type BodyEventKind = "grab" | "release" | "impact" | "settled" | "crouch" | "launch" | "gulp" | "swallow" | "waveLift" | "waveHit" | "waterEnter";
+export type BodyEventKind = "grab" | "release" | "impact" | "settled" | "crouch" | "launch" | "gulp" | "swallow" | "waveLift" | "waveHit" | "waterEnter" | "graft" | "tear";
+/** A letter stuck this long to a mascot, without strain, becomes part of it. */
+export const GRAFT_SECONDS = 1.5;
+/** Pulling a grafted letter this far from its seat tears it off. */
+export const GRAFT_TEAR = .035;
 /** `speed` is the closing speed of an impact, in m/s. `letter` is the body a mascot gulps or swallowed. */
 export type BodyEvent = { type: BodyEventKind; id: number; speed?: number; intensity?: number; letter?: number };
 export type BodySnapshot = Omit<JellyBody, "makeCage" | "toSample">;
@@ -483,6 +487,7 @@ export class JellyWorld {
     }
     this.applyLinkSprings(dt);
     this.updateFusion();
+    const carried = new Set(this.links.filter(link => link.graft).map(link => link.graft!.guest));
 
     for (const body of this.bodies) {
       if (body.gulp > 0) body.gulp = Math.max(0, body.gulp - dt / (SWALLOW_SECONDS + .25));
@@ -508,6 +513,8 @@ export class JellyWorld {
         body.scale = mix(body.scale, 0.08, reduced ? 0.4 : 0.12);
         continue;
       }
+      // A grafted part moves with its mascot (below), unless a hand is pulling it off.
+      if (carried.has(body.id) && !(grab && grab.bodyId === body.id)) { this.integrateSquash(body, dt, reduced); continue; }
       const poked = !!touch && touch.bodyId === body.id && !(grab && grab.bodyId === body.id);
       if (body.control) stepMascotControl(body, this.solids, this.grounded(body), this.swimming(body), dt, this.basin);
       // A finger poke has to wake a sleeper, otherwise the cage never leans and never relaxes.
@@ -564,9 +571,30 @@ export class JellyWorld {
       this.sleepCheck(body, grab);
     }
 
+    for (const link of [...this.links]) if (link.graft) this.carryGraft(link, grab);
     this.bodies = this.bodies.filter((b) => b.slurp < 0.98 || b.swallowedBy);
     const live = new Set(this.bodies.map((b) => b.id));
     this.links = this.links.filter((l) => live.has(l.a) && live.has(l.b));
+  }
+
+  /** The guest sits where it was grafted, turned with the host; a hand pulling it far enough tears it off. */
+  private carryGraft(link: Link, grab: GrabState | null): void {
+    const graft = link.graft!, host = this.bodies.find(body => body.id === graft.host), guest = this.bodies.find(body => body.id === graft.guest);
+    if (!host || !guest) return;
+    const [ox, oz] = yawWorldXZ(graft.lx, graft.lz, host.yaw);
+    const x = host.px + ox, y = host.py + graft.ly, z = host.pz + oz;
+    if (grab && grab.bodyId === guest.id) {
+      if (Math.hypot(guest.px - x, guest.py - y, guest.pz - z) <= GRAFT_TEAR) return;
+      this.links = this.links.filter(other => other !== link);
+      this.cooldowns.set(this.pairKey(host.id, guest.id), .8); this.contactAges.delete(this.pairKey(host.id, guest.id));
+      this.wake(host); this.emit({ type: "tear", id: host.id, letter: guest.id });
+      return;
+    }
+    const half = bodyHalfHeight(guest.toSample()), floor = this.basin ? basinFloor(x, z) : PHYS.floor;
+    guest.px = x; guest.py = Math.max(y, floor + half); guest.pz = z;
+    guest.vx = host.vx; guest.vy = host.vy; guest.vz = host.vz;
+    guest.yaw = host.yaw + graft.yaw;
+    guest.asleep = host.asleep; guest.sleepTimer = host.sleepTimer;
   }
 
   /** Authoring drags also conform while paused; this changes no simulation time. */
@@ -787,6 +815,7 @@ export class JellyWorld {
   private pairKey(a:number,b:number):string {return a<b?`${a}:${b}`:`${b}:${a}`;}
   private updateLinks(samples: BodySample[], reduced: boolean, dt:number): void {
     const byId=new Map(this.bodies.map(b=>[b.id,b])), sampleById=new Map(samples.map(b=>[b.id,b]));
+    const grafted=new Set(this.links.filter(link=>link.graft).map(link=>this.pairKey(link.a,link.b)));
     for(const [key,time] of this.cooldowns){if(time<=dt)this.cooldowns.delete(key);else this.cooldowns.set(key,time-dt);}
     // Spatial hash broad phase; cell size bounds every body's diameter.
     const reach=(s:BodySample)=>Math.max(s.radius,bodyHalfHeight(s)+.008);
@@ -797,7 +826,7 @@ export class JellyWorld {
       for(let x=gx-1;x<=gx+1;x++)for(let y=gy-1;y<=gy+1;y++)for(let z=gz-1;z<=gz+1;z++)for(const b of buckets.get(`${x},${y},${z}`)??[]){
         if(a.slurp>.5||b.slurp>.5||pairDistance(a,b)>reach(a)+reach(b)+.012)continue;
         const bodyA=byId.get(a.id)!,bodyB=byId.get(b.id)!,key=this.pairKey(a.id,b.id);
-        if(bodyA.swallowedBy||bodyB.swallowedBy)continue;
+        if(bodyA.swallowedBy||bodyB.swallowedBy||grafted.has(key))continue;
         const linked=this.links.some(l=>this.pairKey(l.a,l.b)===key);
         const signatureOf=(s:BodySample)=>[s.px,s.py,s.pz,s.scale,s.squash,s.slurp,s.geometry?.size,s.geometry?.thickness,s.geometry?.roundness,...(s.cage?.displacements??[])].join(',');
         const signature=signatureOf(a)+'|'+signatureOf(b),cached=this.contactCache.get(key);
@@ -829,6 +858,7 @@ export class JellyWorld {
       const a=sampleById.get(link.a),b=sampleById.get(link.b),bodyA=byId.get(link.a),bodyB=byId.get(link.b);if(!a||!b||!bodyA||!bodyB)continue;
       if(bodyA.config.fusionMode==='off'||bodyB.config.fusionMode==='off'||!canFuseIdentities(bodyA,bodyB))continue;
       link.age=(link.age??0)+dt;
+      if(link.graft){link.growth=1;link.damage=0;link.neckSteps=0;link.state='adhesion';keep.push(link);continue;}
       const slow=bodyA.config.fusionMode==='slow'||bodyB.config.fusionMode==='slow';
       const mascotMix=!!bodyA.mascot||!!bodyB.mascot;
       link.growth=clamp(link.age/(slow?.85:(mascotMix?.12:.22)),0,1);
@@ -840,6 +870,19 @@ export class JellyWorld {
       link.damage=clamp((link.damage??0)+(strained?dt/(.055+adhesion*.09):-dt/.2),0,1);
       link.neckSteps=Math.round(link.damage*(SMOOTH.neckHoldSteps));
       link.state=strained?'stretched':link.growth<1?'growing':'adhesion';
+      // Chimera: a letter whose surface stays against the mascot becomes part of it. Dragged behind
+      // on a neck, its surface leaves hers: it is only following, and walking away still breaks the joint.
+      const touching=currentContact.has(this.pairKey(a.id,b.id));
+      const settledTogether=mascotMix&&touching&&link.state==='adhesion'&&link.damage<.05&&!bodyA.grabbing&&!bodyB.grabbing;
+      link.adhered=settledTogether?(link.adhered??0)+dt:0;
+      if(link.adhered>=GRAFT_SECONDS){
+        const host=bodyA.mascot?bodyA:bodyB,guest=host===bodyA?bodyB:bodyA;
+        if(!guest.mascot&&!guest.swallowedBy){
+          const [lx,lz]=unyawWorldXZ(guest.px-host.px,guest.pz-host.pz,host.yaw);
+          link.graft={host:host.id,guest:guest.id,lx,ly:guest.py-host.py,lz,yaw:guest.yaw-host.yaw};
+          this.emit({type:"graft",id:host.id,letter:guest.id});
+        }
+      }
       if(link.damage>=1){
         this.cooldowns.set(this.pairKey(a.id,b.id),.45+adhesion*.35);this.contactAges.delete(this.pairKey(a.id,b.id));
         const dist=pairDistance(a,b)||1;const impulse=reduced?.035:.09;
@@ -883,7 +926,8 @@ export class JellyWorld {
     for(const link of this.links){const a=byId.get(link.a),b=byId.get(link.b);if(!a||!b||a.slurp>.5||b.slurp>.5)continue;
       const ca=bodies.get(a.id)!.config,cb=bodies.get(b.id)!.config;
       const mascotMix=bodies.get(a.id)!.mascot||bodies.get(b.id)!.mascot;
-      const preserve=mascotMix?Math.min(ca.preserveLetters,cb.preserveLetters)*0.28:Math.max(ca.preserveLetters,cb.preserveLetters);
+      // A graft melts the seam further: one creature rather than two bodies touching.
+      const preserve=(mascotMix?Math.min(ca.preserveLetters,cb.preserveLetters)*0.28:Math.max(ca.preserveLetters,cb.preserveLetters))*(link.graft?.4:1);
       const aa=worldAnchor(a,link.anchorA??[0,0,0]),bb=worldAnchor(b,link.anchorB??[0,0,0]);
       const growth=Math.sqrt(link.growth??1),damage=link.damage??0;
       const base=Math.min(a.radius,b.radius)*mix(.17,.52,1-preserve);

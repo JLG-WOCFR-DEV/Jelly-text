@@ -5,8 +5,8 @@
     {
       "name": "01-barre-320",
       "rail": {
-        "scroll": 266,
-        "client": 266
+        "scroll": 264,
+        "client": 264
       },
       "pageScroll": 0,
       "small": []
@@ -14,8 +14,8 @@
     {
       "name": "01-barre-360",
       "rail": {
-        "scroll": 306,
-        "client": 306
+        "scroll": 304,
+        "client": 304
       },
       "pageScroll": 0,
       "small": []
@@ -23,8 +23,8 @@
     {
       "name": "01-barre-390",
       "rail": {
-        "scroll": 336,
-        "client": 336
+        "scroll": 334,
+        "client": 334
       },
       "pageScroll": 0,
       "small": []
@@ -35,8 +35,8 @@
     {
       "name": "01-barre-414",
       "rail": {
-        "scroll": 360,
-        "client": 360
+        "scroll": 358,
+        "client": 358
       },
       "pageScroll": 0,
       "small": []
@@ -44,8 +44,8 @@
     {
       "name": "01-barre-600",
       "rail": {
-        "scroll": 546,
-        "client": 546
+        "scroll": 544,
+        "client": 544
       },
       "pageScroll": 0,
       "small": []
@@ -83,7 +83,7 @@
     },
     {
       "name": "09-carte-defis",
-      "count": "1 / 6"
+      "count": "1 / 7"
     }
   ],
   "colourUndo": "Annuler : Changer la couleur",

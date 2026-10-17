@@ -1,0 +1,71 @@
+import { GRAFT_SECONDS, GRAFT_TEAR, JellyWorld, type BodyEvent, type GrabState } from "../src/physics/world.ts";
+import { bodyHalfHeight } from "../src/sdf/field.ts";
+import { PHYS } from "../src/constants.ts";
+import { unyawWorldXZ } from "../src/sdf/mascot-profile.ts";
+import { ChallengeTracker } from "../src/services/challenges.ts";
+
+let assertions = 0;
+function assert(ok: unknown, message: string): void { assertions++; if (!ok) throw new Error(message); }
+const tick = (world: JellyWorld, seconds: number, each?: () => void) => { for (let i = 0; i < Math.round(seconds / PHYS.step); i++) { each?.(); world.step(null, false); } };
+
+/** A ghost walks into a J: pushed, stuck, then part of it. */
+function chimera(fusion: "contact" | "off" = "contact") {
+  const world = new JellyWorld(), events: BodyEvent[] = [];
+  world.configureDefaults({ fusionMode: fusion });
+  const mascot = world.spawnBlob("blueberry", true)!; mascot.mascot = true; mascot.mascotShape = "ghost"; mascot.cage = mascot.makeCage();
+  mascot.px = mascot.pz = 0; mascot.py = bodyHalfHeight(mascot.toSample());
+  const letter = world.spawn("J", "lime", true)!; letter.px = 0; letter.pz = -.07; letter.scale = 1; letter.py = bodyHalfHeight(letter.toSample()) + .002;
+  world.onBodyEvent = event => { if (event.type === "graft" || event.type === "tear") events.push(event); };
+  tick(world, 1);
+  let graftedAt = -1;
+  tick(world, 3, () => { mascot.control = { x: 0, z: -1, running: false, jump: false }; if (graftedAt < 0 && events.length) graftedAt = world.samples().length; });
+  return { world, mascot, letter, events };
+}
+
+const { world, mascot, letter, events } = chimera();
+assert(events.length === 1 && events[0]!.type === "graft" && events[0]!.id === mascot.id && events[0]!.letter === letter.id, "a letter stuck to the walking mascot becomes part of it, once");
+const local = () => { const [x, z] = unyawWorldXZ(letter.px - mascot.px, letter.pz - mascot.pz, mascot.yaw); return [x, letter.py - mascot.py, z]; };
+const seat = local();
+tick(world, 2, () => { mascot.control = { x: 1, z: 0, running: true, jump: false }; });
+const turned = local();
+assert(turned.every((value, i) => Math.abs(value - seat[i]!) < .003), `the part keeps its seat and turns with the mascot: ${seat} → ${turned}`);
+assert(Math.abs(mascot.px) > .2, "the chimera runs at full speed instead of pushing the letter");
+mascot.control = { x: 0, z: 0, running: false, jump: true }; tick(world, .3);
+assert(letter.py - bodyHalfHeight(letter.toSample()) > .03, "the part jumps with the mascot");
+tick(world, 1.5, () => { mascot.control = { x: 0, z: 0, running: false, jump: false }; });
+assert(world.tethers().some(t => (t.a === mascot.id && t.b === letter.id) || (t.a === letter.id && t.b === mascot.id)), "the seam stays drawn as one surface");
+
+// Undo and replay: the graft is part of the world checkpoint and replays identically.
+const checkpoint = world.snapshot();
+tick(world, 1, () => { mascot.control = { x: 0, z: 1, running: false, jump: false }; });
+const first = [letter.px, letter.py, letter.pz];
+world.restore(checkpoint);
+const [m2, l2] = [world.bodies.find(b => b.id === mascot.id)!, world.bodies.find(b => b.id === letter.id)!];
+tick(world, 1, () => { m2.control = { x: 0, z: 1, running: false, jump: false }; });
+assert([l2.px, l2.py, l2.pz].every((v, i) => Math.abs(v - first[i]!) < 1e-9), "a restored checkpoint keeps the chimera and replays it exactly");
+
+// A gentle tug keeps the part; a real pull tears it off.
+m2.control = null;
+world.beginGrab(l2.id, l2.px, l2.py, l2.pz);
+const grab: GrabState = { bodyId: l2.id, targetX: l2.px, targetY: l2.py, targetZ: l2.pz, velX: 0, velY: 0, velZ: 0 };
+const pull = (distance: number) => { const [ox, oz] = [l2.px - m2.px, l2.pz - m2.pz], len = Math.hypot(ox, oz) || 1; grab.targetX = l2.px + ox / len * distance; grab.targetZ = l2.pz + oz / len * distance; for (let i = 0; i < 60; i++) world.step(grab, false); };
+const before = events.length;
+pull(GRAFT_TEAR * .4);
+assert(events.length === before && world.tethers().some(t => t.a === l2.id || t.b === l2.id), "a gentle tug does not tear the part");
+for (let k = 0; k < 6 && events.length === before; k++) pull(.03);
+assert(events.at(-1)?.type === "tear", "pulling hard tears the part off");
+world.endGrab(grab); tick(world, 1);
+assert(!world.snapshot().links.some(link => link.graft), "a torn part is free again");
+
+// Letters alone never make a chimera, and fusion off forbids it.
+const pair = new JellyWorld(); const grafts: string[] = [];
+pair.onBodyEvent = event => { if (event.type === "graft") grafts.push(event.type); };
+const a = pair.spawn("O", "lime", true)!, b = pair.spawn("O", "yuzu", true)!; a.scale = b.scale = 1; a.px = -.03; b.px = .03;
+tick(pair, GRAFT_SECONDS * 3);
+assert(!grafts.length, "two letters fuse but never graft");
+assert(chimera("off").events.length === 0, "fusion off keeps the mascot and letters apart");
+
+// The goal counts it anywhere.
+const tracker = new ChallengeTracker();
+assert(tracker.step({ floor: "wood", time: 1, px: 0, py: .03, pz: 0, half: .03, grounded: true, climbing: null, solids: [], events: ["graft"] }).join() === "chimera", "becoming a chimera is a goal on every floor");
+console.log(`verify-chimera: ${assertions} assertions passed`);

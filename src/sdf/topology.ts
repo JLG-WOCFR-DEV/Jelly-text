@@ -13,7 +13,12 @@ export type Link = {
   anchorA?: Point3; anchorB?: Point3;
   age?: number; growth?: number; damage?: number;
   state?: "adhesion" | "growing" | "stretched";
+  /** Seconds the mascot and its guest have stayed stuck without strain. */
+  adhered?: number;
+  /** Chimera: the guest is carried in the host mascot's yaw frame, as a part of it. */
+  graft?: Graft;
 };
+export type Graft = { host: number; guest: number; lx: number; ly: number; lz: number; yaw: number };
 export type SurfaceContact = { anchorA: Point3; anchorB: Point3; gap: number; penetration: number };
 export function pairDistance(a: BodySample,b: BodySample):number {return Math.hypot(a.px-b.px,a.py-b.py,a.pz-b.pz);}
 /** Two faces stay distinct. A mascot can melt into letters and drops. */

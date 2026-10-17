@@ -21,6 +21,7 @@ export const HELP_ITEMS: readonly HelpItem[] = [
   { title: "Obstacles", text: "Ajouter → Bloc ou Rampe. Collision solide, sans gelée ni fusion." },
   { title: "Machine à vagues", text: "Installe un bassin (Ajouter ou Réglages → Décor), puis Arrêt, Douce, Houle ou Tempête. Toucher le caisson change aussi le mode. En mouvement réduit, la machine est limitée à Douce." },
   { title: "Visage", text: "Le visage cligne, regarde et réagit à la marche, à la prise, au saut et au rebond. Au survol, la gelée se penche vers le pointeur. Un passage léger envoie une onde. Au relâchement, elle sonne, plus aiguë si elle est ferme." },
+  { title: "Chimère", text: "Une lettre qui reste collée à la mascotte pendant un instant devient une partie d’elle : elle la suit, saute et tourne avec elle. Tire-la fort avec Toucher pour l’arracher." },
   { title: "Fusionner", text: "Rapproche deux formes, ou marche dedans avec Incarner. Deux visages restent distincts." },
   { id: "engine", title: "Hybride", text: "Lettres souples. Cmd ou Ctrl+Z annule. La qualité Éco réduit les bulles internes." },
   { id: "laboratory", title: "Laboratoire", text: "Trois formes max. Léger est le profil proposé." },

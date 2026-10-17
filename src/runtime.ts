@@ -170,7 +170,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(body){body.swallowedBy=0;body.swallow=0;body.slurp=0;body.asleep=false;}
   };
   const onBodyEvent=(event:BodyEvent)=>{
-    if((event.type==="waterEnter"||event.type==="swallow")&&input.mode==="explore"&&event.id===explorer.mascotBody()?.id)challengeEvents.push(event.type);
+    if((event.type==="waterEnter"||event.type==="swallow"||event.type==="graft")&&input.mode==="explore"&&event.id===explorer.mascotBody()?.id)challengeEvents.push(event.type);
     if(event.type==="settled")return;
     const reaction=waterReaction(event,reducedQuery.matches);
     if(reaction){
@@ -184,6 +184,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       if(!playing&&!operation&&event.letter!==undefined)void swallow(event.id,event.letter);
       return;
     }
+    // A chimera is a little feast; tearing a part off is a small surprise.
+    if(event.type==="graft"){moods.stimulate(event.id,{type:"eat"});ring(event.id,"gulp");return;}
+    if(event.type==="tear"){moods.stimulate(event.id,{type:"poke"});ring(event.id,"release");return;}
     if(event.type==="gulp")moods.stimulate(event.id,{type:"eat"});
     if(event.type==="impact")moods.stimulate(event.id,{type:"impact",speed:event.speed??0});
     else if(event.type==="launch"||event.type==="grab"||event.type==="release")moods.stimulate(event.id,{type:event.type});
@@ -232,7 +235,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let ui:ReturnType<typeof mountChrome>|null=null;
   let last=0,lastPublish=0,ignoreDt=true,loopOrigin=0,lastCoachSample=0;
   // Living-room goals: the embodied mascot, live sessions only, on the simulation clock.
-  const challenges=new ChallengeTracker();let challengeBody=-1;const challengeEvents:("waterEnter"|"swallow")[]=[];
+  const challenges=new ChallengeTracker();let challengeBody=-1;const challengeEvents:("waterEnter"|"swallow"|"graft")[]=[];
   const applyPresentation=(doc:Readonly<SceneDocument>,previous?:Readonly<SceneDocument>):void=>{
     if(!previous||JSON.stringify(previous.light)!==JSON.stringify(doc.light))lighting.apply(doc.light);
     if(!previous||previous.floor!==doc.floor){

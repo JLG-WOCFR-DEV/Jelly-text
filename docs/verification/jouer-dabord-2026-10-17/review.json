@@ -26,7 +26,7 @@
     {
       "name": "04-fleche-sans-clic",
       "tool": "explore",
-      "mascot": "-0.110,0.036,-0.142,-2.716",
+      "mascot": "-0.109,0.036,-0.139,-2.716",
       "gesture": "rest",
       "undo": "Annuler : Déplacer un objet"
     },

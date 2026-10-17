@@ -139,7 +139,8 @@ function faceApproach(char:string){
   hero.px=0;hero.pz=0.14;hero.py=bodyHalfHeight(hero.toSample())+0.002;
   hero.vx=hero.vy=hero.vz=0;
   let linked=-1,minFront=Infinity,radius=0;
-  for(let i=0;i<300;i++){
+  // A brief touch (well under GRAFT_SECONDS) stays a joint that walking back breaks.
+  for(let i=0;i<300&&!(linked>=0&&i-linked>=48);i++){
     exploreFrame(world,hero,{x:0,z:-1});
     if(world.links.length&&linked<0)linked=i;
     if(linked>=0)minFront=Math.min(minFront,hero.pz-glyph.pz);
@@ -151,6 +152,13 @@ function faceApproach(char:string){
   for(let i=0;i<200;i++)exploreFrame(world,hero,{x:0,z:1});
   assert(world.links.length===0,`${char} walking back separates the joint`);
   assert(hero.pz>0.08,`${char} separation leaves the letter (${hero.pz})`);
+  // Pressed against it long enough, the letter becomes part of the mascot and follows it back.
+  for(let i=0;i<360;i++)exploreFrame(world,hero,{x:0,z:-1});
+  assert(world.links.some(link=>link.graft),`${char} held against the mascot becomes a chimera`);
+  // Turning to walk back swings the part around with the body; it stays at the same distance.
+  const gap=Math.hypot(hero.px-glyph.px,hero.pz-glyph.pz),start=hero.pz;
+  for(let i=0;i<120;i++)exploreFrame(world,hero,{x:0,z:1});
+  assert(world.links.length===1&&hero.pz>start+.05&&Math.abs(Math.hypot(hero.px-glyph.px,hero.pz-glyph.pz)-gap)<.004,`${char} grafted letter walks back with the mascot`);
 }
 faceApproach('O');
 faceApproach('B');

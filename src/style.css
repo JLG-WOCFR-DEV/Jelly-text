@@ -105,9 +105,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .help-dev-switch[aria-checked="true"] { background: var(--studio-accent); }
 .help-dev-switch[aria-checked="true"]::after { transform: translateX(18px); background: white; }
 /* One short hint at a time; it never covers the toolbar and never takes the pointer from the scene. */
-.coach-bubble { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; max-width: min(360px, calc(100vw - 32px)); margin: 0; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--bar); box-shadow: 0 8px 24px rgba(40, 34, 26, .14); font-size: 14px; font-weight: 550; text-align: center; pointer-events: auto; animation: coach-in .22s ease-out; }
+.coach-bubble { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; max-width: min(360px, calc(100vw - 32px)); margin: 0; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--bar); box-shadow: 0 8px 24px rgba(40, 34, 26, .14); font-size: 14px; font-weight: 550; text-align: center; pointer-events: auto; }
 .coach-bubble[hidden] { display: none; }
-@keyframes coach-in { from { opacity: 0; transform: translate(-50%, 6px); } }
 @media (max-width: 800px) { .coach-bubble { top: calc(var(--chrome-height, 120px) + 12px); bottom: auto; border-radius: 14px; } }
 .challenges-card { display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .challenges-head { display: flex; align-items: baseline; justify-content: space-between; }
@@ -698,3 +697,40 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .mascot-selection .control-label, .mascot-selection small { display: block; }
 .mascot-selection .control-hint { margin: 3px 0 0; font-size: 11px; }
 .mascot-selection .chrome-button { background: var(--studio-accent); border-color: var(--studio-accent); color: #fff; font-weight: 650; }
+
+/* Liquid glass: the chrome floats over the jelly like a soft lens. The tint stays dense enough
+   for dark text to read on any part of the scene; text-heavy surfaces get the denser tint. */
+:root {
+  --glass-tint: rgba(255, 254, 250, .76);
+  --glass-tint-strong: rgba(255, 254, 250, .88);
+  --glass-edge: rgba(255, 255, 255, .8);
+  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 1px rgba(37, 42, 36, .07), inset 0 0 0 .5px rgba(37, 42, 36, .12);
+  --glass-shadow: 0 1px 2px rgba(37, 42, 36, .06), 0 14px 36px rgba(60, 46, 28, .16);
+}
+:root :is(.shell .toolbar, .tc-menu-popup, .add-popover, .color-menu, .help-card, .explore-pad, .coach-bubble, .mascot-selection, .shell .shell-panel) {
+  background:
+    radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .04) 60%, rgba(208, 222, 238, .2)),
+    var(--glass-tint);
+  -webkit-backdrop-filter: blur(20px) saturate(1.7);
+  backdrop-filter: blur(20px) saturate(1.7);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-inner), var(--glass-shadow);
+}
+:root :is(.shell .shell-panel, .add-popover, .help-card, .tc-menu-popup) { --glass-tint: var(--glass-tint-strong); }
+/* Without a backdrop blur, or when the system asks for less transparency, the glass turns opaque. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass-tint: #fffefb; --glass-tint-strong: #fffefb; } }
+@media (prefers-reduced-transparency: reduce) { :root { --glass-tint: #fffefb; --glass-tint-strong: #fffefb; } }
+
+/* Jello: a popover arrives with one soft wobble; pressed controls squash and spring back. */
+@keyframes jello-in {
+  0% { opacity: 0; transform: var(--jello-base,) scale(.94, .88); }
+  45% { opacity: 1; transform: var(--jello-base,) scale(1.03, .98); }
+  72% { transform: var(--jello-base,) scale(.99, 1.015); }
+  100% { transform: var(--jello-base,) scale(1, 1); }
+}
+.tc-menu-popup:not([hidden]), .add-popover:not([hidden]), .color-menu:not([hidden]) { transform-origin: 50% 0; animation: jello-in .42s cubic-bezier(.3, 1.4, .5, 1); }
+.help-card:not([hidden]) { --jello-base: translateX(-50%); transform-origin: 50% 0; animation: jello-in .42s cubic-bezier(.3, 1.4, .5, 1); }
+.coach-bubble:not([hidden]), .mascot-selection:not([hidden]) { --jello-base: translateX(-50%); transform-origin: 50% 100%; animation: jello-in .42s cubic-bezier(.3, 1.4, .5, 1); }
+:root :is(.toolbar .chrome-icon-button, .toolbar .add-trigger, .studio-export, .tc-menu-item, .color-menu .flavor, .explore-pad .chrome-button) { transition: transform .38s cubic-bezier(.34, 1.8, .5, 1), background-color .15s; }
+:root :is(.toolbar .chrome-icon-button, .toolbar .add-trigger, .studio-export, .tc-menu-item, .color-menu .flavor, .explore-pad .chrome-button):active:not(:disabled) { transform: scale(.93, .88); transition-duration: .07s; }

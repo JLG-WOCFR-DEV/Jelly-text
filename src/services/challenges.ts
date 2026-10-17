@@ -2,8 +2,8 @@ import { hasBasin, hasSalon } from "../app/floor.ts";
 import type { FloorKind } from "../app/types.ts";
 import { heightOnSolid, type SolidBody } from "../physics/solids.ts";
 
-/** Six small goals in the living room, met by the embodied mascot under real physics. */
-export type ChallengeId = "seat" | "back" | "table" | "plunge" | "wall" | "snack";
+/** Seven small goals, mostly in the living room, met by the embodied mascot under real physics. */
+export type ChallengeId = "seat" | "back" | "table" | "plunge" | "wall" | "snack" | "chimera";
 export const CHALLENGES: readonly { id: ChallengeId; label: string }[] = Object.freeze([
   { id: "seat", label: "Monter sur le canapé" },
   { id: "back", label: "Atteindre le dossier" },
@@ -11,6 +11,7 @@ export const CHALLENGES: readonly { id: ChallengeId; label: string }[] = Object.
   { id: "plunge", label: "Plonger depuis le canapé" },
   { id: "wall", label: "Grimper jusqu’en haut du mur" },
   { id: "snack", label: "Avaler une lettre" },
+  { id: "chimera", label: "Devenir une chimère" },
 ]);
 export const CHALLENGES_KEY = "jelly-challenges-v1";
 export const PLUNGE_WINDOW_S = 1.5;
@@ -25,7 +26,7 @@ export type ChallengeSnapshot = {
   climbing: { id: string } | null;
   solids: readonly SolidBody[];
   /** Events of this step concerning this mascot. */
-  events: readonly ("waterEnter" | "swallow")[];
+  events: readonly ("waterEnter" | "swallow" | "graft")[];
 };
 
 /** The solid the mascot stands on, if any, matching the world's own support rule. */
@@ -47,7 +48,8 @@ export class ChallengeTracker {
 
   /** Goals met by this step. Callers keep the record of what was already met. */
   step(snapshot: ChallengeSnapshot): ChallengeId[] {
-    if (!hasSalon(snapshot.floor)) { this.onSofa = false; return snapshot.events.includes("swallow") ? ["snack"] : []; }
+    const anywhere: ChallengeId[] = [...(snapshot.events.includes("swallow") ? ["snack" as const] : []), ...(snapshot.events.includes("graft") ? ["chimera" as const] : [])];
+    if (!hasSalon(snapshot.floor)) { this.onSofa = false; return anywhere; }
     const met: ChallengeId[] = [];
     const support = supportUnder(snapshot);
     const id = support?.id ?? "";
@@ -60,8 +62,7 @@ export class ChallengeTracker {
     if (hasBasin(snapshot.floor) && snapshot.events.includes("waterEnter") && snapshot.time - this.leftSofaAt <= PLUNGE_WINDOW_S) met.push("plunge");
     const wall = snapshot.climbing && snapshot.solids.find(solid => solid.id === snapshot.climbing!.id && solid.surface === "wall");
     if (wall && snapshot.py + snapshot.half >= wall.py + wall.hy - WALL_TOP) met.push("wall");
-    if (snapshot.events.includes("swallow")) met.push("snack");
-    return met;
+    return [...met, ...anywhere];
   }
 
   reset(): void { this.leftSofaAt = -Infinity; this.onSofa = false; }
