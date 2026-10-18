@@ -36,9 +36,9 @@ const PLACES: ReadonlyArray<{ value: FloorKind; label: string }> = [
 /** Without a chosen hour the decor keeps its studio light, shown as early afternoon. */
 const STUDIO_HOUR = 15;
 
-export function describeHour(hour: number): string {
+export function describeHour(hour: number, floor: FloorKind = "town"): string {
   const h = hour % 24;
-  const sky = h >= 21 || h <= 5 ? "la nuit est tombée : la statue brille" : h >= 18 ? "le soleil se couche" : h < 11 ? "le jour se lève" : "il fait jour";
+  const sky = h >= 21 || h <= 5 ? `la nuit est tombée${floor === "town" ? " : la statue brille" : ""}` : h >= 18 ? "le soleil se couche" : h < 11 ? "le jour se lève" : "il fait jour";
   return `${formatHour(hour)}, ${sky}.`;
 }
 
@@ -56,7 +56,7 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
     if (result.ok) {
       const after = app.getState().document;
       if (command.type === "setFloor" && after.floor !== before.floor) options.announce?.(`Décor : ${PLACES.find(place => place.value === after.floor)!.label}.`);
-      if (command.type === "setLight" && after.light.hour !== before.light.hour) options.announce?.(describeHour(after.light.hour!));
+      if (command.type === "setLight" && after.light.hour !== before.light.hour) options.announce?.(describeHour(after.light.hour!, after.floor));
       if (finish) close(true);
     }
     return result;
@@ -116,7 +116,7 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
       else {
         await app.commitTransaction(id);
         const accepted = app.getState().document.light.hour;
-        if (accepted !== undefined && accepted !== gestureHour) options.announce?.(describeHour(accepted));
+        if (accepted !== undefined && accepted !== gestureHour) options.announce?.(describeHour(accepted, app.getState().document.floor));
       }
     } finally { closing = false; }
   };

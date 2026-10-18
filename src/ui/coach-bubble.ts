@@ -1,4 +1,4 @@
-import { bindSceneIsolation, el } from "./controls.ts";
+import { bindSceneIsolation, createButton, el } from "./controls.ts";
 
 export const CUE_VISIBLE_MS = 5000;
 
@@ -20,9 +20,14 @@ export function mountCoachBubble() {
   return {
     element,
     isVisible: () => !element.hidden,
-    show(id: string, text: string): void {
+    show(id: string, text: string, action?: { label: string; run: () => void }): void {
       hide();
       element.dataset.cue = id; element.textContent = text; element.hidden = false;
+      if (action) {
+        const button = createButton(action.label, action.run);
+        button.dataset.testid = "coach-action";
+        element.append(button);
+      }
       timer = setTimeout(hide, CUE_VISIBLE_MS);
       window.dispatchEvent(new Event("resize"));
     },

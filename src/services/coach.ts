@@ -3,7 +3,7 @@ import type { FloorKind } from "../app/types.ts";
 import type { SolidBody } from "../physics/solids.ts";
 
 /** Teach by playing: one short hint, once, when the gesture becomes useful. */
-export type CueId = "play-keys" | "play-touch" | "furniture" | "swim-out" | "long-press" | "space-bounce" | "town-roof";
+export type CueId = "play-keys" | "play-touch" | "furniture" | "swim-out" | "long-press" | "space-bounce" | "town-roof" | "town-night";
 export const COACH_KEY = "jelly-coach-v1";
 export const CUE_TEXT: Readonly<Record<CueId, string>> = Object.freeze({
   "play-keys": "Flèches ou ZQSD : elle marche.",
@@ -13,6 +13,7 @@ export const CUE_TEXT: Readonly<Record<CueId, string>> = Object.freeze({
   "long-press": "Appui long pour la poser précisément.",
   "space-bounce": "Espace : elle rebondit.",
   "town-roof": "Monte sur un toit : avance contre une maison.",
+  "town-night": "Essaie la nuit : Décor → Nuit. La statue s’allume.",
 });
 /** Place-specific hints are useful during Incarner; other transaction hints stay quiet. */
 export function cueAllowedInTransaction(id: CueId, exploring: boolean): boolean {
@@ -20,7 +21,8 @@ export function cueAllowedInTransaction(id: CueId, exploring: boolean): boolean 
 }
 const CUE_IDS = Object.keys(CUE_TEXT) as CueId[];
 /** Priority when several hints are due together. */
-const ORDER: readonly CueId[] = ["town-roof", "furniture", "swim-out", "play-keys", "play-touch", "long-press", "space-bounce"];
+const ORDER: readonly CueId[] = ["town-night", "town-roof", "furniture", "swim-out", "play-keys", "play-touch", "long-press", "space-bounce"];
+export const TOWN_DAY_MS = 40000;
 export const IDLE_BEFORE_PLAY_MS = 6000;
 export const NEAR_FURNITURE_MS = 1000;
 export const SWIMMING_MS = 2000;
@@ -29,6 +31,7 @@ const NEAR_SEAT = .08;
 
 export type CoachSignal =
   | { type: "scene"; hasMascot: boolean }
+  | { type: "decor"; floor: FloorKind; hour?: number }
   | { type: "key" }
   | { type: "gesture"; kind: "grab" | "place" }
   | { type: "explore"; x: number; z: number; feet: number; swimming: boolean; floor: FloorKind; solids: readonly SolidBody[] }
@@ -56,6 +59,7 @@ export class Coach {
   private places = 0;
   private bounceAsked = false;
   private inTown = false;
+  private townDaySince: number | null = null;
   private lastShown = -Infinity;
   private readonly storage: Storage | null;
   private readonly now: () => number;
@@ -79,6 +83,11 @@ export class Coach {
 
   observe(signal: CoachSignal): void {
     const now = this.now();
+    if (signal.type === "decor") {
+      const h = signal.hour ?? 15;
+      this.townDaySince = signal.floor === "town" && h >= 7 && h < 18 ? this.townDaySince ?? now : null;
+      return;
+    }
     if (signal.type === "scene") { this.sceneAt = signal.hasMascot ? now : null; this.acted = false; this.inTown = false; return; }
     if (signal.type === "key") { this.acted = true; return; }
     if (signal.type === "gesture") { this.acted = true; if (signal.kind === "grab") this.grabs++; else this.places++; return; }
@@ -96,6 +105,7 @@ export class Coach {
     const now = this.now();
     if (now - this.lastShown < BETWEEN_CUES_MS) return null;
     const ready: Record<CueId, boolean> = {
+      "town-night": this.townDaySince !== null && now - this.townDaySince >= TOWN_DAY_MS,
       "town-roof": this.inTown,
       "play-keys": !this.coarse && this.sceneAt !== null && !this.acted && now - this.sceneAt >= IDLE_BEFORE_PLAY_MS,
       "play-touch": this.coarse && this.sceneAt !== null && !this.acted && now - this.sceneAt >= IDLE_BEFORE_PLAY_MS,

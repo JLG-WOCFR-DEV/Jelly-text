@@ -86,7 +86,7 @@ export function createCompanionSession(ports: CompanionSessionPorts) {
     const body=ports.mascotBody();
     if(body&&host.hybrid&&ports.live()){
       if(body.id!==challengeBody){challengeBody=body.id;challenges.reset();}
-      const met=challenges.step({floor:ports.document().floor,time,deltaSeconds,wading:host.hybrid.world.wading(body),px:body.px,py:body.py,pz:body.pz,half:bodyHalfHeight(body.toSample()),grounded:host.hybrid.world.grounded(body),swimming:host.hybrid.world.swimming(body),waveMode:host.hybrid.world.waveMachine.state.effective,sample:body.toSample(),session:ports.transaction(),climbing:body.climbing,solids:host.hybrid.world.solids,events:challengeEvents.splice(0)});
+      const met=challenges.step({floor:ports.document().floor,hour:ports.document().light.hour,live:true,time,deltaSeconds,wading:host.hybrid.world.wading(body),px:body.px,py:body.py,pz:body.pz,half:bodyHalfHeight(body.toSample()),grounded:host.hybrid.world.grounded(body),swimming:host.hybrid.world.swimming(body),waveMode:host.hybrid.world.waveMachine.state.effective,sample:body.toSample(),session:ports.transaction(),climbing:body.climbing,solids:host.hybrid.world.solids,events:challengeEvents.splice(0)});
       // Chrome records each first success, announces its toast and celebrates the last goal.
       for(const id of met)if(ports.ui()?.completeChallenge(id))moods.stimulate(body.id,{type:"tickle"});
     }else challengeEvents.length=0;

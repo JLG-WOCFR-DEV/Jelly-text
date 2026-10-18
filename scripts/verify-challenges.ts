@@ -92,7 +92,23 @@ assert(new ChallengeLog(store).done().has("seat") && JSON.parse(data.get(CHALLEN
 log.reset(); assert(new ChallengeLog(store).done().size === 0, "Recommencer clears it");
 const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
 const quiet = new ChallengeLog(broken); assert(quiet.complete("snack") && quiet.done().has("snack"), "blocked storage still records the visit");
-assert(CHALLENGES.length === 13 && CHALLENGES.every(item => item.label.length <= 40), "ten salon goals and three short town goals");
+assert(CHALLENGES.length === 14 && CHALLENGES.every(item => item.label.length <= 40), "ten salon goals and four short town goals, including night contemplation");
+// Contemplation needs three continuous accepted seconds on the square, explicitly live.
+const admire = {...wet, px: (TOWN.plaza.x + .11) * K, pz: TOWN.plaza.z * K, wading: 0, hour: 23, live: true};
+for (const hour of [21, 23, 0, 5]) {
+  const night = new ChallengeTracker();
+  night.step({...admire, hour, time: 0, deltaSeconds: 0});
+  for (let i = 1; i < 30; i++) assert(!night.step({...admire, hour, time: i * .1, deltaSeconds: .1}).includes('town-night'), 'less than three seconds never completes contemplation');
+  assert(night.step({...admire, hour, time: 3, deltaSeconds: .1}).includes('town-night'), 'three live night seconds complete contemplation');
+}
+for (const patch of [{hour: 13}, {hour: 5.25}, {hour: 20.75}, {live: false}, {live: undefined}, {px: 4}, {grounded: false}]) {
+  const negative = new ChallengeTracker();
+  for (let i = 0; i < 45; i++) assert(!negative.step({...admire, ...patch, time: i * .1, deltaSeconds: .1}).includes('town-night'), 'day, replay, air or outside the square never completes contemplation');
+}
+const interrupted = new ChallengeTracker();
+for (let i = 0; i < 20; i++) interrupted.step({...admire, time: i * .1, deltaSeconds: .1});
+interrupted.step({...admire, hour: 13, time: 2, deltaSeconds: .1});
+for (let i = 21; i < 40; i++) assert(!interrupted.step({...admire, time: i * .1, deltaSeconds: .1}).includes('town-night'), 'daylight interrupts the continuous night stay');
 // Six seconds of real swimming, excluding a dry interruption and new sessions.
 function wetSnapshot(world: JellyWorld, body: JellyBody, session = "wet") {
   return { floor: "pool" as FloorKind, time: (world.water!.ticks * PHYS.step), px: body.px, py: body.py, pz: body.pz,
@@ -161,7 +177,7 @@ const finale=new ChallengeLog(store);finale.reset();
 for(const {id} of CHALLENGES) finale.complete(id);
 assert(finale.takeCelebration()&&!finale.takeCelebration(),"completion celebrates only once");
 assert(!finale.complete("seat")&&!finale.takeCelebration(),"repeated physics snapshots cannot celebrate again");
-assert(new ChallengeLog(store).done().size===13&&!new ChallengeLog(store).takeCelebration(),"a restored full record keeps its banner without a new celebration");
+assert(new ChallengeLog(store).done().size===14&&!new ChallengeLog(store).takeCelebration(),"a restored full record of fourteen goals keeps its banner without a new celebration");
 finale.reset();for(const {id} of CHALLENGES)finale.complete(id);
 assert(finale.takeCelebration(),"Recommencer allows one new celebration");
 console.log(`verify-challenges: ${assertions} assertions passed`);

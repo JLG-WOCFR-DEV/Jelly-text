@@ -29,6 +29,7 @@ export type ToolbarHandle = {
   focusCapture(): void;
   closeAdd(): boolean;
   closeDecor(): boolean;
+  openDecor(): void;
   setDraftStatus(status: "saved" | "pending" | "unavailable"): void;
 };
 
@@ -298,7 +299,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     settings.setAttribute("aria-expanded", String(state.presentation.panel !== null));
   }
   render(latest);
-  return { element, capture, settings, render, closeAdd, closeDecor: () => decorPanel.close(true),
+  return { element, capture, settings, render, closeAdd, closeDecor: () => decorPanel.close(true), openDecor: () => decorPanel.open(window.innerWidth <= 800 ? more.trigger : decor),
     setDraftStatus(status) {
       draftStatus.dataset.status = status;
       draftStatus.textContent = status === "saved" ? "Sauvegardé ici" : status === "pending" ? "Sauvegarde…" : "Sauvegarde indisponible";

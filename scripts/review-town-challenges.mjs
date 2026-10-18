@@ -36,7 +36,7 @@ try{
  await toast('town-bridges','04-deux-ponts-toast');
  const perf=await canvasState(page);report.perf={p95:perf.p95,median:perf.median,frameSamples:perf.frameSamples};
  await page.keyboard.press('Escape');await page.waitForTimeout(400);await page.getByTestId('settings').click();await page.locator('.panel-nav').getByRole('button',{name:'Mascotte',exact:true}).click();
- assert((await page.getByTestId('challenges-town-count').textContent())==='3 / 3','the town section counts all three goals');
+ assert((await page.getByTestId('challenges-town-count').textContent())==='3 / 4','the town section counts the three daytime goals and keeps the new night goal pending');
  assert((await page.getByTestId('challenges-count').textContent())==='0 / 10','the living room count remains separate');
  await page.getByTestId('challenges-town-count').scrollIntoViewIfNeeded();
  await shot('05-compteurs');report.completed=await page.evaluate(()=>JSON.parse(localStorage.getItem('jelly-challenges-v1')??'[]'));

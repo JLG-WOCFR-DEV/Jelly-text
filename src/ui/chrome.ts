@@ -464,12 +464,14 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const coachQuiet = (id: CueId) => {
     const state = app.getState();
     return (!state.presentation.transaction || cueAllowedInTransaction(id, padMode === "explore")) && !state.presentation.operation && state.presentation.panel === null && state.simulation.status !== "busy"
-      && !gpuCheckPending && shareUi.element.hidden && !incomingOpen && !helpUi?.isOpen() && !colorMenu.isOpen() && toolbarUi.element.querySelector("#jelly-add")?.hasAttribute("hidden") !== false;
+      && !gpuCheckPending && shareUi.element.hidden && !incomingOpen && !helpUi?.isOpen() && !colorMenu.isOpen() && toolbarUi.element.querySelector("#jelly-add")?.hasAttribute("hidden") !== false && toolbarUi.element.querySelector("#jelly-decor")?.hasAttribute("hidden") !== false;
   };
   const pollCue = () => {
+    const doc = app.getState().document;
+    coach.observe({ type: "decor", floor: doc.floor, hour: doc.light.hour });
     if (coachBubble.isVisible() || videoUi.isRecording()) return;
     const id = coach.due(coachQuiet);
-    if (id) { coach.markSeen(id); coachBubble.show(id, CUE_TEXT[id]); }
+    if (id) { coach.markSeen(id); coachBubble.show(id, CUE_TEXT[id], id === "town-night" ? { label: "Choisir la nuit", run: () => { coachBubble.hide(); toolbarUi.openDecor(); } } : undefined); }
   };
   const cueTimer = setInterval(pollCue, 400);
   const onAnyKey = (event: KeyboardEvent) => { if (!event.repeat && event.key !== "Shift") { coach.observe({ type: "key" }); coachBubble.hide(); } };

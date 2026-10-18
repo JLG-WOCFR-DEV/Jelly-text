@@ -5,6 +5,7 @@ export const HELP_STORAGE_KEY = "jelly-text-help-dismissed";
 export type HelpItem = { title: string; text: string; id?: string };
 
 export const HELP_ITEMS: readonly HelpItem[] = [
+  { title: "Décor et heure", text: "Décor choisit le lieu et le moment : Matin, Midi, Soir ou Nuit. Le curseur règle l’heure finement ; elle est enregistrée dans la composition. La nuit, la statue de la Mini-ville s’allume." },
   { title: "Saisir", text: "Ajouter → Texte, puis valide ton mot." },
   { title: "Sélectionner", text: "Clique une forme, Maj-clic pour en ajouter." },
   { title: "Clic droit", text: "Sur une forme : choisis sa couleur sans ouvrir les réglages. C : couleur de la forme sélectionnée" },
@@ -75,12 +76,12 @@ function persist(storage: HelpStorage | null | undefined): void {
 const WELCOME: readonly HelpItem[] = [
   { title: "Jouer", text: "Flèches ou ZQSD : la mascotte marche tout de suite." },
   { title: "Toucher", text: "Glisse une forme pour l’attraper et la lancer. Appui long pour la poser." },
-  { title: "Ajouter", text: "Un mot, une goutte ou une mascotte." },
+  { title: "Ajouter", text: "Un mot, une goutte ou une mascotte. Décor choisit le lieu et l’heure." },
 ];
 const WELCOME_TOUCH: readonly HelpItem[] = [
   { title: "Jouer", text: "Touche Incarner, puis maintiens une flèche." },
   { title: "Toucher", text: "Glisse une forme pour l’attraper et la lancer. Appui long pour la poser." },
-  { title: "Ajouter", text: "Un mot, une goutte ou une mascotte." },
+  { title: "Ajouter", text: "Un mot, une goutte ou une mascotte. Plus → Décor choisit le lieu et l’heure." },
 ];
 
 type HelpMode = "closed" | "compact" | "full";

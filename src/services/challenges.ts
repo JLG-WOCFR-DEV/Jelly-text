@@ -7,7 +7,7 @@ import { heightOnSolid, type SolidBody } from "../physics/solids.ts";
 import { TOWN, TOWN_SCALE } from "../physics/town-layout.ts";
 
 /** Small goals met by the embodied mascot under real physics. */
-export type ChallengeId = "seat" | "back" | "table" | "plunge" | "wall" | "snack" | "chimera" | "swim" | "haul" | "wave" | "town-tower" | "town-bridges" | "town-fountain";
+export type ChallengeId = "seat" | "back" | "table" | "plunge" | "wall" | "snack" | "chimera" | "swim" | "haul" | "wave" | "town-tower" | "town-bridges" | "town-fountain" | "town-night";
 export const CHALLENGES: readonly { id: ChallengeId; label: string }[] = Object.freeze([
   { id: "seat", label: "Monter sur le canapé" },
   { id: "back", label: "Atteindre le dossier" },
@@ -22,6 +22,7 @@ export const CHALLENGES: readonly { id: ChallengeId; label: string }[] = Object.
   { id: "town-tower", label: "Monter sur la tour de l’horloge" },
   { id: "town-bridges", label: "Traverser les deux ponts" },
   { id: "town-fountain", label: "Se baigner dans la fontaine" },
+  { id: "town-night", label: "Admirer la statue la nuit" },
 ]);
 export const SALON_CHALLENGES = CHALLENGES.filter(challenge => !challenge.id.startsWith("town-"));
 export const CHALLENGES_KEY = "jelly-challenges-v1";
@@ -30,6 +31,9 @@ const SUPPORT = .006, WALL_TOP = .01;
 
 /** What one physics step tells about the embodied mascot. All times are simulation seconds. */
 export type ChallengeSnapshot = {
+  hour?: number;
+  /** Night contemplation requires explicit live play, never replay snapshots. */
+  live?: boolean;
   floor: FloorKind;
   time: number;
   /** Accepted simulation time of this update, never wall-clock time. */
@@ -106,6 +110,7 @@ export class ChallengeTracker {
   private lastTime: number | null = null;
   private townPoint: { x: number; z: number } | null = null;
   private fountainSeconds = 0;
+  private statueSeconds = 0;
   private crossed = new Set<number>();
   private bridgePasses = TOWN.bridges.map(() => ({ entry: 0, deck: false }));
 
@@ -115,6 +120,7 @@ export class ChallengeTracker {
     const water = this.waterGoals(snapshot);
     const anywhere: ChallengeId[] = [...(snapshot.events.includes("swallow") ? ["snack" as const] : []), ...(snapshot.events.includes("graft") ? ["chimera" as const] : [])];
     const elapsed = this.lastTime === null ? 0 : snapshot.time - this.lastTime;
+    if (elapsed < 0 || elapsed > .25) this.statueSeconds = 0;
     if (elapsed < 0) this.resetTown();
     this.lastTime = snapshot.time;
     const dt = snapshot.deltaSeconds ?? elapsed;
@@ -144,6 +150,11 @@ export class ChallengeTracker {
     if ((support?.id === "town:tower" || support?.id.startsWith("town:tower-dome-"))) met.push("town-tower");
     // Bridges and fountain are read on the town plan; the playable town is TOWN_SCALE larger.
     const px = s.px / TOWN_SCALE, pz = s.pz / TOWN_SCALE;
+    const hour = s.hour === undefined ? undefined : s.hour % 24;
+    const admiring = s.live === true && hour !== undefined && (hour >= 21 || hour <= 5) && s.grounded && !s.swimming
+      && Math.hypot(px - TOWN.plaza.x, pz - TOWN.plaza.z) <= TOWN.plaza.radius;
+    this.statueSeconds = admiring ? this.statueSeconds + dt : 0;
+    if (this.statueSeconds >= 3 - 1e-9) met.push("town-night");
     const moved = this.townPoint && Math.hypot(px - this.townPoint.x, pz - this.townPoint.z) > .08;
     this.townPoint = { x: px, z: pz };
     TOWN.bridges.forEach((b, i) => {
@@ -167,7 +178,7 @@ export class ChallengeTracker {
   }
 
   private resetTown(): void {
-    this.townPoint = null; this.fountainSeconds = 0; this.crossed.clear();
+    this.townPoint = null; this.fountainSeconds = 0; this.statueSeconds = 0; this.crossed.clear();
     for (const pass of this.bridgePasses) { pass.entry = 0; pass.deck = false; }
   }
 

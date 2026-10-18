@@ -790,3 +790,4 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media (max-width: 800px) { .decor-popover { left: auto; right: 16px; } }
 /* On a phone the decor stays one tap away in the Plus menu; the rail keeps the play controls. */
 @media (max-width: 480px) { .toolbar .studio-tool-rail .chrome-icon-button[data-testid="tool-decor"] { display: none; } }
+.coach-bubble .chrome-button { margin-left: 10px; min-height: 44px; }
