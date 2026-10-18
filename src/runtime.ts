@@ -748,7 +748,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
           const body=explorer.mascotBody();
           if(body&&host.hybrid&&liveCompanion()){
             if(body.id!==challengeBody){challengeBody=body.id;challenges.reset();}
-            const met=challenges.step({floor:liveDocument.floor,time:simTime,px:body.px,py:body.py,pz:body.pz,half:bodyHalfHeight(body.toSample()),grounded:host.hybrid.world.grounded(body),climbing:body.climbing,solids:host.hybrid.world.solids,events:challengeEvents.splice(0)});
+            const met=challenges.step({floor:liveDocument.floor,time:simTime,deltaSeconds:acceptedDt,wading:host.hybrid.world.wading(body),px:body.px,py:body.py,pz:body.pz,half:bodyHalfHeight(body.toSample()),grounded:host.hybrid.world.grounded(body),climbing:body.climbing,solids:host.hybrid.world.solids,events:challengeEvents.splice(0)});
             for(const id of met)if(ui?.completeChallenge(id))moods.stimulate(body.id,{type:"tickle"});
           }else challengeEvents.length=0;
           if(body&&host.hybrid&&liveCompanion()&&now-lastCoachSample>250){

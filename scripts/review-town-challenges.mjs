@@ -1,0 +1,43 @@
+import {createRequire} from 'node:module';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {townDocument,loadTownFixture,canvasState,walkTownTo} from './town-review-kit.mjs';
+const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const base=process.argv[2]??'http://127.0.0.1:5281/',out=process.argv[3]??'docs/verification/014-x4-defis';
+await mkdir(out,{recursive:true});
+const browser=await chromium.launch({channel:'chrome',headless:false,args:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling']});
+const report={base,errors:[],steps:[],walks:[]};let page;
+const assert=(ok,message)=>{if(!ok)throw new Error(message);};
+try{
+ page=await browser.newPage({viewport:{width:1280,height:860}});
+ page.on('pageerror',e=>report.errors.push(String(e)));page.on('response',r=>{if(r.status()>=400&&!r.url().includes('favicon'))report.errors.push(`${r.status()} ${r.url()}`);});
+ await page.goto(base);await page.evaluate(()=>{localStorage.clear();localStorage.setItem('jelly-coach-enabled','1');});
+ const fixture=position=>{const d=townDocument();d.objects=[d.objects[0]];d.objects[0].position=position;d.objects[0].parameters.adhesion=.55;d.fusionMode='off';return d;};
+ const enter=async position=>{await loadTownFixture(page,fixture(position));const help=page.getByTestId('help-dismiss');if(await help.isVisible())await help.click();const resume=page.getByRole('button',{name:'Reprendre',exact:true});if(await resume.isVisible())await resume.click();await page.getByTestId('tool-explore').click();await page.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.tool==='explore');};
+ const done=async id=>page.evaluate(id=>JSON.parse(localStorage.getItem('jelly-challenges-v1')??'[]').includes(id),id);
+ const shot=async name=>{await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:88});const state=await canvasState(page);report.steps.push({name,state,cue:await page.getByTestId('coach-bubble').getAttribute('data-cue')});console.log(name,state.mascot);};
+ const toast=async(id,name)=>{await page.locator(`[data-testid="coach-bubble"][data-cue="challenge-${id}"]`).waitFor({state:'visible',timeout:15000});assert(await done(id),`${id} is recorded by real gameplay`);await shot(name);};
+ const walk=async(target,goal,hopOverObstacles=false)=>{const trace=[];try{await walkTownTo(page,target,{trace,hopOverObstacles,stopWhen:goal?()=>done(goal):undefined});}finally{report.walks.push({target,trace});console.log('walk',target,trace.at(-1));}};
+
+ await enter([.06,.115,-.28]);
+ // Existing chrome suppresses hints during the explore transaction. Record the
+ // limitation faithfully: the town cue becomes visible on leaving this mode.
+ await page.waitForTimeout(600);await page.keyboard.press('Escape');await page.getByTestId('tool-move').waitFor({state:'visible'});
+ await page.getByText('Monte sur un toit : avance contre une maison.',{exact:true}).waitFor({state:'visible',timeout:10000});await shot('01-indice-toit');
+ await page.getByTestId('tool-explore').click();
+ await walk([.06,-.40],'town-tower');await toast('town-tower','02-tour-toast');
+
+ await enter([-.2,.115,-.04]);await walk([-.2,-.185]);await toast('town-fountain','03-fontaine-toast');
+
+ await enter([.14,.115,-.3]);
+ const route=[[.54,-.3],[.45,-.08],[.45,.17],[.015,.20],[.015,.32],[-.32,.32]];
+ for(const [i,target] of route.entries()){await walk(target,'town-bridges',i>0&&i<4);if(i===4)await page.waitForTimeout(700);}
+ await toast('town-bridges','04-deux-ponts-toast');
+ const perf=await canvasState(page);report.perf={p95:perf.p95,median:perf.median,frameSamples:perf.frameSamples};
+ await page.keyboard.press('Escape');await page.waitForTimeout(400);await page.getByTestId('settings').click();await page.locator('.panel-nav').getByRole('button',{name:'Mascotte',exact:true}).click();
+ assert((await page.getByTestId('challenges-town-count').textContent())==='3 / 3','the town section counts all three goals');
+ assert((await page.getByTestId('challenges-count').textContent())==='0 / 7','the living room count remains separate');
+ await page.getByTestId('challenges-town-count').scrollIntoViewIfNeeded();
+ await shot('05-compteurs');report.completed=await page.evaluate(()=>JSON.parse(localStorage.getItem('jelly-challenges-v1')??'[]'));
+ assert(!report.errors.length,report.errors.join(' | '));
+}catch(e){report.failure=String(e);if(page){report.state=await canvasState(page);report.storage=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>!k.includes('draft'))));report.dom=await page.locator('body').innerText();await page.screenshot({path:join(out,'failure.jpg'),type:'jpeg',quality:85});}throw e;}finally{await writeFile(join(out,'review.json'),JSON.stringify(report,null,2));await browser.close();}

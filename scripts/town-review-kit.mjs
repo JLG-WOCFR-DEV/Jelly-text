@@ -33,3 +33,39 @@ export async function focusTownPoint(page, point, wheel=-2400) {
   await page.keyboard.press('Escape');
   await page.mouse.move(640,460); await page.mouse.wheel(0,wheel); await page.waitForTimeout(800);
 }
+
+/** Camera-relative real keyboard control, with feedback from the published mascot pose. */
+export async function walkTownTo(page, target, options={}) {
+  const axis=[.62,1.05], length=Math.hypot(...axis), up=[-axis[0]/length,-axis[1]/length], right=[axis[1]/length,-axis[0]/length];
+  const choices=[];
+  for(const forward of [-1,0,1])for(const sideways of [-1,0,1]){
+    if(!forward&&!sideways)continue;
+    const keys=[...(forward?[forward>0?'ArrowUp':'ArrowDown']:[]),...(sideways?[sideways>0?'ArrowRight':'ArrowLeft']:[])];
+    const x=up[0]*forward+right[0]*sideways,z=up[1]*forward+right[1]*sideways,n=Math.hypot(x,z);
+    choices.push({keys,x:x/n,z:z/n});
+  }
+  let held=[], previous=null, origin=null, stuck=0;
+  try{
+    for(let i=0;i<(options.maxSteps??160);i++){
+      const state=await canvasState(page),[x,,z]=state.mascot.split(',').map(Number);
+      options.trace?.push({mascot:state.mascot,grounded:state.grounded,climbing:state.climbing,time:state.simulationTime});
+      if(await options.stopWhen?.())return state;
+      const dx=target[0]-x,dz=target[1]-z;
+      if(Math.hypot(dx,dz)<(options.tolerance??.02))return state;
+      // Steer a short distance ahead on this leg, so eight keyboard directions
+      // keep to a narrow bridge instead of drifting until the distant endpoint.
+      origin??=[x,z];
+      const lx=target[0]-origin[0],lz=target[1]-origin[1],span=Math.hypot(lx,lz);
+      const along=Math.max(0,Math.min(span,((x-origin[0])*lx+(z-origin[1])*lz)/span+.035));
+      const aimX=origin[0]+lx/span*along-x,aimZ=origin[1]+lz/span*along-z;
+      if(previous&&Math.hypot(x-previous[0],z-previous[1])<.001)stuck++;else stuck=0;
+      previous=[x,z];
+      if(options.hopOverObstacles&&stuck>=12&&state.grounded==='1'){await page.keyboard.press('Space');stuck=0;}
+      const best=choices.reduce((a,b)=>b.x*aimX+b.z*aimZ>a.x*aimX+a.z*aimZ?b:a);
+      for(const key of held)if(!best.keys.includes(key))await page.keyboard.up(key);
+      for(const key of best.keys)if(!held.includes(key))await page.keyboard.down(key);
+      held=best.keys;await page.waitForTimeout(80);
+    }
+    throw new Error(`Keyboard walk did not reach ${target}: ${(await canvasState(page)).mascot}`);
+  }finally{for(const key of held)await page.keyboard.up(key);}
+}

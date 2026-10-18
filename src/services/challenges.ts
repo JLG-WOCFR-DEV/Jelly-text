@@ -1,9 +1,10 @@
 import { hasBasin, hasSalon } from "../app/floor.ts";
 import type { FloorKind } from "../app/types.ts";
 import { heightOnSolid, type SolidBody } from "../physics/solids.ts";
+import { TOWN } from "../physics/town-layout.ts";
 
-/** Seven small goals, mostly in the living room, met by the embodied mascot under real physics. */
-export type ChallengeId = "seat" | "back" | "table" | "plunge" | "wall" | "snack" | "chimera";
+/** Small goals met by the embodied mascot under real physics. */
+export type ChallengeId = "seat" | "back" | "table" | "plunge" | "wall" | "snack" | "chimera" | "town-tower" | "town-bridges" | "town-fountain";
 export const CHALLENGES: readonly { id: ChallengeId; label: string }[] = Object.freeze([
   { id: "seat", label: "Monter sur le canapé" },
   { id: "back", label: "Atteindre le dossier" },
@@ -12,6 +13,9 @@ export const CHALLENGES: readonly { id: ChallengeId; label: string }[] = Object.
   { id: "wall", label: "Grimper jusqu’en haut du mur" },
   { id: "snack", label: "Avaler une lettre" },
   { id: "chimera", label: "Devenir une chimère" },
+  { id: "town-tower", label: "Monter sur la tour de l’horloge" },
+  { id: "town-bridges", label: "Traverser les deux ponts" },
+  { id: "town-fountain", label: "Se baigner dans la fontaine" },
 ]);
 export const CHALLENGES_KEY = "jelly-challenges-v1";
 export const PLUNGE_WINDOW_S = 1.5;
@@ -21,6 +25,9 @@ const SUPPORT = .006, WALL_TOP = .01;
 export type ChallengeSnapshot = {
   floor: FloorKind;
   time: number;
+  /** Accepted simulation time of this update, never wall-clock time. */
+  deltaSeconds?: number;
+  wading?: number;
   px: number; py: number; pz: number; half: number;
   grounded: boolean;
   climbing: { id: string } | null;
@@ -45,10 +52,24 @@ export function supportUnder(snapshot: ChallengeSnapshot): SolidBody | null {
 export class ChallengeTracker {
   private leftSofaAt = -Infinity;
   private onSofa = false;
+  private lastTime: number | null = null;
+  private townPoint: { x: number; z: number } | null = null;
+  private fountainSeconds = 0;
+  private crossed = new Set<number>();
+  private bridgePasses = TOWN.bridges.map(() => ({ entry: 0, deck: false }));
 
   /** Goals met by this step. Callers keep the record of what was already met. */
   step(snapshot: ChallengeSnapshot): ChallengeId[] {
     const anywhere: ChallengeId[] = [...(snapshot.events.includes("swallow") ? ["snack" as const] : []), ...(snapshot.events.includes("graft") ? ["chimera" as const] : [])];
+    const elapsed = this.lastTime === null ? 0 : snapshot.time - this.lastTime;
+    if (elapsed < 0) this.resetTown();
+    this.lastTime = snapshot.time;
+    const dt = snapshot.deltaSeconds ?? elapsed;
+    if (snapshot.floor === "town") {
+      this.onSofa = false;
+      return [...this.inTown(snapshot, Number.isFinite(dt) ? Math.max(0, Math.min(.1, dt)) : 0), ...anywhere];
+    }
+    this.resetTown();
     if (!hasSalon(snapshot.floor)) { this.onSofa = false; return anywhere; }
     const met: ChallengeId[] = [];
     const support = supportUnder(snapshot);
@@ -65,7 +86,37 @@ export class ChallengeTracker {
     return [...met, ...anywhere];
   }
 
-  reset(): void { this.leftSofaAt = -Infinity; this.onSofa = false; }
+  private inTown(s: ChallengeSnapshot, dt: number): ChallengeId[] {
+    const met: ChallengeId[] = [], support = supportUnder(s);
+    if (support?.id === "town:tower") met.push("town-tower");
+    const moved = this.townPoint && Math.hypot(s.px - this.townPoint.x, s.pz - this.townPoint.z) > .08;
+    this.townPoint = { x: s.px, z: s.pz };
+    TOWN.bridges.forEach((b, i) => {
+      if (this.crossed.has(i)) return;
+      const pass = this.bridgePasses[i]!, dx = s.px - b.x;
+      if (moved || (s.wading ?? 0) > 0 || Math.abs(s.pz - b.z) > TOWN.bridge.hz + .025) {
+        pass.entry = 0; pass.deck = false; return;
+      }
+      if (!pass.deck && s.grounded && Math.abs(dx) >= TOWN.bridge.hx) pass.entry = Math.sign(dx);
+      if (support?.id.startsWith(`town:bridge-${i}:deck-`)) {
+        if (!pass.entry && Math.abs(dx) > TOWN.bridge.hx - .03) pass.entry = Math.sign(dx);
+        if (pass.entry && Math.abs(dx) < .045) pass.deck = true;
+      }
+      if (pass.deck && s.grounded && pass.entry * dx <= -(TOWN.bridge.hx - .006)) this.crossed.add(i);
+    });
+    if (this.crossed.size === TOWN.bridges.length) met.push("town-bridges");
+    const f = TOWN.fountain;
+    if ((s.wading ?? 0) > 0 && Math.hypot(s.px - f.x, s.pz - f.z) < f.radius - f.rimThickness) this.fountainSeconds += dt;
+    if (this.fountainSeconds >= 2 - 1e-9) met.push("town-fountain");
+    return met;
+  }
+
+  private resetTown(): void {
+    this.townPoint = null; this.fountainSeconds = 0; this.crossed.clear();
+    for (const pass of this.bridgePasses) { pass.entry = 0; pass.deck = false; }
+  }
+
+  reset(): void { this.leftSofaAt = -Infinity; this.onSofa = false; this.lastTime = null; this.resetTown(); }
 }
 
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem">;

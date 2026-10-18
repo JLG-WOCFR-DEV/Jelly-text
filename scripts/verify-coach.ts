@@ -74,4 +74,11 @@ const blocked = new Coach(broken, now, false); blocked.observe({ type: "select",
 assert(blocked.due() === "space-bounce", "blocked storage still shows hints");
 blocked.markSeen("space-bounce"); assert(blocked.isSeen("space-bounce"), "and remembers them for the visit");
 assert(Object.values(CUE_TEXT).every(text => text.length <= 60 && !/GPU|moteur|hybride/i.test(text)), "hints are short and plain");
+const townStore = memory(), town = new Coach(townStore, now, false);
+const townSignal = { type: "explore" as const, x: -.08, z: -.08, feet: .065, swimming: false, floor: "town" as const, solids: [] };
+town.observe(townSignal); assert(town.due() === "town-roof", "first town exploration teaches the roofs");
+town.markSeen("town-roof"); const returnTown = new Coach(townStore, now, false); returnTown.observe(townSignal);
+assert(returnTown.due() !== "town-roof", "the town roof hint is remembered across visits");
+const elsewhere = new Coach(memory(), now, false); elsewhere.observe({ ...townSignal, floor: "wood" });
+assert(elsewhere.due() !== "town-roof", "the roof hint is specific to town exploration");
 console.log(`verify-coach: ${assertions} assertions passed`);

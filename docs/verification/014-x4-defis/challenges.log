@@ -1,0 +1,4 @@
+verify-challenges: 42 assertions passed
+verify-coach: 27 assertions passed
+npm notice run jelly-text@0.1.0 typecheck
+npm notice run tsc --noEmit

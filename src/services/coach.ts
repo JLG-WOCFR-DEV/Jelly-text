@@ -3,7 +3,7 @@ import type { FloorKind } from "../app/types.ts";
 import type { SolidBody } from "../physics/solids.ts";
 
 /** Teach by playing: one short hint, once, when the gesture becomes useful. */
-export type CueId = "play-keys" | "play-touch" | "furniture" | "swim-out" | "long-press" | "space-bounce";
+export type CueId = "play-keys" | "play-touch" | "furniture" | "swim-out" | "long-press" | "space-bounce" | "town-roof";
 export const COACH_KEY = "jelly-coach-v1";
 export const CUE_TEXT: Readonly<Record<CueId, string>> = Object.freeze({
   "play-keys": "Flèches ou ZQSD : elle marche.",
@@ -12,10 +12,11 @@ export const CUE_TEXT: Readonly<Record<CueId, string>> = Object.freeze({
   "swim-out": "Nage vers le bord pour sortir.",
   "long-press": "Appui long pour la poser précisément.",
   "space-bounce": "Espace : elle rebondit.",
+  "town-roof": "Monte sur un toit : avance contre une maison.",
 });
 const CUE_IDS = Object.keys(CUE_TEXT) as CueId[];
 /** Priority when several hints are due together. */
-const ORDER: readonly CueId[] = ["furniture", "swim-out", "play-keys", "play-touch", "long-press", "space-bounce"];
+const ORDER: readonly CueId[] = ["town-roof", "furniture", "swim-out", "play-keys", "play-touch", "long-press", "space-bounce"];
 export const IDLE_BEFORE_PLAY_MS = 6000;
 export const NEAR_FURNITURE_MS = 1000;
 export const SWIMMING_MS = 2000;
@@ -50,6 +51,7 @@ export class Coach {
   private grabs = 0;
   private places = 0;
   private bounceAsked = false;
+  private inTown = false;
   private lastShown = -Infinity;
   private readonly storage: Storage | null;
   private readonly now: () => number;
@@ -73,11 +75,12 @@ export class Coach {
 
   observe(signal: CoachSignal): void {
     const now = this.now();
-    if (signal.type === "scene") { this.sceneAt = signal.hasMascot ? now : null; this.acted = false; return; }
+    if (signal.type === "scene") { this.sceneAt = signal.hasMascot ? now : null; this.acted = false; this.inTown = false; return; }
     if (signal.type === "key") { this.acted = true; return; }
     if (signal.type === "gesture") { this.acted = true; if (signal.kind === "grab") this.grabs++; else this.places++; return; }
     if (signal.type === "select") { if (signal.mascot && !this.coarse) this.bounceAsked = true; return; }
     this.acted = true;
+    this.inTown = signal.floor === "town";
     const near = hasSalon(signal.floor) && !signal.swimming && nearSeat(signal.x, signal.z, signal.feet, signal.solids);
     this.nearSince = near ? this.nearSince ?? now : null;
     this.swimSince = signal.swimming ? this.swimSince ?? now : null;
@@ -89,6 +92,7 @@ export class Coach {
     const now = this.now();
     if (now - this.lastShown < BETWEEN_CUES_MS) return null;
     const ready: Record<CueId, boolean> = {
+      "town-roof": this.inTown,
       "play-keys": !this.coarse && this.sceneAt !== null && !this.acted && now - this.sceneAt >= IDLE_BEFORE_PLAY_MS,
       "play-touch": this.coarse && this.sceneAt !== null && !this.acted && now - this.sceneAt >= IDLE_BEFORE_PLAY_MS,
       furniture: this.nearSince !== null && now - this.nearSince >= NEAR_FURNITURE_MS,
