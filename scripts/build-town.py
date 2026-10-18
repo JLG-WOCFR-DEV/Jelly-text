@@ -12,7 +12,8 @@ import bpy, bmesh
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from candy_kit import (Palette, apply, clear_scene, cotton_tree, cylinder, finish, gumdrop, join_by_material,
                        licorice_bridge, point, render_previews, soft_box, striped_post, house, facade_variant)
-from town_signatures import shop_details, tower_details, hall_details, check_footprint
+from town_signatures import shop_details, tower_details, hall_details, check_footprint, basket
+from town_props import fence, lamp, sweet
 
 ROOT = Path(__file__).resolve().parents[1]
 L = json.loads((ROOT / "assets" / "town" / "layout.json").read_text())
@@ -156,11 +157,11 @@ cylinder("Pedestal top", f["x"], top + f["pedestal"]["height"] - .004, f["z"], f
 
 # --- Small things -----------------------------------------------------------------------------
 tree = L["tree"]
-for x, z in L["trees"]:
-    cotton_tree(pal, x, z, top, tree["trunkBottom"], tree["trunkTop"], tree["trunkHeight"], tree["canopy"], detail=3)
+for i, (x, z) in enumerate(L["trees"]):
+    cotton_tree(pal, x, z, top, tree["trunkBottom"], tree["trunkTop"], tree["trunkHeight"], tree["canopy"], detail=3, puffs=3 if i % 3 == 0 else 5)
 print("Trees authored", flush=True)
-for x, z, flavor in L["gumdrops"]:
-    gumdrop(pal, x, z, top, L["gumdrop"]["radius"], L["gumdrop"]["height"], flavor)
+for i, (x, z, flavor) in enumerate(L["gumdrops"]):
+    sweet(pal, x, z, top, L["gumdrop"]["radius"], L["gumdrop"]["height"], flavor, i % 3)
 print("Sweets authored", flush=True)
 bench = L["bench"]
 for x, z, turned in L["benches"]:
@@ -171,6 +172,12 @@ for x, z, turned in L["benches"]:
         soft_box("Bench leg", (lx, top + (bench["seat"] - .006) / 2, lz), (.008 if not turned else bench["d"], bench["seat"] - .006, bench["d"] if not turned else .008), pal.cream_light, .0015)
 for x, z in L["posts"]:
     striped_post(pal, "Street post", x, z, top, .008, .05, .009, pitch=.03)
+for f in L["fences"]:
+    fence(pal, f, top)
+for l in L["lamps"]:
+    lamp(pal, l, top)
+for b in L["baskets"]:
+    basket(pal, b["x"], top + b["bottom"], b["z"], .011)
 
 print("Joining by material", flush=True)
 join_by_material("Town")

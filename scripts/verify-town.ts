@@ -67,4 +67,18 @@ const inside = bath.trace.filter(t => t.wading > 0);
 assert(inside.length > 30 && inside.every(t => Math.hypot(t.x - f.x, t.z - f.z) < f.radius), "a mascot hops over the rim and wades in the fountain");
 const still = walk([f.x + .075, f.z + .02], idle, 2);
 assert(Math.hypot(still.trace.at(-1)!.x - still.trace[60]!.x, still.trace.at(-1)!.z - still.trace[60]!.z) < .01, "the fountain's water is still");
+// Five gardens: actual collision spans and visible picket caps leave a 7 cm door corridor.
+const townSupports = sceneSolids(doc);
+assert(TOWN.fences.length === 5 && TOWN.lamps.length === 4 && TOWN.baskets.length === 3, "five gardens, four lamps and three baskets come from the shared plan");
+TOWN.fences.forEach((f, i) => {
+  const b = TOWN.buildings.find(b => b.id === f.house)!;
+  const variant = [...b.id].reduce((sum, c, k) => sum + (k + 1) * c.charCodeAt(0), 0) % 3;
+  const doorX = b.x + (variant - 1) * .012;
+  const left = townSupports.find(s => s.id === `town:fence-${i}-3`)!, right = townSupports.find(s => s.id === `town:fence-${i}-4`)!;
+  assert(f.gap - f.thickness >= .07, `${f.house}: sugar caps leave at least 7 cm of visible opening`);
+  assert(left.px + left.hx <= doorX - .035 && right.px - right.hx >= doorX + .035, `${f.house}: actual solids leave 7 cm aligned with the door`);
+  assert(Math.abs(doorX - f.gateX) < .000001, `${f.house}: the opening follows its facade variant`);
+});
+assert(townSupports.filter(s => s.id.startsWith("town:fence-")).length === 25, "all five fence spans per garden have bench-style collision");
+assert(townSupports.filter(s => s.id.startsWith("town:lamp-")).length === 12, "lamp feet, poles and globes have their own supports");
 console.log(`verify-town: ${assertions} assertions passed`);

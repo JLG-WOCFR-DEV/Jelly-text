@@ -139,14 +139,17 @@ def striped_post(pal, name, x, z, bottom, radius, height, cap, pitch=.046):
         finish(sphere, "Post cap", pal.cane_red)
 
 
-def cotton_tree(pal, x, z, ground, trunk_bottom, trunk_top, trunk_height, canopy, detail=5):
+def cotton_tree(pal, x, z, ground, trunk_bottom, trunk_top, trunk_height, canopy, detail=5, puffs=5):
     mesh = bmesh.new(); bmesh.ops.create_cone(mesh, cap_ends=True, segments=32, radius1=trunk_bottom, radius2=trunk_top, depth=trunk_height)
     data = bpy.data.meshes.new("Trunk"); mesh.to_mesh(data); mesh.free()
     trunk = bpy.data.objects.new("Trunk", data); bpy.context.collection.objects.link(trunk)
     trunk.matrix_world = Matrix.Translation(Vector(point(x, ground + trunk_height / 2, z)))
     finish(trunk, "Trunk", pal.caramel)
     r = canopy; crown = ground + trunk_height + r * .55
-    for dx, dy, dz, s in ((0, r * .85, 0, 1.0), (-r * .8, 0, -r * .15, .9), (r * .8, 0, -r * .1, .92), (-r * .1, -r * .05, r * .8, .95), (r * .1, r * .05, -r * .8, .88)):
+    crowns = ((0, r * .85, 0, 1.0), (-r * .8, 0, -r * .15, .9), (r * .8, 0, -r * .1, .92), (-r * .1, -r * .05, r * .8, .95), (r * .1, r * .05, -r * .8, .88))
+    if puffs == 3:
+        crowns = ((0, r * .8, 0, 1), (-r * .65, 0, 0, .9), (r * .65, 0, 0, .9))
+    for dx, dy, dz, s in crowns:
         mesh = bmesh.new(); bmesh.ops.create_icosphere(mesh, subdivisions=detail, radius=r * s)
         data = bpy.data.meshes.new("Cotton candy"); mesh.to_mesh(data); mesh.free()
         puff = bpy.data.objects.new("Cotton candy", data); bpy.context.collection.objects.link(puff)

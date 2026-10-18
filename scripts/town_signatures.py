@@ -108,9 +108,6 @@ def hall_details(pal, b, top):
             for k in range(count):
                 p = -length / 2 + (k + .5) * length / count
                 sphere("Hall scallop", (x + (p if axis == 0 else side * (b["w"] / 2 + .007)), top + b["h"] + .002, z + (side * (b["d"] / 2 + .007) if axis == 0 else p)), (.01 if axis == 0 else .004, .01, .004 if axis == 0 else .01), pal.fondant)
-    # The existing counter is 24 mm high, so baskets sit on it.
-    for dx in (-.027, 0, .027):
-        basket(pal, x + dx, top + .024, z, .011)
 
 
 def check_footprint(objects, b, top):

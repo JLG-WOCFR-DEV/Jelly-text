@@ -69,7 +69,7 @@ export function candySolids(): SolidBody[] {
 
 /** The mini-town's supports, from the same layout as its Blender model. */
 export function townSolids(): SolidBody[] {
-  const { base, bridge, bridges, buildings, fountain, roofRise, tree, trees, gumdrop, gumdrops, benches, bench, posts } = TOWN;
+  const { base, bridge, bridges, buildings, fountain, roofRise, tree, trees, gumdrop, gumdrops, benches, bench, posts, fences, lamps } = TOWN;
   const furniture = "furniture" as const, top = base.top;
   const solids: SolidBody[] = townBanks().map((r, i) => ({ id: `town:bank-${i}`, kind: "block" as const, px: (r.x0 + r.x1) / 2, py: top / 2, pz: (r.z0 + r.z1) / 2, hx: (r.x1 - r.x0) / 2, hy: top / 2, hz: (r.z1 - r.z0) / 2, surface: furniture }));
   bridges.forEach(({ x, z }, i) => {
@@ -103,6 +103,16 @@ export function townSolids(): SolidBody[] {
   gumdrops.forEach(([x, z], i) => solids.push({ id: `town:gumdrop-${i}`, kind: "post", px: x, py: top + gumdrop.height / 2, pz: z, hx: gumdrop.radius * .9, hy: gumdrop.height / 2, hz: gumdrop.radius * .9, surface: furniture }));
   benches.forEach(([x, z, turned], i) => solids.push({ id: `town:bench-${i}`, kind: "block", px: x, py: top + bench.seat / 2, pz: z, hx: (turned ? bench.d : bench.w) / 2, hy: bench.seat / 2, hz: (turned ? bench.w : bench.d) / 2, surface: furniture }));
   posts.forEach(([x, z], i) => solids.push({ id: `town:post-${i}`, kind: "post", px: x, py: top + .025, pz: z, hx: .008, hy: .025, hz: .008, surface: furniture }));
+  fences.forEach((f, i) => {
+    const left = f.gateX - f.gap / 2, right = f.gateX + f.gap / 2;
+    const spans = [[f.x0, f.z0, f.x1, f.z0], [f.x0, f.z0, f.x0, f.z1], [f.x1, f.z0, f.x1, f.z1], [f.x0, f.z1, left, f.z1], [right, f.z1, f.x1, f.z1]] as const;
+    spans.forEach(([x0, z0, x1, z1], j) => solids.push({ id: `town:fence-${i}-${j}`, kind: "block", px: (x0 + x1) / 2, py: top + f.height / 2, pz: (z0 + z1) / 2, hx: Math.max(f.thickness, Math.abs(x1 - x0)) / 2, hy: f.height / 2, hz: Math.max(f.thickness, Math.abs(z1 - z0)) / 2, surface: furniture }));
+  });
+  lamps.forEach((l, i) => {
+    solids.push({ id: `town:lamp-${i}-foot`, kind: "post", px: l.x, py: top + l.footHeight / 2, pz: l.z, hx: l.footRadius, hy: l.footHeight / 2, hz: l.footRadius, surface: furniture });
+    solids.push({ id: `town:lamp-${i}-pole`, kind: "post", px: l.x, py: top + (l.height + l.footHeight) / 2, pz: l.z, hx: l.radius, hy: (l.height - l.footHeight) / 2, hz: l.radius, surface: furniture });
+    solids.push({ id: `town:lamp-${i}-globe`, kind: "post", px: l.x, py: top + l.height + l.globe, pz: l.z, hx: l.globe, hy: l.globe, hz: l.globe, surface: furniture });
+  });
   return solids;
 }
 

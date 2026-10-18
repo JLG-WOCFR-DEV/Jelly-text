@@ -51,6 +51,21 @@ export const TOWN = Object.freeze({
   benches: [[-.2, -.37, 0], [-.04, -.24, 1], [-.36, -.13, 0]] as const,
   bench: { w: .07, d: .022, seat: .022 },
   posts: [[-.44, -.06], [-.34, -.05], [.0, -.07], [-.26, .12]] as const,
+  /** Fence centre lines; the front gate is aligned with the deterministic house door. */
+  fences: [
+    { house: "house-1", x0: -.66, x1: -.46, z0: -.455, z1: -.285, gateX: -.548, gap: .082, height: .028, thickness: .004 },
+    { house: "house-2", x0: -.66, x1: -.46, z0: -.21, z1: -.05, gateX: -.572, gap: .082, height: .028, thickness: .004 },
+    { house: "house-5", x0: .245, x1: .455, z0: .225, z1: .395, gateX: .338, gap: .082, height: .028, thickness: .004 },
+    { house: "house-6", x0: .485, x1: .665, z0: .13, z1: .28, gateX: .57, gap: .082, height: .028, thickness: .004 },
+    { house: "house-8", x0: -.58, x1: -.38, z0: .265, z1: .435, gateX: -.492, gap: .082, height: .028, thickness: .004 },
+  ] as const,
+  lamps: [
+    { x: -.31, z: -.10, height: .10, radius: .003, globe: .01, footRadius: .008, footHeight: .004 },
+    { x: -.03, z: -.09, height: .10, radius: .003, globe: .01, footRadius: .008, footHeight: .004 },
+    { x: .215, z: -.225, height: .10, radius: .003, globe: .01, footRadius: .008, footHeight: .004 },
+    { x: -.28, z: .40, height: .10, radius: .003, globe: .01, footRadius: .008, footHeight: .004 },
+  ] as const,
+  baskets: [{ x: .543, z: -.38, bottom: .024 }, { x: .57, z: -.38, bottom: .024 }, { x: .597, z: -.38, bottom: .024 }] as const,
 });
 
 /** Base minus river reaches, as non-overlapping rectangles: the raised cream ground. */
