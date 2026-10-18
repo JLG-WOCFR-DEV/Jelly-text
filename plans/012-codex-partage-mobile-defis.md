@@ -220,8 +220,8 @@
 
 | Lot | État | Commit | Recette |
 | --- | --- | --- | --- |
-| 0 — Accessibilité | Bloqué : annonce vidéo à raccorder au lot 1 ; reste implémenté et vérifié | Ce commit | [a11y-live](../docs/verification/a11y-live-2026-10-18/README.md) |
-| 1 — Partage | À faire | | |
+| 0 — Accessibilité | Fait ; annonce vidéo raccordée au lot 1 | f25409d | [a11y-live](../docs/verification/a11y-live-2026-10-18/README.md) |
+| 1 — Partage | Fait | Ce commit | [partage](../docs/verification/partage-2026-10-18/README.md) |
 | 2 — Joystick | À faire | | |
 | 3 — Défis du bassin | À faire | | |
 | 4 — Verre allégé | À faire | | |

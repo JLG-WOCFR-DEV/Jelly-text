@@ -40,8 +40,10 @@ try{
  assert(await page.getByTestId('video-pill').isVisible(),'recording shows the pill and frees the scene');
  await page.keyboard.down('ArrowRight');await page.waitForTimeout(1800);await page.keyboard.up('ArrowRight');
  await shot('03-enregistrement-video',{pill:await page.getByTestId('video-pill').textContent()});
- const downloadPromise=page.waitForEvent('download',{timeout:15000});
+ const downloadPromise=page.waitForEvent('download',{timeout:45000});
  await page.getByTestId('video-stop').click();
+ await page.getByTestId('share-sheet').waitFor({state:'visible'});
+ await page.getByTestId('share-download').click();
  const download=await downloadPromise;const file=join(out,'jelly-video.webm');await download.saveAs(file);
  const size=(await stat(file)).size;report.video={name:download.suggestedFilename(),size};
  await shot('04-video-prete',{name:download.suggestedFilename(),size});

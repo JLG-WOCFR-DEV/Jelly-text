@@ -23,3 +23,5 @@ La lecture d'écran est vérifiée par les attributs et mutations de la région 
 Échantillon `requestAnimationFrame` de 2,01 s sur ce Mac : 60,1 i/s, médiane 16,6 ms, p95 17,6 ms. Ce sont des intervalles de présentation, pas des temps CPU ou GPU isolés. Le build donne 45,22 Ko de CSS (9,58 Ko gzip) et 1 507,20 Ko de JavaScript (450,53 Ko gzip) ; avertissement Vite préexistant sur la taille du paquet. La machine partagée était chargée : le build a pris 3 min 39 s.
 
 Les cinq recettes historiques sont vertes. `play-first` a nécessité une relance : le premier glisser a été traité comme un appui long sous charge ; la relance complète, sans modification du produit ni des assertions, vérifie attraper, poser, incarner, revenir à Toucher et les commandes tactiles. L'échec initial reste dans `regressions/play-first.log`, la relance et les captures dans `regressions/play-first/review.json`.
+
+Le lot 1 raccorde désormais « Vidéo prête » depuis `video-panel.ts`, sans modification du runtime ni du service vidéo. Le blocage ci-dessus décrit la limite au moment du commit du lot 0.

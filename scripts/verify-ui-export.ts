@@ -108,11 +108,14 @@ const before = JSON.stringify(app.getState().document);
 start().click();
 await flush();
 assert(runtime.last?.size === 1080 && runtime.last?.ratio === 1, "exportImage receives 1080 and 1:1");
+assert(downloads.length === 0, "preparing an image never downloads automatically");
+(ui.element.querySelector('[data-testid="export-download"]') as HTMLButtonElement).click();
+await flush();
 assert(downloads.length === 1 && downloads[0]!.name === "jelly-1080.png", "success offers the service filename");
 assert(downloads[0]!.blob.size > 0 && downloads[0]!.blob.type === "image/png", "the payload is a non-empty PNG");
 assert(!preview().hidden, "success shows the real PNG preview");
 assert(ui.element.dataset.phase === "preview", "success phase is preview");
-assert(status().textContent?.includes("Téléchargement lancé") && status().textContent?.includes("jelly-1080.png"), "success names the download that was requested");
+assert(status().textContent?.includes("Image prête") && status().textContent?.includes("jelly-1080.png"), "success names the prepared file");
 assert(!status().textContent?.includes("disque") && !status().textContent?.includes("Enregistrée"), "success does not claim the file is already stored");
 assert(JSON.stringify(app.getState().document) === before, "export does not change scene settings");
 
@@ -140,6 +143,8 @@ assert(status().textContent?.includes("2160 × 2160"), "2160 updates the intende
 start().click();
 await flush();
 assert(runtime.last?.size === 2160, "second export uses 2160");
+(ui.element.querySelector('[data-testid="export-download"]') as HTMLButtonElement).click();
+await flush();
 assert(downloads.at(-1)?.name === "jelly-2160.png", "2160 keeps the size in the filename");
 
 runtime.fail = { ok: false, code: "recoverable-error", message: "Cette taille dépasse le budget de capture du périphérique." };

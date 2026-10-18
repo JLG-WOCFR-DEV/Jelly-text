@@ -1,0 +1,13 @@
+01-barre-320 {"rail":{"scroll":264,"client":264},"pageScroll":0,"small":[]}
+01-barre-360 {"rail":{"scroll":304,"client":304},"pageScroll":0,"small":[]}
+01-barre-390 {"rail":{"scroll":334,"client":334},"pageScroll":0,"small":[]}
+02-menu-plus-390 {}
+01-barre-414 {"rail":{"scroll":358,"client":358},"pageScroll":0,"small":[]}
+01-barre-600 {"rail":{"scroll":544,"client":544},"pageScroll":0,"small":[]}
+01-barre-1280 {"rail":{"scroll":567,"client":567},"pageScroll":0,"small":[]}
+03-clic-droit-couleurs {"title":"Couleur · J"}
+04-couleur-appliquee {"undo":"Annuler : Changer la couleur"}
+05-reglages-joueur {"forbidden":null}
+06-reglages-dev {}
+07-indice-fleches {}
+08-defi-canape {"toast":"Défi réussi · Monter sur le canapé"}

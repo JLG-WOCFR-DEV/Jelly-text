@@ -714,7 +714,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   --glass-inner: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 1px rgba(37, 42, 36, .07), inset 0 0 0 .5px rgba(37, 42, 36, .12);
   --glass-shadow: 0 1px 2px rgba(37, 42, 36, .06), 0 14px 36px rgba(60, 46, 28, .16);
 }
-:root :is(.shell .toolbar, .tc-menu-popup, .add-popover, .color-menu, .help-card, .explore-pad, .coach-bubble, .mascot-selection, .video-pill, .shell .shell-panel) {
+:root :is(.shell .toolbar, .tc-menu-popup, .add-popover, .color-menu, .help-card, .explore-pad, .coach-bubble, .mascot-selection, .video-pill, .share-card, .shell .shell-panel) {
   background:
     radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 55%),
     linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .04) 60%, rgba(208, 222, 238, .2)),
@@ -749,3 +749,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   box-shadow: 0 0 0 4px rgba(255,255,255,.9);
 }
 .studio-tool-rail { overflow: visible; }
+
+.share-sheet { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: #252a2440; pointer-events: auto; }
+.share-card { width: min(560px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 20px; border-radius: 16px; --glass-tint: var(--glass-tint-strong); }
+.share-card h2 { margin: 0 0 16px; font-size: 17px; letter-spacing: -.02em; }
+.share-preview :is(video, img) { display: block; width: 100%; max-height: 58dvh; object-fit: contain; border-radius: 9px; background: var(--bar); }
+.share-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.share-actions button { min-width: 88px; min-height: 44px; }
