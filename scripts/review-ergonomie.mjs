@@ -24,13 +24,21 @@ async function findShape(page){
 const spoken=page=>page.evaluate(()=>{const parts=[document.body.innerText];for(const node of document.querySelectorAll('[aria-label],[title]')){if(node.closest('[hidden]')||!node.getClientRects().length)continue;parts.push(node.getAttribute('aria-label')??'',node.getAttribute('title')??'');}return parts.join('\n');});
 try{
  // 1. Phone toolbar: never scrolls, every action within two gestures.
- for(const width of [320,360,390,414,600,1280]){
-  const page=await open({viewport:{width,height:844},hasTouch:width<800,isMobile:width<800,deviceScaleFactor:2});
+ for(const [width,height] of [[320,640],[320,844],[360,844],[390,844],[414,844],[600,844],[1280,844]]){
+  const page=await open({viewport:{width,height},hasTouch:width<800,isMobile:width<800,deviceScaleFactor:2});
   const rail=await page.locator('.studio-tool-rail').evaluate(r=>({scroll:r.scrollWidth,client:r.clientWidth}));
   const pageScroll=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
   const small=await page.locator('.studio-tool-rail button').evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length).map(n=>{const b=n.getBoundingClientRect();return [n.dataset.testid,Math.round(b.width),Math.round(b.height)];}).filter(([,w,h])=>w<44||h<44));
-  await shot(page,`01-barre-${width}`,{rail,pageScroll,small});
+  await shot(page,`01-barre-${width}-${height}`,{rail,pageScroll,small});
   assert(rail.scroll<=rail.client+1&&pageScroll<=0,`toolbar fits at ${width}px`);assert(!small.length,`44 px targets at ${width}px: ${JSON.stringify(small)}`);
+  if(width===320&&height===640||width===390){
+   await page.getByTestId('tool-more').click();await page.getByTestId('tc-menu-item-decor').click();
+   const panel=page.getByTestId('decor-panel');await page.waitForTimeout(500);
+   const layout=await panel.evaluate(n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,bottom:r.bottom,position:getComputedStyle(n).position,overflow:document.documentElement.scrollWidth-innerWidth};});
+   const smallDecor=await panel.locator('button,input[type="range"]').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return [r.width,r.height];}).filter(([w,h])=>w<44||h<44));
+   assert(layout.position==='fixed'&&layout.left>=0&&layout.right<=width&&layout.bottom<=height&&layout.overflow===0&&!smallDecor.length,`bottom decor sheet and 44 px targets at ${width} × ${height}`);
+   await shot(page,`decor-${width}-${height}`,layout);await page.keyboard.press('Escape');
+  }
   if(width===390){
    await page.getByTestId('tool-more').click();await page.waitForTimeout(200);await shot(page,'02-menu-plus-390');
    await page.getByTestId('tc-menu-item-settings').click();await page.waitForTimeout(400);

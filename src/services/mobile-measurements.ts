@@ -4,15 +4,19 @@ import { FLAVOR_ORDER } from "../flavors.ts";
 import { distribution, type DiagnosticEnvironment, type Distribution } from "../diagnostics/metrics.ts";
 import type { QualityMode, RenderQuality } from "./quality.ts";
 import { checkAbort } from "./abort.ts";
+import {TOWN_SCALE} from '../physics/town-layout.ts';
+import {seatObjectsForFloor} from '../app/floor-seating.ts';
 
 export const MOBILE_PROTOCOL=Object.freeze({counts:Object.freeze([1,4,8] as const),warmupMs:2000,measurementMs:60000,floor:"pool",waveMode:"swell"});
+export type MobileDecor = {floor:'town'|'pool';hour?:number};
+export type MobileProtocol = Omit<typeof MOBILE_PROTOCOL,'floor'|'waveMode'> & {floor:'town'|'pool';waveMode:'swell'|'off';hour?:number};
 export type MobileQuality={mode:QualityMode;effective:Exclude<QualityMode,"auto">;render:RenderQuality};
 export type MobileStageResult={count:number;measurementMs:number;environment:DiagnosticEnvironment;frame:Distribution;frameMs:number[];qualityChanges:{atMs:number;quality:MobileQuality;viewport:DiagnosticEnvironment["viewport"]}[]};
-export type MobileMeasurementReport={format:"jelly-mobile-measurements";version:1;createdAt:string;protocol:typeof MOBILE_PROTOCOL;requestedQuality:QualityMode;reducedMotion:boolean;runs:MobileStageResult[]};
+export type MobileMeasurementReport={format:"jelly-mobile-measurements";version:1;createdAt:string;protocol:MobileProtocol;requestedQuality:QualityMode;reducedMotion:boolean;runs:MobileStageResult[]};
 export type MobileMeasurementProgress={count:number;phase:"warmup"|"measure"|"complete";elapsedMs:number;durationMs:number;environment:DiagnosticEnvironment;quality:MobileQuality;result?:MobileStageResult};
 
 /** Same scene, placements and wave forcing on every device. No live companion data. */
-export function mobileMeasurementScene(count:1|4|8,quality:QualityMode):SceneDocument{
+export function mobileMeasurementScene(count:1|4|8,quality:QualityMode,decor?:MobileDecor):SceneDocument{
   const scene=createDefaultDocument(),template=scene.objects[0]!;
   scene.name=`Mesure · ${count} personnage${count>1?"s":""}`;
   scene.engine="hybrid";scene.quality=quality;scene.floor="pool";scene.waveMachine={mode:"swell"};scene.fusionMode="off";
@@ -21,6 +25,13 @@ export function mobileMeasurementScene(count:1|4|8,quality:QualityMode):SceneDoc
   scene.objects=Array.from({length:count},(_,i)=>({...structuredClone(template),id:`measure-${i+1}`,companionId:`measurement-character-${i+1}`,mascot:true,mascotShape:"bunny",
     flavor:FLAVOR_ORDER[i%FLAVOR_ORDER.length]!,parameters:{...template.parameters,fusionMode:"off"},
     position:[(i%columns-(columns-1)/2)*.115,.15,count===1?0:(Math.floor(i/columns)-.5)*.13]}));
+  if(decor?.floor==='town'){
+    scene.floor='town';delete scene.waveMachine;scene.light.hour=decor.hour;
+    const positions=[[-.08,-.08],[-.42,-.02],[.46,-.08],[.03,.20],[-.58,-.10],[-.20,.21],[.48,.31],[.61,-.05]] as const;
+    scene.objects.forEach((object,i)=>{const [x,z]=positions[i]!;object.position=[x*TOWN_SCALE,.065*TOWN_SCALE+.08,z*TOWN_SCALE];});
+    scene.camera={position:[1.8,1.5,2.7],target:[-.12*TOWN_SCALE,.10,0]};
+    return validateScene(seatObjectsForFloor(scene,'town'));
+  }
   return validateScene(scene);
 }
 
@@ -36,10 +47,10 @@ export type MobileMeasurementPorts={
 };
 
 /** Measures real callback gaps. Slow frames are retained, including the final crossing frame. */
-export async function measureMobile(ports:MobileMeasurementPorts,quality:QualityMode,progress:(state:MobileMeasurementProgress)=>void,signal:AbortSignal):Promise<MobileMeasurementReport>{
+export async function measureMobile(ports:MobileMeasurementPorts,quality:QualityMode,progress:(state:MobileMeasurementProgress)=>void,signal:AbortSignal,decor?:MobileDecor):Promise<MobileMeasurementReport>{
   const runs:MobileStageResult[]=[];
   for(const count of MOBILE_PROTOCOL.counts){
-    checkAbort(signal);await ports.prepare(mobileMeasurementScene(count,quality));checkAbort(signal);
+    checkAbort(signal);await ports.prepare(mobileMeasurementScene(count,quality,decor));checkAbort(signal);
     const environment=ports.environment();
     let previous=await ports.nextFrame(signal),start=previous;
     const advance=async()=>{
@@ -70,7 +81,8 @@ export async function measureMobile(ports:MobileMeasurementPorts,quality:Quality
     const result={count,measurementMs:previous-start,environment,frame:distribution(frameMs),frameMs,qualityChanges};
     runs.push(result);note("complete",MOBILE_PROTOCOL.measurementMs,result);
   }
-  return {format:"jelly-mobile-measurements",version:1,createdAt:ports.createdAt(),protocol:MOBILE_PROTOCOL,requestedQuality:quality,reducedMotion:ports.reducedMotion(),runs};
+  const protocol:MobileProtocol=decor?.floor==='town'?{...MOBILE_PROTOCOL,floor:'town',waveMode:'off',...(decor.hour===undefined?{}:{hour:decor.hour})}:MOBILE_PROTOCOL;
+  return {format:"jelly-mobile-measurements",version:1,createdAt:ports.createdAt(),protocol,requestedQuality:quality,reducedMotion:ports.reducedMotion(),runs};
 }
 
 export const serializeMobileMeasurements=(report:MobileMeasurementReport):string=>JSON.stringify(report,null,2);

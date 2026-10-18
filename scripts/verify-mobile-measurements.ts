@@ -4,6 +4,7 @@ import { QUALITY_PROFILES } from "../src/services/quality.ts";
 import { installMiniDom, MiniEvent } from "./verify-ui-shell-dom.ts";
 import { mountMobileMeasurements } from "../src/ui/mobile-measurements.ts";
 import { createMockApp } from "../src/app/index.ts";
+import {sceneWaters} from '../src/physics/scene-waters.ts';
 
 let assertions=0;
 function assert(ok:unknown,message:string):void{assertions++;if(!ok)throw new Error(message);}
@@ -12,6 +13,11 @@ for(const count of MOBILE_PROTOCOL.counts){
   const a=mobileMeasurementScene(count,"balanced"),b=mobileMeasurementScene(count,"balanced");
   assert(JSON.stringify(a)===JSON.stringify(b),"scene construction has no live time or random state");
   assert(validateScene(a).objects.length===count&&a.floor==="pool"&&a.waveMachine?.mode==="swell"&&a.objects.every(o=>o.mascot&&o.companionId?.startsWith("measurement-character-")),"fixed character count, basin and waves, synthetic companion identities");
+}
+for(const hour of [13,23])for(const count of MOBILE_PROTOCOL.counts){
+ const town=mobileMeasurementScene(count,'eco',{floor:'town',hour});
+ assert(town.floor==='town'&&town.light.hour===hour&&!town.waveMachine&&town.objects.length===count,'town scenes preserve the requested hour, count and dry protocol');
+ assert(town.objects.every(o=>!sceneWaters(town).some(w=>w.kind==='reach'?o.position[0]>=w.x0&&o.position[0]<=w.x1&&o.position[2]>=w.z0&&o.position[2]<=w.z1:Math.hypot(o.position[0]-w.x,o.position[2]-w.z)<w.radius)),'town measurements start on dry supports');
 }
 let stamp=0,ticks=0;
 const prepared:number[]=[],progress:MobileMeasurementProgress[]=[];
@@ -26,6 +32,8 @@ assert(report.runs[0]!.qualityChanges.length===2&&report.runs[0]!.qualityChanges
 assert(progress.filter(p=>p.phase==="complete").length===3,"each completed stage publishes its result");
 const json=JSON.parse(serializeMobileMeasurements(report));
 assert(json.format==="jelly-mobile-measurements"&&json.version===1&&json.protocol.measurementMs===60000&&json.runs[2].environment.viewport.dpr===2,"versioned local JSON includes protocol and observed environment");
+const townReport=await measureMobile({...ports,prepare:async scene=>{assert(scene.floor==='town'&&scene.light.hour===23,'every night measurement really prepares the town');}},'eco',()=>{},new AbortController().signal,{floor:'town',hour:23});
+assert(townReport.protocol.floor==='town'&&townReport.protocol.hour===23&&townReport.protocol.waveMode==='off'&&townReport.runs.every(r=>r.measurementMs===60000),'exported town protocol retains full sixty-second intervals');
 const abort=new AbortController();abort.abort();const before=prepared.length;
 let cancelled=false;try{await measureMobile(ports,"eco",()=>{},abort.signal);}catch{cancelled=true;}
 assert(cancelled&&prepared.length===before,"aborted run cannot change the scene");

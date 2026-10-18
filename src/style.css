@@ -788,6 +788,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .decor-moments .decor-choice { text-align: center; padding: 0 4px; }
 .decor-choice.is-current { background: var(--studio-selected); border-color: #c7d2bd; font-weight: 650; }
 @media (max-width: 800px) { .decor-popover { left: auto; right: 16px; } }
+@media (max-width: 800px) {
+  .decor-popover {
+    position: fixed; z-index: 5; top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; right: 12px;
+    width: auto; max-width: none; max-height: calc(100dvh - 24px); overflow: auto;
+    transform-origin: bottom center;
+  }
+  .decor-popover .decor-choice { min-height: 44px; }
+  .decor-popover .add-head button { width: 44px; min-height: 44px; }
+  .decor-popover input[type="range"] { min-height: 44px; touch-action: pan-y; }
+}
 /* On a phone the decor stays one tap away in the Plus menu; the rail keeps the play controls. */
 @media (max-width: 480px) { .toolbar .studio-tool-rail .chrome-icon-button[data-testid="tool-decor"] { display: none; } }
 .coach-bubble .chrome-button { margin-left: 10px; min-height: 44px; }

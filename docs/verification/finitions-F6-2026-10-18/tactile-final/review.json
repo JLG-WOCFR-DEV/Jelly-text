@@ -1,0 +1,513 @@
+{
+  "base": "http://127.0.0.1:5284/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "320-640-jour",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "nightPointLights": "0",
+        "nightLampPools": "0",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "145",
+        "dirtyBricks": "145",
+        "simulationTime": "4.831",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.12",
+        "eyes": "1.00",
+        "mascot": "-0.180,0.153,-0.135,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "curious",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "52",
+        "textures": "40",
+        "transaction": "",
+        "bodyEvent": "impact:5",
+        "p95": "18.3",
+        "median": "16.7",
+        "frameSamples": "180",
+        "reach": "5"
+      }
+    },
+    {
+      "name": "320-640-nuit-auto",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "nightPointLights": "1",
+        "nightLampPools": "4",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "145",
+        "dirtyBricks": "75",
+        "simulationTime": "7.105",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.08",
+        "eyes": "1.00",
+        "mascot": "-0.180,0.153,-0.135,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "56",
+        "textures": "41",
+        "transaction": "",
+        "bodyEvent": "impact:7",
+        "p95": "18.5",
+        "median": "16.7",
+        "frameSamples": "180",
+        "reach": "7"
+      }
+    },
+    {
+      "name": "320-640-nuit-eco",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "nightPointLights": "0",
+        "nightLampPools": "0",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "145",
+        "dirtyBricks": "75",
+        "simulationTime": "8.945",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.08",
+        "eyes": "1.00",
+        "mascot": "-0.180,0.153,-0.135,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "12",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "eco",
+        "caustic": "256",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "60",
+        "textures": "41",
+        "transaction": "",
+        "bodyEvent": "impact:7",
+        "p95": "18.5",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "320-640-decor",
+      "layout": {
+        "left": 12,
+        "right": 308,
+        "top": 74,
+        "bottom": 628,
+        "position": "fixed",
+        "overflow": 0
+      },
+      "targets": [
+        {
+          "width": 44,
+          "height": 46
+        },
+        {
+          "id": "decor-town",
+          "width": 124,
+          "height": 44
+        },
+        {
+          "id": "decor-candy",
+          "width": 124,
+          "height": 44
+        },
+        {
+          "id": "decor-salon",
+          "width": 124,
+          "height": 44
+        },
+        {
+          "id": "decor-salon-pool",
+          "width": 124,
+          "height": 44
+        },
+        {
+          "id": "decor-pool",
+          "width": 124,
+          "height": 44
+        },
+        {
+          "id": "decor-wood",
+          "width": 124,
+          "height": 44
+        },
+        {
+          "id": "decor-ceramic",
+          "width": 124,
+          "height": 44
+        },
+        {
+          "id": "decor-plain",
+          "width": 124,
+          "height": 44
+        },
+        {
+          "id": "decor-hour-morning",
+          "width": 59,
+          "height": 44
+        },
+        {
+          "id": "decor-hour-noon",
+          "width": 59,
+          "height": 44
+        },
+        {
+          "id": "decor-hour-evening",
+          "width": 59,
+          "height": 44
+        },
+        {
+          "id": "decor-hour-night",
+          "width": 59,
+          "height": 44
+        },
+        {
+          "id": "slider-hour",
+          "width": 254,
+          "height": 44
+        }
+      ]
+    },
+    {
+      "name": "320-640-curseur-tactile",
+      "hour": 21,
+      "undo": "Annuler : Changer l’heure"
+    },
+    {
+      "name": "390-844-jour",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "nightPointLights": "0",
+        "nightLampPools": "0",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "145",
+        "dirtyBricks": "145",
+        "simulationTime": "3.793",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.08",
+        "eyes": "1.00",
+        "mascot": "-0.180,0.153,-0.135,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "52",
+        "textures": "40",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.4",
+        "median": "16.7",
+        "frameSamples": "136"
+      }
+    },
+    {
+      "name": "390-844-nuit-auto",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "nightPointLights": "1",
+        "nightLampPools": "4",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "145",
+        "dirtyBricks": "0",
+        "simulationTime": "6.054",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.08",
+        "eyes": "1.00",
+        "mascot": "-0.180,0.153,-0.135,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "56",
+        "textures": "41",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.2",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "390-844-nuit-eco",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "nightPointLights": "0",
+        "nightLampPools": "0",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "145",
+        "dirtyBricks": "0",
+        "simulationTime": "7.893",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.05",
+        "eyes": "0.32",
+        "mascot": "-0.180,0.153,-0.135,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "drowsy",
+        "bubbles": "12",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "eco",
+        "caustic": "256",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "58",
+        "textures": "41",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.2",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "390-844-decor",
+      "layout": {
+        "left": 12,
+        "right": 378,
+        "top": 278,
+        "bottom": 832,
+        "position": "fixed",
+        "overflow": 0
+      },
+      "targets": [
+        {
+          "width": 44,
+          "height": 46
+        },
+        {
+          "id": "decor-town",
+          "width": 159,
+          "height": 44
+        },
+        {
+          "id": "decor-candy",
+          "width": 159,
+          "height": 44
+        },
+        {
+          "id": "decor-salon",
+          "width": 159,
+          "height": 44
+        },
+        {
+          "id": "decor-salon-pool",
+          "width": 159,
+          "height": 44
+        },
+        {
+          "id": "decor-pool",
+          "width": 159,
+          "height": 44
+        },
+        {
+          "id": "decor-wood",
+          "width": 159,
+          "height": 44
+        },
+        {
+          "id": "decor-ceramic",
+          "width": 159,
+          "height": 44
+        },
+        {
+          "id": "decor-plain",
+          "width": 159,
+          "height": 44
+        },
+        {
+          "id": "decor-hour-morning",
+          "width": 76.5,
+          "height": 44
+        },
+        {
+          "id": "decor-hour-noon",
+          "width": 76.5,
+          "height": 44
+        },
+        {
+          "id": "decor-hour-evening",
+          "width": 76.5,
+          "height": 44
+        },
+        {
+          "id": "decor-hour-night",
+          "width": 76.5,
+          "height": 44
+        },
+        {
+          "id": "slider-hour",
+          "width": 324,
+          "height": 44
+        }
+      ]
+    },
+    {
+      "name": "390-844-curseur-tactile",
+      "hour": 21,
+      "undo": "Annuler : Changer l’heure"
+    }
+  ],
+  "elapsedSeconds": 33.054
+}

@@ -1,0 +1,117 @@
+{
+  "base": "http://127.0.0.1:5284/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-barre-320-640",
+      "rail": {
+        "scroll": 264,
+        "client": 264
+      },
+      "pageScroll": 0,
+      "small": []
+    },
+    {
+      "name": "decor-320-640",
+      "left": 12,
+      "right": 308,
+      "bottom": 628,
+      "position": "fixed",
+      "overflow": 0
+    },
+    {
+      "name": "01-barre-320-844",
+      "rail": {
+        "scroll": 264,
+        "client": 264
+      },
+      "pageScroll": 0,
+      "small": []
+    },
+    {
+      "name": "01-barre-360-844",
+      "rail": {
+        "scroll": 304,
+        "client": 304
+      },
+      "pageScroll": 0,
+      "small": []
+    },
+    {
+      "name": "01-barre-390-844",
+      "rail": {
+        "scroll": 334,
+        "client": 334
+      },
+      "pageScroll": 0,
+      "small": []
+    },
+    {
+      "name": "decor-390-844",
+      "left": 12,
+      "right": 378,
+      "bottom": 832,
+      "position": "fixed",
+      "overflow": 0
+    },
+    {
+      "name": "02-menu-plus-390"
+    },
+    {
+      "name": "01-barre-414-844",
+      "rail": {
+        "scroll": 358,
+        "client": 358
+      },
+      "pageScroll": 0,
+      "small": []
+    },
+    {
+      "name": "01-barre-600-844",
+      "rail": {
+        "scroll": 544,
+        "client": 544
+      },
+      "pageScroll": 0,
+      "small": []
+    },
+    {
+      "name": "01-barre-1280-844",
+      "rail": {
+        "scroll": 649,
+        "client": 649
+      },
+      "pageScroll": 0,
+      "small": []
+    },
+    {
+      "name": "03-clic-droit-couleurs",
+      "title": "Couleur · J"
+    },
+    {
+      "name": "04-couleur-appliquee",
+      "undo": "Annuler : Changer la couleur"
+    },
+    {
+      "name": "05-reglages-joueur",
+      "forbidden": null
+    },
+    {
+      "name": "06-reglages-dev"
+    },
+    {
+      "name": "07-indice-fleches"
+    },
+    {
+      "name": "08-defi-canape",
+      "toast": "Défi réussi · Monter sur le canapé"
+    },
+    {
+      "name": "09-carte-defis",
+      "count": "1 / 10"
+    }
+  ],
+  "colourUndo": "Annuler : Changer la couleur",
+  "forbidden": null,
+  "toast": "Défi réussi · Monter sur le canapé"
+}

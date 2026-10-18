@@ -64,6 +64,13 @@ ui.open(trigger);
 slider.dispatchEvent(new MiniEvent('pointerdown', {bubbles: true}) as unknown as Event);
 ui.close(true); await flush();
 assert(!app.getState().presentation.transaction, 'closing during admission leaves no orphan gesture');
+ui.open(trigger);
+slider.dispatchEvent(new MiniEvent('pointerdown', {bubbles: true}) as unknown as Event);
+slider.dispatchEvent(new MiniEvent('pointercancel', {bubbles: true}) as unknown as Event); await flush();
+assert(!app.getState().presentation.transaction, 'a cancelled touch during admission leaves no orphan transaction');
+slider.dispatchEvent(new MiniEvent('pointerdown', {bubbles: true}) as unknown as Event);
+slider.dispatchEvent(new MiniEvent('blur', {bubbles: true}) as unknown as Event); await flush();
+assert(!app.getState().presentation.transaction, 'losing focus during admission completes the gesture');
 
 const doc = createDefaultDocument(); doc.engine = 'volumetric'; doc.floor = 'wood';
 ui.render({...app.getState(), document: doc});
@@ -71,4 +78,13 @@ assert(button('decor-pool').disabled && button('decor-salon-pool').disabled && !
 ui.render({...app.getState(), simulation: {...app.getState().simulation, status: 'busy'}});
 assert(button('decor-town').disabled && slider.disabled, 'busy disables the choices');
 stop(); ui.dispose();
+const bar=document.createElement('div');document.body.append(bar);
+const portal=mountDecorPopover(app,{run:c=>app.dispatch(c)});bar.append(portal.panel);
+const match=window.matchMedia;window.matchMedia=(() => ({matches:true})) as unknown as typeof window.matchMedia;
+portal.open(trigger);assert(portal.panel.parentElement===document.body,'the mobile sheet escapes the blurred toolbar containing block');
+const touch=new MiniEvent('pointerdown',{bubbles:true});portal.panel.dispatchEvent(touch as unknown as Event);
+assert(touch.propagationStopped&&portal.panel.dataset.jellyUi==='true','the portalled sheet still owns scene gestures and keyboard context');
+window.matchMedia=match;window.dispatchEvent(new MiniEvent('resize') as unknown as Event);
+assert(portal.panel.parentElement===bar,'resizing to desktop restores the anchored popover parent');
+portal.dispose();assert(!portal.panel.parentElement,'disposing removes a portalled sheet');
 console.log(`verify-ui-decor: ${assertions} assertions passed`);

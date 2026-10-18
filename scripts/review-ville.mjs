@@ -51,7 +51,9 @@ try{
 
  await enter([.14,.115,-.3]);
  await walk([.34,-.3],{tolerance:.012});await page.waitForTimeout(300);await shot('03-pont-est-tablier');
- const route=[[.54,-.3],[.45,-.08],[.45,.17],[.015,.20],[.015,.32],[-.12,.32],[-.32,.32]];
+ // The near post is at (.015, .264). Approach outside its footprint, then
+ // turn onto the middle of the deck; all crossings still use real held keys.
+ const route=[[.54,-.3],[.45,-.08],[.45,.17],[.043,.20],[.043,.32],[-.12,.32],[-.32,.32]];
  for(const [i,target] of route.entries()){
   await walk(target,{hopOverObstacles:i>0&&i<4,tolerance:.015,stopWhen:i===6?()=>done('town-bridges'):undefined});
   if(i===4)await page.waitForTimeout(700);

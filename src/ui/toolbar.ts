@@ -29,6 +29,8 @@ export type ToolbarHandle = {
   focusCapture(): void;
   closeAdd(): boolean;
   closeDecor(): boolean;
+  decorPanel: HTMLElement;
+  isDecorOpen(): boolean;
   openDecor(): void;
   setDraftStatus(status: "saved" | "pending" | "unavailable"): void;
 };
@@ -237,7 +239,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     if (panel.hidden) return false;
     setAddOpen(false); if (focus) add.focus({ preventScroll: true }); return true;
   }
-  const outside = (event: PointerEvent) => { if (event.target instanceof Node && !element.contains(event.target)) { closeAdd(false); if (decorPanel.close(true)) event.preventDefault(); } };
+  const outside = (event: PointerEvent) => { if (event.target instanceof Node && !element.contains(event.target) && !decorPanel.panel.contains(event.target)) { closeAdd(false); if (decorPanel.close(true)) event.preventDefault(); } };
   document.addEventListener("pointerdown", outside);
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "Escape" && (closeAdd(true) || decorPanel.close(true))) { event.preventDefault(); event.stopPropagation(); }
@@ -299,7 +301,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     settings.setAttribute("aria-expanded", String(state.presentation.panel !== null));
   }
   render(latest);
-  return { element, capture, settings, render, closeAdd, closeDecor: () => decorPanel.close(true), openDecor: () => decorPanel.open(window.innerWidth <= 800 ? more.trigger : decor),
+  return { element, capture, settings, render, closeAdd, decorPanel: decorPanel.panel, isDecorOpen: decorPanel.isOpen, closeDecor: () => decorPanel.close(true), openDecor: () => decorPanel.open(window.innerWidth <= 800 ? more.trigger : decor),
     setDraftStatus(status) {
       draftStatus.dataset.status = status;
       draftStatus.textContent = status === "saved" ? "Sauvegardé ici" : status === "pending" ? "Sauvegarde…" : "Sauvegarde indisponible";

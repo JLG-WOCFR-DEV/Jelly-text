@@ -401,6 +401,10 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     trigger: settings,
     reportOcclusion: (rects) => {
       const published = [...rects];
+      if (toolbarUi.isDecorOpen()) {
+        const box = toolbarUi.decorPanel.getBoundingClientRect();
+        if (box.width > 0 && box.height > 0) published.push({id:"decor",x:box.x,y:box.y,width:box.width,height:box.height});
+      }
       if (helpUi?.isOpen() && !helpUi.element.hidden) {
         const box = helpUi.element.getBoundingClientRect();
         if (box.width > 0 && box.height > 0) published.push({ id: "help", x: box.x, y: box.y, width: box.width, height: box.height });
@@ -475,7 +479,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const coachQuiet = (id: CueId) => {
     const state = app.getState();
     return (!state.presentation.transaction || cueAllowedInTransaction(id, padMode === "explore")) && !state.presentation.operation && state.presentation.panel === null && state.simulation.status !== "busy"
-      && !gpuCheckPending && shareUi.element.hidden && !incomingOpen && !helpUi?.isOpen() && !colorMenu.isOpen() && toolbarUi.element.querySelector("#jelly-add")?.hasAttribute("hidden") !== false && toolbarUi.element.querySelector("#jelly-decor")?.hasAttribute("hidden") !== false;
+      && !gpuCheckPending && shareUi.element.hidden && !incomingOpen && !helpUi?.isOpen() && !colorMenu.isOpen() && toolbarUi.element.querySelector("#jelly-add")?.hasAttribute("hidden") !== false && !toolbarUi.isDecorOpen();
   };
   const pollCue = () => {
     const doc = app.getState().document;

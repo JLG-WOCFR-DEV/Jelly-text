@@ -289,6 +289,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const isolated=host.hybrid?.surface.isolatedMascots;
     const samples=breathingSamples(host.samples(),simTime,reduced,id=>!!isolated?.has(id),breath);
     const glass=glassMode(resolvedQuality(liveDocument.quality,quality.getSettings()));if(document.documentElement.dataset.glass!==glass){if(glass)document.documentElement.dataset.glass=glass;else delete document.documentElement.dataset.glass;}
+    town.setEco(resolvedQuality(liveDocument.quality,quality.getSettings())==="eco");
+    const nightEffects=town.nightEffects();renderer.domElement.dataset.nightPointLights=String(nightEffects.pointLights);renderer.domElement.dataset.nightLampPools=String(nightEffects.lampPools);
     candy.update(simTime,reduced);
     town.update(simTime,reduced,keyLight.copy(lighting.light.position).sub(lighting.light.target.position));
     if(basin.update(samples,simTime,reduced,resolvedQuality(liveDocument.quality,quality.getSettings()),host.hybrid?.world.water,host.hybrid?.world.waveMachine.state))lighting.invalidateShadow();
@@ -570,7 +572,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       if(recording||playing||input.mode==="explore")throw new Error("Termine l’enregistrement, la lecture ou le mode Incarner avant la mesure.");
       ui?.closeHelp();await app.dispatch({type:"openPanel",panel:null});
       try{await nextAnimationFrame(signal);rendererHandle.resize();return await runExclusive("Mesures sur cet appareil…",operationSignal=>runMobileMeasurements({host,prepare:async doc=>{await prepare(doc);paused=false;await renderer.compileAsync(scene,camera);},render,advanceTime:seconds=>{simTime+=seconds;},nextFrame:nextAnimationFrame,environment:reportEnvironment,quality,
-        applyQuality:settings=>{rendererHandle.suspendResize(false);rendererHandle.setPixelBudget(settings.pixelBudget);rendererHandle.suspendResize(true);caustics.setSize(settings.causticSize);},reduced:()=>reducedQuery.matches},mode,state=>{progress(state);ui?.setProgress(`${state.phase==="warmup"?"Préparation":"Mesure"} · ${state.count} pers. · ${Math.floor(state.elapsedMs/1000)} / ${state.durationMs/1000} s`);},AbortSignal.any([signal,operationSignal])));}
+        applyQuality:settings=>{rendererHandle.suspendResize(false);rendererHandle.setPixelBudget(settings.pixelBudget);rendererHandle.suspendResize(true);caustics.setSize(settings.causticSize);},reduced:()=>reducedQuery.matches},mode,state=>{progress(state);ui?.setProgress(`${state.phase==="warmup"?"Préparation":"Mesure"} · ${state.count} pers. · ${Math.floor(state.elapsedMs/1000)} / ${state.durationMs/1000} s`);},AbortSignal.any([signal,operationSignal]),liveDocument.floor==="town"?{floor:"town",hour:liveDocument.light.hour}:undefined));}
       finally{if(!disposed)await app.dispatch({type:"openPanel",panel:"measurements"});}
     },
   });

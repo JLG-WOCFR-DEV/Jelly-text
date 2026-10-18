@@ -130,11 +130,16 @@ export function createParameterSlider(options: ParameterSliderOptions): Paramete
     if (!restart) void Promise.resolve(starting).then(() => finish(false)).catch(onError);
   };
   const onPointerCancel = (): void => {
-    finish(true);
+    abortEditing();
   };
   const onBlur = (): void => {
-    if (!restart) finish(false);
+    if (!restart) void Promise.resolve(starting).then(() => finish(false)).catch(onError);
   };
+  function abortEditing(): void {
+    generation++;
+    if (editing) finish(true);
+    else if (starting) void starting.then(() => onCancel()).catch(onError);
+  }
 
   control.addEventListener("pointerdown", onPointerDown);
   control.addEventListener("keydown", onKeyDown);
@@ -149,7 +154,7 @@ export function createParameterSlider(options: ParameterSliderOptions): Paramete
     control.removeEventListener("change", onChange);
     control.removeEventListener("pointercancel", onPointerCancel);
     control.removeEventListener("blur", onBlur);
-    if (editing) finish(true);
+    abortEditing();
   });
 
   row.append(labeled(definition.label, control, definition.description), output);
@@ -183,8 +188,7 @@ export function createParameterSlider(options: ParameterSliderOptions): Paramete
       return editing || starting !== null;
     },
     abort() {
-      generation++;
-      finish(true);
+      abortEditing();
     },
   };
 }

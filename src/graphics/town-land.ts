@@ -100,6 +100,8 @@ export class TownLand {
   private readonly windows: THREE.MeshStandardMaterial[] = [];
   private readonly night = floatUniform();
   private readonly lampGlobes: THREE.Mesh[] = [];
+  private readonly lampPools: THREE.Mesh[] = [];
+  private eco = false;
   private readonly statueLight = new THREE.PointLight("#ff8fbd", 0, 1.1, 2);
   private day: Daylight = daylight(undefined);
 
@@ -148,7 +150,7 @@ export class TownLand {
       const pool = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
       const reach = plan.xz.sub(vec3(lamp.x, 0, lamp.z).xz).length().div(.075);
       pool.colorNode = color("#ffb25c").mul(float(1).sub(smoothstep(0, 1, reach)).pow(2).mul(this.night).mul(.18));
-      this.addOwned(new THREE.CircleGeometry(.075, 32).rotateX(-Math.PI / 2), pool, [lamp.x, base.top + .0015, lamp.z], "town-lamp-pool", 3);
+      this.lampPools.push(this.addOwned(new THREE.CircleGeometry(.075, 32).rotateX(-Math.PI / 2), pool, [lamp.x, base.top + .0015, lamp.z], "town-lamp-pool", 3));
     }
     // Droplets arcing from the statue's crown into the pool.
     this.droplets = new THREE.InstancedMesh(new THREE.SphereGeometry(.0028, 8, 6), new THREE.MeshStandardNodeMaterial({ color: "#ff9cc2", roughness: .15, transparent: true, opacity: .85 }), DROPS);
@@ -157,10 +159,11 @@ export class TownLand {
     this.placeDroplets(0);
   }
 
-  private addOwned(geometry: THREE.BufferGeometry, material: THREE.Material, at: readonly number[], name: string, order: number, receive = false): void {
+  private addOwned(geometry: THREE.BufferGeometry, material: THREE.Material, at: readonly number[], name: string, order: number, receive = false): THREE.Mesh {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = name; mesh.position.set(at[0]!, at[1]!, at[2]!); mesh.renderOrder = order; mesh.receiveShadow = receive || order === 2;
     this.group.add(mesh); this.owned.push(mesh);
+    return mesh;
   }
 
   private placeDroplets(time: number): void {
@@ -179,6 +182,7 @@ export class TownLand {
 
   setActive(active: boolean): void {
     this.group.visible = active && !this.disposed;
+    this.applyNightCost();
     probeField.setActive(this.probes && this.group.visible);
     this.ensureNightLightmap();
     if (this.group.visible && !this.decor && !this.loading) {
@@ -225,6 +229,17 @@ export class TownLand {
     for (const m of this.windows) m.emissiveIntensity = day.night * 1.8;
     for (const globe of this.lampGlobes) { globe.visible = day.night > .02; (globe.material as THREE.MeshStandardNodeMaterial).emissiveIntensity = day.night * 3; }
     this.statueLight.intensity = day.night * .04;
+    this.applyNightCost();
+  }
+
+  private applyNightCost(): void {
+    const visible = !this.eco && this.day.night > .02;
+    this.statueLight.visible = visible;
+    for (const pool of this.lampPools) pool.visible = visible;
+  }
+  setEco(eco: boolean): void { if (eco !== this.eco) { this.eco=eco; this.applyNightCost(); } }
+  nightEffects(): {pointLights:number;lampPools:number} {
+    return {pointLights:Number(this.group.visible && this.statueLight.visible && this.statueLight.intensity > 0),lampPools:this.group.visible ? this.lampPools.filter(pool=>pool.visible).length : 0};
   }
 
   isLoaded(): boolean { return !!this.decor; }

@@ -31,7 +31,8 @@ try{
  await enter([-.2,.115,-.04]);assert(await page.getByTestId('coach-bubble').getAttribute('data-cue')!=='town-roof','a seen town hint never repeats');await walk([-.2,-.185]);await toast('town-fountain','03-fontaine-toast');
 
  await enter([.14,.115,-.3]);
- const route=[[.54,-.3],[.45,-.08],[.45,.17],[.015,.20],[.015,.32],[-.32,.32]];
+ // Walk around the entry post at (.015, .264) before turning onto the deck.
+ const route=[[.54,-.3],[.45,-.08],[.45,.17],[.043,.20],[.043,.32],[-.32,.32]];
  for(const [i,target] of route.entries()){await walk(target,'town-bridges',i>0&&i<4);if(i===4)await page.waitForTimeout(700);}
  await toast('town-bridges','04-deux-ponts-toast');
  const perf=await canvasState(page);report.perf={p95:perf.p95,median:perf.median,frameSamples:perf.frameSamples};

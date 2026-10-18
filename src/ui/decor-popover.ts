@@ -2,7 +2,7 @@ import type { AppCommand, AppState, CommandResult, FloorKind, JellyApp, Transact
 import { admitObjectTransaction } from "../gestures.ts";
 import { hasBasin } from "../app/floor.ts";
 import { DAY_MOMENTS, formatHour } from "../graphics/daylight.ts";
-import { createButton, createIconButton, el } from "./controls.ts";
+import { bindSceneIsolation, createButton, createIconButton, el } from "./controls.ts";
 import { createParameterSlider } from "./slider.ts";
 
 export type DecorPopoverOptions = {
@@ -47,8 +47,11 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
   const { run, onError } = options;
   const panel = el("section", "add-popover decor-popover");
   panel.id = "jelly-decor"; panel.dataset.testid = "decor-panel";
+  panel.dataset.jellyUi = "true";
+  const isolate = bindSceneIsolation(panel);
   panel.setAttribute("aria-label", "Décor"); panel.hidden = panel.inert = true;
   let trigger: HTMLElement | null = null;
+  let home: HTMLElement | null = null;
   let latest = app.getState();
   const choose = async (command: AppCommand, finish: boolean) => {
     const before = app.getState().document;
@@ -139,14 +142,22 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
     el("p", "control-hint", "La nuit, les fenêtres et les lampadaires s’allument, et la statue de la fontaine brille."));
 
   const isOpen = () => !panel.hidden;
+  function positionPanel(): void {
+    if (!isOpen() || !trigger) return;
+    home ??= panel.parentElement;
+    const mobile = window.matchMedia("(max-width: 800px)").matches;
+    // Backdrop blur on the toolbar creates a fixed containing block. The mobile
+    // sheet must live outside it to remain anchored to the viewport in Auto too.
+    const parent = mobile ? document.body : home;
+    if (parent && panel.parentElement !== parent) parent.append(panel);
+    const bar = panel.offsetParent?.getBoundingClientRect(), box = trigger.getBoundingClientRect();
+    panel.style.left = bar && !mobile ? `${Math.max(0, Math.min(box.left - bar.left - 16, bar.width - panel.offsetWidth))}px` : "";
+  }
   function open(from: HTMLElement): void {
     trigger = from;
     panel.hidden = panel.inert = false;
     from.setAttribute("aria-expanded", "true");
-    // Under its button, kept inside the toolbar's width.
-    const bar = panel.offsetParent?.getBoundingClientRect(), box = from.getBoundingClientRect();
-    if (bar && !matchMedia("(max-width: 800px)").matches) panel.style.left = `${Math.max(0, Math.min(box.left - bar.left - 16, bar.width - panel.offsetWidth))}px`;
-    else panel.style.left = "";
+    positionPanel();
     options.onOpen?.();
     (placeButtons.find(button => button.getAttribute("aria-checked") === "true") ?? placeButtons[0])?.focus({ preventScroll: true });
     window.dispatchEvent(new Event("resize"));
@@ -187,9 +198,10 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
     }
   };
   window.addEventListener("keydown", onKey);
+  window.addEventListener("resize", positionPanel);
 
   return {
     panel, open, close, isOpen, render,
-    dispose() { window.removeEventListener("keydown", onKey); void endGesture(true); hour.dispose(); },
+    dispose() { window.removeEventListener("keydown", onKey); window.removeEventListener("resize", positionPanel); isolate(); void endGesture(true); hour.dispose(); panel.remove(); },
   };
 }

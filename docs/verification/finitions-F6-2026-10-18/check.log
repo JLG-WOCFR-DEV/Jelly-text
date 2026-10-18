@@ -1,0 +1,165 @@
+npm notice run jelly-text@0.1.0 check
+npm notice run npm run test && npm run test:floor && npm run test:shapes && npm run test:basin && npm run build && node scripts/verify-dist.mjs
+npm notice run jelly-text@0.1.0 test
+npm notice run node --experimental-strip-types scripts/verify-glass-lite.ts && node --experimental-strip-types scripts/verify-share-link.ts && node --experimental-strip-types scripts/verify-share-sheet.ts && node --experimental-strip-types scripts/verify-announcer.ts && node --experimental-strip-types scripts/verify-sdf.ts && node --experimental-strip-types scripts/verify-glyphs.ts && node --experimental-strip-types scripts/verify-topology.ts && node --experimental-strip-types scripts/verify-bricks.ts && node --experimental-strip-types scripts/verify-physics.ts && node --experimental-strip-types scripts/verify-gel-touch.ts && node --experimental-strip-types scripts/verify-input.ts && node --experimental-strip-types scripts/verify-gestures.ts && node --experimental-strip-types scripts/verify-explore.ts && node --experimental-strip-types scripts/verify-mascot-control.ts && node --experimental-strip-types scripts/verify-app.ts && node --experimental-strip-types scripts/verify-floor-seating.ts && node --experimental-strip-types scripts/verify-mascot.ts && node --experimental-strip-types scripts/verify-expression.ts && node --experimental-strip-types scripts/verify-bubbles.ts && node --experimental-strip-types scripts/verify-inclusions.ts && node --experimental-strip-types scripts/verify-services.ts && node --experimental-strip-types scripts/verify-lab.ts && node --experimental-strip-types scripts/verify-capture.ts && node --experimental-strip-types scripts/verify-ui-state.ts && node --experimental-strip-types scripts/verify-ui-shell.ts && node --experimental-strip-types scripts/verify-ui-toolbar.ts && node --experimental-strip-types scripts/verify-ui-decor.ts && node --experimental-strip-types scripts/verify-ui-material.ts && node --experimental-strip-types scripts/verify-ui-recipes.ts && node --experimental-strip-types scripts/verify-ui-color.ts && node --experimental-strip-types scripts/verify-ui-light.ts && node --experimental-strip-types scripts/verify-ui-engine.ts && node --experimental-strip-types scripts/verify-ui-compare.ts && node --experimental-strip-types scripts/verify-ui-scenes.ts && node --experimental-strip-types scripts/verify-ui-a11y.ts && node --experimental-strip-types scripts/verify-ui-help.ts && node --experimental-strip-types scripts/verify-ui-text.ts && node --experimental-strip-types scripts/verify-ui-selection.ts && node --experimental-strip-types scripts/verify-ui-save.ts && node --experimental-strip-types scripts/verify-ui-library.ts && node --experimental-strip-types scripts/verify-ui-export.ts && node --experimental-strip-types scripts/verify-ui-animation.ts && node --experimental-strip-types scripts/verify-ui-expression.ts && node --experimental-strip-types scripts/verify-engine.ts && node --experimental-strip-types scripts/verify-gpu-lifecycle.ts && node --experimental-strip-types scripts/verify-deferred.ts && node --experimental-strip-types scripts/verify-replay-commands.ts && node --experimental-strip-types scripts/verify-authoring.ts && node --experimental-strip-types scripts/verify-ui-mascot.ts && node --experimental-strip-types scripts/verify-ui-explore-pad.ts && node --experimental-strip-types scripts/verify-salon.mjs && node --experimental-strip-types scripts/verify-contact-shadows.ts && node --experimental-strip-types scripts/verify-solid-contact.ts && node --experimental-strip-types scripts/verify-companions.ts && node --experimental-strip-types scripts/verify-reading.ts && node --experimental-strip-types scripts/verify-runtime.ts && node --experimental-strip-types scripts/verify-companion-session.ts && node --experimental-strip-types scripts/verify-mobile-measurements.ts && node --experimental-strip-types scripts/verify-salon-furniture.ts && node --experimental-strip-types scripts/verify-ui-mascot-selection.ts && node --experimental-strip-types scripts/verify-dev-mode.ts && node --experimental-strip-types scripts/verify-coach.ts && node --experimental-strip-types scripts/verify-challenges.ts && node --experimental-strip-types scripts/verify-chimera.ts && node --experimental-strip-types scripts/verify-chimera-document.ts && node --experimental-strip-types scripts/verify-video.ts && node --experimental-strip-types scripts/verify-candy.ts && node --experimental-strip-types scripts/export-candy-layout.mjs --check && node --experimental-strip-types scripts/verify-town.ts && node --experimental-strip-types scripts/export-town-layout.mjs --check && node --experimental-strip-types scripts/verify-town-bake.mjs && node --experimental-strip-types scripts/verify-town-eco.ts && node --experimental-strip-types scripts/verify-daylight.ts
+verify-glass-lite: 6 assertions passed
+{"kind":"share-link","assertions":14,"characters":1081,"encodeMs":9.371334000000004,"decodeMs":0.607875000000007,"requests":0}
+verify-share-sheet: 10 assertions passed
+verify-announcer: 8 assertions passed
+verify-sdf: ok
+verify-glyphs: continuity at all rounding settings, open counters, ellipse error 0.00292, GPU budget 1280/2048 passed
+verify-topology: ok
+verify-bricks: ok (stable resolution, old/new dirty regions, deletion, capacity rejection, deformation bounds)
+verify-bricks: compact allocation occupancy and slot reuse passed
+verify-physics: ok (repeat input, rest, surface contact, local fusion, runtime rupture, cooldown, modes, checkpoint, XPBD, bounce, crouch, swallow)
+verify-gel-touch: ok
+(node:44226) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+verify-input: ok (editor ownership, IME, repeats, deletion, selection, pointer identity, cancellation, dispose)
+verify-gestures: ok (admission=130 camera=2 end=131)
+verify-explore: 68 assertions passed
+verify-mascot-control: 42 assertions passed
+App contracts: 149 assertions passed.
+verify-floor-seating: 176 assertions passed
+verify-mascot: serialization, history, duplication, queued movement, replay, surface attachment, expressions and removal passed
+mascot budgets {"coarseBricks":120,"fineBricks":"over 384-brick budget","skinBytes":227196,"skinTriangleVertices":18048}
+verify-mascot: parametric skin, normals, stable update and disposal passed
+verify-mascot: isolated/contact routing and thirty real grab/release cycles passed [ [32m'grab'[39m, [32m'lift'[39m, [32m'fall'[39m, [32m'impact'[39m, [32m'joy'[39m ]
+verify-mascot: face invalidation, blink, gaze, cage and differential projection passed {
+  blinkDelta: [33m0.006698582321405411[39m,
+  reducedDelta: [33m0.006689548492431641[39m
+}
+verify-mascot: resting breath and idle glances passed { breath: [33m0.036[39m, glances: [33m12[39m }
+verify-mascot: mood worn by the material passed { happyTint: [33m1.207[39m, sleepySag: [33m0.026[39m }
+verify-mascot: swallowed letters passed
+verify-expression: board, priority, independence, blink, pause, rewind, walk look and mouth clamp passed
+verify-expression: boop, cuddle and tickle passed
+verify-bubbles: rest stability, interior, quality, two mascots, eight-mascot leak cycle and disposal passed
+verify-inclusions: ok
+verify-services: metrics, fixtures, render quality, comparison, recording, replay and frame export passed
+verify-lab: deterministic 6604 particles, conservative MLS weights, exact scatter/gather oracle, numeric budgets and domain validation passed; GPU shader/runtime qualification is separate
+verify-capture: ok (ZIP parser, CRC, local/central offsets, names, manifest, capacity, abort race, capture dimensions and cleanup)
+UI state: 26 assertions passed.
+[jelly-ui] reportOcclusion absent. Codex : passer à mountChrome un callback (rects CSS viewport : x, y, width, height, id) pour cadrer autour des surfaces visibles. Le shell ne déplace pas la caméra.
+UI shell: 47 assertions passed.
+UI toolbar: 37 assertions passed.
+verify-ui-decor: 31 assertions passed
+UI material: 22 assertions passed.
+verify-ui-recipes: 56 assertions passed
+verify-ui-color: 13 assertions passed
+verify-ui-light: 40 assertions passed
+verify-ui-engine: 50 assertions passed
+verify-ui-compare: 29 assertions passed
+verify-ui-scenes: 96 assertions passed
+UI a11y: 48 assertions passed.
+verify-ui-help: 49 assertions passed
+verify-ui-text: 33 assertions passed
+verify-ui-selection: 39 assertions passed
+verify-ui-save: 39 assertions passed
+verify-ui-library: 62 assertions passed
+verify-ui-export: 41 assertions passed
+verify-ui-animation: 42 assertions passed
+verify-ui-expression: 62 assertions passed
+verify-engine: ok (real hybrid checkpoints, gesture commit/undo/redo, release momentum, bounce undo, slider history, reset, ID restoration and rollback)
+verify-gpu-lifecycle: 20 alternating real engine cycles with real Three r185 RenderObjects, Bindings and shadow-first disposal; native handles, uniforms, shared groups, material listeners, strong registries and indirect attributes released exactly once; unrelated passes preserved (device doubled, no GPU timing claim)
+verify-gpu-lifecycle: refinement passes, stable idle, empty transition and capacity rollback passed
+verify-gpu-lifecycle: fifty basin cycles reuse free-bubble resources; shared ownership and disposal passed (CPU resource events)
+verify-deferred: 13 assertions passed
+Replay document commands: 37 assertions passed.
+verify-authoring: 56 assertions passed
+verify-ui-mascot: 27 assertions passed
+(node:44270) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+verify-ui-explore-pad: 24 assertions passed
+verify-ui-explore-pad: 37 assertions passed with touch/haptic coverage
+verify-salon: 32 assertions passed (13 meshes, 13956 triangles, 396824 bytes)
+verify-contact-shadows: 28 assertions passed
+verify-solid-contact: 4721 assertions passed (skin/SDF max error 0.000002461863077770257, solid penetration 0)
+verify-companions: 23 assertions passed
+(node:44275) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:44276) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+verify-reading: 39 assertions passed
+verify-runtime: 27 assertions passed
+verify-companion-session: 32 assertions passed
+verify-mobile-measurements: 37 assertions passed (CPU protocol and DOM double, no phone claim)
+verify-salon-furniture: 46 assertions passed {"pose":[-0.11746997935846164,0.12888000003598,-0.257287911693024],"peak":0.17294296764367306,"climbed":false,"grounded":true,"bottom":0.10100000018291867}
+verify-ui-mascot-selection: 11 assertions passed
+verify-dev-mode: 9 assertions passed
+verify-coach: 55 assertions passed
+{"kind":"basin-challenges","wetSeconds":5.99999999999998,"surfResults":[{"shape":"bunny","wave":{"met":["wave","swim"],"maxRise":0.007247084281185465},"calm":{"met":["swim"],"maxRise":0.007247063914186488}},{"shape":"mochi","wave":{"met":["wave","swim"],"maxRise":0.005106639455872433},"calm":{"met":["swim"],"maxRise":0.005106639455872433}},{"shape":"cloud","wave":{"met":["wave","swim"],"maxRise":0.010062031070148178},"calm":{"met":["swim"],"maxRise":0.010062031070152883}}]}
+verify-challenges: 2196 assertions passed
+verify-chimera: 25 assertions passed
+verify-chimera-document: 17 assertions passed
+verify-video: 18 assertions passed
+verify-candy: 13 assertions passed
+candy layout: Blender and physics agree
+{"kind":"roof-collisions","cakePose":{"feet":0.2526600608833573,"x":-0.15,"z":-0.44,"grounded":true},"saucerPose":{"feet":0.20060004326944048,"x":0.15984272533757848,"z":-0.17,"grounded":true},"cupPose":{"feet":0.23110005574975234,"x":0.12,"z":-0.17,"grounded":true},"domePose":{"feet":0.36399998541549855,"x":0.08499999999999999,"z":-0.4,"grounded":true},"domeErrorMm":1.0000000000000009}
+verify-town: 385 assertions passed
+town layout: Blender and physics agree
+town bake: 14 meshes with lightmap UVs, atlas 0.95 MB, 48 probes (darkest 0.50, pinkest 3.39)
+town night pixels: {"width": 2048, "height": 2048, "nearSamples": 259, "farSamples": 257, "nearLuminance": 0.17118969440329643, "farLuminance": 0.047657410407906116, "ratio": 3.592089728293272}
+verify-town-eco: 6 assertions passed
+verify-daylight: 122 assertions passed
+npm notice run jelly-text@0.1.0 test:floor
+npm notice run node --experimental-strip-types scripts/verify-floor-textures.mjs
+verify-floor-textures: 50 assertions passed (1426404 bytes, 8 × 1024² maps)
+npm notice run jelly-text@0.1.0 test:shapes
+npm notice run node --experimental-strip-types scripts/verify-mascot-shapes.ts
+verify-mascot-shapes: 15166 assertions passed (skin max 2.5577116610245484e-8, face max 0.0008164867543710978)
+npm notice run jelly-text@0.1.0 test:basin
+npm notice run node --experimental-strip-types scripts/verify-basin.ts && node --experimental-strip-types scripts/verify-water-field.ts && node --experimental-strip-types scripts/verify-wave-machine.ts && node --experimental-strip-types scripts/verify-ui-waves.ts && node --experimental-strip-types scripts/verify-water-play.ts && node --experimental-strip-types scripts/verify-free-bubbles.ts
+{"kind":"basin-verification","assertions":335,"floatHeights":{"drop":0.08165926866080736,"mochi":0.08969851408459316,"cloud":0.0863458183860736,"bunny":0.0867038929025811,"star":0.08715385795741573,"ghost":0.08945073598735007}}
+{"quality":"high","cfl":0.22542958542946365,"wallPeak":0.000048937854746217146,"reflectedPeak":0.00007755558569526311,"energy":[2.642309574311718e-7,1.8017462142436336e-7,8.645070245406555e-8,4.927072566218869e-8,2.838454156916298e-8,1.505323980402927e-8,8.806063028825904e-9,5.015509893449499e-9,2.898270712589569e-9,1.5689816745094594e-9,9.663526673339429e-10,5.332802790112571e-10,3.238719542882978e-10]}
+{"quality":"eco","cfl":0.1482459641050815,"wallPeak":0.000033933101428559875,"reflectedPeak":0.00006705296837192232,"energy":[2.6313420390859154e-7,1.879285737243159e-7,8.305503535485927e-8,5.45012509351287e-8,3.060611799474108e-8,1.8321224913243648e-8,1.0537026031608112e-8,6.3117248778821314e-9,3.7235453777990235e-9,2.1770141247923067e-9,1.309637285953811e-9,8.086797724136594e-10,4.829172783428468e-10]}
+{"kind":"water-field-verification","assertions":22}
+{"kind":"wave-machine-verification","assertions":7437,"results":[{"mode":"gentle","maxHeight":0.002510605584823832,"drift":0.0013350719069536443,"events":23},{"mode":"swell","maxHeight":0.00517288383207491,"drift":0.0035035930848110325,"events":29},{"mode":"storm","maxHeight":0.00652130608375592,"drift":0.056825919493182026,"events":40}]}
+verify-ui-waves: 17 assertions passed
+{"kind":"water-play-verification","assertions":30,"waveEvents":["waterEnter","waveLift","waterEnter","waveLift","waveLift","waveLift","waveLift","waveLift","waveLift","waveLift","waveLift","waveLift","waveLift","waveLift","waveLift","gulp","waterEnter","waveHit","waveLift","swallow","waveLift"]}
+(node:44410) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+verify-free-bubbles: 18 assertions passed
+npm notice run jelly-text@0.1.0 build
+npm notice run node scripts/copy-draco.mjs && tsc --noEmit && vite build
+Draco: local WASM decoder and JS fallback copied
+[36mvite v7.3.6 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[39m 189 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                                 [39m[1m[2m    0.76 kB[22m[1m[22m[2m │ gzip:   0.42 kB[22m
+[2mdist/[22m[2massets/[22m[32mparquet-ao-BO2Sj4aD.webp            [39m[1m[2m    9.17 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mtravertine-roughness-Dx7sRvQK.webp  [39m[1m[2m   43.85 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mparquet-roughness-CcfabLx6.webp     [39m[1m[2m   96.30 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mparquet-color-BHOXO7mU.webp         [39m[1m[2m  106.09 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mtravertine-color-CBvM--ft.webp      [39m[1m[2m  134.21 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mcandy-ByRpCRHQ.glb                  [39m[1m[2m  218.73 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mtravertine-normal-CMvEy0Gm.webp     [39m[1m[2m  260.09 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msalon-CSLtZPGp.glb                  [39m[1m[2m  396.82 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mtown-lightmap-night-Ba_XPs45.webp   [39m[1m[2m  662.49 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mparquet-normal-CRw-Zfzy.webp        [39m[1m[2m  773.32 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mtown-lightmap-DTSwV8R4.webp         [39m[1m[2m  954.34 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mtown-DHRd7Sbz.glb                   [39m[1m[2m1,399.43 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[35mindex-D6LfJfPi.css                  [39m[1m[2m   49.99 kB[22m[1m[22m[2m │ gzip:  10.42 kB[22m
+[2mdist/[22m[2massets/[22m[36mcapture-Ex2fwkpp.js                 [39m[1m[2m    1.12 kB[22m[1m[22m[2m │ gzip:   0.67 kB[22m
+[2mdist/[22m[2massets/[22m[36mverify-gpu-49au0gB0.js              [39m[1m[2m    1.99 kB[22m[1m[22m[2m │ gzip:   0.90 kB[22m
+[2mdist/[22m[2massets/[22m[36mlibrary-store-BP0quZNJ.js           [39m[1m[2m    2.09 kB[22m[1m[22m[2m │ gzip:   0.95 kB[22m
+[2mdist/[22m[2massets/[22m[36mcomparison-sBSng7zb.js              [39m[1m[2m    3.32 kB[22m[1m[22m[2m │ gzip:   1.65 kB[22m
+[2mdist/[22m[2massets/[22m[36mvideo-panel-Bwli_9qL.js             [39m[1m[2m    3.43 kB[22m[1m[22m[2m │ gzip:   1.73 kB[22m
+[2mdist/[22m[2massets/[22m[36mimage-export-dialog-z70kkHdX.js     [39m[1m[2m    5.12 kB[22m[1m[22m[2m │ gzip:   2.22 kB[22m
+[2mdist/[22m[2massets/[22m[36manimation-panel-BYngl1mY.js         [39m[1m[2m    6.04 kB[22m[1m[22m[2m │ gzip:   2.51 kB[22m
+[2mdist/[22m[2massets/[22m[36mlibrary-panel-DahmV3Pl.js           [39m[1m[2m    6.31 kB[22m[1m[22m[2m │ gzip:   2.51 kB[22m
+[2mdist/[22m[2massets/[22m[36mengine-panel-C3q8H-e4.js            [39m[1m[2m    6.93 kB[22m[1m[22m[2m │ gzip:   2.82 kB[22m
+[2mdist/[22m[2massets/[22m[36mcomparison-panel-Bx5-UIrx.js        [39m[1m[2m    9.25 kB[22m[1m[22m[2m │ gzip:   3.84 kB[22m
+[2mdist/[22m[2massets/[22m[36mtown-probes-fdIYUBV4.js             [39m[1m[2m   29.74 kB[22m[1m[22m[2m │ gzip:  13.37 kB[22m
+[2mdist/[22m[2massets/[22m[36mlaboratory-core-DPwchrgT.js         [39m[1m[2m   31.06 kB[22m[1m[22m[2m │ gzip:   9.69 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-PV_iJ-bO.js                   [39m[1m[33m  589.97 kB[39m[22m[2m │ gzip: 200.16 kB[22m
+[2mdist/[22m[2massets/[22m[36mthree-DjcD_XUh.js                   [39m[1m[33m  901.47 kB[39m[22m[2m │ gzip: 247.99 kB[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 1.38s[39m
+verify-dist: 27 assets, relative URLs ok

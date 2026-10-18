@@ -1,0 +1,21 @@
+01-mini-ville -0.144,0.167,-0.144,0.000 18.3
+signature-bakery [90mundefined[39m 18.3
+signature-patisserie [90mundefined[39m 18.3
+signature-tea [90mundefined[39m 18.2
+signature-hall [90mundefined[39m 18.3
+signature-tower [90mundefined[39m 18.3
+variante-house-8 [90mundefined[39m 18.4
+variante-house-6 [90mundefined[39m 18.5
+variante-house-1 [90mundefined[39m 18.3
+02-promenade-toit -0.863,0.362,0.170,1.729 18.3
+03-pont-est-tablier 0.600,0.198,-0.537,1.371 18.4
+file:///Volumes/Dev/Code/Jelly-text-codex-016/scripts/town-review-kit.mjs:91
+    throw new Error(`Keyboard walk did not reach ${target}: ${(await canvasState(page)).mascot}`);
+          ^
+
+Error: Keyboard walk did not reach 0.015,0.32: 0.023,0.153,0.435,-0.205
+    at walkTownTo [90m(file:///Volumes/Dev/Code/Jelly-text-codex-016/[39mscripts/town-review-kit.mjs:91:11[90m)[39m
+    at async walk [90m(file:///Volumes/Dev/Code/Jelly-text-codex-016/[39mscripts/review-ville.mjs:26:66[90m)[39m
+    at async [90mfile:///Volumes/Dev/Code/Jelly-text-codex-016/[39mscripts/review-ville.mjs:56:3
+
+Node.js v26.5.1

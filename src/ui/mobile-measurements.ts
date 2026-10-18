@@ -9,6 +9,7 @@ const qualityName=(quality:string)=>({auto:"Auto",eco:"Éco",balanced:"Équilibr
 export function mountMobileMeasurements(options:MobileMeasurementsOptions){
   const element=el("div","panel-content mobile-measurements");
   const intro=section("Mesurer sur cet appareil","1, 4 puis 8 personnages dans le bassin en Houle. Chaque étape chauffe 2 s, puis mesure 60 s. Environ 3 min 6 s au total.");
+  const description=intro.querySelector('p')!;
   intro.append(el("p","control-hint","Les réglages se ferment pendant la mesure pour libérer le canevas. Garde cet onglet visible, sans toucher à la scène. Le bouton Annuler l’opération reste disponible. Ta composition et les résultats reviennent à la fin. Le JSON reste local ; rien n’est envoyé."));
   const mode=select(["balanced","eco","auto","high"].map(value=>({value,label:qualityName(value)})));mode.value="balanced";
   mode.dataset.testid="measurement-quality";intro.append(labeled("Qualité à mesurer",mode,"Si le p95 dépasse 33,3 ms, refais le banc en Éco."));
@@ -49,5 +50,5 @@ export function mountMobileMeasurements(options:MobileMeasurementsOptions){
   const actions=el("div","control-actions");actions.append(start,cancel,download);
   intro.append(actions,status,meter,adapter,viewport,table);element.append(intro);
   update();
-  return {element,render:(state:Readonly<AppState>)=>{blocked=state.simulation.status==="busy"||!!state.presentation.transaction;update();},dispose:()=>{disposed=true;controller?.abort();}};
+  return {element,render:(state:Readonly<AppState>)=>{description.textContent=`1, 4 puis 8 personnages ${state.document.floor==='town'?'dans la mini-ville, à l’heure de ta composition':'dans le bassin en Houle'}. Chaque étape chauffe 2 s, puis mesure 60 s. Environ 3 min 6 s au total.`;blocked=state.simulation.status==="busy"||!!state.presentation.transaction;update();},dispose:()=>{disposed=true;controller?.abort();}};
 }

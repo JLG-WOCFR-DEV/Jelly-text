@@ -2,12 +2,12 @@ import type { EngineHost } from "../engines/host.ts";
 import type { SceneDocument } from "../app/types.ts";
 import type { DiagnosticEnvironment } from "../diagnostics/metrics.ts";
 import { AdaptiveQualityController, resolvedQuality, type QualityMode, type RenderQuality } from "../services/quality.ts";
-import { measureMobile, type MobileMeasurementProgress } from "../services/mobile-measurements.ts";
+import { measureMobile, type MobileMeasurementProgress, type MobileDecor } from "../services/mobile-measurements.ts";
 
 type MobileRuntimePorts={host:Pick<EngineHost,"hybrid"|"metrics">;prepare:(scene:SceneDocument)=>Promise<void>;render:()=>void;advanceTime:(seconds:number)=>void;
   nextFrame:(signal:AbortSignal)=>Promise<number>;environment:()=>DiagnosticEnvironment;quality:AdaptiveQualityController;applyQuality:(quality:RenderQuality)=>void;reduced:()=>boolean};
 
-export async function runMobileMeasurements(ports:MobileRuntimePorts,mode:QualityMode,progress:(state:MobileMeasurementProgress)=>void,signal:AbortSignal){
+export async function runMobileMeasurements(ports:MobileRuntimePorts,mode:QualityMode,progress:(state:MobileMeasurementProgress)=>void,signal:AbortSignal,decor?:MobileDecor){
   const visibility=new AbortController();
   const onVisibility=()=>{if(document.hidden)visibility.abort(new DOMException("Onglet masqué","AbortError"));};
   document.addEventListener("visibilitychange",onVisibility);
@@ -22,6 +22,6 @@ export async function runMobileMeasurements(ports:MobileRuntimePorts,mode:Qualit
       ports.render();
       const error=ports.host.metrics()?.error;if(error)throw new Error(error);
     },
-  },mode,progress,AbortSignal.any([signal,visibility.signal]));}
+  },mode,progress,AbortSignal.any([signal,visibility.signal]),decor);}
   finally{document.removeEventListener("visibilitychange",onVisibility);}
 }
