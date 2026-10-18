@@ -1,0 +1,12 @@
+[portly] starting: node --experimental-strip-types scripts/verify-glass-lite.ts && node --experimental-strip-types scripts/verify-video.ts && node scripts/verify-glass-lite-readiness.mjs && npm run typecheck  (cwd: /Volumes/Dev/Code/Jelly-text-codex-015)
+verify-glass-lite: 6 assertions passed
+verify-video: 18 assertions passed
+{
+  "requestedBitsPerSecond": 3000000,
+  "receivedBitsPerSecond": 3000000,
+  "optionSupported": true,
+  "trackStopped": true
+}
+npm notice run jelly-text@0.1.0 typecheck
+npm notice run tsc --noEmit
+⠙[portly] process exited (0)

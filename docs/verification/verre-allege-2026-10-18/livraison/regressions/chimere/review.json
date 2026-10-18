@@ -1,0 +1,35 @@
+{
+  "base": "http://127.0.0.1:5283/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-barre-verre-accueil",
+      "backdrop": "blur(20px) saturate(1.7)",
+      "background": "radial-gradient(120% 90% at 18% 0%, rgba",
+      "color": "rgb(37, 42, 36)"
+    },
+    {
+      "name": "02-ajouter-rebond"
+    },
+    {
+      "name": "03-ajouter-verre"
+    },
+    {
+      "name": "04-panneau-verre"
+    },
+    {
+      "name": "05-chimere",
+      "grafts": "1"
+    },
+    {
+      "name": "06-chimere-promenade",
+      "grafts": "1",
+      "mascot": "-0.300,0.036,0.138,-1.146"
+    }
+  ],
+  "glass": {
+    "backdrop": "blur(20px) saturate(1.7)",
+    "background": "radial-gradient(120% 90% at 18% 0%, rgba",
+    "color": "rgb(37, 42, 36)"
+  }
+}

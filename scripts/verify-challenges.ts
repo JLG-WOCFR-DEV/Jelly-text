@@ -4,7 +4,8 @@ import { createDefaultDocument } from "../src/app/scene.ts";
 import { bodyHalfHeight } from "../src/sdf/field.ts";
 import { PHYS } from "../src/constants.ts";
 import { SALON_POOL_SHIFT_Z } from "../src/app/floor.ts";
-import { CHALLENGES, CHALLENGES_KEY, ChallengeLog, ChallengeTracker, type ChallengeId } from "../src/services/challenges.ts";
+import { CHALLENGES, SALON_CHALLENGES, CHALLENGES_KEY, ChallengeLog, ChallengeTracker, type ChallengeId } from "../src/services/challenges.ts";
+import { sceneForUI } from "../src/ui/fixtures.ts";
 import type { FloorKind } from "../src/app/types.ts";
 import { TOWN } from "../src/physics/town-layout.ts";
 import { sceneWaters } from "../src/physics/scene-waters.ts";
@@ -28,7 +29,7 @@ function play(floor: FloorKind, start: [number, number, number], control: (step:
   for (let i = 0; i < Math.round(seconds / PHYS.step); i++) {
     const c = control(i, body, world); body.control = { x: c.x, z: c.z, running: !!c.running, jump: !!c.jump };
     world.step(null, false);
-    for (const id of tracker.step({ floor, time: i * PHYS.step, deltaSeconds: PHYS.step, wading: world.wading(body), px: body.px, py: body.py, pz: body.pz, half: bodyHalfHeight(body.toSample()), grounded: world.grounded(body), climbing: body.climbing, solids: world.solids, events: events.splice(0) })) met.add(id);
+    for (const id of tracker.step({ floor, time: i * PHYS.step, deltaSeconds: PHYS.step, wading: world.wading(body), px: body.px, py: body.py, pz: body.pz, half: bodyHalfHeight(body.toSample()), grounded: world.grounded(body), swimming: world.swimming(body), sample: body.toSample(), climbing: body.climbing, solids: world.solids, events: events.splice(0) })) met.add(id);
   }
   return met;
 }
@@ -71,7 +72,7 @@ assert(waypoint === route.length && bridges.has("town-bridges"), "one continuous
 
 // Paused and discontinuous timing never turns a short bath into two seconds.
 const bathClock = new ChallengeTracker();
-const wet = { floor: "town" as const, px: f.x + .075, py: TOWN.base.top + .036, pz: f.z, half: .036, grounded: true, climbing: null, solids: sceneSolids({ ...doc, floor: "town" }), events: [] as const, wading: 1 };
+const wet = { floor: "town" as const, px: f.x + .075, py: TOWN.base.top + .036, pz: f.z, half: .036, grounded: true, swimming: false, climbing: null, solids: sceneSolids({ ...doc, floor: "town" }), events: [] as const, wading: 1 };
 assert(!bathClock.step({ ...wet, time: 100, deltaSeconds: 0 }).includes("town-fountain"), "a paused snapshot adds no bath time");
 for (let i = 0; i < 19; i++) assert(!bathClock.step({ ...wet, time: 100 + i * .1, deltaSeconds: .1 }).includes("town-fountain"), "less than two cumulative seconds stays incomplete");
 assert(bathClock.step({ ...wet, time: 102, deltaSeconds: .1 }).includes("town-fountain"), "two cumulative accepted seconds complete the bath");
@@ -79,7 +80,7 @@ bathClock.reset(); assert(!bathClock.step({ ...wet, time: 103, deltaSeconds: .1 
 
 // Swallowing counts on any floor.
 const tracker = new ChallengeTracker();
-const base = { floor: "wood" as FloorKind, time: 1, px: 0, py: .03, pz: 0, half: .03, grounded: true, climbing: null, solids: [] };
+const base = { floor: "wood" as FloorKind, time: 1, px: 0, py: .03, pz: 0, half: .03, grounded: true, swimming: false, climbing: null, solids: [] };
 assert(tracker.step({ ...base, events: ["swallow"] }).join() === "snack", "swallowing a letter meets « Avaler une lettre »");
 assert(tracker.step({ ...base, events: [] }).length === 0, "nothing else on an empty floor");
 
@@ -91,5 +92,76 @@ assert(new ChallengeLog(store).done().has("seat") && JSON.parse(data.get(CHALLEN
 log.reset(); assert(new ChallengeLog(store).done().size === 0, "Recommencer clears it");
 const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
 const quiet = new ChallengeLog(broken); assert(quiet.complete("snack") && quiet.done().has("snack"), "blocked storage still records the visit");
-assert(CHALLENGES.length === 10 && CHALLENGES.every(item => item.label.length <= 40), "seven existing goals and three short town goals");
+assert(CHALLENGES.length === 13 && CHALLENGES.every(item => item.label.length <= 40), "ten salon goals and three short town goals");
+// Six seconds of real swimming, excluding a dry interruption and new sessions.
+function wetSnapshot(world: JellyWorld, body: JellyBody, session = "wet") {
+  return { floor: "pool" as FloorKind, time: (world.water!.ticks * PHYS.step), px: body.px, py: body.py, pz: body.pz,
+    half: bodyHalfHeight(body.toSample()), grounded: world.grounded(body), swimming: world.swimming(body),
+    waveMode: world.waveMachine.state.effective, sample: body.toSample(), climbing: body.climbing, solids: world.solids, events: [] as const, session };
+}
+const wetWorld = new JellyWorld(); wetWorld.setBasin(true);
+const swimmer = wetWorld.spawnBlob("blueberry", true); swimmer.mascot = true; swimmer.mascotShape = "ghost";
+swimmer.config.fusionMode = "off"; swimmer.cage = swimmer.makeCage(); swimmer.px = swimmer.pz = 0; swimmer.py = .10;
+for (let i=0;i<240;i++) wetWorld.step(null,false);
+const wetTracker = new ChallengeTracker(); let wetSeconds=0, wasWet=wetWorld.swimming(swimmer), gotSwim=false;
+wetTracker.step(wetSnapshot(wetWorld,swimmer));
+for(let i=0;i<Math.round(8/PHYS.step);i++) {
+  // A real dry ledge for one second, then a return to the basin. No synthetic swimming flag.
+  if(i===Math.round(3/PHYS.step)) { swimmer.px=.45; swimmer.py=.04; swimmer.vx=swimmer.vy=swimmer.vz=0; }
+  if(i===Math.round(4/PHYS.step)) { swimmer.px=swimmer.pz=0; swimmer.py=.10; swimmer.vx=swimmer.vy=swimmer.vz=0; }
+  wetWorld.step(null,false);
+  const snapshot=wetSnapshot(wetWorld,swimmer), swimming=snapshot.swimming;
+  if(wasWet&&swimming)wetSeconds+=PHYS.step;wasWet=swimming;
+  const met=wetTracker.step(snapshot).includes("swim");
+  if(wetSeconds<6-1e-8) assert(!met,"swim never counts before six accumulated seconds");
+  if(met) { gotSwim=true; break; }
+}
+assert(gotSwim&&wetSeconds>=6-1e-8&&wetSeconds<6+PHYS.step,"six accumulated seconds survive a real dry interruption");
+assert(!wetTracker.step({...wetSnapshot(wetWorld,swimmer),session:"new"}).includes("swim"),"a new Incarner session resets the swim counter");
+assert(!wetTracker.step({...wetSnapshot(wetWorld,swimmer),time:(wetWorld.water!.ticks * PHYS.step)+100}).includes("swim"),"a discontinuous restored clock never credits unobserved time");
+assert(play("salon-pool",[-.125,.16,-.28+SALON_POOL_SHIFT_Z],()=>({x:0,z:1}),8).has("haul"),"real swimming out of the basin meets haul on the coping");
+
+// The actual Grosses vagues composition and four real bodies left afloat for several wave cycles.
+function surf(mode:"swell"|"off", index:number) {
+  const scene=sceneForUI("waves")!,world=new JellyWorld();world.setBasin(true);world.setWaveMachine(mode);
+  const bodies=scene.objects.map(object=>{
+    const body=world.spawn(object.char,object.flavor,true)!;
+    body.mascot=!!object.mascot;body.mascotShape=object.mascotShape??"drop";
+    Object.assign(body.config,object.geometry,object.parameters,{fusionMode:"off"});body.cage=body.makeCage();
+    [body.px,body.py,body.pz]=object.position;return body;
+  });
+  const target=bodies[index]!,tracker=new ChallengeTracker(),met=new Set<ChallengeId>();
+  let maxRise=0;let history:{time:number;y:number}[]=[];
+  for(let i=0;i<Math.round(12/PHYS.step);i++){
+    target.control={x:0,z:0,jump:false,running:false};world.step(null,false);
+    const snapshot=wetSnapshot(world,target);
+    if(snapshot.swimming){history=history.filter(p=>(world.water!.ticks * PHYS.step)-p.time<=.4);for(const p of history)maxRise=Math.max(maxRise,target.py-p.y);history.push({time:(world.water!.ticks * PHYS.step),y:target.py});}else history=[];
+    for(const id of tracker.step(snapshot))met.add(id);
+  }
+  return {met:[...met],maxRise};
+}
+const surfResults=[0,1,2].map(index=>({shape:sceneForUI("waves")!.objects[index]!.mascotShape,wave:surf("swell",index),calm:surf("off",index)}));
+console.log(JSON.stringify({kind:"basin-challenges",wetSeconds,surfResults}));
+for(const result of surfResults){
+ assert(result.wave.met.includes("wave"),`${result.shape} surfs under real swell physics`);
+ assert(!result.calm.met.includes("wave"),`${result.shape} never surfs in calm water`);
+}
+const rise=new ChallengeTracker();
+const riseBase={...base,floor:"pool" as FloorKind,swimming:true,waveMode:"swell" as const,events:[] as const};
+rise.step({...riseBase,time:0,py:.09});
+assert(!rise.step({...riseBase,time:.2,py:.093999}).includes("wave"),"less than 4 mm stays incomplete");
+assert(rise.step({...riseBase,time:.4,py:.094}).includes("wave"),"exactly 4 mm within 0.4 s meets wave");
+const late=new ChallengeTracker();late.step({...riseBase,time:0,py:.09});
+assert(!late.step({...riseBase,time:.41,py:.11}).includes("wave"),"a rise outside the 0.4 s window does not count");
+const salonFinale=new ChallengeLog(null);
+for(const {id} of SALON_CHALLENGES)salonFinale.complete(id);
+assert(salonFinale.takeCelebration()&&salonFinale.done().size===10,"ten salon goals celebrate independently of town");
+salonFinale.complete("town-tower");assert(!salonFinale.takeCelebration(),"town progress never repeats the salon celebration");
+const finale=new ChallengeLog(store);finale.reset();
+for(const {id} of CHALLENGES) finale.complete(id);
+assert(finale.takeCelebration()&&!finale.takeCelebration(),"completion celebrates only once");
+assert(!finale.complete("seat")&&!finale.takeCelebration(),"repeated physics snapshots cannot celebrate again");
+assert(new ChallengeLog(store).done().size===13&&!new ChallengeLog(store).takeCelebration(),"a restored full record keeps its banner without a new celebration");
+finale.reset();for(const {id} of CHALLENGES)finale.complete(id);
+assert(finale.takeCelebration(),"Recommencer allows one new celebration");
 console.log(`verify-challenges: ${assertions} assertions passed`);

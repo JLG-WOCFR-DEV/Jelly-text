@@ -20,14 +20,14 @@ try{
  const walk=async(target,goal,hopOverObstacles=false)=>{const trace=[];try{await walkTownTo(page,target,{trace,hopOverObstacles,stopWhen:goal?()=>done(goal):undefined});}finally{report.walks.push({target,trace});console.log('walk',target,trace.at(-1));}};
 
  await enter([.06,.115,-.28]);
- // Existing chrome suppresses hints during the explore transaction. Record the
- // limitation faithfully: the town cue becomes visible on leaving this mode.
- await page.waitForTimeout(600);await page.keyboard.press('Escape');await page.getByTestId('tool-move').waitFor({state:'visible'});
- await page.getByText('Monte sur un toit : avance contre une maison.',{exact:true}).waitFor({state:'visible',timeout:10000});await shot('01-indice-toit');
- await page.getByTestId('tool-explore').click();
+ await page.getByText('Monte sur un toit : avance contre une maison.',{exact:true}).waitFor({state:'visible',timeout:10000});
+ const hintState=await canvasState(page);
+ assert(hintState.tool==='explore'&&!!hintState.transaction,'the decor hint appears while Incarner owns its transaction');
+ report.hint={tool:hintState.tool,transaction:hintState.transaction,seen:await page.evaluate(()=>JSON.parse(localStorage.getItem('jelly-coach-v1')??'[]'))};
+ await shot('01-indice-toit-pendant-incarnation');
  await walk([.06,-.40],'town-tower');await toast('town-tower','02-tour-toast');
 
- await enter([-.2,.115,-.04]);await walk([-.2,-.185]);await toast('town-fountain','03-fontaine-toast');
+ await enter([-.2,.115,-.04]);assert(await page.getByTestId('coach-bubble').getAttribute('data-cue')!=='town-roof','a seen town hint never repeats');await walk([-.2,-.185]);await toast('town-fountain','03-fontaine-toast');
 
  await enter([.14,.115,-.3]);
  const route=[[.54,-.3],[.45,-.08],[.45,.17],[.015,.20],[.015,.32],[-.32,.32]];
@@ -36,7 +36,7 @@ try{
  const perf=await canvasState(page);report.perf={p95:perf.p95,median:perf.median,frameSamples:perf.frameSamples};
  await page.keyboard.press('Escape');await page.waitForTimeout(400);await page.getByTestId('settings').click();await page.locator('.panel-nav').getByRole('button',{name:'Mascotte',exact:true}).click();
  assert((await page.getByTestId('challenges-town-count').textContent())==='3 / 3','the town section counts all three goals');
- assert((await page.getByTestId('challenges-count').textContent())==='0 / 7','the living room count remains separate');
+ assert((await page.getByTestId('challenges-count').textContent())==='0 / 10','the living room count remains separate');
  await page.getByTestId('challenges-town-count').scrollIntoViewIfNeeded();
  await shot('05-compteurs');report.completed=await page.evaluate(()=>JSON.parse(localStorage.getItem('jelly-challenges-v1')??'[]'));
  assert(!report.errors.length,report.errors.join(' | '));

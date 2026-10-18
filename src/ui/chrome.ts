@@ -37,7 +37,7 @@ import type { ExploreControl } from "../explore.ts";
 import { mountMascotSelection } from "./mascot-selection.ts";
 import { mountColorMenu, objectLabel } from "./color-menu.ts";
 import { browserDevStorage, readDevMode, writeDevMode } from "../services/dev-mode.ts";
-import { Coach, CUE_TEXT, type CoachSignal } from "../services/coach.ts";
+import { Coach, CUE_TEXT, cueAllowedInTransaction, type CueId, type CoachSignal } from "../services/coach.ts";
 import { mountCoachBubble } from "./coach-bubble.ts";
 import { CHALLENGES, ChallengeLog, type ChallengeId } from "../services/challenges.ts";
 import { mountChallengesCard } from "./challenges-card.ts";
@@ -58,6 +58,7 @@ export type ChromeOptions = {
   onModeChange?: (mode: InteractionMode) => void;
   onBounce?: () => void;
   onExploreReturn?: () => void;
+  onStick?: (x: number, y: number) => void;
   onExploreControl?: (action: ExploreControl, pressed: boolean) => void;
   onGpuCheck?: () => Promise<unknown>;
   onDiagnosticExport?: () => unknown;
@@ -175,6 +176,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   let padMode: InteractionMode = "move";
   const explorePad = mountExplorePad({
     onControl: options.onExploreControl,
+    onStick: options.onStick,
     onLeave: () => { toolbarUi.setMode("move"); mascotUi.setMode("move"); padMode = "move"; options.onModeChange?.("move"); render(app.getState()); },
   });
   cleanups.push(() => explorePad.dispose());
@@ -458,14 +460,14 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const stopCoachPreference = onCompanionPreferenceChange(() => { coach.enabled = companionEnabled("coach"); if (!coach.enabled) coachBubble.hide(); });
   const coachBubble = mountCoachBubble();
   coachElement = coachBubble.element;
-  const coachQuiet = () => {
+  const coachQuiet = (id: CueId) => {
     const state = app.getState();
-    return !state.presentation.transaction && !state.presentation.operation && state.presentation.panel === null && state.simulation.status !== "busy"
+    return (!state.presentation.transaction || cueAllowedInTransaction(id, padMode === "explore")) && !state.presentation.operation && state.presentation.panel === null && state.simulation.status !== "busy"
       && !gpuCheckPending && shareUi.element.hidden && !incomingOpen && !helpUi?.isOpen() && !colorMenu.isOpen() && toolbarUi.element.querySelector("#jelly-add")?.hasAttribute("hidden") !== false;
   };
   const pollCue = () => {
     if (coachBubble.isVisible() || videoUi.isRecording()) return;
-    const id = coach.due(coachQuiet());
+    const id = coach.due(coachQuiet);
     if (id) { coach.markSeen(id); coachBubble.show(id, CUE_TEXT[id]); }
   };
   const cueTimer = setInterval(pollCue, 400);

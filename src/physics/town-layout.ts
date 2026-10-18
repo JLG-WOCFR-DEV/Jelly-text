@@ -29,6 +29,12 @@ export const TOWN = Object.freeze({
   fountain: { x: -.2, z: -.24, radius: .12, rim: .024, rimThickness: .012, level: TOP + .016, pedestal: { radius: .03, height: .035 }, statueScale: 1.5 },
   roofRise: .045,
   wallHeight: .085,
+  /** Existing roof ornaments: scripts/town_signatures.py and build-town.py, no model change. */
+  roofDecor: {
+    cake: { radius: .021, height: .062 },
+    tea: { saucerRadius: .042, saucerHeight: .0056, cupRadius: .028, cupBottom: .0042, cupHeight: .0308, teaRadius: .023, teaBottom: .0351, teaHeight: .001 },
+    dome: { base: .005, radiusRatio: .5 },
+  },
   buildings: [
     { id: "house-1", kind: "house", x: -.56, z: -.37, w: .13, d: .11, h: .085, roof: "chocolate" },
     { id: "house-2", kind: "house", x: -.56, z: -.13, w: .12, d: .1, h: .085, roof: "fondant" },

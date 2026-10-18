@@ -1,10 +1,13 @@
+import { BASIN, basinFootprint, overCoping } from "../physics/water.ts";
+import type { BodySample } from "../sdf/field.ts";
+import type { WaveMode } from "../physics/wave-machine.ts";
 import { hasBasin, hasSalon } from "../app/floor.ts";
 import type { FloorKind } from "../app/types.ts";
 import { heightOnSolid, type SolidBody } from "../physics/solids.ts";
 import { TOWN } from "../physics/town-layout.ts";
 
 /** Small goals met by the embodied mascot under real physics. */
-export type ChallengeId = "seat" | "back" | "table" | "plunge" | "wall" | "snack" | "chimera" | "town-tower" | "town-bridges" | "town-fountain";
+export type ChallengeId = "seat" | "back" | "table" | "plunge" | "wall" | "snack" | "chimera" | "swim" | "haul" | "wave" | "town-tower" | "town-bridges" | "town-fountain";
 export const CHALLENGES: readonly { id: ChallengeId; label: string }[] = Object.freeze([
   { id: "seat", label: "Monter sur le canapé" },
   { id: "back", label: "Atteindre le dossier" },
@@ -13,10 +16,14 @@ export const CHALLENGES: readonly { id: ChallengeId; label: string }[] = Object.
   { id: "wall", label: "Grimper jusqu’en haut du mur" },
   { id: "snack", label: "Avaler une lettre" },
   { id: "chimera", label: "Devenir une chimère" },
+  { id: "swim", label: "Nager six secondes" },
+  { id: "haul", label: "Sortir de l’eau par la margelle" },
+  { id: "wave", label: "Surfer une vague" },
   { id: "town-tower", label: "Monter sur la tour de l’horloge" },
   { id: "town-bridges", label: "Traverser les deux ponts" },
   { id: "town-fountain", label: "Se baigner dans la fontaine" },
 ]);
+export const SALON_CHALLENGES = CHALLENGES.filter(challenge => !challenge.id.startsWith("town-"));
 export const CHALLENGES_KEY = "jelly-challenges-v1";
 export const PLUNGE_WINDOW_S = 1.5;
 const SUPPORT = .006, WALL_TOP = .01;
@@ -30,6 +37,11 @@ export type ChallengeSnapshot = {
   wading?: number;
   px: number; py: number; pz: number; half: number;
   grounded: boolean;
+  swimming: boolean;
+  waveMode?: WaveMode;
+  sample?: BodySample;
+  /** Identity of the current Incarner transaction, never persisted in the composition. */
+  session?: string;
   climbing: { id: string } | null;
   solids: readonly SolidBody[];
   /** Events of this step concerning this mascot. */
@@ -52,6 +64,45 @@ export function supportUnder(snapshot: ChallengeSnapshot): SolidBody | null {
 export class ChallengeTracker {
   private leftSofaAt = -Infinity;
   private onSofa = false;
+  private session: string | undefined;
+  private time: number | null = null;
+  private wasSwimming = false;
+  private swimSeconds = 0;
+  private lastSwimAt = -Infinity;
+  private rises: { time: number; y: number }[] = [];
+
+  private waterGoals(snapshot: ChallengeSnapshot): ChallengeId[] {
+    const elapsed = this.time === null ? 0 : snapshot.time - this.time;
+    const delta = snapshot.deltaSeconds ?? elapsed;
+    if (elapsed < 0 || elapsed > .25 || !Number.isFinite(delta)) {
+      this.wasSwimming = false; this.swimSeconds = 0; this.lastSwimAt = -Infinity; this.rises = [];
+    }
+    this.time = snapshot.time;
+    if (!hasBasin(snapshot.floor)) {
+      this.wasSwimming = false; this.swimSeconds = 0; this.lastSwimAt = -Infinity; this.rises = [];
+      return [];
+    }
+    const met: ChallengeId[] = [];
+    if (snapshot.swimming) {
+      if (this.wasSwimming && delta > 0 && delta <= .25) this.swimSeconds += delta;
+      this.lastSwimAt = snapshot.time;
+      if (this.swimSeconds >= 6 - 1e-9) met.push("swim");
+      if (snapshot.waveMode === "swell" || snapshot.waveMode === "storm") {
+        this.rises = this.rises.filter(point => snapshot.time - point.time <= .4 + 1e-9);
+        if (delta > 0 && this.rises.some(point => point.time < snapshot.time && snapshot.py - point.y >= .004 - 1e-9)) met.push("wave");
+        if (this.rises.at(-1)?.time !== snapshot.time) this.rises.push({ time: snapshot.time, y: snapshot.py });
+        if (this.rises.length > 128) this.rises.shift();
+      } else this.rises = [];
+    } else {
+      this.rises = [];
+      if (snapshot.grounded && snapshot.time - this.lastSwimAt < 1 && snapshot.sample
+        && Math.abs(snapshot.py - snapshot.half - BASIN.rim) <= SUPPORT
+        && overCoping(snapshot.px, snapshot.pz, basinFootprint(snapshot.sample))) met.push("haul");
+    }
+    this.wasSwimming = snapshot.swimming;
+    return met;
+  }
+
   private lastTime: number | null = null;
   private townPoint: { x: number; z: number } | null = null;
   private fountainSeconds = 0;
@@ -60,6 +111,8 @@ export class ChallengeTracker {
 
   /** Goals met by this step. Callers keep the record of what was already met. */
   step(snapshot: ChallengeSnapshot): ChallengeId[] {
+    if (snapshot.session !== undefined && snapshot.session !== this.session) { this.reset(); this.session = snapshot.session; }
+    const water = this.waterGoals(snapshot);
     const anywhere: ChallengeId[] = [...(snapshot.events.includes("swallow") ? ["snack" as const] : []), ...(snapshot.events.includes("graft") ? ["chimera" as const] : [])];
     const elapsed = this.lastTime === null ? 0 : snapshot.time - this.lastTime;
     if (elapsed < 0) this.resetTown();
@@ -70,7 +123,7 @@ export class ChallengeTracker {
       return [...this.inTown(snapshot, Number.isFinite(dt) ? Math.max(0, Math.min(.1, dt)) : 0), ...anywhere];
     }
     this.resetTown();
-    if (!hasSalon(snapshot.floor)) { this.onSofa = false; return anywhere; }
+    if (!hasSalon(snapshot.floor)) { this.onSofa = false; return [...water, ...anywhere]; }
     const met: ChallengeId[] = [];
     const support = supportUnder(snapshot);
     const id = support?.id ?? "";
@@ -83,7 +136,7 @@ export class ChallengeTracker {
     if (hasBasin(snapshot.floor) && snapshot.events.includes("waterEnter") && snapshot.time - this.leftSofaAt <= PLUNGE_WINDOW_S) met.push("plunge");
     const wall = snapshot.climbing && snapshot.solids.find(solid => solid.id === snapshot.climbing!.id && solid.surface === "wall");
     if (wall && snapshot.py + snapshot.half >= wall.py + wall.hy - WALL_TOP) met.push("wall");
-    return [...met, ...anywhere];
+    return [...met, ...water, ...anywhere];
   }
 
   private inTown(s: ChallengeSnapshot, dt: number): ChallengeId[] {
@@ -116,7 +169,8 @@ export class ChallengeTracker {
     for (const pass of this.bridgePasses) { pass.entry = 0; pass.deck = false; }
   }
 
-  reset(): void { this.leftSofaAt = -Infinity; this.onSofa = false; this.lastTime = null; this.resetTown(); }
+  reset(): void { this.leftSofaAt = -Infinity; this.onSofa = false; this.lastTime = null; this.resetTown();
+    this.session = undefined; this.time = null; this.wasSwimming = false; this.swimSeconds = 0; this.lastSwimAt = -Infinity; this.rises = []; }
 }
 
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem">;
@@ -124,6 +178,7 @@ type Storage = Pick<globalThis.Storage, "getItem" | "setItem">;
 /** Goals met in this browser, across compositions. */
 export class ChallengeLog {
   private met = new Set<ChallengeId>();
+  private celebration = false;
   private readonly storage: Storage | null;
   constructor(storage: Storage | null) {
     this.storage = storage;
@@ -136,9 +191,13 @@ export class ChallengeLog {
   done(): ReadonlySet<ChallengeId> { return this.met; }
   /** True when the goal is newly met. */
   complete(id: ChallengeId): boolean {
-    if (this.met.has(id)) return false;
-    this.met.add(id); this.save(); return true;
+    if (this.met.has(id) || !CHALLENGES.some(item => item.id === id)) return false;
+    const completeBefore = SALON_CHALLENGES.every(item => this.met.has(item.id));
+    this.met.add(id);
+    if (!completeBefore && SALON_CHALLENGES.every(item => this.met.has(item.id))) this.celebration = true;
+    this.save(); return true;
   }
-  reset(): void { this.met.clear(); this.save(); }
+  takeCelebration(): boolean { const due = this.celebration; this.celebration = false; return due; }
+  reset(): void { this.met.clear(); this.celebration = false; this.save(); }
   private save(): void { try { this.storage?.setItem(CHALLENGES_KEY, JSON.stringify([...this.met])); } catch { /* Session record still works. */ } }
 }

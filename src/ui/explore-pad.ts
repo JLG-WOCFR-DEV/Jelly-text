@@ -1,9 +1,16 @@
 import type { ExploreControl } from "../explore.ts";
 import { bindSceneIsolation, createButton, el } from "./controls.ts";
 
+/** A short cue only for live touch play; unsupported vibration is a silent no-op. */
+export function vibrateExplore(live: boolean): void {
+  if (live && typeof matchMedia === "function" && matchMedia("(any-pointer: coarse)").matches
+      && !matchMedia("(prefers-reduced-motion: reduce)").matches) navigator.vibrate?.(12);
+}
+
 /** Hold controls: pointer capture, keyboard activation, and assistive click share the same admission. */
 export function mountExplorePad(options: {
   onControl?: (action: ExploreControl, pressed: boolean) => void;
+  onStick?: (x: number, y: number) => void;
   onLeave: () => void;
 }) {
   const element = el("section", "explore-pad");
@@ -13,7 +20,7 @@ export function mountExplorePad(options: {
   const head = el("div", "explore-pad-head");
   // A touch screen gets touch wording; keyboard shortcuts are noise on a phone.
   const coarse = typeof matchMedia === "function" && matchMedia("(any-pointer: coarse)").matches;
-  const instructions = coarse ? "Maintiens une flèche pour marcher" : "ZQSD ou flèches · Maj courir · Espace sauter · Échap";
+  const instructions = coarse ? "Pousse le stick pour marcher · au bord pour courir" : "ZQSD ou flèches · Maj courir · Espace sauter · Échap";
   const hint = el("p", "control-hint", instructions);
   hint.id = "explore-pad-hint";
   const leave = createButton("Terminer", options.onLeave);
@@ -22,7 +29,14 @@ export function mountExplorePad(options: {
   const controls = el("div", "explore-pad-controls");
   const directions = el("div", "explore-directions");
   directions.setAttribute("role", "group"); directions.setAttribute("aria-label", "Marcher");
-  controls.append(directions);
+  if (coarse) directions.classList.add("visually-hidden");
+  const stick = el("div", "explore-stick");
+  stick.dataset.testid = "explore-stick";
+  stick.setAttribute("aria-hidden", "true");
+  stick.hidden = !coarse;
+  const thumb = el("span", "explore-stick-thumb");
+  stick.append(thumb);
+  controls.append(directions, stick);
   const actions = el("div", "explore-pad-actions");
   controls.append(actions);
   const nodes = new Map<ExploreControl, HTMLButtonElement>();
@@ -41,7 +55,39 @@ export function mountExplorePad(options: {
     nodes.get(action)!.setAttribute("aria-pressed", String(active));
     if (was !== active) options.onControl?.(action, active);
   };
+  let stickPointer: number | null = null;
+  const centreStick = () => {
+    const id = stickPointer; stickPointer = null;
+    thumb.style.transform = "translate(0px, 0px)";
+    options.onStick?.(0, 0);
+    try { if (id !== null && stick.hasPointerCapture?.(id)) stick.releasePointerCapture(id); } catch { /* already cancelled */ }
+  };
+  const moveStick = (event: PointerEvent) => {
+    if (event.pointerId !== stickPointer) return;
+    event.preventDefault();
+    const rect = stick.getBoundingClientRect(), radius = rect.width / 2;
+    const x = (event.clientX - rect.left - radius) / radius, y = (event.clientY - rect.top - radius) / radius;
+    const length = Math.max(1, Math.hypot(x, y));
+    thumb.style.transform = `translate(${x / length * 34}px, ${y / length * 34}px)`;
+    options.onStick?.(x / length, y / length);
+  };
+  const startStick = (event: PointerEvent) => {
+    if (!enabled || !coarse || event.button !== 0 || stickPointer !== null) return;
+    stickPointer = event.pointerId;
+    try { stick.setPointerCapture?.(event.pointerId); } catch { /* window release fallback */ }
+    moveStick(event);
+  };
+  const endStick = (event: PointerEvent) => { if (event.pointerId === stickPointer) centreStick(); };
+  stick.addEventListener("pointerdown", startStick); stick.addEventListener("pointermove", moveStick);
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) stick.addEventListener(type, endStick as EventListener);
+  window.addEventListener("pointerup", endStick); window.addEventListener("pointercancel", endStick);
+  cleanups.push(() => {
+    stick.removeEventListener("pointerdown", startStick); stick.removeEventListener("pointermove", moveStick);
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) stick.removeEventListener(type, endStick as EventListener);
+    window.removeEventListener("pointerup", endStick); window.removeEventListener("pointercancel", endStick);
+  });
   const clear = () => {
+    centreStick();
     for (const [action, held] of owners) for (const owner of [...held]) hold(action, owner, false);
     for (const [id, node] of captures) {
       try { if (node.hasPointerCapture?.(id)) node.releasePointerCapture(id); } catch { /* cancelled by browser */ }
@@ -54,6 +100,7 @@ export function mountExplorePad(options: {
   for (const action of ["forward", "left", "back", "right", "run", "jump"] as const) {
     const auxiliary = action === "jump" || action === "run";
     const node = el("button", auxiliary ? `chrome-button explore-${action}` : "chrome-button explore-direction");
+    if (coarse && action === "run") node.hidden = true;
     node.type = "button"; node.dataset.testid = `explore-${action}`; node.dataset.direction = action;
     node.setAttribute("aria-label", names[action]); node.setAttribute("aria-pressed", "false");
     node.setAttribute("aria-describedby", hint.id);
@@ -116,6 +163,7 @@ export function mountExplorePad(options: {
     render(active: boolean, available: boolean) {
       if (disposed) return;
       const next = active && available && !!options.onControl;
+      stick.setAttribute("data-disabled", String(!next));
       if (!next) clear();
       enabled = next;
       element.hidden = element.inert = !active;

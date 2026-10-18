@@ -1,4 +1,4 @@
-import type { AppCommand, AppState, CommandResult } from "../app/index.ts";
+import { COLOR_OPTIONS, type AppCommand, type AppState, type CommandResult } from "../app/index.ts";
 import { floorWithBasin, hasBasin, hasSalon } from "../app/floor.ts";
 import { CHALLENGES, type ChallengeId, type ChallengeLog } from "../services/challenges.ts";
 import { createButton, el } from "./controls.ts";
@@ -27,6 +27,28 @@ export function mountChallengesCard(log: ChallengeLog, options: { run: (command:
     row.append(mark, el("span", undefined, challenge.label));
     rows.set(challenge.id, { row, mark }); (challenge.id.startsWith("town-") ? townList : list).append(row);
   }
+  const banner = el("p", "challenges-banner", "Bravo, tu connais tout le salon.");
+  banner.dataset.testid = "challenges-banner"; banner.hidden = true;
+  function celebrate() {
+    const layer = el("div", "challenge-celebration");
+    layer.dataset.testid = "challenges-celebration";
+    const toast = el("p", "challenge-celebration-toast", "Tous les défis réussis !");
+    toast.dataset.testid = "challenges-finale"; toast.setAttribute("role", "status");
+    layer.append(toast);
+    if (!(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      for (let i = 0; i < 24; i++) {
+        const particle = el("span", "challenge-confetti"); particle.setAttribute("aria-hidden", "true");
+        particle.style.setProperty("--confetti-color", COLOR_OPTIONS[i % COLOR_OPTIONS.length]!.swatch);
+        particle.style.setProperty("--confetti-x", `${(i * 37 + 7) % 100}%`);
+        particle.style.setProperty("--confetti-drift", `${(i % 7 - 3) * 16}px`);
+        particle.style.setProperty("--confetti-turn", `${360 + (i % 5) * 180}deg`);
+        layer.append(particle);
+      }
+    }
+    (element.closest(".shell") ?? element).append(layer);
+    setTimeout(() => layer.remove(), 5000);
+  }
+
   const where = el("p", "control-hint");
   const goSalon = createButton("Aller au salon", () => options.run({ type: "setFloor", floor: "salon" }), options.onError);
   goSalon.dataset.testid = "challenges-go-salon";
@@ -39,12 +61,14 @@ export function mountChallengesCard(log: ChallengeLog, options: { run: (command:
     log.reset(); if (latest) render(latest);
   }, options.onError);
   reset.classList.add("challenges-reset"); reset.dataset.testid = "challenges-reset";
-  element.append(head, list, townHead, townList, where, goSalon, goTown, addBasin, reset);
+  element.append(head, banner, list, townHead, townList, where, goSalon, goTown, addBasin, reset);
   let latest: Readonly<AppState> | null = null;
 
   function render(state: Readonly<AppState>): void {
     latest = state;
     const done = log.done();
+    banner.hidden = !salonChallenges.every(item => done.has(item.id));
+    if (log.takeCelebration()) celebrate();
     count.textContent = `${salonChallenges.filter(challenge => done.has(challenge.id)).length} / ${salonChallenges.length}`;
     townCount.textContent = `${townChallenges.filter(challenge => done.has(challenge.id)).length} / ${townChallenges.length}`;
     for (const [id, { row, mark }] of rows) {

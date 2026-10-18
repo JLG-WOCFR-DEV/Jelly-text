@@ -28,8 +28,11 @@ import { PlayInput } from "./input.ts";
 import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
 import { bounceTargetIds, movedPosition, restingHeight } from "./object-gestures.ts";
 import { sceneSolids } from "./physics/scene-solids.ts";
+import { vibrateExplore } from "./ui/explore-pad.ts";
+import { heightOnSolid } from "./physics/solids.ts";
 import { mountChrome } from "./ui/chrome.ts";
 import { createWelcomeDocument, createJellyApp, captureRecordedCommand, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
+import { glassMode } from "./services/glass-mode.ts";
 import { AdaptiveQualityController, resolvedQuality } from "./services/quality.ts";
 import { DiagnosticsCollector, diagnosticsEnabled, measureCPU, type FrameMeasurement, type StageDurations } from "./diagnostics/metrics.ts";
 import { runComparison, type BenchmarkGpuSampleListener } from "./services/comparison.ts";
@@ -195,7 +198,17 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       }catch(error){ui?.setProgress(facadeErrorText(error));}finally{chimeraPending=false;}
     })();
   };
+  const hapticFurniture = new Set<string>();
   const onBodyEvent=(event:BodyEvent)=>{
+    if(event.type==="impact"&&liveCompanion()){
+      const body=explorer.mascotBody(),world=host.hybrid?.world;
+      if(body&&body.id===event.id&&input.mode==="explore"&&world){
+        const feet=body.py-bodyHalfHeight(body.toSample());
+        const furniture=world.solids.find(solid=>solid.surface==="furniture"&&Math.abs(feet-(heightOnSolid(solid,body.px,body.pz)??-Infinity))<=.006);
+        const contact=furniture?`${event.id}:${furniture.id}`:null;
+        if(contact&&!hapticFurniture.has(contact)){hapticFurniture.add(contact);vibrateExplore(true);}
+      }
+    }
     if((event.type==="waterEnter"||event.type==="swallow"||event.type==="graft")&&input.mode==="explore"&&event.id===explorer.mascotBody()?.id)challengeEvents.push(event.type);
     if(event.type==="settled")return;
     const reaction=waterReaction(event,reducedQuery.matches);
@@ -319,6 +332,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
     const isolated=host.hybrid?.surface.isolatedMascots;
     const samples=breathingSamples(host.samples(),simTime,reduced,id=>!!isolated?.has(id),breath);
+    const glass=glassMode(resolvedQuality(liveDocument.quality,quality.getSettings()));if(document.documentElement.dataset.glass!==glass){if(glass)document.documentElement.dataset.glass=glass;else delete document.documentElement.dataset.glass;}
     candy.update(simTime,reduced);
     town.update(simTime,reduced,keyLight.copy(lighting.light.position).sub(lighting.light.target.position));
     if(basin.update(samples,simTime,reduced,resolvedQuality(liveDocument.quality,quality.getSettings()),host.hybrid?.world.water,host.hybrid?.world.waveMachine.state))lighting.invalidateShadow();
@@ -579,7 +593,12 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     onSceneTextInput:signal=>{if(liveCompanion()&&companionEnabled("reading"))reader.input(signal,cueTime);},
     onModeChange:explorer.changeMode,
     onBounce:()=>{void bounceSelection();},
-    onExploreControl:(action,pressed)=>{exploreKeys.control(action,pressed&&!paused&&!manual&&!playing&&input.mode==="explore");},
+    onStick:(x,y)=>{exploreKeys.setStick(...(!paused&&!manual&&!playing&&input.mode==="explore"?[x,y] as const:[0,0] as const));},
+    onExploreControl:(action,pressed)=>{
+      const admitted=pressed&&!paused&&!manual&&!playing&&input.mode==="explore";
+      exploreKeys.control(action,admitted);
+      if(action==="jump"&&admitted){hapticFurniture.clear();vibrateExplore(liveCompanion());}
+    },
     onExploreReturn:explorer.returnToStart,
     // Layout changes resize the viewport; only an explicit action reframes the scene.
     reportOcclusion:()=>{if(!disposed)rendererHandle.resize();},
@@ -750,7 +769,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
           const body=explorer.mascotBody();
           if(body&&host.hybrid&&liveCompanion()){
             if(body.id!==challengeBody){challengeBody=body.id;challenges.reset();}
-            const met=challenges.step({floor:liveDocument.floor,time:simTime,deltaSeconds:acceptedDt,wading:host.hybrid.world.wading(body),px:body.px,py:body.py,pz:body.pz,half:bodyHalfHeight(body.toSample()),grounded:host.hybrid.world.grounded(body),climbing:body.climbing,solids:host.hybrid.world.solids,events:challengeEvents.splice(0)});
+            const met=challenges.step({floor:liveDocument.floor,time:simTime,deltaSeconds:acceptedDt,wading:host.hybrid.world.wading(body),px:body.px,py:body.py,pz:body.pz,half:bodyHalfHeight(body.toSample()),grounded:host.hybrid.world.grounded(body),swimming:host.hybrid.world.swimming(body),waveMode:host.hybrid.world.waveMachine.state.effective,sample:body.toSample(),session:app.getState().presentation.transaction?.id??"",climbing:body.climbing,solids:host.hybrid.world.solids,events:challengeEvents.splice(0)});
             for(const id of met)if(ui?.completeChallenge(id))moods.stimulate(body.id,{type:"tickle"});
           }else challengeEvents.length=0;
           if(body&&host.hybrid&&liveCompanion()&&now-lastCoachSample>250){

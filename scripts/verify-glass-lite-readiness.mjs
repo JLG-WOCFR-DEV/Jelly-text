@@ -9,5 +9,5 @@ class Recorder {
 }
 const recording=startVideoRecording({captureStream:()=>({getTracks:()=>[{stop(){trackStopped=true;}}]})},{videoBitsPerSecond:3_000_000},{MediaRecorder:Recorder,setTimeout:()=>0,clearTimeout:()=>{}});
 await recording.stop();
-if(received.videoBitsPerSecond!==6_000_000||!trackStopped)throw new Error('Le diagnostic attendu du service vidéo doit être relu.');
-console.log(JSON.stringify({requestedBitsPerSecond:3_000_000,receivedBitsPerSecond:received.videoBitsPerSecond,optionSupported:false,trackStopped,blocked:'startVideoRecording ignore videoBitsPerSecond et fixe 6 Mbit/s. video.ts est en lecture seule ; arrêt du lot 4.'},null,2));
+if(received.videoBitsPerSecond!==3_000_000||!trackStopped)throw new Error('Le diagnostic attendu du service vidéo doit être relu.');
+console.log(JSON.stringify({requestedBitsPerSecond:3_000_000,receivedBitsPerSecond:received.videoBitsPerSecond,optionSupported:true,trackStopped},null,2));

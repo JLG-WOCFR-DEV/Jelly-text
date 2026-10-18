@@ -1,0 +1,2 @@
+{"kind":"basin-challenges","wetSeconds":5.99999999999998,"surfResults":[{"shape":"bunny","wave":{"met":["wave","swim"],"maxRise":0.007247084281185465},"calm":{"met":["swim"],"maxRise":0.007247063914186488}},{"shape":"mochi","wave":{"met":["wave","swim"],"maxRise":0.005106639455872433},"calm":{"met":["swim"],"maxRise":0.005106639455872433}},{"shape":"cloud","wave":{"met":["wave","swim"],"maxRise":0.010062031070148178},"calm":{"met":["swim"],"maxRise":0.010062031070152883}}]}
+verify-challenges: 1742 assertions passed

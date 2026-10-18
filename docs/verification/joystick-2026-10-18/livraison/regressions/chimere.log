@@ -1,0 +1,6 @@
+01-barre-verre-accueil {"backdrop":"blur(20px) saturate(1.7)","background":"radial-gradient(120% 90% at 18% 0%, rgba","color":"rgb(37, 42, 36)"}
+02-ajouter-rebond {}
+03-ajouter-verre {}
+04-panneau-verre {}
+05-chimere {"grafts":"1"}
+06-chimere-promenade {"grafts":"1","mascot":"-0.286,0.036,0.130,-1.146"}

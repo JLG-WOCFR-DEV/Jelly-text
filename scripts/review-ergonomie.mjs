@@ -76,7 +76,7 @@ try{
  await coach.keyboard.press('Escape');await coach.waitForTimeout(300);
  await coach.getByTestId('settings').click();await coach.locator('.panel-nav').getByRole('button',{name:'Mascotte',exact:true}).click();await coach.waitForTimeout(300);
  await coach.getByTestId('challenges').scrollIntoViewIfNeeded();
- const count=await coach.getByTestId('challenges-count').textContent();await shot(coach,'09-carte-defis',{count});assert(count==='1 / 7','the card counts the goal');
+ const count=await coach.getByTestId('challenges-count').textContent();await shot(coach,'09-carte-defis',{count});assert(count==='1 / 10','the card counts the goal');
  await coach.reload();await coach.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});await coach.waitForTimeout(800);
  assert((await coach.evaluate(()=>localStorage.getItem('jelly-coach-v1')))?.includes('play-keys'),'a shown hint is not shown again');
  await coach.close();

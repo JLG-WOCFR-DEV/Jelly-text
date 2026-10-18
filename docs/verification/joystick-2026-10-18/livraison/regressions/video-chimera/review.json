@@ -1,0 +1,32 @@
+{
+  "base": "http://127.0.0.1:5283/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-chimere-enregistree",
+      "undo": "Annuler : Devenir une chimère",
+      "grafts": "1"
+    },
+    {
+      "name": "02-apres-rechargement",
+      "grafts": "1"
+    },
+    {
+      "name": "03-enregistrement-video",
+      "pill": "2,2 s / 15 sArrêter"
+    },
+    {
+      "name": "jelly-video.webm",
+      "size": 1358847
+    }
+  ],
+  "draftHasGraft": false,
+  "undoAfterReload": {
+    "before": "1",
+    "after": "1"
+  },
+  "video": {
+    "name": "jelly-video.webm",
+    "size": 1358847
+  }
+}

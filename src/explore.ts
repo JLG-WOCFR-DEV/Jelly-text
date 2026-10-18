@@ -33,15 +33,24 @@ export class ExploreInput {
   private held = new Map<string, ExploreControl>();
   private jumpPressed = false;
   private controls = new Set<ExploreControl>();
+  private stick: { x: number; y: number } | undefined;
   enabled = false;
 
-  buttons(): ExploreButtons {
+  /** A centred stick yields to the independent keyboard and accessible buttons. */
+  setStick(x: number, y: number): void {
+    const length = Math.hypot(x, y);
+    this.stick = this.enabled && Number.isFinite(length) && length >= .12
+      ? { x: x / Math.max(1, length), y: y / Math.max(1, length) } : undefined;
+  }
+
+  buttons(): ExploreButtons & { stick?: { x: number; y: number } } {
     const held = new Set(this.held.values());
     return {
       forward: held.has("forward") || this.controls.has("forward"),
       back: held.has("back") || this.controls.has("back"),
       left: held.has("left") || this.controls.has("left"),
       right: held.has("right") || this.controls.has("right"),
+      ...(this.stick ? { stick: { ...this.stick } } : {}),
       jump: this.jumpPressed,
       run: held.has("run") || this.controls.has("run"),
     };
@@ -78,6 +87,7 @@ export class ExploreInput {
   }
 
   clear(): void {
+    this.stick = undefined;
     this.held.clear();
     this.controls.clear();
     this.jumpPressed = false;
@@ -160,4 +170,11 @@ export function applyWalk(
   if (!Number.isFinite(body.yaw)) body.yaw = 0;
   if (walk.x || walk.z) body.yaw = lerpAngle(body.yaw, faceYaw(walk.x, walk.z), 1 - Math.exp(-8 * dt));
   body.asleep = false;
+}
+
+/** Stick screen Y points down; camera forward points into the scene. Preserve its magnitude. */
+export function stickWalk(stick: { x: number; y: number }, cameraForwardX: number, cameraForwardZ: number): { x: number; z: number } {
+  const length = Math.hypot(cameraForwardX, cameraForwardZ) || 1;
+  const fx = cameraForwardX / length, fz = cameraForwardZ / length;
+  return { x: -fz * stick.x - fx * stick.y, z: fx * stick.x - fz * stick.y };
 }

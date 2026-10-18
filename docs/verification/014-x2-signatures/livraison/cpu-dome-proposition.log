@@ -1,0 +1,2 @@
+{"kind":"roof-collisions","cakePose":{"feet":0.2526599729209053,"x":-0.15,"z":-0.44,"grounded":true},"saucerPose":{"feet":0.20060000489998508,"x":0.155,"z":-0.17,"grounded":true},"cupPose":{"feet":0.2310999877104511,"x":0.12,"z":-0.17,"grounded":true},"domePose":{"feet":0.3639999937262225,"x":0.08499999999999999,"z":-0.4,"grounded":true},"domeErrorMm":1.0000000000000009}
+verify-town: 383 assertions passed

@@ -21,14 +21,14 @@ export function videoExtension(type: string): "webm" | "mp4" { return type.start
 export type VideoRecording = { readonly type: string; elapsed(): number; stop(): Promise<Blob>; cancel(): void };
 
 /** Starts recording; stops by itself after `maxSeconds`. Throws a readable error when the browser cannot. */
-export function startVideoRecording(canvas: Pick<HTMLCanvasElement, "captureStream">, options: { maxSeconds?: number; fps?: number; onAutoStop?: (blob: Blob) => void } = {}, ports: VideoPorts = {}): VideoRecording {
+export function startVideoRecording(canvas: Pick<HTMLCanvasElement, "captureStream">, options: { maxSeconds?: number; fps?: number; videoBitsPerSecond?: number; onAutoStop?: (blob: Blob) => void } = {}, ports: VideoPorts = {}): VideoRecording {
   const Recorder = ports.MediaRecorder ?? (globalThis as { MediaRecorder?: VideoPorts["MediaRecorder"] }).MediaRecorder;
   if (!Recorder || typeof canvas.captureStream !== "function") throw new Error("Ce navigateur ne sait pas filmer la scène. Essaie Chrome ou Edge récents.");
   const type = videoType(value => Recorder.isTypeSupported(value));
   if (!type) throw new Error("Aucun format vidéo n’est disponible dans ce navigateur.");
   const now = ports.now ?? (() => performance.now()), later = ports.setTimeout ?? ((callback, ms) => setTimeout(callback, ms)), cancelTimer = ports.clearTimeout ?? (handle => clearTimeout(handle as ReturnType<typeof setTimeout>));
   const stream = canvas.captureStream(options.fps ?? VIDEO_FPS);
-  const recorder = new Recorder(stream, { mimeType: type, videoBitsPerSecond: 6_000_000 });
+  const recorder = new Recorder(stream, { mimeType: type, videoBitsPerSecond: options.videoBitsPerSecond ?? 6_000_000 });
   const chunks: Blob[] = [], started = now();
   let settle: ((blob: Blob) => void) | null = null, fail: ((error: Error) => void) | null = null, cancelled = false;
   const finished = new Promise<Blob>((resolve, reject) => { settle = resolve; fail = reject; });

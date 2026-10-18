@@ -1,4 +1,4 @@
-import { BETWEEN_CUES_MS, COACH_KEY, Coach, CUE_TEXT, IDLE_BEFORE_PLAY_MS, NEAR_FURNITURE_MS, SWIMMING_MS, nearSeat } from "../src/services/coach.ts";
+import { BETWEEN_CUES_MS, COACH_KEY, Coach, cueAllowedInTransaction, type CueId, CUE_TEXT, IDLE_BEFORE_PLAY_MS, NEAR_FURNITURE_MS, SWIMMING_MS, nearSeat } from "../src/services/coach.ts";
 import { sceneSolids } from "../src/physics/scene-solids.ts";
 import { createDefaultDocument } from "../src/app/scene.ts";
 import { SALON_POOL_SHIFT_Z } from "../src/app/floor.ts";
@@ -77,6 +77,16 @@ assert(Object.values(CUE_TEXT).every(text => text.length <= 60 && !/GPU|moteur|h
 const townStore = memory(), town = new Coach(townStore, now, false);
 const townSignal = { type: "explore" as const, x: -.08, z: -.08, feet: .065, swimming: false, floor: "town" as const, solids: [] };
 town.observe(townSignal); assert(town.due() === "town-roof", "first town exploration teaches the roofs");
+assert(town.due(id=>cueAllowedInTransaction(id,true))==="town-roof","town decor hint remains eligible in an Incarner transaction");
+assert(town.due(id=>cueAllowedInTransaction(id,false))===null,"a non-Incarner transaction still suppresses the decor hint");
+assert(town.due(false)===null,"a panel, operation or replay suppresses even decor hints");
+for(const id of Object.keys(CUE_TEXT) as CueId[]){
+ assert(cueAllowedInTransaction(id,true)===(id==="town-roof"),`${id}: only explicitly listed decor hints bypass the transaction gate`);
+ assert(!cueAllowedInTransaction(id,false),`${id}: no exception in another transaction`);
+}
+const transactionCue=new Coach(memory(),now,false);transactionCue.observe({type:"select",mascot:true});
+assert(transactionCue.due()==="space-bounce"&&transactionCue.due(id=>cueAllowedInTransaction(id,true))===null,"an otherwise-ready ordinary hint stays suppressed during Incarner");
+town.enabled=false;assert(town.due(id=>cueAllowedInTransaction(id,true))===null,"the decor exception respects the disabled preference");town.enabled=true;
 town.markSeen("town-roof"); const returnTown = new Coach(townStore, now, false); returnTown.observe(townSignal);
 assert(returnTown.due() !== "town-roof", "the town roof hint is remembered across visits");
 const elsewhere = new Coach(memory(), now, false); elsewhere.observe({ ...townSignal, floor: "wood" });

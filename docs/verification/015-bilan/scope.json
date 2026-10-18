@@ -1,0 +1,73 @@
+{
+  "baseline": "c85e35f",
+  "checkedProductHead": "b9236168ac426032963518eef1089b8b9bb30057",
+  "branch": "codex/015-deblocages",
+  "cwd": "/Volumes/Dev/Code/Jelly-text-codex-015",
+  "protectedUnchanged": true,
+  "protectedHashes": [
+    {
+      "file": "src/graphics/town-land.ts",
+      "baseline": "d7e073098258a5aa690a3c1cc71ed6ce52cce403",
+      "current": "d7e073098258a5aa690a3c1cc71ed6ce52cce403"
+    },
+    {
+      "file": "src/graphics/lighting.ts",
+      "baseline": "62c455be9973ffdc1deee7f83f9221f870b78044",
+      "current": "62c455be9973ffdc1deee7f83f9221f870b78044"
+    },
+    {
+      "file": "src/graphics/environment.ts",
+      "baseline": "6bd7ec3c3bfd425291e2a75d106e45a319828eee",
+      "current": "6bd7ec3c3bfd425291e2a75d106e45a319828eee"
+    },
+    {
+      "file": "scripts/bake-town.py",
+      "baseline": null,
+      "current": null
+    },
+    {
+      "file": "scripts/build-town.py",
+      "baseline": "6251569b01b244c4b6c30dda5f95ed72f6a95031",
+      "current": "6251569b01b244c4b6c30dda5f95ed72f6a95031"
+    },
+    {
+      "file": "scripts/build-candy.py",
+      "baseline": "657701ed2bdfeaa433063ed692498c930a1f0edc",
+      "current": "657701ed2bdfeaa433063ed692498c930a1f0edc"
+    },
+    {
+      "file": "src/assets/candy.glb",
+      "baseline": "641491a59529846e5663470180fdc1c170256e74",
+      "current": "641491a59529846e5663470180fdc1c170256e74"
+    },
+    {
+      "file": "src/assets/salon.glb",
+      "baseline": "36580a144a19616a690d98c6f8e306befc1de8ab",
+      "current": "36580a144a19616a690d98c6f8e306befc1de8ab"
+    },
+    {
+      "file": "src/assets/town.glb",
+      "baseline": "16fb36018a999dde0c1352dba05ad56b3ee6eed5",
+      "current": "16fb36018a999dde0c1352dba05ad56b3ee6eed5"
+    }
+  ],
+  "unexpectedPhysics": [],
+  "nodeModulesSymlink": true,
+  "packageLockUnchanged": true,
+  "sourceFilesChanged": [
+    "src/explore.ts",
+    "src/physics/scene-solids.ts",
+    "src/physics/town-layout.ts",
+    "src/runtime.ts",
+    "src/runtime/explorer-session.ts",
+    "src/services/challenges.ts",
+    "src/services/coach.ts",
+    "src/services/glass-mode.ts",
+    "src/services/video.ts",
+    "src/style.css",
+    "src/ui/challenges-card.ts",
+    "src/ui/chrome.ts",
+    "src/ui/explore-pad.ts",
+    "src/ui/video-panel.ts"
+  ]
+}

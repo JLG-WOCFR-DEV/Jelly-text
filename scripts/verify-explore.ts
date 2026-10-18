@@ -1,4 +1,4 @@
-import { ExploreInput, exploreKey, walkVector, applyWalk, faceYaw, lerpAngle, EXPLORE_SPEED, EXPLORE_JUMP } from "../src/explore.ts";
+import { ExploreInput, stickWalk, exploreKey, walkVector, applyWalk, faceYaw, lerpAngle, EXPLORE_SPEED, EXPLORE_JUMP } from "../src/explore.ts";
 import { EXPLORE_NEED_MASCOT, exploreMascotId, followLookHeight, recoverExplorePose, walkRecordingDelta } from "../src/explore-session.ts";
 import { presentMascotGraphics } from "../src/mascot-present.ts";
 import { bounceTargetIds, movedPosition } from "../src/object-gestures.ts";
@@ -58,6 +58,25 @@ assert(!input.buttons().left && !input.buttons().forward, "pause clears both key
 input.enabled = false; input.control("right", true);
 assert(!input.buttons().right, "disabled exploration ignores touch admission");
 input.enabled = true;
+
+input.setStick(.05, -.05);
+assert(!input.buttons().stick, "dead zone yields to keys");
+input.setStick(.6, -.8);
+close(Math.hypot(input.buttons().stick!.x, input.buttons().stick!.y), 1, 1e-9, "stick retains unit diagonal");
+input.setStick(3, -4);
+close(input.buttons().stick!.x, .6, 1e-9, "stick clamps without changing direction");
+input.setStick(0, -.5);
+const analog=stickWalk(input.buttons().stick!, 0, -1);
+close(analog.z, -.5, 1e-9, "half stick follows forward with half magnitude");
+const turned=stickWalk({x:.3,y:-.4}, 1, 0);
+close(turned.x, .4, 1e-9, "stick rotates with camera forward");
+close(turned.z, .3, 1e-9, "stick right rotates with camera");
+close(Math.hypot(turned.x,turned.z), .5, 1e-9, "rotation preserves analog amplitude");
+input.down(key("z"));input.setStick(0,0);
+assert(input.buttons().forward&&!input.buttons().stick, "stick release preserves keyboard");
+input.setStick(0,-1);input.clear();assert(!input.buttons().stick,"pause clears analog input");
+input.enabled=false;input.setStick(0,-1);assert(!input.buttons().stick,"disabled stick ignored");
+input.enabled=true;input.setStick(NaN,Infinity);assert(!input.buttons().stick,"invalid analog input rejected");
 
 close(faceYaw(1, 0), Math.PI / 2, 1e-9, "faceYaw π/2 looks along +X");
 close(lerpAngle(Math.PI - 0.05, -Math.PI + 0.05, 0.5), Math.PI, 1e-9, "lerpAngle takes the short wrap");

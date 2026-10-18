@@ -14,6 +14,10 @@ export const CUE_TEXT: Readonly<Record<CueId, string>> = Object.freeze({
   "space-bounce": "Espace : elle rebondit.",
   "town-roof": "Monte sur un toit : avance contre une maison.",
 });
+/** Place-specific hints are useful during Incarner; other transaction hints stay quiet. */
+export function cueAllowedInTransaction(id: CueId, exploring: boolean): boolean {
+  return exploring && id === "town-roof";
+}
 const CUE_IDS = Object.keys(CUE_TEXT) as CueId[];
 /** Priority when several hints are due together. */
 const ORDER: readonly CueId[] = ["town-roof", "furniture", "swim-out", "play-keys", "play-touch", "long-press", "space-bounce"];
@@ -86,9 +90,9 @@ export class Coach {
     this.swimSince = signal.swimming ? this.swimSince ?? now : null;
   }
 
-  /** The hint to show now, if any. `quiet` is false while a gesture, a panel or a replay owns the screen. */
-  due(quiet = true): CueId | null {
-    if (!this.enabled || !quiet) return null;
+  /** `quiet` may gate each cue: the UI admits only decor hints during Incarner, and none behind a panel or replay. */
+  due(quiet: boolean | ((id: CueId) => boolean) = true): CueId | null {
+    if (!this.enabled || quiet === false) return null;
     const now = this.now();
     if (now - this.lastShown < BETWEEN_CUES_MS) return null;
     const ready: Record<CueId, boolean> = {
@@ -100,6 +104,6 @@ export class Coach {
       "long-press": this.grabs >= 3 && this.places === 0,
       "space-bounce": this.bounceAsked,
     };
-    return ORDER.find(id => ready[id] && !this.seen.has(id)) ?? null;
+    return ORDER.find(id => ready[id] && !this.seen.has(id) && (typeof quiet !== "function" || quiet(id))) ?? null;
   }
 }

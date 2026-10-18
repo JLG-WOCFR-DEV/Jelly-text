@@ -1,0 +1,26 @@
+{
+  "base": "http://127.0.0.1:5283/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-accueil",
+      "tool": "move",
+      "mascot": "-0.046,0.036,0.000,0.000",
+      "gesture": "rest",
+      "undo": "Rien à annuler"
+    },
+    {
+      "name": "02-glisser-lancer",
+      "tool": "move",
+      "mascot": "-0.046,0.036,0.000,0.000",
+      "gesture": "rest",
+      "undo": "Annuler : Attraper la gelée"
+    }
+  ],
+  "letter": {
+    "x": 510,
+    "y": 600,
+    "hit": "3"
+  },
+  "failure": "Error: a held press lifts before moving"
+}

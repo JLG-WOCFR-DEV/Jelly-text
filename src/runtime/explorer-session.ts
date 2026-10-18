@@ -6,7 +6,7 @@ import type { mountChrome } from "../ui/chrome.ts";
 import type { RecordedIntent } from "../services/recording.ts";
 import type { PerspectiveCamera } from "three/webgpu";
 import { admitObjectTransaction, facadeErrorText } from "../gestures.ts";
-import { ExploreInput, walkVector } from "../explore.ts";
+import { ExploreInput, walkVector, stickWalk } from "../explore.ts";
 import { releaseMascotControl } from "../physics/mascot-control.ts";
 import { EXPLORE_NEED_MASCOT, exploreMascotId, followLookHeight, recoverExplorePose, walkRecordingDelta } from "../explore-session.ts";
 
@@ -47,7 +47,9 @@ export function createExplorerSession(ports: ExplorerSessionPorts) {
     const body=mascotBody();
     if(!body||!exploreKeys.enabled)return;
     const buttons=exploreKeys.buttons();
-    const walk={...walkVector(buttons,input.controls.target.x-camera.position.x,input.controls.target.z-camera.position.z),running:buttons.run};
+    const fx=input.controls.target.x-camera.position.x,fz=input.controls.target.z-camera.position.z;
+    const vector=buttons.stick?stickWalk(buttons.stick,fx,fz):walkVector(buttons,fx,fz);
+    const walk={...vector,running:buttons.run||!!buttons.stick&&Math.hypot(buttons.stick.x,buttons.stick.y)>.85};
     const jump=exploreKeys.consumeJump();
     if(body.asleep&&!walk.x&&!walk.z&&!jump)return;
     body.control={...walk,jump:jump||!!body.control?.jump};
