@@ -1,0 +1,3 @@
+{"kind":"share-link","assertions":14,"characters":945,"encodeMs":13.602500000000006,"decodeMs":1.4695000000000107,"requests":0}
+npm notice run jelly-text@0.1.0 typecheck
+npm notice run tsc --noEmit

@@ -9,7 +9,8 @@ import { bindSceneIsolation, createButton, el } from "./controls.ts";
 export function mountVideoPanel(options: {
   canvas: () => HTMLCanvasElement | null;
   run: (command: AppCommand) => Promise<CommandResult>;
-  onDownload: (blob: Blob, filename: string) => void;
+  onShare: (blob: Blob, filename: string, trigger: HTMLElement) => void;
+  onReady?: () => void;
   onError?: (error: unknown) => void;
   ports?: VideoPorts;
 }) {
@@ -35,6 +36,7 @@ export function mountVideoPanel(options: {
   let recording: VideoRecording | null = null;
   let ticker: ReturnType<typeof setInterval> | null = null;
   let busy = false;
+  let disposed = false;
   const paint = () => {
     const live = !!recording;
     pill.hidden = !live;
@@ -42,7 +44,9 @@ export function mountVideoPanel(options: {
     if (recording) time.textContent = `${recording.elapsed().toFixed(1).replace(".", ",")} s / ${VIDEO_MAX_SECONDS} s`;
   };
   const save = (blob: Blob, type: string) => {
-    options.onDownload(blob, `jelly-video.${videoExtension(type)}`);
+    if (disposed) return;
+    options.onShare(blob, `jelly-video.${videoExtension(type)}`, start);
+    options.onReady?.();
     status.textContent = `Vidéo prête · ${(blob.size / 1_000_000).toFixed(1).replace(".", ",")} Mo`;
   };
   const clear = () => { if (ticker !== null) clearInterval(ticker); ticker = null; recording = null; paint(); };
@@ -73,6 +77,6 @@ export function mountVideoPanel(options: {
     element, pill,
     isRecording: () => !!recording,
     render(state: Readonly<AppState>): void { busy = state.simulation.status === "busy"; paint(); },
-    dispose(): void { recording?.cancel(); clear(); isolate(); pill.remove(); element.remove(); },
+    dispose(): void { disposed = true; recording?.cancel(); clear(); isolate(); pill.remove(); element.remove(); },
   };
 }

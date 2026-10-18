@@ -1,0 +1,363 @@
+diff --git a/scripts/review-ergonomie.mjs b/scripts/review-ergonomie.mjs
+index 8c3c91f..fb5af04 100644
+--- a/scripts/review-ergonomie.mjs
++++ b/scripts/review-ergonomie.mjs
+@@ -76,7 +76,7 @@ try{
+  await coach.keyboard.press('Escape');await coach.waitForTimeout(300);
+  await coach.getByTestId('settings').click();await coach.locator('.panel-nav').getByRole('button',{name:'Mascotte',exact:true}).click();await coach.waitForTimeout(300);
+  await coach.getByTestId('challenges').scrollIntoViewIfNeeded();
+- const count=await coach.getByTestId('challenges-count').textContent();await shot(coach,'09-carte-defis',{count});assert(count==='1 / 7','the card counts the goal');
++ const count=await coach.getByTestId('challenges-count').textContent();await shot(coach,'09-carte-defis',{count});assert(count==='1 / 10','the card counts the goal');
+  await coach.reload();await coach.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});await coach.waitForTimeout(800);
+  assert((await coach.evaluate(()=>localStorage.getItem('jelly-coach-v1')))?.includes('play-keys'),'a shown hint is not shown again');
+  await coach.close();
+diff --git a/scripts/verify-challenges.ts b/scripts/verify-challenges.ts
+index a671374..a7f1a3e 100644
+--- a/scripts/verify-challenges.ts
++++ b/scripts/verify-challenges.ts
+@@ -1,10 +1,11 @@
+-import { JellyWorld, type BodyEvent } from "../src/physics/world.ts";
++import { JellyWorld, type JellyBody, type BodyEvent } from "../src/physics/world.ts";
+ import { sceneSolids } from "../src/physics/scene-solids.ts";
+ import { createDefaultDocument } from "../src/app/scene.ts";
+ import { bodyHalfHeight } from "../src/sdf/field.ts";
+ import { PHYS } from "../src/constants.ts";
+ import { SALON_POOL_SHIFT_Z } from "../src/app/floor.ts";
+ import { CHALLENGES, CHALLENGES_KEY, ChallengeLog, ChallengeTracker, type ChallengeId } from "../src/services/challenges.ts";
++import { sceneForUI } from "../src/ui/fixtures.ts";
+ import type { FloorKind } from "../src/app/types.ts";
+ 
+ let assertions = 0;
+@@ -24,7 +25,7 @@ function play(floor: FloorKind, start: [number, number, number], control: (step:
+   for (let i = 0; i < Math.round(seconds / PHYS.step); i++) {
+     const c = control(i); body.control = { x: c.x, z: c.z, running: !!c.running, jump: !!c.jump };
+     world.step(null, false);
+-    for (const id of tracker.step({ floor, time: i * PHYS.step, px: body.px, py: body.py, pz: body.pz, half: bodyHalfHeight(body.toSample()), grounded: world.grounded(body), climbing: body.climbing, solids: world.solids, events: events.splice(0) })) met.add(id);
++    for (const id of tracker.step({ floor, time: i * PHYS.step, px: body.px, py: body.py, pz: body.pz, half: bodyHalfHeight(body.toSample()), grounded: world.grounded(body), swimming: world.swimming(body), sample: body.toSample(), climbing: body.climbing, solids: world.solids, events: events.splice(0) })) met.add(id);
+   }
+   return met;
+ }
+@@ -45,7 +46,7 @@ assert([...play("salon", [-.046, 0, 0], forward, 2)].join() === [...seat].join()
+ 
+ // Swallowing counts on any floor.
+ const tracker = new ChallengeTracker();
+-const base = { floor: "wood" as FloorKind, time: 1, px: 0, py: .03, pz: 0, half: .03, grounded: true, climbing: null, solids: [] };
++const base = { floor: "wood" as FloorKind, time: 1, px: 0, py: .03, pz: 0, half: .03, grounded: true, swimming: false, climbing: null, solids: [] };
+ assert(tracker.step({ ...base, events: ["swallow"] }).join() === "snack", "swallowing a letter meets « Avaler une lettre »");
+ assert(tracker.step({ ...base, events: [] }).length === 0, "nothing else on an empty floor");
+ 
+@@ -57,5 +58,70 @@ assert(new ChallengeLog(store).done().has("seat") && JSON.parse(data.get(CHALLEN
+ log.reset(); assert(new ChallengeLog(store).done().size === 0, "Recommencer clears it");
+ const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
+ const quiet = new ChallengeLog(broken); assert(quiet.complete("snack") && quiet.done().has("snack"), "blocked storage still records the visit");
+-assert(CHALLENGES.length === 7 && CHALLENGES.every(item => item.label.length <= 32), "seven short goals");
++assert(CHALLENGES.length === 10 && CHALLENGES.every(item => item.label.length <= 32), "ten short goals");
++// Six seconds of real swimming, excluding a dry interruption and new sessions.
++function wetSnapshot(world: JellyWorld, body: JellyBody, session = "wet") {
++  return { floor: "pool" as FloorKind, time: world.time, px: body.px, py: body.py, pz: body.pz,
++    half: bodyHalfHeight(body.toSample()), grounded: world.grounded(body), swimming: world.swimming(body),
++    waveMode: world.waveMachine.state.effective, sample: body.toSample(), climbing: body.climbing, solids: world.solids, events: [] as const, session };
++}
++const wetWorld = new JellyWorld(); wetWorld.setBasin(true);
++const swimmer = wetWorld.spawnBlob("blueberry", true); swimmer.mascot = true; swimmer.mascotShape = "ghost";
++swimmer.config.fusionMode = "off"; swimmer.cage = swimmer.makeCage(); swimmer.px = swimmer.pz = 0; swimmer.py = .10;
++for (let i=0;i<240;i++) wetWorld.step(null,false);
++const wet = new ChallengeTracker(); let wetSeconds=0, wasWet=wetWorld.swimming(swimmer), gotSwim=false;
++wet.step(wetSnapshot(wetWorld,swimmer));
++for(let i=0;i<Math.round(8/PHYS.step);i++) {
++  // A real dry ledge for one second, then a return to the basin. No synthetic swimming flag.
++  if(i===Math.round(3/PHYS.step)) { swimmer.px=.45; swimmer.py=.04; swimmer.vx=swimmer.vy=swimmer.vz=0; }
++  if(i===Math.round(4/PHYS.step)) { swimmer.px=swimmer.pz=0; swimmer.py=.10; swimmer.vx=swimmer.vy=swimmer.vz=0; }
++  wetWorld.step(null,false);
++  const snapshot=wetSnapshot(wetWorld,swimmer), swimming=snapshot.swimming;
++  if(wasWet&&swimming)wetSeconds+=PHYS.step;wasWet=swimming;
++  const met=wet.step(snapshot).includes("swim");
++  if(wetSeconds<6-1e-8) assert(!met,"swim never counts before six accumulated seconds");
++  if(met) { gotSwim=true; break; }
++}
++assert(gotSwim&&wetSeconds>=6-1e-8&&wetSeconds<6+PHYS.step,"six accumulated seconds survive a real dry interruption");
++assert(!wet.step({...wetSnapshot(wetWorld,swimmer),session:"new"}).includes("swim"),"a new Incarner session resets the swim counter");
++assert(!wet.step({...wetSnapshot(wetWorld,swimmer),time:wetWorld.time+100}).includes("swim"),"a discontinuous restored clock never credits unobserved time");
++assert(play("salon-pool",[-.125,.16,-.28+SALON_POOL_SHIFT_Z],()=>({x:0,z:1}),8).has("haul"),"real swimming out of the basin meets haul on the coping");
++
++// The actual Grosses vagues composition and four real bodies left afloat for several wave cycles.
++function surf(mode:"swell"|"off") {
++  const scene=sceneForUI("waves")!,world=new JellyWorld();world.setBasin(true);world.setWaveMachine(mode);
++  const bodies=scene.objects.map(object=>{
++    const body=world.spawn(object.char,object.flavor,true)!;
++    body.mascot=!!object.mascot;body.mascotShape=object.mascotShape??"drop";
++    Object.assign(body.config,object.geometry,object.parameters,{fusionMode:"off"});body.cage=body.makeCage();
++    [body.px,body.py,body.pz]=object.position;return body;
++  });
++  const target=bodies[0]!,tracker=new ChallengeTracker(),met=new Set<ChallengeId>();
++  let maxRise=0;let history:{time:number;y:number}[]=[];
++  for(let i=0;i<Math.round(12/PHYS.step);i++){
++    target.control={x:0,z:0,jump:false,running:false};world.step(null,false);
++    const snapshot=wetSnapshot(world,target);
++    if(snapshot.swimming){history=history.filter(p=>world.time-p.time<=.4);for(const p of history)maxRise=Math.max(maxRise,target.py-p.y);history.push({time:world.time,y:target.py});}else history=[];
++    for(const id of tracker.step(snapshot))met.add(id);
++  }
++  return {met:[...met],maxRise};
++}
++const surfWave=surf("swell"),surfCalm=surf("off");
++console.log(JSON.stringify({kind:"basin-challenges",wetSeconds,surfWave,surfCalm}));
++assert(surfWave.met.includes("wave"),"Grosses vagues meets the rising-while-swimming criterion under real physics");
++assert(!surfCalm.met.includes("wave"),"the same movement in calm water never meets wave");
++const rise=new ChallengeTracker();
++const riseBase={...base,floor:"pool" as FloorKind,swimming:true,waveMode:"swell" as const,events:[] as const};
++rise.step({...riseBase,time:0,py:.09});
++assert(!rise.step({...riseBase,time:.2,py:.105}).includes("wave"),"exactly 1.5 cm is not more than the threshold");
++assert(rise.step({...riseBase,time:.4,py:.106}).includes("wave"),"a 1.6 cm rise in 0.4 s meets wave");
++const late=new ChallengeTracker();late.step({...riseBase,time:0,py:.09});
++assert(!late.step({...riseBase,time:.41,py:.11}).includes("wave"),"a rise outside the 0.4 s window does not count");
++const finale=new ChallengeLog(store);finale.reset();
++for(const {id} of CHALLENGES) finale.complete(id);
++assert(finale.takeCelebration()&&!finale.takeCelebration(),"completion celebrates only once");
++assert(!finale.complete("seat")&&!finale.takeCelebration(),"repeated physics snapshots cannot celebrate again");
++assert(new ChallengeLog(store).done().size===10&&!new ChallengeLog(store).takeCelebration(),"a restored full record keeps its banner without a new celebration");
++finale.reset();for(const {id} of CHALLENGES)finale.complete(id);
++assert(finale.takeCelebration(),"Recommencer allows one new celebration");
+ console.log(`verify-challenges: ${assertions} assertions passed`);
+diff --git a/scripts/verify-chimera.ts b/scripts/verify-chimera.ts
+index ff6a632..431b596 100644
+--- a/scripts/verify-chimera.ts
++++ b/scripts/verify-chimera.ts
+@@ -124,5 +124,5 @@ function twoHeads(steerB = false) {
+ 
+ // The goal counts it anywhere.
+ const tracker = new ChallengeTracker();
+-assert(tracker.step({ floor: "wood", time: 1, px: 0, py: .03, pz: 0, half: .03, grounded: true, climbing: null, solids: [], events: ["graft"] }).join() === "chimera", "becoming a chimera is a goal on every floor");
++assert(tracker.step({ floor: "wood", swimming: false, time: 1, px: 0, py: .03, pz: 0, half: .03, grounded: true, climbing: null, solids: [], events: ["graft"] }).join() === "chimera", "becoming a chimera is a goal on every floor");
+ console.log(`verify-chimera: ${assertions} assertions passed`);
+diff --git a/src/runtime.ts b/src/runtime.ts
+index 8b5199a..f94e4b1 100644
+--- a/src/runtime.ts
++++ b/src/runtime.ts
+@@ -749,7 +749,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
+           const body=explorer.mascotBody();
+           if(body&&host.hybrid&&liveCompanion()){
+             if(body.id!==challengeBody){challengeBody=body.id;challenges.reset();}
+-            const met=challenges.step({floor:liveDocument.floor,time:simTime,px:body.px,py:body.py,pz:body.pz,half:bodyHalfHeight(body.toSample()),grounded:host.hybrid.world.grounded(body),climbing:body.climbing,solids:host.hybrid.world.solids,events:challengeEvents.splice(0)});
++            const met=challenges.step({floor:liveDocument.floor,time:simTime,px:body.px,py:body.py,pz:body.pz,half:bodyHalfHeight(body.toSample()),grounded:host.hybrid.world.grounded(body),swimming:host.hybrid.world.swimming(body),waveMode:host.hybrid.world.waveMachine.state.effective,sample:body.toSample(),session:app.getState().presentation.transaction?.id??"",climbing:body.climbing,solids:host.hybrid.world.solids,events:challengeEvents.splice(0)});
+             for(const id of met)if(ui?.completeChallenge(id))moods.stimulate(body.id,{type:"tickle"});
+           }else challengeEvents.length=0;
+           if(body&&host.hybrid&&liveCompanion()&&now-lastCoachSample>250){
+diff --git a/src/services/challenges.ts b/src/services/challenges.ts
+index 1eb9d77..0db29ca 100644
+--- a/src/services/challenges.ts
++++ b/src/services/challenges.ts
+@@ -1,9 +1,12 @@
++import { BASIN, basinFootprint, overCoping } from "../physics/water.ts";
++import type { BodySample } from "../sdf/field.ts";
++import type { WaveMode } from "../physics/wave-machine.ts";
+ import { hasBasin, hasSalon } from "../app/floor.ts";
+ import type { FloorKind } from "../app/types.ts";
+ import { heightOnSolid, type SolidBody } from "../physics/solids.ts";
+ 
+-/** Seven small goals, mostly in the living room, met by the embodied mascot under real physics. */
+-export type ChallengeId = "seat" | "back" | "table" | "plunge" | "wall" | "snack" | "chimera";
++/** Ten small goals met by the embodied mascot under real physics. */
++export type ChallengeId = "seat" | "back" | "table" | "plunge" | "wall" | "snack" | "chimera" | "swim" | "haul" | "wave";
+ export const CHALLENGES: readonly { id: ChallengeId; label: string }[] = Object.freeze([
+   { id: "seat", label: "Monter sur le canapé" },
+   { id: "back", label: "Atteindre le dossier" },
+@@ -12,6 +15,9 @@ export const CHALLENGES: readonly { id: ChallengeId; label: string }[] = Object.
+   { id: "wall", label: "Grimper jusqu’en haut du mur" },
+   { id: "snack", label: "Avaler une lettre" },
+   { id: "chimera", label: "Devenir une chimère" },
++  { id: "swim", label: "Nager six secondes" },
++  { id: "haul", label: "Sortir de l’eau par la margelle" },
++  { id: "wave", label: "Surfer une vague" },
+ ]);
+ export const CHALLENGES_KEY = "jelly-challenges-v1";
+ export const PLUNGE_WINDOW_S = 1.5;
+@@ -23,6 +29,11 @@ export type ChallengeSnapshot = {
+   time: number;
+   px: number; py: number; pz: number; half: number;
+   grounded: boolean;
++  swimming: boolean;
++  waveMode?: WaveMode;
++  sample?: BodySample;
++  /** New Incarner transaction: do not accumulate time across visits, undo or recorded clips. */
++  session?: string;
+   climbing: { id: string } | null;
+   solids: readonly SolidBody[];
+   /** Events of this step concerning this mascot. */
+@@ -45,11 +56,50 @@ export function supportUnder(snapshot: ChallengeSnapshot): SolidBody | null {
+ export class ChallengeTracker {
+   private leftSofaAt = -Infinity;
+   private onSofa = false;
++  private session: string | undefined;
++  private time: number | null = null;
++  private wasSwimming = false;
++  private swimSeconds = 0;
++  private lastSwimAt = -Infinity;
++  private rises: { time: number; y: number }[] = [];
++
++  private waterGoals(snapshot: ChallengeSnapshot): ChallengeId[] {
++    const delta = this.time === null ? 0 : snapshot.time - this.time;
++    if (delta < 0 || delta > .25) {
++      this.wasSwimming = false; this.swimSeconds = 0; this.lastSwimAt = -Infinity; this.rises = [];
++    }
++    this.time = snapshot.time;
++    if (!hasBasin(snapshot.floor)) {
++      this.wasSwimming = false; this.swimSeconds = 0; this.lastSwimAt = -Infinity; this.rises = [];
++      return [];
++    }
++    const met: ChallengeId[] = [];
++    if (snapshot.swimming) {
++      if (this.wasSwimming && delta > 0 && delta <= .25) this.swimSeconds += delta;
++      this.lastSwimAt = snapshot.time;
++      if (this.swimSeconds >= 6 - 1e-9) met.push("swim");
++      if (snapshot.waveMode === "swell" || snapshot.waveMode === "storm") {
++        this.rises = this.rises.filter(point => snapshot.time - point.time <= .4 + 1e-9);
++        if (this.rises.some(point => point.time < snapshot.time && snapshot.py - point.y > .015 + 1e-9)) met.push("wave");
++        if (this.rises.at(-1)?.time !== snapshot.time) this.rises.push({ time: snapshot.time, y: snapshot.py });
++        if (this.rises.length > 128) this.rises.shift();
++      } else this.rises = [];
++    } else {
++      this.rises = [];
++      if (snapshot.grounded && snapshot.time - this.lastSwimAt < 1 && snapshot.sample
++        && Math.abs(snapshot.py - snapshot.half - BASIN.rim) <= SUPPORT
++        && overCoping(snapshot.px, snapshot.pz, basinFootprint(snapshot.sample))) met.push("haul");
++    }
++    this.wasSwimming = snapshot.swimming;
++    return met;
++  }
+ 
+   /** Goals met by this step. Callers keep the record of what was already met. */
+   step(snapshot: ChallengeSnapshot): ChallengeId[] {
++    if (snapshot.session !== undefined && snapshot.session !== this.session) { this.reset(); this.session = snapshot.session; }
++    const water = this.waterGoals(snapshot);
+     const anywhere: ChallengeId[] = [...(snapshot.events.includes("swallow") ? ["snack" as const] : []), ...(snapshot.events.includes("graft") ? ["chimera" as const] : [])];
+-    if (!hasSalon(snapshot.floor)) { this.onSofa = false; return anywhere; }
++    if (!hasSalon(snapshot.floor)) { this.onSofa = false; return [...water, ...anywhere]; }
+     const met: ChallengeId[] = [];
+     const support = supportUnder(snapshot);
+     const id = support?.id ?? "";
+@@ -62,10 +112,13 @@ export class ChallengeTracker {
+     if (hasBasin(snapshot.floor) && snapshot.events.includes("waterEnter") && snapshot.time - this.leftSofaAt <= PLUNGE_WINDOW_S) met.push("plunge");
+     const wall = snapshot.climbing && snapshot.solids.find(solid => solid.id === snapshot.climbing!.id && solid.surface === "wall");
+     if (wall && snapshot.py + snapshot.half >= wall.py + wall.hy - WALL_TOP) met.push("wall");
+-    return [...met, ...anywhere];
++    return [...met, ...water, ...anywhere];
+   }
+ 
+-  reset(): void { this.leftSofaAt = -Infinity; this.onSofa = false; }
++  reset(): void {
++    this.leftSofaAt = -Infinity; this.onSofa = false; this.session = undefined;
++    this.time = null; this.wasSwimming = false; this.swimSeconds = 0; this.lastSwimAt = -Infinity; this.rises = [];
++  }
+ }
+ 
+ type Storage = Pick<globalThis.Storage, "getItem" | "setItem">;
+@@ -74,6 +127,7 @@ type Storage = Pick<globalThis.Storage, "getItem" | "setItem">;
+ export class ChallengeLog {
+   private met = new Set<ChallengeId>();
+   private readonly storage: Storage | null;
++  private celebration = false;
+   constructor(storage: Storage | null) {
+     this.storage = storage;
+     try {
+@@ -85,9 +139,12 @@ export class ChallengeLog {
+   done(): ReadonlySet<ChallengeId> { return this.met; }
+   /** True when the goal is newly met. */
+   complete(id: ChallengeId): boolean {
+-    if (this.met.has(id)) return false;
+-    this.met.add(id); this.save(); return true;
++    if (this.met.has(id) || !CHALLENGES.some(item => item.id === id)) return false;
++    this.met.add(id);
++    if (this.met.size === CHALLENGES.length) this.celebration = true;
++    this.save(); return true;
+   }
+-  reset(): void { this.met.clear(); this.save(); }
++  takeCelebration(): boolean { const due = this.celebration; this.celebration = false; return due; }
++  reset(): void { this.met.clear(); this.celebration = false; this.save(); }
+   private save(): void { try { this.storage?.setItem(CHALLENGES_KEY, JSON.stringify([...this.met])); } catch { /* Session record still works. */ } }
+ }
+diff --git a/src/style.css b/src/style.css
+index 19156c3..a2e6a0c 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -714,7 +714,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
+   --glass-inner: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 1px rgba(37, 42, 36, .07), inset 0 0 0 .5px rgba(37, 42, 36, .12);
+   --glass-shadow: 0 1px 2px rgba(37, 42, 36, .06), 0 14px 36px rgba(60, 46, 28, .16);
+ }
+-:root :is(.shell .toolbar, .tc-menu-popup, .add-popover, .color-menu, .help-card, .explore-pad, .coach-bubble, .mascot-selection, .video-pill, .share-card, .shell .shell-panel) {
++:root :is(.shell .toolbar, .tc-menu-popup, .add-popover, .color-menu, .help-card, .explore-pad, .coach-bubble, .mascot-selection, .video-pill, .share-card, .challenge-celebration-toast, .shell .shell-panel) {
+   background:
+     radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 55%),
+     linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .04) 60%, rgba(208, 222, 238, .2)),
+@@ -756,3 +756,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
+ .share-preview :is(video, img) { display: block; width: 100%; max-height: 58dvh; object-fit: contain; border-radius: 9px; background: var(--bar); }
+ .share-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+ .share-actions button { min-width: 88px; min-height: 44px; }
++
++.challenges-card button { min-height: 44px; }
++.challenges-banner { margin: 12px 0; padding: 12px; border-radius: 9px; background: var(--studio-selected); color: var(--ink); }
++.challenge-celebration { position: fixed; inset: 0; z-index: 80; overflow: hidden; pointer-events: none; }
++.challenge-celebration-toast { position: absolute; top: calc(var(--chrome-height) + 16px); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 16px 20px; border-radius: 14px; font-weight: 650; --glass-tint: var(--glass-tint-strong); }
++.shell:has(.challenge-celebration) .coach-bubble { visibility: hidden; }
++.challenge-confetti { position: absolute; left: var(--confetti-x); top: -18px; width: 8px; height: 12px; border-radius: 1px; background: var(--confetti-color); animation: challenge-fall 1.6s ease-in forwards; }
++@keyframes challenge-fall { from { transform: translate3d(0,0,0) rotate(0); opacity: 1; } to { transform: translate3d(var(--confetti-drift),100dvh,0) rotate(var(--confetti-turn)); opacity: 0; } }
++@media (prefers-reduced-motion: reduce) { .challenge-confetti { display: none; animation: none; } }
+diff --git a/src/ui/challenges-card.ts b/src/ui/challenges-card.ts
+index d7e3ea5..d68d3f8 100644
+--- a/src/ui/challenges-card.ts
++++ b/src/ui/challenges-card.ts
+@@ -1,9 +1,9 @@
+-import type { AppCommand, AppState, CommandResult } from "../app/index.ts";
++import { COLOR_OPTIONS, type AppCommand, type AppState, type CommandResult } from "../app/index.ts";
+ import { floorWithBasin, hasBasin, hasSalon } from "../app/floor.ts";
+ import { CHALLENGES, type ChallengeId, type ChallengeLog } from "../services/challenges.ts";
+ import { createButton, el } from "./controls.ts";
+ 
+-/** Six goals at a glance, in the Mascot panel. The record lives in this browser. */
++/** Ten goals at a glance, in the Mascot panel. The record lives in this browser. */
+ export function mountChallengesCard(log: ChallengeLog, options: { run: (command: AppCommand) => Promise<CommandResult>; onError?: (error: unknown) => void; confirm?: (text: string) => boolean }) {
+   const element = el("section", "challenges-card");
+   element.dataset.testid = "challenges";
+@@ -20,6 +20,27 @@ export function mountChallengesCard(log: ChallengeLog, options: { run: (command:
+     row.append(mark, el("span", undefined, challenge.label));
+     rows.set(challenge.id, { row, mark }); list.append(row);
+   }
++  const banner = el("p", "challenges-banner", "Bravo, tu connais tout le salon.");
++  banner.dataset.testid = "challenges-banner"; banner.hidden = true;
++  function celebrate() {
++    const layer = el("div", "challenge-celebration");
++    layer.dataset.testid = "challenges-celebration";
++    const toast = el("p", "challenge-celebration-toast", "Tous les défis réussis !");
++    toast.dataset.testid = "challenges-finale"; toast.setAttribute("role", "status");
++    layer.append(toast);
++    if (!(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
++      for (let i = 0; i < 24; i++) {
++        const particle = el("span", "challenge-confetti"); particle.setAttribute("aria-hidden", "true");
++        particle.style.setProperty("--confetti-color", COLOR_OPTIONS[i % COLOR_OPTIONS.length]!.swatch);
++        particle.style.setProperty("--confetti-x", `${(i * 37 + 7) % 100}%`);
++        particle.style.setProperty("--confetti-drift", `${(i % 7 - 3) * 16}px`);
++        particle.style.setProperty("--confetti-turn", `${360 + (i % 5) * 180}deg`);
++        layer.append(particle);
++      }
++    }
++    (element.closest(".shell") ?? element).append(layer);
++    setTimeout(() => layer.remove(), 5000);
++  }
+   const where = el("p", "control-hint");
+   const goSalon = createButton("Aller au salon", () => options.run({ type: "setFloor", floor: "salon" }), options.onError);
+   goSalon.dataset.testid = "challenges-go-salon";
+@@ -30,12 +51,14 @@ export function mountChallengesCard(log: ChallengeLog, options: { run: (command:
+     log.reset(); if (latest) render(latest);
+   }, options.onError);
+   reset.classList.add("challenges-reset"); reset.dataset.testid = "challenges-reset";
+-  element.append(head, list, where, goSalon, addBasin, reset);
++  element.append(head, banner, list, where, goSalon, addBasin, reset);
+   let latest: Readonly<AppState> | null = null;
+ 
+   function render(state: Readonly<AppState>): void {
+     latest = state;
+     const done = log.done();
++    banner.hidden = done.size !== CHALLENGES.length;
++    if (log.takeCelebration()) celebrate();
+     count.textContent = `${done.size} / ${CHALLENGES.length}`;
+     for (const [id, { row, mark }] of rows) {
+       const met = done.has(id);

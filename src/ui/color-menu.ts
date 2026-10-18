@@ -63,11 +63,7 @@ export function mountColorMenu(options: { run: (command: AppCommand) => Promise<
   const onResize = () => close(false);
   window.addEventListener("resize", onResize);
 
-  return {
-    element,
-    isOpen: () => !element.hidden,
-    close,
-    open(label: string, flavor: string | null, clientX: number, clientY: number): void {
+  function open(label: string, flavor: string | null, clientX: number, clientY: number): void {
       returnFocus = document.activeElement;
       title.textContent = `Couleur · ${label}`;
       for (const [i, node] of swatches.entries()) {
@@ -75,11 +71,22 @@ export function mountColorMenu(options: { run: (command: AppCommand) => Promise<
         node.setAttribute("aria-checked", String(current)); node.classList.toggle("is-active", current);
       }
       element.hidden = element.inert = false;
-      // Keep the whole menu on screen, next to the pointer.
-      const box = element.getBoundingClientRect();
+      const box = { width: element.offsetWidth, height: element.offsetHeight };
       element.style.left = `${Math.round(Math.max(8, Math.min(clientX + 6, innerWidth - box.width - 8)))}px`;
       element.style.top = `${Math.round(Math.max(8, Math.min(clientY + 6, innerHeight - box.height - 8)))}px`;
       focusAt(Math.max(0, swatches.findIndex(node => node.getAttribute("aria-checked") === "true")));
+  }
+  return {
+    element,
+    isOpen: () => !element.hidden,
+    close,
+    open,
+    openAt(label: string, flavor: string | null, _placement: "center"): void {
+      open(label, flavor, 0, 0);
+      const box = { width: element.offsetWidth, height: element.offsetHeight };
+      const rail = document.querySelector(".toolbar")?.getBoundingClientRect();
+      element.style.left = `${Math.max(8, Math.round((innerWidth - box.width) / 2))}px`;
+      element.style.top = `${Math.max(8, Math.min((rail?.bottom ?? 60) + 10, innerHeight - box.height - 8))}px`;
     },
     dispose(): void { close(false); isolate(); document.removeEventListener("keydown", onKey, true); document.removeEventListener("pointerdown", onOutside, true); window.removeEventListener("resize", onResize); element.remove(); },
   };

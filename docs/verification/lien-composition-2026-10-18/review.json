@@ -1,0 +1,47 @@
+{
+  "base": "http://127.0.0.1:5282/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-lien-copie",
+      "characters": 1001,
+      "grafts": "1"
+    },
+    {
+      "name": "02-confirmation"
+    },
+    {
+      "name": "03-chimere-recue",
+      "grafts": "1",
+      "hash": ""
+    },
+    {
+      "name": "04-confirmation-mobile",
+      "width": 358
+    },
+    {
+      "name": "04-composition-gardee"
+    },
+    {
+      "name": "05-presse-papiers-refuse",
+      "readonly": true,
+      "selected": true,
+      "focused": true,
+      "length": 1001
+    },
+    {
+      "name": "06-lien-corrompu"
+    }
+  ],
+  "chrome": "155.0.8059.82",
+  "linkCharacters": 1001,
+  "undoGrafts": "0",
+  "cadence": {
+    "frames": 121,
+    "seconds": 2.0140999999880806,
+    "fps": 60.076460950655914,
+    "p50ms": 16.700000000000728,
+    "p95ms": 18.599999999998545
+  },
+  "elapsedSeconds": 19.133
+}

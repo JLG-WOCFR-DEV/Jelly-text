@@ -1,0 +1,53 @@
+{
+  "base": "http://127.0.0.1:5282/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-apercu-video"
+    },
+    {
+      "name": "02-apercu-png"
+    },
+    {
+      "name": "03-sans-partage-natif"
+    },
+    {
+      "name": "04-mobile-transparence-reduite",
+      "background": "rgb(255, 254, 251)",
+      "animation": "none",
+      "width": 358
+    }
+  ],
+  "webm": {
+    "title": "Jelly Text",
+    "files": [
+      {
+        "name": "jelly-video.webm",
+        "type": "video/webm",
+        "size": 653810,
+        "file": true
+      }
+    ]
+  },
+  "videoBytes": 653810,
+  "png": {
+    "title": "Jelly Text",
+    "files": [
+      {
+        "name": "jelly-1080.png",
+        "type": "image/png",
+        "size": 1084196,
+        "file": true
+      }
+    ]
+  },
+  "pngBytes": 1084196,
+  "cadence": {
+    "frames": 121,
+    "seconds": 2.0123999999999995,
+    "fps": 60.127211290002,
+    "p50ms": 16.699999999999818,
+    "p95ms": 18.200000000000728
+  },
+  "elapsedSeconds": 8.291
+}

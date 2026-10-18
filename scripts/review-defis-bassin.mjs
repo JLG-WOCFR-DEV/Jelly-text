@@ -1,0 +1,20 @@
+import {review,fresh,ready,hold,state,assert} from './review-012-helpers.mjs';
+await review('defis-bassin',async({browser,base,report,shot})=>{
+ const page=await fresh(browser,base,report);
+ report.blocked='Surfer : remontée physique sous le seuil de 15 mm en 0,4 s. Proposition archivée ; sept défis existants conservés.';
+ report.newGoalsImplemented=false;report.celebrationImplemented=false;
+ await page.getByTestId('settings').click();await page.locator('.panel-nav').getByRole('button',{name:'Scènes',exact:true}).click();
+ await page.locator('[data-scene="plunge"]').click();await page.keyboard.press('Escape');await ready(page);
+ await page.getByTestId('tool-explore').click();await hold(page,'s',1400);await page.waitForTimeout(1000);
+ const wet=await state(page),[wx,wy,wz]=wet.mascot.split(',').map(Number);
+ assert(Math.hypot(wx/.3,wz/.215)<1&&wy<.12,'the embodied ghost swims inside the basin');
+ await shot(page,'01-nage-existante',{mascot:wet.mascot,floating:wet.floating});
+ await page.waitForTimeout(6200);await shot(page,'02-six-secondes',{goals:await page.evaluate(()=>localStorage.getItem('jelly-challenges-v1'))});
+ await hold(page,'s',6000);await page.waitForTimeout(800);
+ const out=await state(page),[x,,z]=out.mascot.split(',').map(Number);assert(Math.hypot(x/.3,z/.215)>1,'the existing physics hauls the ghost out');
+ await shot(page,'03-sortie-existante',{mascot:out.mascot});
+ await page.keyboard.press('Escape');await page.getByTestId('settings').click();await page.locator('.panel-nav').getByRole('button',{name:'Mascotte',exact:true}).click();
+ await page.getByTestId('challenges').scrollIntoViewIfNeeded();report.count=await page.getByTestId('challenges-count').textContent();
+ assert(report.count.endsWith('/ 7'),'the existing seven-goal product remains intact');
+ await shot(page,'04-carte-conservee',{count:report.count});
+});

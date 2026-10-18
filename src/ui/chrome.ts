@@ -3,9 +3,11 @@ import {
   type AppCommand, type AppState, type CommandResult, type EngineCapabilities,
   type JellyApp,
 } from "../app/index.ts";
+import { mountAnnouncer } from "./announcer.ts";
+import { dismissIncomingShare, encodeShareLink, incomingShare } from "../services/share-link.ts";
 import { mountScenePicker } from "./scene-picker.ts";
 import { updateControlAvailability } from "./control-state.ts";
-import { createButton, createIconButton, el, section } from "./controls.ts";
+import { bindSceneIsolation, createButton, createIconButton, el, labeled, section } from "./controls.ts";
 import { mountShell, type ReportOcclusion } from "./shell.ts";
 import { mountToolbar } from "./toolbar.ts";
 import type { SceneTextSignal } from "../services/scene-reading.ts";
@@ -39,6 +41,7 @@ import { Coach, CUE_TEXT, type CoachSignal } from "../services/coach.ts";
 import { mountCoachBubble } from "./coach-bubble.ts";
 import { CHALLENGES, ChallengeLog, type ChallengeId } from "../services/challenges.ts";
 import { mountChallengesCard } from "./challenges-card.ts";
+import { mountShareSheet } from "./share-sheet.ts";
 import { mountVideoPanel } from "./video-panel.ts";
 import { companionEnabled, onCompanionPreferenceChange } from "../services/companion-memory.ts";
 import { mountMobileMeasurements, type MobileMeasurementsOptions } from "./mobile-measurements.ts";
@@ -48,6 +51,7 @@ export type ChromeOptions = {
   developer?: boolean;
   /** The rendered scene, for Export → Vidéo. */
   videoCanvas?: () => HTMLCanvasElement | null;
+  onVideoReady?: () => void;
   /** Reload after the developer switch; injected by tests. */
   reload?: () => void;
   onSceneTextInput?: (signal: SceneTextSignal) => void;
@@ -79,10 +83,12 @@ function observedResolutionFromReport(report: string): string | null {
 export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOptions = {}) {
   let disposed = false;
   let gpuCheckPending = false;
+  let incomingOpen = false;
   let coachElement: HTMLElement | null = null;
   const developer = options.developer ?? readDevMode(browserDevStorage(), typeof location === "undefined" ? "" : location.search);
+  const announcer = mountAnnouncer();
   const gates: Gate[] = [];
-  const cleanups: (() => void)[] = [];
+  const cleanups: (() => void)[] = [() => announcer.dispose()];
   let helpUi: HelpHandle | null = null;
   const objectUrls = new Set<string>();
   const library = new SceneLibrary();
@@ -129,6 +135,13 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       download(new Blob([JSON.stringify(value.clip ?? value.manifest ?? data, null, 2)], { type: "application/json" }), fallback);
     }
   }
+
+  const shareUi = mountShareSheet({ onDownload: download });
+  cleanups.push(() => shareUi.dispose());
+  const share = (blob: Blob, filename: string, trigger?: HTMLElement) => {
+    coachBubble.hide();
+    shareUi.open(blob, filename, trigger, () => run({ type: "openPanel", panel: "export" }));
+  };
 
   const toolbarUi = mountToolbar(app, {
     run, onError: reportError, extraBusy: () => gpuCheckPending,
@@ -246,7 +259,33 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       saveUi.acceptDocument();
     },
   });
-  files.append(importUi.element, button("Exporter la composition", exportComposition));
+  const linkStatus = el("p", "control-hint");
+  linkStatus.id = "jelly-share-link-status"; linkStatus.dataset.testid = "share-link-status"; linkStatus.setAttribute("role", "status");
+  const linkField = el("input"); linkField.type = "text"; linkField.readOnly = true;
+  linkField.dataset.testid = "share-link-fallback"; linkField.setAttribute("aria-describedby", linkStatus.id);
+  const fallbackLink = labeled("Lien à copier", linkField); fallbackLink.classList.add("share-link-fallback"); fallbackLink.hidden = true;
+  let copyingLink = false;
+  const copyLink = button("Copier le lien", async () => {
+    if (copyingLink || app.getState().presentation.transaction) return;
+    copyingLink = true; copyLink.disabled = true; fallbackLink.hidden = true; linkField.value = ""; linkStatus.textContent = "Préparation du lien…";
+    try {
+      const link = await encodeShareLink(structuredClone(app.getState().document));
+      if (disposed) return;
+      try {
+        if (typeof navigator.clipboard?.writeText !== "function") throw new Error("Presse-papiers indisponible.");
+        await navigator.clipboard.writeText(link);
+        if (!disposed) linkStatus.textContent = "Lien copié.";
+      } catch {
+        if (disposed) return;
+        linkField.value = link; fallbackLink.hidden = false; linkStatus.textContent = "Copie ce lien pour envoyer ta composition.";
+        linkField.scrollIntoView({ block: "nearest", behavior: "instant" }); linkField.focus({ preventScroll: true }); linkField.select();
+      }
+    } catch (error) { if (!disposed) linkStatus.textContent = error instanceof Error ? error.message : "Le lien n’a pas pu être créé."; }
+    finally { copyingLink = false; if (!disposed) render(app.getState()); }
+  });
+  copyLink.dataset.testid = "copy-share-link"; copyLink.setAttribute("aria-describedby", linkStatus.id);
+  gates.push({ control: copyLink, available: state => !copyingLink && !state.presentation.transaction });
+  files.append(importUi.element, button("Exporter la composition", exportComposition), copyLink, linkStatus, fallbackLink);
   cleanups.push(() => importUi.dispose());
 
   const exportImageUi = mountImageExportDialog(app, {
@@ -254,10 +293,11 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     onError: reportError,
     extraBusy: () => gpuCheckPending,
     onDownload: download,
+    onShare: share,
   });
   exportPanel.append(exportImageUi.element);
   cleanups.push(() => exportImageUi.dispose());
-  const videoUi = mountVideoPanel({ canvas: options.videoCanvas ?? (() => null), run, onDownload: download, onError: reportError });
+  const videoUi = mountVideoPanel({ canvas: options.videoCanvas ?? (() => null), run, onShare: share, onReady: options.onVideoReady, onError: reportError });
   exportPanel.append(videoUi.element);
   cleanups.push(() => videoUi.dispose());
   const animationUi = mountAnimationPanel(app, {
@@ -268,7 +308,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     onClip: (result) => downloadResult(result, "jelly-gestes.json"),
   });
   exportPanel.append(animationUi.element);
-  exportPanel.append(files);
+  studio.append(files);
   cleanups.push(() => animationUi.dispose());
 
   diagnostics.append(el("p", "control-hint", "Mesures observées. Un temps CPU ne représente pas un temps GPU. Les données indisponibles restent indiquées comme telles."));
@@ -334,6 +374,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     toolbarUi.render(state);
     colors.render(state);
     materialUi.render(state);
+    copyLink.title = state.presentation.transaction ? "Termine ton geste pour copier le lien." : "Un lien garde cette composition à cet instant.";
     const showCancel = state.simulation.status === "busy" || gpuCheckPending;
     cancelOperation.hidden = !showCancel;
     cancelOperation.inert = !showCancel;
@@ -420,7 +461,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const coachQuiet = () => {
     const state = app.getState();
     return !state.presentation.transaction && !state.presentation.operation && state.presentation.panel === null && state.simulation.status !== "busy"
-      && !gpuCheckPending && !helpUi?.isOpen() && !colorMenu.isOpen() && toolbarUi.element.querySelector("#jelly-add")?.hasAttribute("hidden") !== false;
+      && !gpuCheckPending && shareUi.element.hidden && !incomingOpen && !helpUi?.isOpen() && !colorMenu.isOpen() && toolbarUi.element.querySelector("#jelly-add")?.hasAttribute("hidden") !== false;
   };
   const pollCue = () => {
     if (coachBubble.isVisible() || videoUi.isRecording()) return;
@@ -431,7 +472,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const onAnyKey = (event: KeyboardEvent) => { if (!event.repeat && event.key !== "Shift") { coach.observe({ type: "key" }); coachBubble.hide(); } };
   window.addEventListener("keydown", onAnyKey, true);
   cleanups.push(() => { clearInterval(cueTimer); stopCoachPreference(); window.removeEventListener("keydown", onAnyKey, true); coachBubble.dispose(); });
-  shell.root.append(explorePad.element,mascotSelection.element,colorMenu.element,coachBubble.element,videoUi.pill);
+  shell.root.append(shareUi.element,announcer.element,explorePad.element,mascotSelection.element,colorMenu.element,coachBubble.element,videoUi.pill);
 
   let helpStorage: Pick<Storage, "getItem" | "setItem"> | null = null;
   try {
@@ -477,11 +518,73 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   cleanups.push(mountEditorShortcuts(app, {
     run,
     save: () => draft.flush(true),
+    color: () => {
+      const state = app.getState(), id = state.presentation.selection[0];
+      const object = state.presentation.selection.length === 1 && state.document.objects.find(item => item.id === id);
+      if (!object) { announcer.say("Sélectionne une forme pour changer sa couleur."); return; }
+      toolbarUi.closeAdd(); helpUi?.close();
+      colorMenu.openAt(objectLabel(state, object.id), object.flavor, "center");
+    },
     isExploring: () => toolbar.dataset.tool === "explore",
     extraBusy: () => gpuCheckPending,
     onError: reportError,
   }));
   render(app.getState());
+
+  const received = incomingShare();
+  if (received) void received.then(request => {
+    if (disposed) return;
+    incomingOpen = true; coachBubble.hide(); helpUi?.close(); toolbarUi.closeAdd();
+    const dialog = el("div", "share-sheet incoming-share");
+    dialog.dataset.testid = "share-link-confirm"; dialog.setAttribute("role", "dialog"); dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "jelly-incoming-title");
+    const card = el("section", "share-card");
+    const title = el("h2", undefined, request.scene ? `Ouvrir la composition partagée « ${request.scene.name} » ?` : "Lien illisible");
+    title.id = "jelly-incoming-title";
+    const description = el("p", "control-hint", request.scene ? "Elle remplacera ta composition actuelle." : request.message ?? "Demande un nouveau lien.");
+    const status = el("p", "control-hint"); status.setAttribute("role", "status");
+    const actions = el("div", "share-actions");
+    let opening = false, closed = false;
+    const activeBefore = document.activeElement;
+    const previousFocus = activeBefore instanceof HTMLElement && activeBefore !== document.body ? activeBefore : settings;
+    const inert = new Map<HTMLElement, boolean>();
+    const isolate = bindSceneIsolation(dialog);
+    const clearReceived = () => { dismissIncomingShare(); history.replaceState(history.state, "", location.pathname + location.search); };
+    function close(clearHash = true) {
+      if (closed) return;
+      closed = true; incomingOpen = false;
+      document.removeEventListener("keydown", onKey, true); document.removeEventListener("focusin", onFocus, true);
+      isolate(); for (const [node, wasInert] of inert) node.inert = wasInert;
+      dialog.remove();
+      if (clearHash) clearReceived();
+      if (!disposed && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
+    }
+    const keep = createButton(request.scene ? "Garder la mienne" : "Fermer", () => { if (!opening) close(); }); keep.dataset.testid = "share-link-keep";
+    const open = createButton("Ouvrir", async () => {
+      if (opening || !request.scene) return;
+      opening = true; clearReceived(); card.tabIndex = -1; card.focus({ preventScroll: true }); open.disabled = keep.disabled = true; dialog.setAttribute("aria-busy", "true"); status.textContent = "Ouverture…";
+      const result = await run({ type: "loadScene", scene: request.scene });
+      if (disposed || closed) return;
+      if (result.ok) { textUi.acceptDocument(); saveUi.acceptDocument(); close(); }
+      else { opening = false; open.disabled = keep.disabled = false; dialog.removeAttribute("aria-busy"); status.textContent = "La composition n’a pas pu être ouverte ici."; }
+    }, reportError); open.dataset.testid = "share-link-open";
+    if (request.scene) actions.append(open);
+    actions.append(keep); card.append(title, description, status, actions); dialog.append(card); shell.root.append(dialog);
+    for (const node of shell.root.children) if (node instanceof HTMLElement && node !== dialog) { inert.set(node, node.inert); node.inert = true; }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); if (!opening) close(); }
+      else if (event.key === "Tab") {
+        event.preventDefault(); event.stopPropagation();
+        const nodes = (request.scene ? [open, keep] : [keep]).filter(node => !node.disabled);
+        const index = nodes.indexOf(document.activeElement as HTMLButtonElement);
+        nodes[(index + (event.shiftKey ? -1 : 1) + nodes.length) % nodes.length]?.focus({ preventScroll: true });
+      }
+    }
+    function onFocus(event: FocusEvent) { if (event.target instanceof Node && !dialog.contains(event.target)) (opening ? card : keep).focus({ preventScroll: true }); }
+    document.addEventListener("keydown", onKey, true); document.addEventListener("focusin", onFocus, true);
+    keep.focus({ preventScroll: true });
+    cleanups.push(() => close(false));
+  });
 
   return {
     dispose() {
@@ -489,6 +592,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       for (const url of objectUrls) URL.revokeObjectURL(url);
       shell.dispose();
     },
+    announce(text: string) { if (!disposed) announcer.say(text); },
     setDiagnostics(report: string) {
       if (disposed) return;
       diagnosticText.textContent = report;
@@ -520,7 +624,9 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     /** A goal met by the embodied mascot: true the first time, with a toast and the card updated. */
     completeChallenge(id: ChallengeId): boolean {
       if (!challengeLog.complete(id)) return false;
-      coachBubble.show(`challenge-${id}`, `Défi réussi · ${CHALLENGES.find(item => item.id === id)!.label}`);
+      const text = `Défi réussi · ${CHALLENGES.find(item => item.id === id)!.label}`;
+      coachBubble.show(`challenge-${id}`, text);
+      announcer.say(text);
       challengesUi.render(app.getState());
       return true;
     },

@@ -1,0 +1,7 @@
+{
+  "base": "http://127.0.0.1:5282/",
+  "errors": [],
+  "steps": [],
+  "failure": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('tool-explore')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" data-icon=\"mascot\" aria-pressed=\"false\" data-testid=\"tool-explore\" title=\"Incarner une mascotte · flèches ou ZQSD\" aria-label=\"Incarner une mascotte · flèches ou ZQSD\" class=\"chrome-button chrome-icon-button tool-labeled\">…</button>\u001b[22m\n",
+  "elapsedSeconds": 137.394
+}

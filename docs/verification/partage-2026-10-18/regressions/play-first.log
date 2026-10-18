@@ -1,0 +1,47 @@
+01-accueil move -0.046,0.036,0.000,0.000 Rien à annuler
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByTestId('help-dismiss')[22m
+[2m    - locator resolved to <button type="button" data-testid="help-dismiss" class="chrome-button help-dismiss">Fermer</button>[22m
+[2m  - attempting click action[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not visible[22m
+[2m    - retrying click action[22m
+[2m    - waiting 20ms[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not visible[22m
+[2m    - retrying click action[22m
+[2m      - waiting 100ms[22m
+[2m    40 × waiting for element to be visible, enabled and stable[22m
+[2m       - element is not visible[22m
+[2m     - retrying click action[22m
+[2m       - waiting 500ms[22m
+[2m    - waiting for element to be visible, enabled and stable[22m
+
+    at [90m/Volumes/Dev/Code/Jelly-text-codex-012/[39mscripts/review-play-first.mjs:29:41 {
+  log: [
+    [32m"  - waiting for getByTestId('help-dismiss')"[39m,
+    [32m'    - locator resolved to <button type="button" data-testid="help-dismiss" class="chrome-button help-dismiss">Fermer</button>'[39m,
+    [32m'  - attempting click action'[39m,
+    [32m'    2 × waiting for element to be visible, enabled and stable'[39m,
+    [32m'      - element is not visible'[39m,
+    [32m'    - retrying click action'[39m,
+    [32m'    - waiting 20ms'[39m,
+    [32m'    2 × waiting for element to be visible, enabled and stable'[39m,
+    [32m'      - element is not visible'[39m,
+    [32m'    - retrying click action'[39m,
+    [32m'      - waiting 100ms'[39m,
+    [32m'    40 × waiting for element to be visible, enabled and stable'[39m,
+    [32m'       - element is not visible'[39m,
+    [32m'     - retrying click action'[39m,
+    [32m'       - waiting 500ms'[39m,
+    [32m'    - waiting for element to be visible, enabled and stable'[39m
+  ],
+  name: [32m'TimeoutError'[39m
+}
+
+Node.js v26.5.1

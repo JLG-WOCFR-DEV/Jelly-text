@@ -1,0 +1,5 @@
+01-accueil move -0.046,0.036,0.000,0.000 Rien à annuler
+02-glisser-lancer move -0.046,0.036,0.000,0.000 Annuler : Attraper la gelée
+03-appui-long-deplacer move -0.046,0.036,0.000,0.000 Annuler : Déplacer un objet
+04-fleche-sans-clic explore -0.111,0.036,-0.144,-2.716 Annuler : Déplacer un objet
+05-mobile-commandes explore -0.046,0.036,0.000,0.000 Rien à annuler

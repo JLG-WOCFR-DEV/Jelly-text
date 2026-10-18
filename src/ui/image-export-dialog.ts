@@ -7,6 +7,7 @@ export type ImageExportDialogOptions = {
   onError?: (error: unknown) => void;
   extraBusy?: () => boolean;
   onDownload?: (blob: Blob, filename: string) => void;
+  onShare?: (blob: Blob, filename: string, trigger: HTMLElement) => void;
 };
 
 export type ImageExportDialogHandle = {
@@ -26,7 +27,7 @@ const RATIOS = [
   { value: String(4 / 5), label: "Portrait · 4:5" },
 ] as const;
 
-const IDLE_HINT = "Une image PNG de votre création, avec le fond et sans l’interface.";
+const IDLE_HINT = "Une image PNG de ta création, avec le fond et sans l’interface.";
 
 function frameSize(size: 1080 | 2160, ratio: number): { width: number; height: number } {
   if (ratio >= 1) return { width: size, height: Math.round(size / ratio) };
@@ -86,7 +87,10 @@ export function mountImageExportDialog(app: JellyApp, options: ImageExportDialog
   const caption = el("figcaption", "control-hint");
   caption.dataset.testid = "export-caption";
   const downloadButton = createButton("Télécharger cette image", () => {
-    if (lastBlob) onDownload?.(lastBlob, lastFilename);
+    if (lastBlob) {
+      if (options.onShare) options.onShare(lastBlob, lastFilename, downloadButton);
+      else onDownload?.(lastBlob, lastFilename);
+    }
   }, onError);
   downloadButton.dataset.testid = "export-download";
   preview.append(image, caption, downloadButton);
@@ -204,10 +208,7 @@ export function mountImageExportDialog(app: JellyApp, options: ImageExportDialog
       phase = "preview";
       status.textContent = `Image prête · ${payload.filename}`;
       paint();
-      if (onDownload) {
-        onDownload(payload.blob, payload.filename);
-        if (!disposed && token === previewToken) status.textContent = `Téléchargement lancé · ${payload.filename}`;
-      }
+
     }).catch((error) => {
       if (disposed) return;
       inflight = false;

@@ -1,0 +1,60 @@
+{
+  "base": "http://127.0.0.1:5282/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-salon",
+      "mascot": "-0.046,0.036,0.000,0.000",
+      "floor": "salon",
+      "grounded": "1",
+      "floating": "0",
+      "paused": "0",
+      "tool": "move"
+    },
+    {
+      "name": "02-bond-sur-assise",
+      "mascot": "-0.161,0.137,-0.254,-2.717",
+      "floor": "salon",
+      "grounded": "1",
+      "floating": "0",
+      "paused": "0",
+      "tool": "explore"
+    },
+    {
+      "name": "03-salon-avec-bassin",
+      "mascot": "-0.161,0.132,-0.254,-2.717",
+      "floor": "salon-pool",
+      "grounded": "1",
+      "floating": "4",
+      "paused": "0",
+      "tool": "move"
+    },
+    {
+      "name": "04-plongeon-attente",
+      "mascot": "-0.118,0.137,-0.320,0.000",
+      "floor": "salon-pool",
+      "grounded": "1",
+      "floating": "1",
+      "paused": "0",
+      "tool": "move"
+    },
+    {
+      "name": "05-plouf",
+      "mascot": "-0.015,0.084,-0.046,0.361",
+      "floor": "salon-pool",
+      "grounded": "0",
+      "floating": "2",
+      "paused": "0",
+      "tool": "explore"
+    },
+    {
+      "name": "06-sortie-du-bassin",
+      "mascot": "0.209,0.036,0.560,0.361",
+      "floor": "salon-pool",
+      "grounded": "1",
+      "floating": "1",
+      "paused": "0",
+      "tool": "explore"
+    }
+  ]
+}

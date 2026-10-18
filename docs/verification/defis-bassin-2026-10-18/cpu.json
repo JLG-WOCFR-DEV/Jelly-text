@@ -1,0 +1,33 @@
+{
+  "scene": "Grosses vagues",
+  "controlledMascot": "pool-bunny",
+  "secondsPerCase": 12,
+  "threshold": 0.015,
+  "windowSeconds": 0.4,
+  "idleSwell": {
+    "mode": "swell",
+    "walking": false,
+    "maxRise": 0.0072470842811872965,
+    "swimSeconds": 11.99999999999964,
+    "coping": false,
+    "waveCriterion": false
+  },
+  "bankSwell": {
+    "mode": "swell",
+    "walking": true,
+    "maxRise": 0.00922231982504082,
+    "swimSeconds": 1.8374999999999948,
+    "coping": true,
+    "waveCriterion": false
+  },
+  "calm": {
+    "mode": "off",
+    "walking": false,
+    "maxRise": 0.006235965106838631,
+    "swimSeconds": 11.99999999999964,
+    "coping": false,
+    "waveCriterion": false
+  },
+  "waveAcceptance": false,
+  "blocked": "Le critère positif Surfer ne peut pas être accepté sur cette recette sans modifier la physique ou le seuil."
+}

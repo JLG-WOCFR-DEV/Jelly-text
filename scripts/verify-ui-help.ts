@@ -29,6 +29,7 @@ assert((first.element.querySelector('[data-testid="help-compact"]') as HTMLEleme
 const welcomeTitles = [...(first.element.querySelector('[data-testid="help-compact"]') as HTMLElement).querySelectorAll("strong")].map((node) => node.textContent);
 assert(welcomeTitles.join() === "Jouer,Toucher,Ajouter", "the welcome leads with playing, touching and adding");
 assert((first.element.querySelector('[data-testid="help-full"]') as HTMLElement).hidden, "the full gesture list stays out of the welcome");
+assert(HELP_ITEMS.some(item => item.title === "Clic droit" && item.text.includes("C : couleur de la forme sélectionnée")), "help includes keyboard colours");
 assert(HELP_ITEMS.length >= 5, "help covers the first gestures and engine limits");
 assert(HELP_ITEMS.some((item) => item.title === "Vidéo" && item.text.includes("15 s")) && HELP_ITEMS.some((item) => item.title === "Limites" && item.text.includes("en direct")), "help offers the live video and its limit");
 assert(HELP_ITEMS.some((item) => item.text.includes("Ajouter") && item.text.includes("Texte")), "help describes explicit text insertion");

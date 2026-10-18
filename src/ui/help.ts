@@ -7,7 +7,7 @@ export type HelpItem = { title: string; text: string; id?: string };
 export const HELP_ITEMS: readonly HelpItem[] = [
   { title: "Saisir", text: "Ajouter → Texte, puis valide ton mot." },
   { title: "Sélectionner", text: "Clique une forme, Maj-clic pour en ajouter." },
-  { title: "Clic droit", text: "Sur une forme : choisis sa couleur sans ouvrir les réglages." },
+  { title: "Clic droit", text: "Sur une forme : choisis sa couleur sans ouvrir les réglages. C : couleur de la forme sélectionnée" },
   { title: "Studio", text: "Clique le nom de la composition en haut. Recherche et sélectionne les objets, puis règle leur position en centimètres." },
   { title: "Raccourcis", text: "Cmd ou Ctrl+A sélectionne tout, +D duplique, +S sauvegarde ici. Cmd ou Ctrl+Maj+E ouvre l’export. Hors des champs de saisie." },
   { title: "Reprendre", text: "La composition se sauvegarde automatiquement dans ce navigateur et revient au rechargement. Les mouvements instantanés ne sont pas conservés. Export permet d’emporter un fichier." },

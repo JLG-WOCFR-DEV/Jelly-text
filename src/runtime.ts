@@ -210,8 +210,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       return;
     }
     // A chimera is a little feast; tearing a part off is a small surprise.
-    if(event.type==="graft"){moods.stimulate(event.id,{type:"eat"});ring(event.id,"gulp");recordChimera(event.type);return;}
-    if(event.type==="tear"){moods.stimulate(event.id,{type:"poke"});ring(event.id,"release");recordChimera(event.type);return;}
+    if(event.type==="graft"){if(liveCompanion())ui?.announce("La lettre fait maintenant partie de la mascotte.");moods.stimulate(event.id,{type:"eat"});ring(event.id,"gulp");recordChimera(event.type);return;}
+    if(event.type==="tear"){if(liveCompanion())ui?.announce("La lettre est détachée.");moods.stimulate(event.id,{type:"poke"});ring(event.id,"release");recordChimera(event.type);return;}
     if(event.type==="gulp")moods.stimulate(event.id,{type:"eat"});
     if(event.type==="impact")moods.stimulate(event.id,{type:"impact",speed:event.speed??0});
     else if(event.type==="launch"||event.type==="grab"||event.type==="release")moods.stimulate(event.id,{type:event.type});
@@ -246,7 +246,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const explorer=createExplorerSession({host,input,camera,canvas:renderer.domElement,
     app:()=>app,ui:()=>ui,document:()=>liveDocument,reduced:()=>reducedQuery.matches,
     recording:()=>!!recording,record:intent=>record(intent),
-    entered:()=>{paused=false;simulationError=null;app.reportSimulation({paused:false,status:"running",error:null});}});
+    entered:()=>{if(liveCompanion())ui?.announce("Tu incarnes la mascotte. Échap pour revenir.");paused=false;simulationError=null;app.reportSimulation({paused:false,status:"running",error:null});}});
   const exploreKeys=explorer.keys;
   input.explore=exploreKeys;
   renderer.domElement.tabIndex = -1;
@@ -573,6 +573,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }catch(error){ui?.setProgress(facadeErrorText(error));}
   };
   ui=mountChrome(chromeRoot,app,{
+    onVideoReady:()=>{if(liveCompanion())ui?.announce("Vidéo prête.");},
     videoCanvas:()=>renderer.domElement,
     onSceneTextInput:signal=>{if(liveCompanion()&&companionEnabled("reading"))reader.input(signal,cueTime);},
     onModeChange:explorer.changeMode,

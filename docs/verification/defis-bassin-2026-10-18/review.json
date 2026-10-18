@@ -1,0 +1,35 @@
+{
+  "base": "http://127.0.0.1:5282/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-nage-existante",
+      "mascot": "-0.020,0.077,-0.058,0.361",
+      "floating": "2"
+    },
+    {
+      "name": "02-six-secondes",
+      "goals": "[\"seat\",\"plunge\"]"
+    },
+    {
+      "name": "03-sortie-existante",
+      "mascot": "0.219,0.036,0.583,0.361"
+    },
+    {
+      "name": "04-carte-conservee",
+      "count": "2 / 7"
+    }
+  ],
+  "blocked": "Surfer : remontée physique sous le seuil de 15 mm en 0,4 s. Proposition archivée ; sept défis existants conservés.",
+  "newGoalsImplemented": false,
+  "celebrationImplemented": false,
+  "count": "2 / 7",
+  "cadence": {
+    "frames": 121,
+    "seconds": 2.001900000035763,
+    "fps": 60.44257954834826,
+    "p50ms": 16.700000000000728,
+    "p95ms": 17
+  },
+  "elapsedSeconds": 23.324
+}
