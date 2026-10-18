@@ -1,38 +1,86 @@
-// Real Chrome: the candy mini-town renders, and the ghost walks into the fountain under its glowing statue.
-import {createRequire} from 'node:module';import {mkdir,writeFile} from 'node:fs/promises';import {join} from 'node:path';
+// Chrome/WebGPU: the final town, real keyboard walks and repeatable frame windows.
+import {createRequire} from 'node:module';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {townDocument,loadTownFixture,frameTownCamera,canvasState,walkTownTo} from './town-review-kit.mjs';
 const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
-const base=process.argv[2]??'http://127.0.0.1:5273/',out=process.argv[3]??'docs/verification/mini-ville-2026-10-18';await mkdir(out,{recursive:true});
-const browser=await chromium.launch({channel:'chrome',headless:false,args:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling']});const report={base,errors:[],steps:[]};
+const base=process.argv[2]??'http://127.0.0.1:5281/',out=process.argv[3]??'docs/verification/014-x5-recette';
+const layout=JSON.parse(await readFile(new URL('../assets/town/layout.json',import.meta.url),'utf8'));
+await mkdir(out,{recursive:true});
+const browser=await chromium.launch({channel:'chrome',headless:false,args:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling']});
+const report={base,browser:browser.version(),viewport:{width:1280,height:860},errors:[],steps:[],walks:[],performance:[]};let page;
 const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 try{
- const page=await browser.newPage({viewport:{width:1280,height:860}});page.on('pageerror',e=>report.errors.push(String(e)));
+ page=await browser.newPage({viewport:report.viewport});
+ page.on('pageerror',e=>report.errors.push(String(e)));
  page.on('response',r=>{if(r.status()>=400&&!r.url().includes('favicon'))report.errors.push(`${r.status()} ${r.url()}`);});
  await page.goto(base);await page.evaluate(()=>{localStorage.clear();localStorage.setItem('jelly-coach-enabled','0');});await page.reload();
- await page.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.p95,null,{timeout:120000});await page.waitForTimeout(1200);
- const help=page.getByTestId('help-dismiss');if(await help.isVisible())await help.click();
- const state=()=>page.locator('canvas[data-engine]').evaluate(c=>({...c.dataset}));
- const pos=s=>s.mascot.split(',').map(Number);
- const shot=async(name,extra={})=>{await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:88});report.steps.push({name,...extra});console.log(name,JSON.stringify(extra));};
- const play=async()=>{const resume=page.getByRole('button',{name:'Reprendre',exact:true});if(await resume.isVisible())await resume.click();};
+ await page.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.p95,null,{timeout:120000});
+ const dismiss=async()=>{const h=page.getByTestId('help-dismiss');if(await h.isVisible())await h.click();};await dismiss();
+ const play=async()=>{const r=page.getByRole('button',{name:'Reprendre',exact:true});if(await r.isVisible())await r.click();};
+ const shot=async(name,extra={})=>{await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:88});const state=await canvasState(page);report.steps.push({name,state,...extra});console.log(name,state.mascot,state.p95);return state;};
+ const fixture=positions=>{const d=townDocument(),ghost=d.objects[0];d.fusionMode='off';d.objects=positions.map((position,i)=>({...structuredClone(ghost),id:`recipe-ghost-${i}`,companionId:`recipe-companion-${i}`,position}));return d;};
+ const enter=async position=>{await loadTownFixture(page,fixture([position]));await dismiss();await play();await page.getByTestId('tool-explore').click();await page.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.tool==='explore');};
+ const walk=async(target,options={})=>{const trace=[];try{return await walkTownTo(page,target,{...options,trace});}finally{report.walks.push({target,trace});}};
+ const done=async id=>page.evaluate(id=>JSON.parse(localStorage.getItem('jelly-challenges-v1')??'[]').includes(id),id);
 
  await page.getByTestId('settings').click();await page.locator('.panel-nav').getByRole('button',{name:'Scènes',exact:true}).click();
- await page.locator('[data-scene="town"]').click();await page.keyboard.press('Escape');await page.waitForFunction(()=>{const s=document.querySelector('canvas[data-engine]')?.dataset;return s?.floor==='town' && s.p95;},null,{timeout:120000});await play();await page.waitForTimeout(3500);
- const start=await state();await shot('01-mini-ville',{floor:start.floor,mascot:start.mascot,p95:start.p95,median:start.median});
- assert(start.floor==='town','the mini-town is the decor');
+ await page.locator('[data-scene="town"]').click();await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>{const s=document.querySelector('canvas[data-engine]')?.dataset;return s?.floor==='town'&&s.p95;},null,{timeout:120000});await play();await page.waitForTimeout(4500);
+ await shot('01-mini-ville');
+ for(const id of ['bakery','patisserie','tea','hall','tower']){
+  const b=layout.buildings.find(b=>b.id===id);
+  const target=[b.x,id==='tower'?.23:id==='patisserie'?.17:.14,b.z];
+  const offset=id==='tower'?[.31,.16,.52]:id==='patisserie'?[-.18,.20,.34]:[.17,.17,.34];
+  const camera={target,position:target.map((v,i)=>v+offset[i])};
+  await frameTownCamera(page,camera);
+  await shot(`signature-${id}`);
+ }
+ for(const id of ['house-8','house-6','house-1']){
+  const b=layout.buildings.find(b=>b.id===id),target=[b.x,.14,b.z];
+  await frameTownCamera(page,{target,position:[b.x+.17,.32,b.z+.34]});await shot(`variante-${id}`);
+ }
 
- // Walk the ghost to the fountain and into its water.
- await page.getByTestId('tool-explore').click();await page.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.tool==='explore');
- const fountain=[-.2,-.24];let inPool=null;
- await page.keyboard.down('ArrowUp');
- for(let i=0;i<60&&!inPool;i++){await page.waitForTimeout(60);const [x,y,z]=pos(await state());if(Math.hypot(x-fountain[0],z-fountain[1])<.1&&y<.13)inPool={x,y,z};}
- await page.keyboard.up('ArrowUp');await page.waitForTimeout(700);
- const there=await state();await shot('02-fontaine-statue',{mascot:there.mascot});
- report.inPool=inPool;
- assert(inPool,'the ghost reaches the fountain and wades under the statue');
- await page.keyboard.press('Escape');await page.waitForTimeout(800);
- // Close-up on the statue: orbit-zoom towards the square.
- await page.mouse.move(640,470);await page.mouse.wheel(0,-900);await page.waitForTimeout(900);
- await shot('03-statue-gros-plan');
- const perf=await state();report.perf={p95:perf.p95,median:perf.median,frameSamples:perf.frameSamples};
- assert(!report.errors.length,`no browser error: ${report.errors.join(' | ')}`);
-}catch(e){report.failure=String(e);throw e;}finally{await writeFile(join(out,'review.json'),JSON.stringify(report,null,2));await browser.close();}
+ await enter([-.63,.115,.1]);await walk([-.49,.1],{tolerance:.012});await page.waitForTimeout(300);
+ const roof=await shot('02-promenade-toit');
+ const highest=Math.max(...report.walks.at(-1).trace.map(p=>Number(p.mascot.split(',')[1])));
+ assert(highest-.036>=layout.base.top+layout.wallHeight+layout.roofRise-.008,'the real keyboard walk reaches the roof ridge');
+ report.roof={highestCenter:highest,nominalHalfHeight:.036,state:roof};
+
+ await enter([.14,.115,-.3]);
+ await walk([.34,-.3],{tolerance:.012});await page.waitForTimeout(300);await shot('03-pont-est-tablier');
+ const route=[[.54,-.3],[.45,-.08],[.45,.17],[.015,.20],[.015,.32],[-.12,.32],[-.32,.32]];
+ for(const [i,target] of route.entries()){
+  await walk(target,{hopOverObstacles:i>0&&i<4,tolerance:.015,stopWhen:i===6?()=>done('town-bridges'):undefined});
+  if(i===4)await page.waitForTimeout(700);
+  if(i===5){await page.waitForTimeout(300);await shot('04-pont-ouest-tablier');}
+ }
+ assert(await done('town-bridges'),'one continuous keyboard walk crosses both decks dry');await shot('05-deux-ponts-reussis');
+
+ await enter([-.2,.115,-.04]);await walk([-.2,-.185]);
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('jelly-challenges-v1')??'[]').includes('town-fountain'),null,{timeout:12000});
+ report.inPool=(await canvasState(page)).mascot;await shot('06-fontaine-statue');await page.keyboard.press('Escape');
+
+ // The viewing direction is opposite the existing key light; no shader or light is changed.
+ const light=townDocument().light,az=light.azimuth*Math.PI/180,key=[Math.sin(az),Math.cos(az)];
+ const viewAz=-26*Math.PI/180,direction=[Math.sin(viewAz),-Math.cos(viewAz)],f=layout.fountain;
+ const camera={position:[f.x+direction[0]*.22,.195,f.z+direction[1]*.22],target:[f.x,.154,f.z]};
+ await frameTownCamera(page,camera);
+ report.backlight={light,cameraDirection:direction,horizontalDot:direction[0]*key[0]+direction[1]*key[1]};
+ assert(report.backlight.horizontalDot<-.6,'the camera is on the opposite side from the key light');
+ await shot('07-statue-contre-jour',report.backlight);
+
+ // Same camera, document quality, viewport and flavour. Three rolling 180-frame
+ // windows, separated by 3.1 s, after eight seconds of warm-up, for each count.
+ const positions=[[-.08,.115,-.08],[-.42,.115,-.02],[.46,.115,-.08],[.03,.115,.20]];
+ for(const count of [1,4]){
+  await loadTownFixture(page,fixture(positions.slice(0,count)));await play();await page.waitForTimeout(8000);
+  const windows=[];
+  for(let i=0;i<3;i++){await page.waitForTimeout(3100);const s=await canvasState(page);assert(Number(s.bodyCount)===count,`${count} actual mascots`);assert(Number(s.frameSamples)===180,'the performance window is full');windows.push({p95:Number(s.p95),median:Number(s.median),frameSamples:Number(s.frameSamples),simulationTime:s.simulationTime});}
+  const p95=Math.max(...windows.map(s=>s.p95)),median=windows.map(s=>s.median).sort((a,b)=>a-b)[1];
+  report.performance.push({mascots:count,quality:(await canvasState(page)).quality,p95,median,windows});await shot(`perf-${count}-mascottes`);
+ }
+ report.perf={p95:Math.max(...report.performance.map(s=>s.p95)),median:report.performance.at(-1).median,frameSamples:180};
+ assert(report.perf.p95<=20,`p95 ${report.perf.p95} ms exceeds the 20 ms budget`);
+ assert(!report.errors.length,`browser errors: ${report.errors.join(' | ')}`);
+}catch(e){report.failure=String(e);if(page){report.state=await canvasState(page);report.dom=await page.locator('body').innerText();await page.screenshot({path:join(out,'failure.jpg'),type:'jpeg',quality:85});}throw e;}finally{await writeFile(join(out,'review.json'),JSON.stringify(report,null,2));await browser.close();}

@@ -36,3 +36,6 @@ Chrome réel, WebGPU : vue d’ensemble, entrée dans la fontaine au clavier et 
 Eevee a bloqué après une vue lors d’une passe ; ce job a été arrêté via Portly. L’option `--cpu-previews` fournit les six preuves avec Cycles sur CPU, 16 échantillons et quatre threads. Cette lumière d’aperçu ne constitue pas la lumière cuite C1 de l’application.
 
 Les tentatives expérimentales de cadrage automatique ont échoué : la fixture ne contenait plus la lettre J mais conservait son texte source, ce qui la rendait invalide et ramenait le rechargement au salon. Ce diagnostic a été établi en X2 ; l’hypothèse initiale d’un brouillon écrasé était erronée. Les échecs sont conservés dans `experiments/`, sans valeur d’acceptation. La recette validée ici est `review-ville.mjs`. Aucun succès de jeu n’est injecté. Le modèle et le code de rendu de la statue et de l’eau restent ceux de Claude.
+
+
+Complément de recette X5 : les trois variantes ont aussi leurs [gros plans dans Chrome](../014-x5-recette/README.md), `variante-house-8.jpg`, `variante-house-6.jpg`, `variante-house-1.jpg`. Le cadrage passe désormais par une composition normale importée dans Studio ; les limites des fixtures expérimentales ci-dessus sont levées dans cette recette ultérieure.

@@ -34,6 +34,23 @@ export async function focusTownPoint(page, point, wheel=-2400) {
   await page.mouse.move(640,460); await page.mouse.wheel(0,wheel); await page.waitForTimeout(800);
 }
 
+/** Import a normal composition through Studio, preserving its authored camera.
+ * Reload-at-boot frames the whole town and is reserved for gameplay fixtures. */
+export async function frameTownCamera(page, camera) {
+  const doc=townDocument();doc.name=`Cadrage ville ${++fixtureSequence}`;
+  doc.objects=[];doc.text='';doc.camera=camera;
+  const valid=validateScene(doc);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>!document.querySelector('canvas[data-engine]')?.dataset.transaction);
+  await page.getByTestId('open-studio').click();
+  await page.getByTestId('import-file').setInputFiles({name:'recette-ville.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(valid))});
+  await page.getByTestId('open-studio').filter({hasText:valid.name}).waitFor();
+  await page.getByTestId('import-status').filter({hasText:'Composition chargée depuis le fichier.'}).waitFor({state:'attached'});
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>{const s=document.querySelector('canvas[data-engine]')?.dataset;return s?.floor==='town'&&s.bodyCount==='0'&&s.paused==='1';});
+  await page.waitForTimeout(900);
+}
+
 /** Camera-relative real keyboard control, with feedback from the published mascot pose. */
 export async function walkTownTo(page, target, options={}) {
   const axis=[.62,1.05], length=Math.hypot(...axis), up=[-axis[0]/length,-axis[1]/length], right=[axis[1]/length,-axis[0]/length];

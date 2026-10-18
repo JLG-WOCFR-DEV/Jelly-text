@@ -1,5 +1,7 @@
 # Mini-ville en sucre : plan, physique, maquette et statue lumineuse — 18 octobre 2026
 
+Cette section conserve la recette historique C3/C2 ; les valeurs et limites initiales ci-dessous précèdent la passe artistique. Voir la mise à jour 014 en fin de page.
+
 Plan 013, parties de Claude : C3 (plan et physique) et C2 (statue en SSS et fontaine). Une maquette Blender a aussi été générée depuis le plan, pour vérifier la ville dans l'app ; la passe artistique revient à Codex (plan 014).
 
 ## Implémenté
@@ -27,7 +29,7 @@ Plan 013, parties de Claude : C3 (plan et physique) et C2 (statue en SSS et font
   - halle sur colonnes rayées ;
   - fontaine, bancs en réglisse, arbres, bonbons, ponts.
   
-  Le tout fait 98 992 polygones et 14 meshes. `src/assets/town.glb` (4,5 Mo) est chargé seulement au premier affichage.
+  La maquette initiale faisait 98 992 polygones et 14 meshes. Son `src/assets/town.glb` (4,5 Mo) est chargé seulement au premier affichage.
 - **Statue du fantôme en SSS lumineux** (`createGhostStatue`) :
   - la surface est celle du vrai fantôme (`mascotRestPoint`), à l'échelle 1,5 ;
   - l'**épaisseur locale** est calculée au chargement en sondant le champ de distance (`sdMascotUnit`) le long de la normale intérieure ;
@@ -57,9 +59,22 @@ Aucune erreur JavaScript ni réseau. Les rendus Blender `blender-*.png` ont serv
 
 `verify-candy` repasse après la généralisation de l'eau. Puis `export-town-layout --check` et `npm run check`.
 
-## Limites et suite
+## Limites initiales, avant la passe 014
 
 - **Lumière cuite façon GI (C1)** : pas encore faite. Comme prévu, elle sera cuite sur les modèles définitifs, après la passe artistique de Codex.
 - Le contre-jour de la statue n'a pas été capturé : la caméra de la recette est du côté de la lumière. La lueur et le halo restent visibles sous tous les angles.
 - Le GLB fait 4,5 Mo : la compression Draco est confiée à Codex.
 - Pas de barrières ni de lampadaires dans la maquette (plan 014).
+
+
+## Mise à jour 014 — modèles définitifs et jeu
+
+La passe de Codex est décrite lot par lot : [X0 Draco](../014-x0-draco/README.md), [X1 maisons](../014-x1-maisons/README.md), [X2 signatures](../014-x2-signatures/README.md), [X3 jardins et objets](../014-x3-objets/README.md), [X4 défis](../014-x4-defis/README.md), [X5 recette finale](../014-x5-recette/README.md).
+
+Les maisons possèdent des murs arrondis, toits chocolat en carrés ou fondant festonné, portes en arc et fenêtres à petits bois. Les boutiques ont leurs vitrines garnies ; la tasse, le gâteau et la tour ont leurs détails définitifs. Cinq jardins, quatre lampadaires et trois formes de bonbons complètent les arbres, bancs et poteaux. Aucun actif externe n’a été ajouté.
+
+**107 550 polygones sources, 14 meshes, GLB Draco 563 896 octets** : le poids de 4,5 Mo indiqué dans la recette historique est résolu. Les décodeurs sont locaux. Les trois décors ont été vérifiés après compression. `verify-town` compte désormais **72 assertions**, dont les passages des barrières ; les 198 sondes Blender restent à 1,5001 mm maximum. Les défis sont vérifiés avec la vraie physique et avec les touches du navigateur.
+
+La recette finale étend `review-ville.mjs` aux cinq signatures, au toit, aux deux tabliers et à un contre-jour de la statue, sans changer sa matière ni les eaux. Mesures finales : **p95 17,1 ms avec une mascotte, 18,6 ms avec quatre ; médiane 16,7 ms** pour les deux, sur trois fenêtres de 180 images après chauffe, en 1280 × 860 et profil auto. Les fenêtres et captures sont consignées dans [X5](../014-x5-recette/README.md).
+
+Restent ouverts : la comparaison X3 à la planche originale, absente du worktree ; l’indice X4 masqué pendant la transaction Incarner par une règle d’interface hors périmètre ; les collisions des grandes décorations de toiture, hors des ajouts de solides autorisés. **C1 reste confié à Claude**, sur ces modèles définitifs. Aucune lumière cuite n’a été ajoutée ici.

@@ -13,7 +13,7 @@ portly temp 'npm run dev -- --port 5274' --name jelly-preview --path /Volumes/De
 Prévisualisation du build compilé (HTTP, puis HTTPS auto-signé, autre port que le serveur de développement) :
 
 ```sh
-build_id="$(portly temp 'npm run build' --path /Volumes/Dev/Code/Jelly-text --timeout 30m)"
+build_id="$(portly temp 'npm run build' --path "$PWD" --timeout 30m)"
 portly wait "$build_id"
 job_id="$(portly temp 'npm run preview' --name jelly-preview --path /Volumes/Dev/Code/Jelly-text --port 5274 --timeout 30m)"
 portly wait "$job_id"
@@ -29,7 +29,7 @@ Le dossier `dist/` se sert tel quel (chemins relatifs). Le lot 5 a refermé la p
 Vérification complète bornée :
 
 ```sh
-job_id="$(portly temp 'npm run check' --path /Volumes/Dev/Code/Jelly-text --timeout 30m)"
+job_id="$(portly temp 'npm run check' --path "$PWD" --timeout 30m)"
 portly wait "$job_id"
 ```
 
@@ -88,12 +88,12 @@ portly wait "$job_id"
 
 L’interface passe par `src/app/index.ts`. Le runtime et les moteurs conservent la propriété de la physique, des shaders, des ressources GPU et des transactions. L’interface de référence permet de vérifier ces services ; les lots de finition Grok restent séparés.
 
-## Modifier le salon
+## Modifier le salon et les décors
 
 Le mobilier est modelé dans [assets/salon/salon.blend](assets/salon/salon.blend). [scripts/build-salon.py](scripts/build-salon.py) régénère ce fichier et le GLB embarqué (`src/assets/salon.glb`) avec Blender. Le plancher et le travertin emploient quatre cartes PBR 1K : couleur sRGB, normales OpenGL, rugosité et occlusion. Elles sont locales, filtrées par mipmaps et anisotropie, et libérées avec la scène. Les références et licences sont dans [THIRD_PARTY.md](THIRD_PARTY.md). Le sol porte le plan de contact physique ; sur chaque sol, les ombres de contact suivent les gelées et les obstacles, puis s’estompent pendant leurs sauts ou leur soulèvement.
 
 ```sh
-job_id="$(portly temp '/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python scripts/build-salon.py' --path /Volumes/Dev/Code/Jelly-text --timeout 30m)"
+job_id="$(portly temp '/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python scripts/build-salon.py' --path "$PWD" --timeout 30m)"
 portly wait "$job_id"
 ```
 
@@ -102,9 +102,29 @@ Le modèle fusionne le décor en treize meshes par matériau, sans textures exte
 Le diorama « Rivière rose » suit la même méthode :
 
 ```sh
-node --experimental-strip-types scripts/export-candy-layout.mjs
-job_id="$(portly temp '/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python scripts/build-candy.py -- --previews' --path /Volumes/Dev/Code/Jelly-text --timeout 30m)"
+job_id="$(portly temp 'node --experimental-strip-types scripts/export-candy-layout.mjs && /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python scripts/build-candy.py -- --previews' --path "$PWD" --timeout 30m)"
 portly wait "$job_id"
 ```
 
 `--previews` rend aussi quatre vues de contrôle (face, profil, dessus, trois quarts). Le serveur MCP « blender » (mcp-for-blender, télémétrie désactivée) est déclaré pour Claude Code et Codex : ouvre Blender, puis clique **Start MCP Server**. L’extension BlenderKit est installée ; seuls ses actifs CC0 peuvent entrer dans le dépôt. Les captures et la validation sont conservées dans [docs/verification/salon-2026-10-02](docs/verification/salon-2026-10-02).
+
+
+La **Mini-ville** est entièrement procédurale. Les dimensions partagées restent dans `src/physics/town-layout.ts` ; `export-town-layout.mjs` écrit leur copie JSON pour Blender. Le kit de maisons, les bâtiments signatures et les petits objets sont respectivement dans `candy_kit.py`, `town_signatures.py` et `town_props.py`. Depuis la racine du worktree :
+
+```sh
+job_id="$(portly temp 'node --experimental-strip-types scripts/export-town-layout.mjs && /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python scripts/build-town.py -- --previews --cpu-previews' --path "$PWD" --timeout 30m)"
+portly wait "$job_id"
+job_id="$(portly temp '/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup assets/town/town.blend --python-exit-code 1 --python scripts/verify-town-roofs.py' --path "$PWD" --timeout 30m)"
+portly wait "$job_id"
+job_id="$(portly temp 'node scripts/review-ville.mjs http://127.0.0.1:5281/ docs/verification/014-x5-recette' --path "$PWD" --timeout 30m)"
+portly wait "$job_id"
+```
+
+`--previews` produit les trois vues générales et les gros plans ; `--view trois-quarts,dessus,place` limite le rendu aux vues générales. `--cpu-previews` utilise Cycles CPU pour une recette fiable sans concurrence avec Chrome. La statue translucide et les eaux sont créées par Three.js à l’exécution et se vérifient dans Chrome. Ces rendus de contrôle ne remplacent pas la future lumière cuite C1.
+
+Les exports ville et rivière utilisent **Draco local** (niveau 6, positions 14 bits, normales 10 bits). `npm run build` copie les décodeurs de Three.js dans `public/draco/` ; `verify-dist` vérifie leurs octets, les chemins relatifs et les poids. Aucun CDN ni actif externe n’est requis pour ces modèles. La ville finale compte **107 550 polygones sources, 14 meshes et 563 896 octets de GLB** ; budgets : 120 000, 16 et 2,5 Mo. Les 198 sondes de toiture mesurent un écart maximal de 1,5001 mm au plan physique, sous la tolérance de 2 mm.
+
+Les recettes détaillées du [plan 014](plans/014-codex-mini-ville.md) conservent les captures, les tests et les limites. La [recette finale X5](docs/verification/014-x5-recette/README.md) compare une et quatre mascottes, visite les cinq bâtiments signatures et vérifie au clavier toit, ponts et fontaine. Les [défis X4](docs/verification/014-x4-defis/README.md) ajoutent la tour, les deux ponts et le bain de deux secondes, avec des compteurs séparés dans Mascotte.
+
+
+Recette finale Chrome WebGPU (1280 × 860, profil auto, trois fenêtres de 180 images après chauffe) : **p95 17,1 ms avec une mascotte, 18,6 ms avec quatre ; médiane 16,7 ms dans les deux cas**. La planche originale manque encore pour la comparaison X3. L’indice de toit attend la sortie d’Incarner à cause de la règle de transaction existante ; cette limite X4 est documentée sans changer les fichiers hors périmètre.
