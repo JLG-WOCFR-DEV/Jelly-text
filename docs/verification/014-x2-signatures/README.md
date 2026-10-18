@@ -60,3 +60,7 @@ Il faut donc autoriser **`src/services/challenges.ts` dans ce lot**, pour reconn
 ### Limites
 
 Le lot D est **partiel** : gâteau et tasse livrés, dôme encore traversable. Aucun téléphone physique. Aucun rendu Blender régénéré conformément à l'interdiction de ce tour. Le seul fichier hors périmètre nécessaire au déblocage est `src/services/challenges.ts`.
+
+### Dôme livré après fusion — 18 octobre 2026 (Claude)
+
+La proposition archivée est appliquée telle quelle après la fusion du plan 015 : les 50 appuis concentriques du dôme, les sondes de `verify-town`, et dans `src/services/challenges.ts` la reconnaissance des appuis `town:tower-dome-*` comme dessus de tour. Résultats : `verify-town` donne 383 assertions et `verify-challenges` 1 742 assertions, toutes vertes. `npm run check` est vert. `review-ville` passe sans erreur navigateur, avec un p95 de 17,5 ms pour 1 comme pour 4 mascottes, contre 17,9 ms avant le dôme : les 50 solides n'ont pas de coût mesurable.

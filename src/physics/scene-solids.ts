@@ -85,7 +85,18 @@ export function townSolids(): SolidBody[] {
     }
     // Walls: furniture one hops onto. The clock tower is a plain block: it is climbed.
     solids.push({ id: `town:${b.id}`, kind: "block", px: b.x, py: top + b.h / 2, pz: b.z, hx: b.w / 2, hy: b.h / 2, hz: b.d / 2, ...(b.kind === "tower" ? {} : { surface: furniture }) });
-    if (b.kind === "tower") continue;
+    if (b.kind === "tower") {
+      // Concentric posts approximate the existing hemisphere with <= 1 mm steps.
+      // Subtract the support solver's existing 1 mm radial tolerance.
+      // Plain surfaces retain the tower's climbing behaviour, unlike furniture.
+      const radius=b.w*roofDecor.dome.radiusRatio, bottom=top+b.h+roofDecor.dome.base;
+      const slices=Math.ceil(radius/.001);
+      for(let i=0;i<slices;i++){
+        const y=radius*(i+1)/slices, r=Math.sqrt(Math.max(0,radius*radius-(radius*i/slices)**2))-.001;
+        solids.push({id:`town:${b.id}-dome-${i}`,kind:"post",px:b.x,py:(top+b.h+bottom+y)/2,pz:b.z,hx:r,hy:(bottom+y-top-b.h)/2,hz:r});
+      }
+      continue;
+    }
     // A gabled roof: two ramps rising from the eaves to the ridge, which one can walk along.
     const eaves = top + b.h, quarter = b.w / 4;
     for (const side of [-1, 1] as const) solids.push({ id: `town:${b.id}-roof-${side < 0 ? "left" : "right"}`, kind: "ramp", px: b.x + side * quarter, py: eaves + roofRise / 2, pz: b.z, hx: quarter, hy: roofRise / 2, hz: b.d / 2, surface: furniture, ...(side > 0 ? { slope: -1 as const } : {}) });

@@ -1,3 +1,4 @@
+import { heightOnSolid } from "../src/physics/solids.ts";
 import { JellyWorld } from "../src/physics/world.ts";
 import { sceneSolids } from "../src/physics/scene-solids.ts";
 import { sceneWaters } from "../src/physics/scene-waters.ts";
@@ -99,5 +100,17 @@ const saucerPose=drop(tea.x+.035,tea.z);
 assert(saucerPose.grounded&&Math.abs(saucerPose.feet-.2006)<.002,`a real mascot can rest on the saucer outside the cup: ${JSON.stringify(saucerPose)}`);
 const cupPose=drop(tea.x,tea.z);
 assert(cupPose.grounded&&Math.abs(cupPose.feet-.2311)<.002,"the tea surface carries a mascot inside the cup");
-console.log(JSON.stringify({kind:"roof-collisions",cakePose,saucerPose,cupPose}));
+const dome=townSupports.filter(s=>s.id.startsWith("town:tower-dome-"));
+assert(dome.length===50&&dome.every(s=>s.surface!=="furniture"),"the dome retains climbable post contacts");
+let domeError=0;
+for(let ix=-9;ix<=9;ix++)for(let iz=-9;iz<=9;iz++){
+ const x=ix*.005,z=iz*.005,r=Math.hypot(x,z);if(r>=.05)continue;
+ const physical=Math.max(...dome.map(s=>heightOnSolid(s,tower.x+x,tower.z+z)??-Infinity));
+ const model=top+tower.h+.005+Math.sqrt(.05**2-r**2);
+ domeError=Math.max(domeError,Math.abs(physical-model));
+ assert(Math.abs(physical-model)<=.002,`dome support stays within 2 mm: ${x},${z} -> ${physical-model}`);
+}
+const domePose=drop(tower.x+.025,tower.z);
+assert(domePose.grounded&&domePose.feet>top+tower.h+.03,`the dome carries a real falling mascot above the tower roof: ${JSON.stringify(domePose)}`);
+console.log(JSON.stringify({kind:"roof-collisions",cakePose,saucerPose,cupPose,domePose,domeErrorMm:domeError*1000}));
 console.log(`verify-town: ${assertions} assertions passed`);

@@ -97,7 +97,7 @@ Toutes les maisons passent par une fonction `house(pal, b)` dans `candy_kit.py`.
 | --- | --- | --- | --- |
 | X0 — Draco | Fait : modèles compressés, trois décors chargés, check vert | a82d574 | [X0](../docs/verification/014-x0-draco/README.md) |
 | X1 — Maisons | Fait : trois variantes, 198 sondes ≤ 2 mm, recette Chrome et check verts | aad51dd | [X1](../docs/verification/014-x1-maisons/README.md) |
-| X2 — Bâtiments signatures | Art livré ; collisions gâteau/tasse livrées (76 assertions, Chrome, check et cinq recettes verts). Dôme bloqué : nouveaux appuis à reconnaître dans challenges.ts, hors périmètre D | db2c2eb, art 243ad54 | [X2](../docs/verification/014-x2-signatures/README.md) |
+| X2 — Bâtiments signatures | Art livré ; collisions gâteau/tasse livrées (76 assertions, Chrome, check et cinq recettes verts). Dôme livré par Claude à partir de la proposition de Codex (50 appuis concentriques à 1 mm, reconnus comme dessus de tour ; 383 assertions ville, 1 742 défis ; p95 17,5 ms à 4 mascottes) | db2c2eb, art 243ad54, dôme (fusion 015) | [X2](../docs/verification/014-x2-signatures/README.md) |
 | X3 — Petits objets | Bloqué : planche originale absente pour la comparaison ; objets, 72 assertions, Chrome et check validés | 5770804 | [X3](../docs/verification/014-x3-objets/README.md) |
 | X4 — Scène et défis | Fait après autorisation : indice pendant Incarner, exception décor explicite (46 assertions), trois défis Chrome, check et cinq recettes verts | b923616, défis 8d1dc08 | [X4](../docs/verification/014-x4-defis/README.md) |
 | X5 — Recettes et performance | Fait : 17 captures Chrome dont contre-jour, 1/4 mascottes à 17,1/18,6 ms, 198 sondes, check vert | ace59eb | [X5](../docs/verification/014-x5-recette/README.md) |

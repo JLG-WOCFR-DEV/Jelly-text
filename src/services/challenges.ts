@@ -141,7 +141,7 @@ export class ChallengeTracker {
 
   private inTown(s: ChallengeSnapshot, dt: number): ChallengeId[] {
     const met: ChallengeId[] = [], support = supportUnder(s);
-    if (support?.id === "town:tower") met.push("town-tower");
+    if ((support?.id === "town:tower" || support?.id.startsWith("town:tower-dome-"))) met.push("town-tower");
     const moved = this.townPoint && Math.hypot(s.px - this.townPoint.x, s.pz - this.townPoint.z) > .08;
     this.townPoint = { x: s.px, z: s.pz };
     TOWN.bridges.forEach((b, i) => {
