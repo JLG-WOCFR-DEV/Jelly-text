@@ -226,6 +226,6 @@
 | 3 — Défis du bassin | Fait au seuil autorisé ≥4 mm : trois mascottes positives, eau calme négative, dix défis et célébration ; Chrome/CPU/check et cinq recettes verts | f649f1a | [défis-bassin](../docs/verification/defis-bassin-2026-10-18/README.md) |
 | 4 — Verre allégé | Fait après autorisation : verre opaque sans flou en Éco résolu, vidéo 3/6 Mbit/s ; Chrome/CPU/check et cinq recettes verts | 2ad1b2b | [verre-allégé](../docs/verification/verre-allege-2026-10-18/README.md) |
 | 5 — Lien de composition | Fait | 1f83eff | [lien-composition](../docs/verification/lien-composition-2026-10-18/README.md) |
-| 6 — Alléger le runtime | Reporté après fusion | — | Décision du propriétaire : hors de cette exécution |
+| 6 — Alléger le runtime | Fait après fusion : 813 → 747 lignes ; check, 32 assertions CPU, neuf recettes Chrome et joystick verts ; défis ville réussis à la relance inchangée | Ce commit | [runtime-allégé](../docs/verification/runtime-allege-2026-10-18/README.md) |
 
-Bilan de la reprise 015 : [recette consolidée](../docs/verification/015-bilan/README.md), lot F (ce commit). Aucune extraction du runtime au lot 6, toujours reporté.
+Bilan de la reprise 015 : [recette consolidée](../docs/verification/015-bilan/README.md), lot F. Le lot 6, alors reporté, est livré après fusion dans la recette ci-dessus.

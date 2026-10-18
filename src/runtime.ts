@@ -29,7 +29,6 @@ import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
 import { bounceTargetIds, movedPosition, restingHeight } from "./object-gestures.ts";
 import { sceneSolids } from "./physics/scene-solids.ts";
 import { vibrateExplore } from "./ui/explore-pad.ts";
-import { heightOnSolid } from "./physics/solids.ts";
 import { mountChrome } from "./ui/chrome.ts";
 import { createWelcomeDocument, createJellyApp, captureRecordedCommand, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
 import { glassMode } from "./services/glass-mode.ts";
@@ -41,7 +40,7 @@ import { verifyLaboratoryGPU } from "./lab/verify-gpu.ts";
 import { seedLaboratory } from "./lab/seed.ts";
 import { createComparisonClip } from "./services/app-scenarios.ts";
 import { verifyGpuField } from "./diagnostics/gpu-checks.ts";
-import { CAMERA, PHYS } from "./constants.ts";
+import { CAMERA } from "./constants.ts";
 import { bodyHalfHeight } from "./sdf/field.ts";
 import { MascotFaces } from "./graphics/mascot.ts";
 import { MascotBubbles } from "./graphics/bubbles.ts";
@@ -57,12 +56,10 @@ import { runMobileMeasurements } from "./runtime/mobile-measurements.ts";
 import { createCanvasDiagnostics, canvasEnvironment, beginDiagnosticGpuFrame } from "./runtime/canvas-diagnostics.ts";
 import { createExplorerSession } from "./runtime/explorer-session.ts";
 import { exploreMascotId } from "./explore-session.ts";
-import { ChallengeTracker } from "./services/challenges.ts";
+import { createCompanionSession } from "./runtime/companion-session.ts";
+import { createChimeraSync } from "./runtime/chimera-sync.ts";
 import { surfaceTouch, type SurfaceTouch } from "./gel-touch.ts";
 import { JellyVoice, jellyCue, soundEnabled, type JellyCueKind } from "./jelly-sound.ts";
-import { waterReaction, WaterSoundCadence } from "./water-reactions.ts";
-import type { BodyEvent } from "./physics/world.ts";
-import { TICKLE } from "./graphics/expression.ts";
 import { MoodTracker, type Bath } from "./graphics/mascot-mood.ts";
 import { CompanionMemory, companionEnabled, isEvening, type Welcome } from "./services/companion-memory.ts";
 import type { FaceCues } from "./graphics/expression.ts";
@@ -103,7 +100,6 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const host=new EngineHost(renderer,scene,material,()=>reducedQuery.matches);
   const input=new PlayInput(camera,renderer.domElement);input.controls.enableDamping=!reducedQuery.matches;input.controls.maxDistance=Math.max(CAMERA.maxDistance*1.75,1.22);
   const voice=new JellyVoice();
-  const waterSound=new WaterSoundCadence();
   const aimPoint=new THREE.Vector3();
   let liveTouch:SurfaceTouch|null=null;
   let hoverMark:{x:number;y:number}|null=null;
@@ -163,13 +159,6 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     else if(attention.screen){const rect=renderer.domElement.getBoundingClientRect();x=(attention.screen.x-rect.left)/rect.width*2-1;y=1-(attention.screen.y-rect.top)/rect.height*2;}
     return {kind:attention.kind,progress:attention.progress,look:{x:(x-cx)*2.2,y:(y-cy)*2.2}};
   };
-  const poke=(id:number)=>{
-    const taps=(pokes.get(id)??[]).filter(tap=>simTime-tap<=TICKLE.window);taps.push(simTime);pokes.set(id,taps);
-    const mascot=!!host.hybrid?.world.bodies.find(body=>body.id===id)?.mascot;
-    const tickle=mascot&&taps.length>=TICKLE.taps;
-    if(mascot)moods.stimulate(id,{type:tickle?"tickle":"poke"});
-    ring(id,tickle?"giggle":"tap");
-  };
   // The world keeps a swallowed letter hidden until the document removes it.
   // A refused command after retries gives the letter back instead of losing it.
   const swallow=async(mascot:number,letter:number)=>{
@@ -181,55 +170,6 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }
     const body=host.hybrid?.world.bodies.find(item=>item.id===letter);
     if(body){body.swallowedBy=0;body.swallow=0;body.slurp=0;body.asleep=false;}
-  };
-  // A chimera made or undone by the simulation alone enters the composition as its own undo step.
-  // During a gesture or Incarner, the commit of that transaction records it instead.
-  let chimeraPending=false;
-  const recordChimera=(kind:"graft"|"tear")=>{
-    if(chimeraPending||playing||operation||recording||input.mode==="explore"||gesture||app.getState().presentation.transaction)return;
-    chimeraPending=true;
-    void (async()=>{
-      try{
-        await app.whenIdle();
-        if(!host.hybrid||playing||operation||recording||input.mode==="explore"||gesture||app.getState().presentation.transaction)return;
-        const transaction=app.beginTransaction(kind==="graft"?"Devenir une chimère":"Arracher une partie");
-        await app.dispatch({type:"syncGrafts",positions:host.hybrid.positions(),grafts:host.hybrid.grafts()});
-        await app.commitTransaction(transaction);
-      }catch(error){ui?.setProgress(facadeErrorText(error));}finally{chimeraPending=false;}
-    })();
-  };
-  const hapticFurniture = new Set<string>();
-  const onBodyEvent=(event:BodyEvent)=>{
-    if(event.type==="impact"&&liveCompanion()){
-      const body=explorer.mascotBody(),world=host.hybrid?.world;
-      if(body&&body.id===event.id&&input.mode==="explore"&&world){
-        const feet=body.py-bodyHalfHeight(body.toSample());
-        const furniture=world.solids.find(solid=>solid.surface==="furniture"&&Math.abs(feet-(heightOnSolid(solid,body.px,body.pz)??-Infinity))<=.006);
-        const contact=furniture?`${event.id}:${furniture.id}`:null;
-        if(contact&&!hapticFurniture.has(contact)){hapticFurniture.add(contact);vibrateExplore(true);}
-      }
-    }
-    if((event.type==="waterEnter"||event.type==="swallow"||event.type==="graft")&&input.mode==="explore"&&event.id===explorer.mascotBody()?.id)challengeEvents.push(event.type);
-    if(event.type==="settled")return;
-    const reaction=waterReaction(event,reducedQuery.matches);
-    if(reaction){
-      if(reaction.stimulus&&host.hybrid?.world.bodies.find(body=>body.id===event.id)?.mascot)moods.stimulate(event.id,reaction.stimulus);
-      if(waterSound.allow((host.hybrid?.world.water?.ticks??0)*PHYS.step))ring(event.id,reaction.cue);
-      return;
-    }
-    if(event.type==="waveLift"||event.type==="waveHit"||event.type==="waterEnter")return;
-    if(event.type==="swallow"){
-      // Clips and exports replay the recorded document command instead.
-      if(!playing&&!operation&&event.letter!==undefined)void swallow(event.id,event.letter);
-      return;
-    }
-    // A chimera is a little feast; tearing a part off is a small surprise.
-    if(event.type==="graft"){if(liveCompanion())ui?.announce("La lettre fait maintenant partie de la mascotte.");moods.stimulate(event.id,{type:"eat"});ring(event.id,"gulp");recordChimera(event.type);return;}
-    if(event.type==="tear"){if(liveCompanion())ui?.announce("La lettre est détachée.");moods.stimulate(event.id,{type:"poke"});ring(event.id,"release");recordChimera(event.type);return;}
-    if(event.type==="gulp")moods.stimulate(event.id,{type:"eat"});
-    if(event.type==="impact")moods.stimulate(event.id,{type:"impact",speed:event.speed??0});
-    else if(event.type==="launch"||event.type==="grab"||event.type==="release")moods.stimulate(event.id,{type:event.type});
-    ring(event.id,event.type,event.speed);
   };
   const currentTouch=():SurfaceTouch|null=>{
     if(!host.hybrid||input.mode==="explore"||input.grab||playing){clearStroke();return null;}
@@ -260,7 +200,13 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const explorer=createExplorerSession({host,input,camera,canvas:renderer.domElement,
     app:()=>app,ui:()=>ui,document:()=>liveDocument,reduced:()=>reducedQuery.matches,
     recording:()=>!!recording,record:intent=>record(intent),
-    entered:()=>{if(liveCompanion())ui?.announce("Tu incarnes la mascotte. Échap pour revenir.");paused=false;simulationError=null;app.reportSimulation({paused:false,status:"running",error:null});}});
+    entered:()=>{companion.entered();paused=false;simulationError=null;app.reportSimulation({paused:false,status:"running",error:null});}});
+  const chimera=createChimeraSync({host,app:()=>app,live:liveCompanion,exploring:()=>input.mode==="explore",gesturing:()=>!!gesture,progress:text=>ui?.setProgress(text)});
+  const companion=createCompanionSession({host,ui:()=>ui,document:()=>liveDocument,live:liveCompanion,
+    playing:()=>playing,operating:()=>!!operation,exploring:()=>input.mode==="explore",reduced:()=>reducedQuery.matches,
+    mascotBody:explorer.mascotBody,transaction:()=>app.getState().presentation.transaction?.id??"",
+    moods,ring,swallow,pokes,time:()=>simTime,recordChimera:kind=>{void chimera.record(kind);},vibrate:vibrateExplore});
+  const onBodyEvent=companion.onBodyEvent;
   const exploreKeys=explorer.keys;
   input.explore=exploreKeys;
   renderer.domElement.tabIndex = -1;
@@ -272,9 +218,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let measuredTimestamp=0;
   let benchmarkGpuListener:BenchmarkGpuSampleListener|null=null;
   let ui:ReturnType<typeof mountChrome>|null=null;
-  let last=0,lastPublish=0,ignoreDt=true,loopOrigin=0,lastCoachSample=0;
-  // Living-room goals: the embodied mascot, live sessions only, on the simulation clock.
-  const challenges=new ChallengeTracker();let challengeBody=-1;const challengeEvents:("waterEnter"|"swallow"|"graft")[]=[];
+  let last=0,lastPublish=0,ignoreDt=true,loopOrigin=0;
   const applyPresentation=(doc:Readonly<SceneDocument>,previous?:Readonly<SceneDocument>):void=>{
     if(!previous||JSON.stringify(previous.light)!==JSON.stringify(doc.light))lighting.apply(doc.light);
     if(!previous||previous.floor!==doc.floor){
@@ -298,7 +242,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }
     caustics.invalidate();
   };
-  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();waterSound.clear();moodTime=0;replay.reset();applyPresentation(doc);caustics.updateBounds(host.bounds());canvasDiagnostics.reset();};
+  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();companion.resetWaterSound();moodTime=0;replay.reset();applyPresentation(doc);caustics.updateBounds(host.bounds());canvasDiagnostics.reset();};
   const beginGpuFrame=(timestamp:number):void=>{measuredTimestamp=timestamp;beginDiagnosticGpuFrame(host,measuredTimestamp,collector,benchmarkGpuListener);};
   const render=(cpu:StageDurations={}):void=>{
     const reduced=reducedQuery.matches;
@@ -474,7 +418,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       }finally{manual=false;last=performance.now();}
       replay.clearTransport();collector=new DiagnosticsCollector(reportEnvironment());
       if(["applyText","loadScene","setEngine","setLabProfile"].includes(command.type)||(command.type==="setParameter"&&command.restart)){paused=true;simTime=0;simulationError=null;}
-      if(command.type==="loadScene"&&liveCompanion())ui?.cue({type:"scene",hasMascot:next.objects.some(object=>object.mascot)});
+      if(command.type==="loadScene")companion.cue({type:"scene",hasMascot:next.objects.some(object=>object.mascot)});
       if(command.type==="reset"){simTime=0;simulationError=null;}
       if(command.type==="applyRecipe"&&next.engine==="volumetric")simulationError=null;
       if(recordedCommand)record(recordedCommand);
@@ -588,7 +532,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }catch(error){ui?.setProgress(facadeErrorText(error));}
   };
   ui=mountChrome(chromeRoot,app,{
-    onVideoReady:()=>{if(liveCompanion())ui?.announce("Vidéo prête.");},
+    onVideoReady:companion.videoReady,
     videoCanvas:()=>renderer.domElement,
     onSceneTextInput:signal=>{if(liveCompanion()&&companionEnabled("reading"))reader.input(signal,cueTime);},
     onModeChange:explorer.changeMode,
@@ -597,7 +541,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     onExploreControl:(action,pressed)=>{
       const admitted=pressed&&!paused&&!manual&&!playing&&input.mode==="explore";
       exploreKeys.control(action,admitted);
-      if(action==="jump"&&admitted){hapticFurniture.clear();vibrateExplore(liveCompanion());}
+      if(action==="jump"&&admitted)companion.jump();
     },
     onExploreReturn:explorer.returnToStart,
     // Layout changes resize the viewport; only an explicit action reframes the scene.
@@ -650,10 +594,10 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   };
   input.pickDecoration=raycaster=>hasBasin(liveDocument.floor)&&basin.machine.hit(raycaster)?"wave-machine":null;
   input.onDecorationTap=()=>{if(!manual&&!playing&&!operation)dispatch({type:"setWaveMachine",mode:nextWaveMode(liveDocument.waveMachine?.mode??"off",reducedQuery.matches)});};
-  input.onTap=id=>{if(input.mode!=="explore")poke(id);};
+  input.onTap=id=>{if(input.mode!=="explore")companion.poke(id);};
   input.onSelect=(id,additive,objectId)=>{
     const selected=objectId??(id===null||id<0?null:host.objectId(id));
-    if(selected&&input.mode!=="explore"&&liveCompanion())ui?.cue({type:"select",mascot:!!liveDocument.objects.find(object=>object.id===selected)?.mascot});
+    if(selected&&input.mode!=="explore")companion.cue({type:"select",mascot:!!liveDocument.objects.find(object=>object.id===selected)?.mascot});
     const current=app.getState().presentation.selection;
     dispatch({type:"select",ids:selected?additive?(current.includes(selected)?current.filter(x=>x!==selected):[...current,selected]):[selected]:[]});
   };
@@ -711,7 +655,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     queueMove({type:"moveObjects",positions:[{id:grabObject,position:movedPosition(moveOrigin,delta,restingHeight(x,z,bodyHalfHeight(body),supports,grabObject))}]});
   };
   input.onGrabEnd=cancelled=>{
-    if(!cancelled&&grabObject&&liveCompanion())ui?.cue({type:"gesture",kind:moveOrigin?"place":"grab"});
+    if(!cancelled&&grabObject)companion.cue({type:"gesture",kind:moveOrigin?"place":"grab"});
     const restorePause=moveOrigin?pauseBeforeMove:null;
     if(moveOrigin){
       moveOrigin=null;grabObject=null;
@@ -725,7 +669,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     host.endGrab(input.grab,cancelled);if(grabObject)record({type:"grab-end",objectId:grabObject});grabObject=null;
     const transaction=gesture;gesture=null;if(!transaction)return;
     if(cancelled)void app.cancelTransaction(transaction).catch(error=>ui?.setProgress(facadeErrorText(error)));
-    else {if(!recording)void app.dispatch({type:"syncGrafts",positions:host.hybrid?.positions()??[],grafts:host.hybrid?.grafts()??[]});void app.commitTransaction(transaction).catch(error=>ui?.setProgress(facadeErrorText(error)));}
+    else {if(!recording)void chimera.sync();void app.commitTransaction(transaction).catch(error=>ui?.setProgress(facadeErrorText(error)));}
   };
   const onCameraEnd=()=>{if(!manual&&!playing&&input.mode!=="explore"&&!input.ownsPointer()&&!gesture&&!app.getState().presentation.transaction)dispatch({type:"setCamera",position:camera.position.toArray(),target:input.controls.target.toArray()});};input.controls.addEventListener("end",onCameraEnd);
   const onVisibility=()=>{hidden=document.hidden;last=performance.now();quality.resetMeasurements();if(hidden){saveCompanions();exploreKeys.clear();input.escape();}};document.addEventListener("visibilitychange",onVisibility);
@@ -765,17 +709,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         simTime+=acceptedDt;if(recording)recordingTimeline.advance(acceptedDt);
         if(input.mode==="explore"){
           explorer.recoverAndFollow();
-          // Hints watch the embodied mascot four times a second: near the sofa, or swimming.
-          const body=explorer.mascotBody();
-          if(body&&host.hybrid&&liveCompanion()){
-            if(body.id!==challengeBody){challengeBody=body.id;challenges.reset();}
-            const met=challenges.step({floor:liveDocument.floor,time:simTime,deltaSeconds:acceptedDt,wading:host.hybrid.world.wading(body),px:body.px,py:body.py,pz:body.pz,half:bodyHalfHeight(body.toSample()),grounded:host.hybrid.world.grounded(body),swimming:host.hybrid.world.swimming(body),waveMode:host.hybrid.world.waveMachine.state.effective,sample:body.toSample(),session:app.getState().presentation.transaction?.id??"",climbing:body.climbing,solids:host.hybrid.world.solids,events:challengeEvents.splice(0)});
-            for(const id of met)if(ui?.completeChallenge(id))moods.stimulate(body.id,{type:"tickle"});
-          }else challengeEvents.length=0;
-          if(body&&host.hybrid&&liveCompanion()&&now-lastCoachSample>250){
-            lastCoachSample=now;
-            ui?.cue({type:"explore",x:body.px,z:body.pz,feet:body.py-bodyHalfHeight(body.toSample()),swimming:host.hybrid.world.swimming(body),floor:liveDocument.floor,solids:host.hybrid.world.solids});
-          }
+          companion.stepExplore(now,simTime,acceptedDt);
         }
       });
       else {liveTouch=null;clearStroke();}
@@ -808,6 +742,6 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   ignoreDt=true;last=0;loopOrigin=0;
   onStage("");
   renderer.setAnimationLoop(frame);
-  requestAnimationFrame(()=>{ if(!disposed){host.refresh();frameAll();if(liveCompanion())ui?.cue({type:"scene",hasMascot:liveDocument.objects.some(object=>object.mascot)});} });
+  requestAnimationFrame(()=>{ if(!disposed){host.refresh();frameAll();companion.cue({type:"scene",hasMascot:liveDocument.objects.some(object=>object.mascot)});} });
   return stop;
 }

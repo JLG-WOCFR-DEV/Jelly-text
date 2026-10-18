@@ -1,3 +1,4 @@
+import { syncChimera } from "./chimera-sync.ts";
 import type { EngineHost } from "../engines/host.ts";
 import type { PlayInput } from "../input.ts";
 import type { JellyApp, SceneDocument, TransactionId } from "../app/index.ts";
@@ -79,7 +80,7 @@ export function createExplorerSession(ports: ExplorerSessionPorts) {
     if(exploreTx){
       const transaction=exploreTx;exploreTx=null;
       void (async()=>{
-        if(host.hybrid)await ports.app().dispatch({type:"syncGrafts",positions:host.hybrid.positions(),grafts:host.hybrid.grafts()});
+        if(host.hybrid)await syncChimera(host,ports.app());
         await ports.app().dispatch({type:"setCamera",position:camera.position.toArray() as [number,number,number],target:input.controls.target.toArray() as [number,number,number]});
         await ports.app().commitTransaction(transaction);
       })().catch(error=>ui?.setProgress(facadeErrorText(error)));
