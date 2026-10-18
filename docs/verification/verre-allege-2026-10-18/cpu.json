@@ -1,0 +1,7 @@
+{
+  "requestedBitsPerSecond": 3000000,
+  "receivedBitsPerSecond": 6000000,
+  "optionSupported": false,
+  "trackStopped": true,
+  "blocked": "startVideoRecording ignore videoBitsPerSecond et fixe 6 Mbit/s. video.ts est en lecture seule ; arrêt du lot 4."
+}

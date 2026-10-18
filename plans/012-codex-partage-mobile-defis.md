@@ -223,7 +223,7 @@
 | 0 — Accessibilité | Fait ; annonce vidéo raccordée au lot 1 | f25409d | [a11y-live](../docs/verification/a11y-live-2026-10-18/README.md) |
 | 1 — Partage | Fait | ec67838 | [partage](../docs/verification/partage-2026-10-18/README.md) |
 | 2 — Joystick | Bloqué : raccord onStick et vibration hors des fichiers autorisés | 0109acf | [joystick](../docs/verification/joystick-2026-10-18/README.md) |
-| 3 — Défis du bassin | Bloqué : Surfer mesuré à 7,25 mm en 0,4 s, sous le seuil >15 mm ; produit conservé | Ce commit | [défis-bassin](../docs/verification/defis-bassin-2026-10-18/README.md) |
-| 4 — Verre allégé | À faire | | |
+| 3 — Défis du bassin | Bloqué : Surfer mesuré à 7,25 mm en 0,4 s, sous le seuil >15 mm ; produit conservé | 3854269 | [défis-bassin](../docs/verification/defis-bassin-2026-10-18/README.md) |
+| 4 — Verre allégé | Bloqué : option videoBitsPerSecond absente du service vidéo en lecture seule | Ce commit | [verre-allégé](../docs/verification/verre-allege-2026-10-18/README.md) |
 | 5 — Lien de composition | À faire | | |
 | 6 — Alléger le runtime | Reporté après fusion | — | Décision du propriétaire : hors de cette exécution |
