@@ -1,0 +1,56 @@
+{
+  "base": "http://127.0.0.1:5283/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-nage",
+      "mascot": "-0.022,0.106,-0.065,0.361"
+    },
+    {
+      "name": "02-defi-nage",
+      "goals": [
+        "seat",
+        "plunge",
+        "swim"
+      ],
+      "toast": "Défi réussi · Nager six secondes"
+    },
+    {
+      "name": "03-defi-margelle",
+      "mascot": "0.086,0.132,0.234,0.361",
+      "goals": [
+        "seat",
+        "plunge",
+        "swim",
+        "haul"
+      ],
+      "toast": "Défi réussi · Sortir de l’eau par la margelle"
+    },
+    {
+      "name": "04-carte",
+      "count": "4 / 10"
+    },
+    {
+      "name": "05-vague-bunny",
+      "shape": "bunny",
+      "mascot": "-0.115,0.091,-0.042,0.000",
+      "waveMode": "swell",
+      "goals": [
+        "wave"
+      ]
+    }
+  ],
+  "count": "4 / 10",
+  "surf": [
+    {
+      "shape": "bunny",
+      "mascot": "-0.115,0.091,-0.042,0.000",
+      "waveMode": "swell",
+      "goals": [
+        "wave"
+      ]
+    }
+  ],
+  "failure": "TimeoutError: page.waitForFunction: Timeout 22000ms exceeded.",
+  "elapsedSeconds": 53.295
+}

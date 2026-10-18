@@ -124,5 +124,5 @@ function twoHeads(steerB = false) {
 
 // The goal counts it anywhere.
 const tracker = new ChallengeTracker();
-assert(tracker.step({ floor: "wood", time: 1, px: 0, py: .03, pz: 0, half: .03, grounded: true, climbing: null, solids: [], events: ["graft"] }).join() === "chimera", "becoming a chimera is a goal on every floor");
+assert(tracker.step({ floor: "wood", swimming: false, time: 1, px: 0, py: .03, pz: 0, half: .03, grounded: true, climbing: null, solids: [], events: ["graft"] }).join() === "chimera", "becoming a chimera is a goal on every floor");
 console.log(`verify-chimera: ${assertions} assertions passed`);

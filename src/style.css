@@ -721,7 +721,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   --glass-inner: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 1px rgba(37, 42, 36, .07), inset 0 0 0 .5px rgba(37, 42, 36, .12);
   --glass-shadow: 0 1px 2px rgba(37, 42, 36, .06), 0 14px 36px rgba(60, 46, 28, .16);
 }
-:root :is(.shell .toolbar, .tc-menu-popup, .add-popover, .color-menu, .help-card, .explore-pad, .coach-bubble, .mascot-selection, .video-pill, .share-card, .shell .shell-panel) {
+:root :is(.shell .toolbar, .tc-menu-popup, .add-popover, .color-menu, .help-card, .explore-pad, .coach-bubble, .mascot-selection, .video-pill, .share-card, .challenge-celebration-toast, .shell .shell-panel) {
   background:
     radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 55%),
     linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .04) 60%, rgba(208, 222, 238, .2)),
@@ -768,3 +768,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .share-link-fallback input { width: 100%; min-width: 0; font-size: 16px; scroll-margin-block: 12px; }
 .incoming-share h2 { overflow-wrap: anywhere; text-wrap: balance; }
 .incoming-share .control-hint { line-height: 1.45; }
+
+.challenges-card button { min-height: 44px; }
+.challenges-banner { margin: 12px 0; padding: 12px; border-radius: 9px; background: var(--studio-selected); color: var(--ink); }
+.challenge-celebration { position: fixed; inset: 0; z-index: 80; overflow: hidden; pointer-events: none; }
+.challenge-celebration-toast { position: absolute; top: calc(var(--chrome-height) + 16px); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 16px 20px; border-radius: 14px; font-weight: 650; --glass-tint: var(--glass-tint-strong); }
+.shell:has(.challenge-celebration) .coach-bubble { visibility: hidden; }
+.challenge-confetti { position: absolute; left: var(--confetti-x); top: -18px; width: 8px; height: 12px; border-radius: 1px; background: var(--confetti-color); animation: challenge-fall 1.6s ease-in forwards; }
+@keyframes challenge-fall { from { transform: translate3d(0,0,0) rotate(0); opacity: 1; } to { transform: translate3d(var(--confetti-drift),100dvh,0) rotate(var(--confetti-turn)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .challenge-confetti { display: none; animation: none; } }
