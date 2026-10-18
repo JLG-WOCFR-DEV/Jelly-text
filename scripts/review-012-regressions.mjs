@@ -10,7 +10,7 @@ for(const subject of ['ergonomie','play-first','salon-basin','chimere','video-ch
  const old=previous.find(r=>r.subject===subject);if(retry&&old?.code===0)continue;
  const attempt=retry?(old?.attempts?.length??1)+1:1;
  const target=retry?join(out,`retry-${attempt}`):out;await mkdir(target,{recursive:true});
- const start=Date.now(),result=spawnSync(process.execPath,[`scripts/review-${subject}.mjs`,base,join(target,subject)],{encoding:'utf8',timeout:360000});
+ const start=Date.now(),result=spawnSync(process.execPath,[`scripts/review-${subject}.mjs`,base,join(target,subject)],{encoding:'utf8',timeout:360000,killSignal:'SIGKILL'});
  await writeFile(join(target,subject+'.log'),(result.stdout??'')+(result.stderr??''));
  const entry={subject,code:result.status,seconds:(Date.now()-start)/1000,error:result.error?.message};
  if(retry){entry.attempts=[...(old?.attempts??[old]).filter(Boolean),{...entry}];entry.artifact=`retry-${attempt}/${subject}`;}

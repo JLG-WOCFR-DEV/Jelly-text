@@ -221,8 +221,8 @@
 | Lot | État | Commit | Recette |
 | --- | --- | --- | --- |
 | 0 — Accessibilité | Fait ; annonce vidéo raccordée au lot 1 | f25409d | [a11y-live](../docs/verification/a11y-live-2026-10-18/README.md) |
-| 1 — Partage | Fait | Ce commit | [partage](../docs/verification/partage-2026-10-18/README.md) |
-| 2 — Joystick | À faire | | |
+| 1 — Partage | Fait | ec67838 | [partage](../docs/verification/partage-2026-10-18/README.md) |
+| 2 — Joystick | Bloqué : raccord onStick et vibration hors des fichiers autorisés | Ce commit | [joystick](../docs/verification/joystick-2026-10-18/README.md) |
 | 3 — Défis du bassin | À faire | | |
 | 4 — Verre allégé | À faire | | |
 | 5 — Lien de composition | À faire | | |

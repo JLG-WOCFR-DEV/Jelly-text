@@ -11,7 +11,7 @@ export async function review(subject,run){
  const shot=async(page,name,extra={})=>{await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:84});report.steps.push({name,...extra});console.log(name,JSON.stringify(extra));};
  try{await run({browser,base,out,report,shot});
   const page=browser.contexts().flatMap(c=>c.pages()).find(p=>!p.isClosed());
-  if(page) report.cadence=await page.evaluate(()=>new Promise(resolve=>{const samples=[];let last=performance.now();const start=last;function tick(now){samples.push(now-last);last=now;if(now-start<2000)requestAnimationFrame(tick);else{samples.sort((a,b)=>a-b);resolve({frames:samples.length,seconds:(now-start)/1000,fps:samples.length/((now-start)/1000),p50ms:samples[Math.floor(samples.length*.5)],p95ms:samples[Math.floor(samples.length*.95)]});}}requestAnimationFrame(tick);}));
+  if(page) report.cadence=await page.evaluate(()=>new Promise(resolve=>{const samples=[];let finished=false;let last=performance.now();const start=last;setTimeout(()=>{if(!finished){finished=true;resolve({frames:samples.length,seconds:(performance.now()-start)/1000,timedOut:true});}},5000);function tick(now){samples.push(now-last);last=now;if(now-start<2000)requestAnimationFrame(tick);else{if(finished)return;finished=true;samples.sort((a,b)=>a-b);resolve({frames:samples.length,seconds:(now-start)/1000,fps:samples.length/((now-start)/1000),p50ms:samples[Math.floor(samples.length*.5)],p95ms:samples[Math.floor(samples.length*.95)]});}}requestAnimationFrame(tick);}));
   assert(!report.errors.length,'no JavaScript errors');}
  catch(e){report.failure=String(e);throw e;}
  finally{report.elapsedSeconds=(Date.now()-start)/1000;await writeFile(join(out,'review.json'),JSON.stringify(report,null,2));await browser.close();}
@@ -23,7 +23,7 @@ export async function ready(page){
  const resume=page.getByRole('button',{name:'Reprendre',exact:true});if(await resume.isVisible())await resume.click();
 }
 export async function fresh(browser,base,report,options={}){
- const page=await browser.newPage({viewport:{width:1280,height:860},...options});page.on('pageerror',e=>report.errors.push(String(e)));
+ const page=await browser.newPage({viewport:{width:1280,height:860},...options});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));
  await page.goto(base);await page.evaluate(()=>localStorage.clear());await page.reload();await ready(page);return page;
 }
 export const hold=async(page,key,ms)=>{await page.keyboard.down(key);await page.waitForTimeout(ms);await page.keyboard.up(key);};

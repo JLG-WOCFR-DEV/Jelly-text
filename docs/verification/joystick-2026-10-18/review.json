@@ -1,0 +1,28 @@
+{
+  "base": "http://127.0.0.1:5282/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-commandes-conservees",
+      "mascot": "-0.046,0.036,0.000,0.000"
+    },
+    {
+      "name": "02-apres-marche",
+      "mascot": "-0.263,0.036,0.098,-1.146",
+      "displacement": 0.23810291892372928
+    }
+  ],
+  "blocked": "Le périmètre ne permet pas de raccorder le stick au runtime ni de vibrer au contact d’un meuble. Croix existante conservée.",
+  "implementedJoystick": false,
+  "displacement": 0.23810291892372928,
+  "analogBrowserRatio": null,
+  "analogBrowserRatioReason": "Aucun stick monté : le critère ×1,7 ne peut pas être mesuré dans le périmètre autorisé.",
+  "cadence": {
+    "frames": 121,
+    "seconds": 2.0067000000119224,
+    "fps": 60.298001693965766,
+    "p50ms": 16.700000000000728,
+    "p95ms": 18.400000000001455
+  },
+  "elapsedSeconds": 22.998
+}
