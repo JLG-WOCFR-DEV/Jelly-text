@@ -159,6 +159,6 @@
 | F3 — Objets au changement de décor | Livré : 176 assertions, trois tours Chrome, JELLY au sec | `416826d` | [F3](../docs/verification/finitions-F3-2026-10-18/README.md) |
 | F4 — Première visite légère | Livré : −37,79 %, entrée 587 Ko, décodeurs uniques, recettes vertes | `feda57a` | [F4](../docs/verification/finitions-F4-2026-10-18/README.md) |
 | F5 — Lumière cuite de nuit | Livré : 662 Ko, luminance ×3,59, p95 stable à 0,1 ms | `3181e2b` | [F5](../docs/verification/finitions-F5-2026-10-18/README.md) |
-| F6 — Téléphone et Éco | Livré : feuille tactile 44 px, 4 bancs de 60 s/effectif, Éco sans effets coûteux ; limite à 8 personnages | ce commit | [F6](../docs/verification/finitions-F6-2026-10-18/README.md) |
-| F7 — Rivière rose (facultatif) | À faire | | |
+| F6 — Téléphone et Éco | Livré : feuille tactile 44 px, 4 bancs de 60 s/effectif, Éco sans effets coûteux ; limite à 8 personnages | `408d2a3` | [F6](../docs/verification/finitions-F6-2026-10-18/README.md) |
+| F7 — Rivière rose (facultatif) | Livré : cuisson commune, deux atlas, quatre globes ; recettes jour/nuit et rivière vertes | ce commit | [F7](../docs/verification/finitions-F7-2026-10-18/README.md) |
 | F8 — Bilan final | À faire | | |

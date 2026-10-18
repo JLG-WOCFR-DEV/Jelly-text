@@ -5,7 +5,7 @@ Dimensions come from assets/candy/layout.json (written from src/physics/candy-la
 physics and the model never drift apart. Coordinates are the application's Y-up metres.
 """
 from pathlib import Path
-import json, math, sys
+import json, math, sys, tempfile
 import bpy, bmesh
 from mathutils import Vector, noise
 
@@ -206,7 +206,8 @@ print(f"Candy exported: {len(bpy.context.scene.objects)} material meshes, {polyg
 
 # --- Self-review renders: face, profile, top, three-quarter, with a preview-only water plane ---
 if PREVIEWS:
-    out = ROOT / "docs" / "verification" / "riviere-rose-2026-10-18"; out.mkdir(parents=True, exist_ok=True)
+    out = Path(sys.argv[sys.argv.index('--out')+1]) if '--out' in sys.argv else Path(tempfile.mkdtemp(prefix='jelly-candy-previews-'))
+    out.mkdir(parents=True, exist_ok=True)
     water = material("Preview water", "#ff8db0", .08)
     water.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = .72
     bpy.ops.mesh.primitive_plane_add(size=1, location=point(0, river["level"], 0))

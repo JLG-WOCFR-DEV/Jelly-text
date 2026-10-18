@@ -1,11 +1,12 @@
 """CPU pixels of the actual WebP, sampled on authored wall triangles (no image alteration)."""
-import json
+import argparse, json
 from pathlib import Path
 from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
-samples = json.loads((root / "src/assets/town-night-samples.json").read_text())
-image = Image.open(root / "src/assets/town-lightmap-night.webp").convert("RGB")
+parser=argparse.ArgumentParser();parser.add_argument('--decor',choices=['town','candy'],default='town');decor=parser.parse_args().decor
+samples = json.loads((root / f"src/assets/{decor}-night-samples.json").read_text())
+image = Image.open(root / f"src/assets/{decor}-lightmap-night.webp").convert("RGB")
 assert image.size == (samples["width"], samples["height"]) == (2048, 2048)
 
 def average(points):

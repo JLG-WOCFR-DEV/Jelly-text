@@ -1,0 +1,90 @@
+00:00.490  blend            | Read blend: "/Volumes/Dev/Code/Jelly-text-codex-016/assets/candy/candy.blend"
+Cycles device: CPU
+/Volumes/Dev/Code/Jelly-text-codex-016/scripts/bake-decor.py:71: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat = bpy.data.materials.new(name); mat.use_nodes = True
+/Volumes/Dev/Code/Jelly-text-codex-016/scripts/bake-decor.py:82: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world = scene.world or bpy.data.worlds.new("Bake sky"); scene.world = world; world.use_nodes = True
+/Volumes/Dev/Code/Jelly-text-codex-016/scripts/bake-decor.py:110: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Bake sky: 56 s
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Bake sun bounce: 76 s
+/Volumes/Dev/Code/Jelly-text-codex-016/scripts/bake-decor.py:165: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat = bpy.data.materials.new(name); mat.use_nodes = True
+Lightmap: mean irradiance 0.381, max 2.235
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Bake night: 123 s
+Night atlas: 262102 bytes; wall samples near/far: 15592/9178
+INFO Draco is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_draco_bridge.dylib
+INFO MeshOptimizer is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_meshopt_bridge.dylib
+01:25:44 | INFO: Starting glTF 2.0 export
+01:25:44 | INFO: Extracting primitive: Post
+01:25:44 | INFO: Primitives created: 2
+01:25:44 | INFO: Extracting primitive: Cone
+01:25:44 | INFO: Primitives created: 1
+01:25:44 | INFO: Extracting primitive: Icosphere
+01:25:44 | INFO: Primitives created: 1
+01:25:44 | INFO: Extracting primitive: Cube.001
+01:25:44 | INFO: Primitives created: 1
+01:25:44 | INFO: Extracting primitive: Sphere.005
+01:25:44 | INFO: Primitives created: 1
+01:25:44 | INFO: Extracting primitive: Sphere.004
+01:25:44 | INFO: Primitives created: 1
+01:25:44 | INFO: Extracting primitive: Cube.004
+01:25:44 | INFO: Primitives created: 1
+01:25:44 | INFO: Extracting primitive: Cube.003
+01:25:44 | INFO: Primitives created: 1
+01:25:44 | INFO: Draco encoder: Encoding mesh Candy - Barley sugar red.
+01:25:44 | INFO: Draco encoder: Encoding mesh Candy - Caramel.
+01:25:44 | INFO: Draco encoder: Encoding mesh Candy - Cotton candy.
+01:25:44 | INFO: Draco encoder: Encoding mesh Candy - Cream fondant.
+01:25:44 | INFO: Draco encoder: Encoding mesh Candy - Gumdrop pink.
+01:25:44 | INFO: Draco encoder: Encoding mesh Candy - Gumdrop red.
+01:25:44 | INFO: Draco encoder: Encoding mesh Candy - Licorice.
+01:25:44 | INFO: Draco encoder: Encoding mesh Candy - Rose syrup bed.
+01:25:44 | INFO: Finished glTF 2.0 export in 0.09471511840820312 s
+
+candy exported with lightmap UVs
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 01:35:57)
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 7420 vertices, 32256 indices, raw size: 361312, encoded size: 38766, compression ratio: 9.32
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 4944 vertices, 21288 indices, raw size: 240336, encoded size: 24297, compression ratio: 9.89
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 340 vertices, 936 indices, raw size: 15472, encoded size: 3585, compression ratio: 4.32
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 38522 vertices, 153600 indices, raw size: 1828280, encoded size: 235725, compression ratio: 7.76
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 768 vertices, 3528 indices, raw size: 37776, encoded size: 7208, compression ratio: 5.24
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 3025 vertices, 14976 indices, raw size: 150712, encoded size: 20515, compression ratio: 7.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 5990 vertices, 29952 indices, raw size: 299264, encoded size: 32168, compression ratio: 9.30
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 2644 vertices, 10632 indices, raw size: 127024, encoded size: 22511, compression ratio: 5.64
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 24 vertices, 36 indices, raw size: 1032, encoded size: 474, compression ratio: 2.18
+
+Blender quit

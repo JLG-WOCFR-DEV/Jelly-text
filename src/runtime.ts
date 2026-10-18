@@ -14,6 +14,8 @@ import { CANDY } from "./physics/candy-layout.ts";
 import { SalonContactShadows } from "./graphics/contact-shadows.ts";
 import salonUrl from "./assets/salon.glb?url";
 import candyUrl from "./assets/candy.glb?url";
+import candyLightmapUrl from './assets/candy-lightmap.webp?url';
+import candyNightLightmapUrl from './assets/candy-lightmap-night.webp?url';
 import { CandyLand } from "./graphics/candy-land.ts";
 import townUrl from "./assets/town.glb?url";
 import townLightmapUrl from "./assets/town-lightmap.webp?url";
@@ -91,7 +93,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const scene=new THREE.Scene(),env=createEnvironment(renderer,scene),caustics=new CausticField(),table=createTable(caustics,floorTextures),lighting=new SceneLighting(scene,caustics);
   const contactShadows=new SalonContactShadows();
   const basin=new Basin(caustics);
-  const candy=new CandyLand(candyUrl,()=>lighting.invalidateShadow());
+  const candy=new CandyLand(candyUrl,()=>lighting.invalidateShadow(),{day:candyLightmapUrl,night:candyNightLightmapUrl});
   const town=new TownLand(townUrl,{lightmap:townLightmapUrl,nightLightmap:townNightLightmapUrl,probes:()=>import("./assets/town-probes.json").then(m=>m.default)},()=>lighting.invalidateShadow());
   const keyLight=new THREE.Vector3();
   scene.add(table.mesh,salon.group,contactShadows.mesh,basin.group,candy.group,town.group);
@@ -228,7 +230,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const applyPresentation=(doc:Readonly<SceneDocument>,previous?:Readonly<SceneDocument>):void=>{
     if(!previous||JSON.stringify(previous.light)!==JSON.stringify(doc.light)){
       lighting.apply(doc.light);env.setPresetEnvironment(SceneLighting.environmentLevel(doc.light));
-      const day=daylight(doc.light.hour);env.setDaylight(day);town.setDaylight(day);
+      const day=daylight(doc.light.hour);env.setDaylight(day);town.setDaylight(day);candy.setDaylight(day);
     }
     if(!previous||previous.floor!==doc.floor){
       const room=hasSalon(doc.floor),water=hasBasin(doc.floor),village=hasTown(doc.floor),sweets=hasCandy(doc.floor)||village;
@@ -292,6 +294,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     town.setEco(resolvedQuality(liveDocument.quality,quality.getSettings())==="eco");
     const nightEffects=town.nightEffects();renderer.domElement.dataset.nightPointLights=String(nightEffects.pointLights);renderer.domElement.dataset.nightLampPools=String(nightEffects.lampPools);
     candy.update(simTime,reduced);
+    const candyMaps=candy.lightmapState();renderer.domElement.dataset.candyBaked=String(Number(candyMaps.baked));renderer.domElement.dataset.candyNightMap=String(Number(candyMaps.nightMap));renderer.domElement.dataset.candyNightGlobes=String(candyMaps.globes);
     town.update(simTime,reduced,keyLight.copy(lighting.light.position).sub(lighting.light.target.position));
     if(basin.update(samples,simTime,reduced,resolvedQuality(liveDocument.quality,quality.getSettings()),host.hybrid?.world.water,host.hybrid?.world.waveMachine.state))lighting.invalidateShadow();
     if(caressing!==null&&!paused&&performance.now()-lastPurr>900){lastPurr=performance.now();ring(caressing,"purr");}
