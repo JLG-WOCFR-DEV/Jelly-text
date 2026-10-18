@@ -4,6 +4,12 @@ import { LETTER } from "../constants.ts";
 import { mascotRestPoint, mascotShapeBounds, sdMascotUnit } from "../sdf/mascot-shapes.ts";
 import { TOWN } from "../physics/town-layout.ts";
 import { loadSalon, type SalonDecor } from "./salon.ts";
+import { probeField, type ProbeData } from "./irradiance-probes.ts";
+
+/** Baked irradiance is stored at half scale (scripts/bake-town.py); this restores it and sets its weight against the live lights. */
+const LIGHTMAP_GAIN = 2 * 1.1;
+/** With the sky's bounce baked in, the environment map only keeps the glints. */
+const BAKED_ENV_INTENSITY = .18;
 
 const vec3Uniform = () => uniform(new THREE.Vector3(.5, .8, .3)), floatUniform = () => uniform(0);
 type Vec3Uniform = ReturnType<typeof vec3Uniform>; type FloatUniform = ReturnType<typeof floatUniform>;
@@ -61,7 +67,8 @@ export function createGhostStatue(scale: number, lightDirection: Vec3Uniform, gl
 }
 
 /**
- * The mini-town: the Blender model (src/assets/town.glb, loaded on first use), its rose river
+ * The mini-town: the Blender model (src/assets/town.glb, loaded on first use) lit by its baked
+ * lightmap (sky occlusion and coloured bounces from Cycles, on the second UV set), its rose river
  * flowing along the S, the fountain's still water and droplets, and the glowing ghost statue.
  * Animations run on the simulation clock; reduced motion freezes them.
  */
@@ -77,10 +84,14 @@ export class TownLand {
   private readonly matrix = new THREE.Matrix4();
   private disposed = false;
   private readonly url: string;
+  private readonly lightmapUrl: string | null;
+  private readonly loadProbes: (() => Promise<ProbeData>) | null;
+  private probes = false;
   private readonly onLoaded: () => void;
+  private lightmap: THREE.Texture | null = null;
 
-  constructor(url: string, onLoaded: () => void = () => {}) {
-    this.url = url; this.onLoaded = onLoaded;
+  constructor(url: string, baked: { lightmap?: string; probes?: () => Promise<ProbeData> } = {}, onLoaded: () => void = () => {}) {
+    this.url = url; this.lightmapUrl = baked.lightmap ?? null; this.loadProbes = baked.probes ?? null; this.onLoaded = onLoaded;
     this.group.name = "jelly-town"; this.group.visible = false;
     const { river, fountain, base } = TOWN;
     for (const segment of river.segments) {
@@ -138,11 +149,24 @@ export class TownLand {
 
   setActive(active: boolean): void {
     this.group.visible = active && !this.disposed;
+    probeField.setActive(this.probes && this.group.visible);
     if (this.group.visible && !this.decor && !this.loading) {
-      this.loading = loadSalon(this.url).then(decor => {
-        if (this.disposed) { decor.dispose(); return; }
+      const lightmap = this.lightmapUrl ? new THREE.TextureLoader().loadAsync(this.lightmapUrl).catch(() => null) : Promise.resolve(null);
+      const probes = this.loadProbes ? this.loadProbes().catch(() => null) : Promise.resolve(null);
+      this.loading = Promise.all([loadSalon(this.url), lightmap, probes]).then(([decor, map, field]) => {
+        if (this.disposed) { decor.dispose(); map?.dispose(); return; }
+        this.probes = !!field && probeField.load(field); probeField.setActive(this.probes && this.group.visible);
         decor.group.name = "jelly-town-model";
-        decor.group.traverse(node => { if (node instanceof THREE.Mesh) for (const m of [node.material].flat()) if ("envMapIntensity" in m) (m as THREE.MeshStandardMaterial).envMapIntensity = .5; });
+        if (map) { map.channel = 1; map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; this.lightmap = map; }
+        decor.group.traverse(node => {
+          if (!(node instanceof THREE.Mesh)) return;
+          const baked = !!map && !!node.geometry.getAttribute("uv1");
+          for (const m of [node.material].flat()) {
+            if (!(m instanceof THREE.MeshStandardMaterial)) continue;
+            m.envMapIntensity = baked ? BAKED_ENV_INTENSITY : .5;
+            if (baked) { m.lightMap = map; m.lightMapIntensity = LIGHTMAP_GAIN; m.needsUpdate = true; }
+          }
+        });
         decor.setActive(true); this.decor = decor; this.group.add(decor.group); this.onLoaded();
       }).catch(() => { this.loading = null; });
     }
@@ -161,7 +185,8 @@ export class TownLand {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.decor?.dispose();
+    probeField.setActive(false);
+    this.decor?.dispose(); this.lightmap?.dispose();
     for (const mesh of this.owned) { mesh.geometry.dispose(); for (const m of [mesh.material].flat()) m.dispose(); }
     this.group.removeFromParent(); this.group.clear();
   }

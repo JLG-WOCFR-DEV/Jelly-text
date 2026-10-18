@@ -18,6 +18,7 @@ import {
   uniform,
 } from "three/tsl";
 import { OPTICAL } from "../constants.ts";
+import { probeField } from "./irradiance-probes.ts";
 
 /** Isolated skin and the fusion weight share these targets.
  * Broad highlights stay; the gray room no longer repaints the core. */
@@ -78,7 +79,8 @@ export function createJellyMaterial(mascot = false): THREE.MeshPhysicalNodeMater
   // A bounded, flavor-colored scattering approximation, not another light or
   // a bloom pass. The lower grazing surface catches the warm floor's bounce;
   // the core keeps a little color when the transmitted room is dark/gray.
-  const candyGlow = pigment.xyz.mul(float(MASCOT_GEL.coreGlow).add(lowerRim.mul(MASCOT_GEL.rimGlow)));
+  // In a baked decor the floor's bounce takes its local colour and strength from the probes.
+  const candyGlow = pigment.xyz.mul(float(MASCOT_GEL.coreGlow).add(lowerRim.mul(MASCOT_GEL.rimGlow))).mul(probeField.tint(normalWorld, positionWorld));
   const candyAbsorption = pow(optics.xyz, float(MASCOT_GEL.absorption));
   // Grazing S-curves pick up a mirror highlight if roughness and spec stay uniform.
   material.roughnessNode = mix(float(0.16), float(0.34), grazing);
@@ -108,7 +110,8 @@ export function createJellyMaterial(mascot = false): THREE.MeshPhysicalNodeMater
       if (!scene.environment) return;
       if (!environment) {
         environment = pmremTexture(scene.environment);
-        material.envNode = environment.mul(mix(sceneGain, float(MASCOT_GEL.env), weight));
+        // Reflections take the local colour of the baked decor light (neutral outside a baked decor).
+        material.envNode = environment.mul(mix(sceneGain, float(MASCOT_GEL.env), weight)).mul(probeField.tint(normalWorld, positionWorld));
         material.needsUpdate = true;
       }
       environment.value = scene.environment;
@@ -132,6 +135,19 @@ export function createJellyMaterial(mascot = false): THREE.MeshPhysicalNodeMater
     material.clearcoatRoughnessNode = float(MASCOT_GEL.clearcoatRoughness);
     material.specularIntensityNode = float(MASCOT_GEL.specular);
     material.thicknessNode = optics.w.mul(mascotThickness);
+    // Same scene environment as before (intensity MASCOT_GEL.env), tinted by the baked decor probes.
+    let environment: ReturnType<typeof pmremTexture> | null = null;
+    environments.set(material, scene => {
+      if (!scene.environment) return;
+      if (!environment) {
+        environment = pmremTexture(scene.environment);
+        material.envNode = environment.mul(probeField.tint(normalWorld, positionWorld));
+        material.needsUpdate = true;
+      }
+      environment.value = scene.environment;
+      if (material.envMap !== scene.environment) { material.envMap = scene.environment; material.needsUpdate = true; }
+      material.envMapRotation.copy(scene.environmentRotation);
+    });
   }
   return material;
 }

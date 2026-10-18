@@ -81,7 +81,7 @@ Codex attend C3 avant de modéliser, car les cotes viennent de `town-layout.ts`.
 | --- | --- | --- |
 | C3 — Plan et physique | **Fait** (Claude), avec une maquette Blender générée depuis le plan | [mini-ville-2026-10-18](../docs/verification/mini-ville-2026-10-18/README.md) |
 | C2 — Statue en SSS et fontaine | **Fait** (Claude) | même recette |
-| X1–X5 — Passe artistique, objets, scène, défis, recettes | À faire : [plan 014 pour Codex](014-codex-mini-ville.md) | |
-| C1 — Lumière cuite façon GI | À faire (Claude), **après** X1–X3 | |
+| X1–X5 — Passe artistique, objets, scène, défis, recettes | **Fait** (Codex, [plan 014](014-codex-mini-ville.md)) ; déblocages X2 et X4 en cours (plan 015) | [014-x5-recette](../docs/verification/014-x5-recette/README.md) |
+| C1 — Lumière cuite façon GI | **Fait** (Claude) : lightmap Cycles 2048², sondes SH L2 8 × 6 pour les gelées ; GTAO écarté (voir recette) | [lumiere-cuite-2026-10-18](../docs/verification/lumiere-cuite-2026-10-18/README.md) |
 
 Décisions du propriétaire : la ville **s'ajoute** comme décor ; la statue représente **le fantôme**.

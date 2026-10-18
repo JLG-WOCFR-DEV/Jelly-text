@@ -1,0 +1,2128 @@
+{
+  "base": "http://127.0.0.1:5273/",
+  "browser": "155.0.8059.82",
+  "viewport": {
+    "width": 1280,
+    "height": 860
+  },
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-mini-ville",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "3",
+        "grabbing": "0",
+        "bricks": "16",
+        "dirtyBricks": "16",
+        "simulationTime": "4.537",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "3",
+        "mouth": "0.08",
+        "eyes": "1.00",
+        "mascot": "-0.080,0.101,-0.080,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest rest",
+        "bubbles": "64",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "1",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "78201128",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "80",
+        "textures": "48",
+        "transaction": "",
+        "p95": "17.8",
+        "median": "16.7",
+        "frameSamples": "180",
+        "bodyEvent": "impact:4"
+      }
+    },
+    {
+      "name": "signature-bakery",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "0",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "0.000",
+        "paused": "1",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "0",
+        "taps": "0",
+        "bubbles": "0",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "53",
+        "textures": "48",
+        "transaction": "",
+        "p95": "18.1",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "signature-patisserie",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "0",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "0.000",
+        "paused": "1",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "0",
+        "taps": "0",
+        "bubbles": "0",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "53",
+        "textures": "48",
+        "transaction": "",
+        "p95": "18.2",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "signature-tea",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "0",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "0.000",
+        "paused": "1",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "0",
+        "taps": "0",
+        "bubbles": "0",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "53",
+        "textures": "48",
+        "transaction": "",
+        "p95": "18.2",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "signature-hall",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "0",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "0.000",
+        "paused": "1",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "0",
+        "taps": "0",
+        "bubbles": "0",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "53",
+        "textures": "48",
+        "transaction": "",
+        "p95": "17.8",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "signature-tower",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "0",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "0.000",
+        "paused": "1",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "0",
+        "taps": "0",
+        "bubbles": "0",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "53",
+        "textures": "48",
+        "transaction": "",
+        "p95": "17.8",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "variante-house-8",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "0",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "0.000",
+        "paused": "1",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "0",
+        "taps": "0",
+        "bubbles": "0",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "53",
+        "textures": "48",
+        "transaction": "",
+        "p95": "18.1",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "variante-house-6",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "0",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "0.000",
+        "paused": "1",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "0",
+        "taps": "0",
+        "bubbles": "0",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "53",
+        "textures": "48",
+        "transaction": "",
+        "p95": "18.1",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "variante-house-1",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "0",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "0.000",
+        "paused": "1",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "0",
+        "taps": "0",
+        "bubbles": "0",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "53",
+        "textures": "48",
+        "transaction": "",
+        "p95": "18.1",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "02-promenade-toit",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "explore",
+        "mesher": "gpu",
+        "bodyCount": "1",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "5.889",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "1",
+        "mouth": "0.16",
+        "eyes": "0.00",
+        "mascot": "-0.525,0.215,0.071,3.892",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "impact",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "52",
+        "textures": "40",
+        "transaction": "transaction-1",
+        "bodyEvent": "impact:2",
+        "p95": "17.9",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "03-pont-est-tablier",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "explore",
+        "mesher": "gpu",
+        "bodyCount": "1",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "5.504",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "1",
+        "mouth": "0.16",
+        "eyes": "0.00",
+        "mascot": "0.380,0.123,-0.294,1.701",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "impact",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "52",
+        "textures": "40",
+        "transaction": "transaction-1",
+        "bodyEvent": "impact:2",
+        "p95": "18.5",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "04-pont-ouest-tablier",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "explore",
+        "mesher": "gpu",
+        "bodyCount": "1",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "15.580",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "1",
+        "mouth": "0.16",
+        "eyes": "0.00",
+        "mascot": "-0.113,0.126,0.314,-1.224",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "impact",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "52",
+        "textures": "40",
+        "transaction": "transaction-1",
+        "bodyEvent": "impact:2",
+        "p95": "18.6",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "05-deux-ponts-reussis",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "explore",
+        "mesher": "gpu",
+        "bodyCount": "1",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "17.196",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "1",
+        "mouth": "0.16",
+        "eyes": "0.00",
+        "mascot": "-0.269,0.104,0.318,-1.725",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "impact",
+        "bubbles": "31",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "52",
+        "textures": "40",
+        "transaction": "transaction-1",
+        "bodyEvent": "impact:2",
+        "p95": "18.6",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "06-fontaine-statue",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "explore",
+        "mesher": "gpu",
+        "bodyCount": "1",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "6.721",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "1",
+        "mouth": "0.08",
+        "eyes": "0.89",
+        "mascot": "-0.212,0.101,-0.179,2.911",
+        "solidContacts": "1",
+        "contactDepth": "0.00990",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "52",
+        "textures": "40",
+        "transaction": "transaction-1",
+        "bodyEvent": "impact:2",
+        "p95": "18.6",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "07-statue-contre-jour",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "0",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "0.000",
+        "paused": "1",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "0",
+        "taps": "0",
+        "bubbles": "0",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "38",
+        "textures": "40",
+        "transaction": "",
+        "p95": "18.6",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "light": {
+        "preset": "soft",
+        "azimuth": -22,
+        "elevation": 52,
+        "intensity": 0.88
+      },
+      "cameraDirection": [
+        -0.4383711467890774,
+        -0.898794046299167
+      ],
+      "horizontalDot": -0.6691306063588583
+    },
+    {
+      "name": "perf-1-mascottes",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "1",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "21.100",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "1",
+        "mouth": "0.08",
+        "eyes": "0.92",
+        "mascot": "-0.080,0.101,-0.080,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "30",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "51",
+        "textures": "40",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.0",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "perf-4-mascottes",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "4",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "21.118",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "4",
+        "mouth": "0.04",
+        "eyes": "0.18",
+        "mascot": "-0.080,0.101,-0.080,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "drowsy drowsy drowsy drowsy",
+        "bubbles": "64",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "78727712",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "90",
+        "textures": "40",
+        "transaction": "",
+        "bodyEvent": "impact:5",
+        "p95": "17.9",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    }
+  ],
+  "walks": [
+    {
+      "target": [
+        -0.49,
+        0.1
+      ],
+      "trace": [
+        {
+          "mascot": "-0.630,0.101,0.100,0.000",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "3.821"
+        },
+        {
+          "mascot": "-0.628,0.101,0.100,0.664",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "3.904"
+        },
+        {
+          "mascot": "-0.624,0.101,0.102,0.971",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "3.986"
+        },
+        {
+          "mascot": "-0.617,0.101,0.103,1.146",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.071"
+        },
+        {
+          "mascot": "-0.607,0.101,0.106,1.239",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.170"
+        },
+        {
+          "mascot": "-0.597,0.108,0.107,1.674",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "4.255"
+        },
+        {
+          "mascot": "-0.582,0.160,0.104,1.876",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "4.337"
+        },
+        {
+          "mascot": "-0.567,0.196,0.101,1.605",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "4.421"
+        },
+        {
+          "mascot": "-0.550,0.213,0.099,1.461",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "4.505"
+        },
+        {
+          "mascot": "-0.535,0.211,0.098,1.392",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.588"
+        },
+        {
+          "mascot": "-0.518,0.219,0.097,1.353",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.687"
+        },
+        {
+          "mascot": "-0.510,0.229,0.098,1.336",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.772"
+        },
+        {
+          "mascot": "-0.511,0.229,0.099,1.327",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.855"
+        },
+        {
+          "mascot": "-0.505,0.229,0.101,1.323",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.939"
+        },
+        {
+          "mascot": "-0.512,0.230,0.103,1.321",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "5.037"
+        },
+        {
+          "mascot": "-0.505,0.229,0.106,1.320",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "5.122"
+        },
+        {
+          "mascot": "-0.506,0.228,0.108,1.701",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "5.205"
+        },
+        {
+          "mascot": "-0.500,0.233,0.107,1.897",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "5.289"
+        },
+        {
+          "mascot": "-0.479,0.228,0.105,1.998",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "5.372"
+        },
+        {
+          "mascot": "-0.474,0.228,0.100,3.354",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "5.472"
+        },
+        {
+          "mascot": "-0.487,0.246,0.092,3.892",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "5.556"
+        }
+      ]
+    },
+    {
+      "target": [
+        0.34,
+        -0.3
+      ],
+      "trace": [
+        {
+          "mascot": "0.140,0.101,-0.300,0.000",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "3.803"
+        },
+        {
+          "mascot": "0.142,0.101,-0.300,0.642",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "3.886"
+        },
+        {
+          "mascot": "0.146,0.101,-0.298,0.971",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "3.970"
+        },
+        {
+          "mascot": "0.153,0.101,-0.297,1.140",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.053"
+        },
+        {
+          "mascot": "0.161,0.101,-0.295,1.227",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.137"
+        },
+        {
+          "mascot": "0.171,0.101,-0.293,1.654",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.220"
+        },
+        {
+          "mascot": "0.184,0.124,-0.296,1.873",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "4.303"
+        },
+        {
+          "mascot": "0.203,0.136,-0.299,1.568",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "4.402"
+        },
+        {
+          "mascot": "0.218,0.126,-0.301,1.447",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "4.487"
+        },
+        {
+          "mascot": "0.234,0.113,-0.302,1.384",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.570"
+        },
+        {
+          "mascot": "0.249,0.117,-0.303,1.352",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.654"
+        },
+        {
+          "mascot": "0.264,0.120,-0.302,1.336",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.735"
+        },
+        {
+          "mascot": "0.278,0.144,-0.301,1.328",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "4.819"
+        },
+        {
+          "mascot": "0.293,0.152,-0.299,1.323",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "4.904"
+        },
+        {
+          "mascot": "0.311,0.137,-0.297,1.321",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "5.002"
+        },
+        {
+          "mascot": "0.326,0.126,-0.295,1.320",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "5.088"
+        },
+        {
+          "mascot": "0.340,0.128,-0.294,1.701",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "5.171"
+        }
+      ]
+    },
+    {
+      "target": [
+        0.54,
+        -0.3
+      ],
+      "trace": [
+        {
+          "mascot": "0.380,0.123,-0.294,1.701",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "5.504"
+        },
+        {
+          "mascot": "0.385,0.123,-0.293,1.515",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "5.588"
+        },
+        {
+          "mascot": "0.393,0.122,-0.292,1.420",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "5.671"
+        },
+        {
+          "mascot": "0.403,0.121,-0.290,1.366",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "5.770"
+        },
+        {
+          "mascot": "0.422,0.119,-0.289,1.737",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "5.855"
+        },
+        {
+          "mascot": "0.432,0.116,-0.290,1.916",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "5.938"
+        },
+        {
+          "mascot": "0.443,0.114,-0.293,2.008",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "6.022"
+        },
+        {
+          "mascot": "0.455,0.111,-0.295,1.672",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "6.105"
+        },
+        {
+          "mascot": "0.467,0.108,-0.296,1.500",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "6.189"
+        },
+        {
+          "mascot": "0.488,0.105,-0.296,1.412",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "6.272"
+        },
+        {
+          "mascot": "0.501,0.102,-0.295,1.367",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "6.354"
+        },
+        {
+          "mascot": "0.517,0.102,-0.293,1.341",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "6.454"
+        },
+        {
+          "mascot": "0.531,0.101,-0.293,1.725",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "6.539"
+        }
+      ]
+    },
+    {
+      "target": [
+        0.45,
+        -0.08
+      ],
+      "trace": [
+        {
+          "mascot": "0.531,0.101,-0.293,1.725",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "6.539"
+        },
+        {
+          "mascot": "0.542,0.101,-0.291,0.798",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "6.621"
+        },
+        {
+          "mascot": "0.549,0.101,-0.288,-0.126",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "6.706"
+        },
+        {
+          "mascot": "0.552,0.101,-0.284,-0.570",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "6.789"
+        },
+        {
+          "mascot": "0.551,0.101,-0.279,-0.797",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "6.872"
+        },
+        {
+          "mascot": "0.547,0.101,-0.272,-0.926",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "6.971"
+        },
+        {
+          "mascot": "0.541,0.101,-0.266,-0.980",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "7.054"
+        },
+        {
+          "mascot": "0.533,0.101,-0.259,-1.009",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "7.139"
+        },
+        {
+          "mascot": "0.525,0.101,-0.253,-1.023",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "7.223"
+        },
+        {
+          "mascot": "0.516,0.134,-0.243,-0.648",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "7.306"
+        },
+        {
+          "mascot": "0.507,0.164,-0.230,-0.455",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "7.390"
+        },
+        {
+          "mascot": "0.498,0.176,-0.217,-0.356",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "7.473"
+        },
+        {
+          "mascot": "0.491,0.170,-0.204,-0.306",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "7.556"
+        },
+        {
+          "mascot": "0.482,0.157,-0.188,-0.276",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "7.654"
+        },
+        {
+          "mascot": "0.476,0.144,-0.175,-0.264",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "7.740"
+        },
+        {
+          "mascot": "0.469,0.115,-0.163,-0.258",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "7.823"
+        },
+        {
+          "mascot": "0.464,0.104,-0.150,-0.255",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "7.907"
+        },
+        {
+          "mascot": "0.459,0.104,-0.137,-0.254",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "7.990"
+        },
+        {
+          "mascot": "0.453,0.102,-0.121,-0.253",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "8.088"
+        },
+        {
+          "mascot": "0.448,0.101,-0.107,-0.252",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "8.174"
+        },
+        {
+          "mascot": "0.444,0.101,-0.094,-0.252",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "8.257"
+        },
+        {
+          "mascot": "0.441,0.101,-0.080,0.130",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "8.340"
+        }
+      ]
+    },
+    {
+      "target": [
+        0.45,
+        0.17
+      ],
+      "trace": [
+        {
+          "mascot": "0.441,0.101,-0.080,0.130",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "8.340"
+        },
+        {
+          "mascot": "0.439,0.101,-0.066,-0.056",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "8.424"
+        },
+        {
+          "mascot": "0.436,0.101,-0.049,-0.164",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "8.523"
+        },
+        {
+          "mascot": "0.435,0.101,-0.036,0.175",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "8.605"
+        },
+        {
+          "mascot": "0.435,0.101,-0.022,0.350",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "8.691"
+        },
+        {
+          "mascot": "0.437,0.101,-0.009,0.439",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "8.774"
+        },
+        {
+          "mascot": "0.441,0.101,0.005,0.485",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "8.857"
+        },
+        {
+          "mascot": "0.443,0.101,0.018,0.126",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "8.941"
+        },
+        {
+          "mascot": "0.445,0.101,0.032,-0.058",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "9.024"
+        },
+        {
+          "mascot": "0.445,0.101,0.048,-0.165",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "9.124"
+        },
+        {
+          "mascot": "0.445,0.101,0.062,-0.207",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "9.208"
+        },
+        {
+          "mascot": "0.443,0.101,0.076,-0.229",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "9.291"
+        },
+        {
+          "mascot": "0.441,0.101,0.090,-0.240",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "9.375"
+        },
+        {
+          "mascot": "0.440,0.101,0.104,0.136",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "9.457"
+        },
+        {
+          "mascot": "0.441,0.101,0.118,0.329",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "9.541"
+        },
+        {
+          "mascot": "0.444,0.101,0.132,0.429",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "9.625"
+        },
+        {
+          "mascot": "0.447,0.101,0.145,0.480",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "9.706"
+        },
+        {
+          "mascot": "0.450,0.101,0.159,0.124",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "9.792"
+        }
+      ]
+    },
+    {
+      "target": [
+        0.015,
+        0.2
+      ],
+      "trace": [
+        {
+          "mascot": "0.451,0.101,0.161,0.077",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "9.808"
+        },
+        {
+          "mascot": "0.451,0.101,0.173,-0.848",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "9.890"
+        },
+        {
+          "mascot": "0.447,0.101,0.182,-1.385",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "9.990"
+        },
+        {
+          "mascot": "0.440,0.101,0.188,-1.605",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "10.075"
+        },
+        {
+          "mascot": "0.432,0.101,0.191,-1.711",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "10.158"
+        },
+        {
+          "mascot": "0.422,0.101,0.193,-1.771",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "10.257"
+        },
+        {
+          "mascot": "0.410,0.101,0.193,-1.797",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "10.342"
+        },
+        {
+          "mascot": "0.400,0.101,0.193,-1.809",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "10.423"
+        },
+        {
+          "mascot": "0.387,0.101,0.191,-1.816",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "10.509"
+        },
+        {
+          "mascot": "0.375,0.101,0.190,-1.819",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "10.591"
+        },
+        {
+          "mascot": "0.361,0.101,0.187,-1.821",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "10.676"
+        },
+        {
+          "mascot": "0.349,0.101,0.185,-1.822",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "10.758"
+        },
+        {
+          "mascot": "0.334,0.101,0.182,-1.822",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "10.842"
+        },
+        {
+          "mascot": "0.321,0.101,0.179,-1.823",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "10.926"
+        },
+        {
+          "mascot": "0.307,0.101,0.176,-1.823",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "11.009"
+        },
+        {
+          "mascot": "0.293,0.101,0.172,-1.823",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "11.093"
+        },
+        {
+          "mascot": "0.279,0.101,0.170,-1.454",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "11.174"
+        },
+        {
+          "mascot": "0.265,0.101,0.170,-1.244",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "11.259"
+        },
+        {
+          "mascot": "0.252,0.101,0.172,-1.147",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "11.341"
+        },
+        {
+          "mascot": "0.238,0.101,0.175,-1.092",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "11.426"
+        },
+        {
+          "mascot": "0.224,0.101,0.175,-1.062",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "11.526"
+        },
+        {
+          "mascot": "0.212,0.101,0.175,-1.050",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "11.610"
+        },
+        {
+          "mascot": "0.200,0.101,0.176,-1.044",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "11.693"
+        },
+        {
+          "mascot": "0.188,0.101,0.178,-1.041",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "11.776"
+        },
+        {
+          "mascot": "0.176,0.101,0.182,-1.039",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "11.860"
+        },
+        {
+          "mascot": "0.164,0.101,0.186,-1.038",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "11.942"
+        },
+        {
+          "mascot": "0.149,0.101,0.191,-1.433",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "12.043"
+        },
+        {
+          "mascot": "0.136,0.101,0.193,-1.623",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "12.127"
+        },
+        {
+          "mascot": "0.122,0.101,0.194,-1.720",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "12.210"
+        },
+        {
+          "mascot": "0.109,0.101,0.194,-1.770",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "12.294"
+        },
+        {
+          "mascot": "0.095,0.101,0.193,-1.796",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "12.377"
+        },
+        {
+          "mascot": "0.081,0.101,0.192,-1.809",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "12.460"
+        },
+        {
+          "mascot": "0.064,0.101,0.191,-1.434",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "12.560"
+        },
+        {
+          "mascot": "0.051,0.101,0.192,-1.241",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "12.644"
+        },
+        {
+          "mascot": "0.037,0.101,0.194,-1.142",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "12.726"
+        },
+        {
+          "mascot": "0.024,0.101,0.198,-1.091",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "12.811"
+        }
+      ]
+    },
+    {
+      "target": [
+        0.015,
+        0.32
+      ],
+      "trace": [
+        {
+          "mascot": "0.024,0.101,0.198,-1.091",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "12.811"
+        },
+        {
+          "mascot": "0.012,0.101,0.203,-0.683",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "12.894"
+        },
+        {
+          "mascot": "0.003,0.101,0.210,-0.091",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "12.977"
+        },
+        {
+          "mascot": "-0.002,0.122,0.222,0.253",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "13.078"
+        },
+        {
+          "mascot": "-0.001,0.167,0.238,0.389",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "13.161"
+        },
+        {
+          "mascot": "0.001,0.193,0.254,0.459",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "13.243"
+        },
+        {
+          "mascot": "0.004,0.200,0.269,0.495",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "13.328"
+        },
+        {
+          "mascot": "0.007,0.190,0.284,0.514",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "13.411"
+        },
+        {
+          "mascot": "0.010,0.163,0.298,0.523",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "13.494"
+        },
+        {
+          "mascot": "0.015,0.109,0.315,0.529",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "13.593"
+        }
+      ]
+    },
+    {
+      "target": [
+        -0.12,
+        0.32
+      ],
+      "trace": [
+        {
+          "mascot": "0.028,0.101,0.347,0.529",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "14.295"
+        },
+        {
+          "mascot": "0.017,0.131,0.344,-0.615",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "14.379"
+        },
+        {
+          "mascot": "0.003,0.142,0.341,-1.203",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "14.462"
+        },
+        {
+          "mascot": "-0.014,0.132,0.336,-1.544",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "14.560"
+        },
+        {
+          "mascot": "-0.028,0.116,0.333,-1.680",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "14.646"
+        },
+        {
+          "mascot": "-0.042,0.120,0.329,-1.749",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "14.729"
+        },
+        {
+          "mascot": "-0.048,0.121,0.325,-1.785",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "14.812"
+        },
+        {
+          "mascot": "-0.062,0.123,0.322,-1.803",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "14.894"
+        },
+        {
+          "mascot": "-0.077,0.123,0.318,-1.813",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "14.977"
+        },
+        {
+          "mascot": "-0.092,0.124,0.314,-1.818",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "15.063"
+        },
+        {
+          "mascot": "-0.106,0.125,0.312,-1.438",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "15.146"
+        },
+        {
+          "mascot": "-0.114,0.126,0.312,-1.224",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "15.245"
+        }
+      ]
+    },
+    {
+      "target": [
+        -0.32,
+        0.32
+      ],
+      "trace": [
+        {
+          "mascot": "-0.113,0.126,0.314,-1.224",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "15.580"
+        },
+        {
+          "mascot": "-0.110,0.126,0.314,-1.515",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "15.663"
+        },
+        {
+          "mascot": "-0.109,0.126,0.313,-1.665",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "15.746"
+        },
+        {
+          "mascot": "-0.111,0.126,0.311,-1.749",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "15.845"
+        },
+        {
+          "mascot": "-0.114,0.126,0.309,-1.786",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "15.930"
+        },
+        {
+          "mascot": "-0.108,0.127,0.308,-1.435",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "16.011"
+        },
+        {
+          "mascot": "-0.112,0.127,0.308,-1.235",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "16.096"
+        },
+        {
+          "mascot": "-0.108,0.127,0.311,-1.139",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "16.180"
+        },
+        {
+          "mascot": "-0.114,0.127,0.313,-1.505",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "16.278"
+        },
+        {
+          "mascot": "-0.119,0.127,0.314,-1.665",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "16.363"
+        },
+        {
+          "mascot": "-0.140,0.125,0.313,-1.742",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "16.447"
+        },
+        {
+          "mascot": "-0.154,0.124,0.312,-1.781",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "16.530"
+        },
+        {
+          "mascot": "-0.167,0.123,0.311,-1.801",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "16.612"
+        },
+        {
+          "mascot": "-0.183,0.122,0.310,-1.380",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "16.712"
+        },
+        {
+          "mascot": "-0.197,0.119,0.311,-1.208",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "16.797"
+        },
+        {
+          "mascot": "-0.210,0.116,0.314,-1.125",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "16.880"
+        },
+        {
+          "mascot": "-0.224,0.114,0.317,-1.464",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "16.963"
+        },
+        {
+          "mascot": "-0.237,0.111,0.318,-1.639",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "17.047"
+        },
+        {
+          "mascot": "-0.250,0.108,0.318,-1.725",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "17.129"
+        }
+      ]
+    },
+    {
+      "target": [
+        -0.2,
+        -0.185
+      ],
+      "trace": [
+        {
+          "mascot": "-0.200,0.101,-0.040,0.000",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "3.818"
+        },
+        {
+          "mascot": "-0.199,0.101,-0.042,1.591",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "3.919"
+        },
+        {
+          "mascot": "-0.198,0.101,-0.047,2.223",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.003"
+        },
+        {
+          "mascot": "-0.196,0.101,-0.054,2.547",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.086"
+        },
+        {
+          "mascot": "-0.194,0.101,-0.063,2.714",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.168"
+        },
+        {
+          "mascot": "-0.193,0.101,-0.075,3.243",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.270"
+        },
+        {
+          "mascot": "-0.194,0.103,-0.085,3.453",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.354"
+        },
+        {
+          "mascot": "-0.198,0.135,-0.099,3.561",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "4.437"
+        },
+        {
+          "mascot": "-0.201,0.148,-0.115,3.234",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "4.519"
+        },
+        {
+          "mascot": "-0.204,0.143,-0.131,3.067",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "4.604"
+        },
+        {
+          "mascot": "-0.206,0.122,-0.146,2.980",
+          "grounded": "0",
+          "climbing": "0",
+          "time": "4.687"
+        },
+        {
+          "mascot": "-0.208,0.103,-0.164,2.930",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.787"
+        },
+        {
+          "mascot": "-0.208,0.104,-0.179,2.911",
+          "grounded": "1",
+          "climbing": "0",
+          "time": "4.869"
+        }
+      ]
+    }
+  ],
+  "performance": [
+    {
+      "mascots": 1,
+      "quality": "auto",
+      "p95": 18.2,
+      "median": 16.7,
+      "windows": [
+        {
+          "p95": 17.9,
+          "median": 16.7,
+          "frameSamples": 180,
+          "simulationTime": "14.847"
+        },
+        {
+          "p95": 18.2,
+          "median": 16.7,
+          "frameSamples": 180,
+          "simulationTime": "17.966"
+        },
+        {
+          "p95": 17.9,
+          "median": 16.7,
+          "frameSamples": 180,
+          "simulationTime": "21.067"
+        }
+      ]
+    },
+    {
+      "mascots": 4,
+      "quality": "auto",
+      "p95": 18.4,
+      "median": 16.7,
+      "windows": [
+        {
+          "p95": 18.4,
+          "median": 16.7,
+          "frameSamples": 180,
+          "simulationTime": "14.863"
+        },
+        {
+          "p95": 18.3,
+          "median": 16.7,
+          "frameSamples": 180,
+          "simulationTime": "17.982"
+        },
+        {
+          "p95": 17.9,
+          "median": 16.7,
+          "frameSamples": 180,
+          "simulationTime": "21.085"
+        }
+      ]
+    }
+  ],
+  "roof": {
+    "highestCenter": 0.246,
+    "nominalHalfHeight": 0.036,
+    "state": {
+      "engine": "hybrid",
+      "testid": "jelly-canvas",
+      "gesture": "rest",
+      "tool": "explore",
+      "mesher": "gpu",
+      "bodyCount": "1",
+      "grabbing": "0",
+      "bricks": "0",
+      "dirtyBricks": "0",
+      "simulationTime": "5.889",
+      "paused": "0",
+      "floor": "town",
+      "floating": "0",
+      "waveMode": "off",
+      "wavePhase": "0",
+      "waveAmplitude": "0",
+      "waterEnergy": "0",
+      "decorMeshes": "0",
+      "contactShadows": "1",
+      "mouth": "0.16",
+      "eyes": "0.00",
+      "mascot": "-0.525,0.215,0.071,3.892",
+      "solidContacts": "0",
+      "contactDepth": "0.00000",
+      "grounded": "1",
+      "climbing": "0",
+      "running": "0",
+      "taps": "0",
+      "face": "impact",
+      "bubbles": "32",
+      "freeBubbles": "0",
+      "bubblePops": "0",
+      "inclusions": "0",
+      "eaten": "0",
+      "welcome": "",
+      "reading": "",
+      "quality": "auto",
+      "caustic": "512",
+      "allocated": "77937836",
+      "tethers": "0",
+      "grafts": "0",
+      "geometries": "52",
+      "textures": "40",
+      "transaction": "transaction-1",
+      "bodyEvent": "impact:2",
+      "p95": "17.9",
+      "median": "16.7",
+      "frameSamples": "180"
+    }
+  },
+  "inPool": "-0.212,0.101,-0.179,2.911",
+  "backlight": {
+    "light": {
+      "preset": "soft",
+      "azimuth": -22,
+      "elevation": 52,
+      "intensity": 0.88
+    },
+    "cameraDirection": [
+      -0.4383711467890774,
+      -0.898794046299167
+    ],
+    "horizontalDot": -0.6691306063588583
+  },
+  "perf": {
+    "p95": 18.4,
+    "median": 16.7,
+    "frameSamples": 180
+  }
+}

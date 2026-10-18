@@ -3,7 +3,7 @@ import { FLAVOR_OPTICS, type BodySample } from "../sdf/field.ts";
 import { mascotRestPoint, type MascotShape } from "../sdf/mascot-shapes.ts";
 import { mascotGelColor, mascotOpticalDiameter } from "../sdf/mascot-optics.ts";
 import { mascotBodyPoint } from "./mascot.ts";
-import { createJellyMaterial } from "./jelly-material.ts";
+import { createJellyMaterial, syncJellyEnvironment } from "./jelly-material.ts";
 
 const SEGMENTS = 64, RINGS = 48;
 type Skin = {
@@ -40,13 +40,7 @@ export class MascotSurfaces {
     geometry.setAttribute("jellyAtten", new THREE.Float32BufferAttribute(new Float32Array(position.count * 4), 4));
     const mesh = new THREE.Mesh(geometry, this.material);
     mesh.name = `mascot-surface-${id}`;
-    mesh.onBeforeRender = (_renderer, scene) => {
-      if (this.material.envMap !== scene.environment) {
-        this.material.envMap = scene.environment;
-        this.material.needsUpdate = true;
-      }
-      this.material.envMapRotation.copy(scene.environmentRotation);
-    };
+    mesh.onBeforeRender = (_renderer, scene) => syncJellyEnvironment(this.material, scene);
     mesh.frustumCulled = false;
     mesh.castShadow = true;
     mesh.layers.enable(1);
