@@ -1,0 +1,38 @@
+[portly] starting: trap 'portly stop tmp_f3f74727 --json' EXIT
+mkdir -p docs/verification/finitions-F8-2026-10-18
+npm run check > docs/verification/finitions-F8-2026-10-18/check.log 2>&1 &&
+node scripts/run-recettes.mjs http://127.0.0.1:5284/ --set tout --retry-failed --out docs/verification/finitions-F8-2026-10-18/recettes &&
+node scripts/review-decor.mjs http://127.0.0.1:5284/ docs/verification/finitions-F8-2026-10-18/clavier &&
+node scripts/review-night-discovery.mjs http://127.0.0.1:5284/ docs/verification/finitions-F8-2026-10-18/decouverte-nuit &&
+node scripts/review-floor-seating.mjs http://127.0.0.1:5284/ docs/verification/finitions-F8-2026-10-18/places &&
+node scripts/review-first-visit.mjs http://127.0.0.1:5285/ docs/verification/finitions-F8-2026-10-18/poids docs/verification/finitions-F4-2026-10-18/initial/review.json  (cwd: /Volumes/Dev/Code/Jelly-text-codex-016)
+Recettes tout : /Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes
+ergonomie: code 0, 45.156s
+play-first: code 0, 14.751s
+salon-basin: code 0, 24.605s
+chimere: code 0, 15.36s
+duo-chimera: code 0, 12.444s
+video-chimera: code 0, 16.343s
+ville: code 0, 106.177s
+town-challenges: code 0, 45.152s
+riviere: code 0, 13.633s
+01-riviere-au-clavier {"state":{"engine":"hybrid","testid":"jelly-canvas","gesture":"rest","tool":"move","nightPointLights":"0","nightLampPools":"0","candyBaked":"0","candyNightMap":"0","candyNightGlobes":"0","mesher":"gpu","bodyCount":"3","grabbing":"0","bricks":"39","dirtyBricks":"39","simulationTime":"3.791","paused":"0","floor":"candy","floating":"0","waveMode":"off","wavePhase":"0","waveAmplitude":"0","waterEnergy":"0","decorMeshes":"0","contactShadows":"3","mouth":"0.08","eyes":"1.00","mascot":"-0.259,0.187,-0.259,0.000","solidContacts":"0","contactDepth":"0.00000","grounded":"0","climbing":"0","running":"0","taps":"0","face":"rest impact","bubbles":"64","freeBubbles":"0","bubblePops":"0","inclusions":"1","eaten":"0","welcome":"","reading":"","quality":"auto","caustic":"512","allocated":"77937836","tethers":"1","grafts":"0","geometries":"67","textures":"40","transaction":"","bodyEvent":"impact:4","p95":"18.4","median":"16.6","frameSamples":"141"}}
+02-21-heures {"announcement":"21 h, la nuit est tombée."}
+file:///Volumes/Dev/Code/Jelly-text-codex-016/scripts/review-012-helpers.mjs:7
+export const assert=(ok,message)=>{if(!ok)throw new Error(message);};
+                                                ^
+
+Error: a choice returns focus
+    at assert (file:///Volumes/Dev/Code/Jelly-text-codex-016/scripts/review-012-helpers.mjs:7:49)
+    at file:///Volumes/Dev/Code/Jelly-text-codex-016/scripts/review-decor.mjs:32:3
+    at async review (file:///Volumes/Dev/Code/Jelly-text-codex-016/scripts/review-012-helpers.mjs:13:6)
+    at async file:///Volumes/Dev/Code/Jelly-text-codex-016/scripts/review-decor.mjs:4:1
+
+Node.js v26.5.1
+{
+  "affected" : [
+    "tmp_f3f74727"
+  ],
+  "message" : "stop jelly-codex-016-f8-preview"
+}
+[portly] process exited (1)

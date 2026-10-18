@@ -1,0 +1,44 @@
+{
+  "recordedAt": "2026-10-18T23:41:21.168563+00:00",
+  "worktree": "/Volumes/Dev/Code/Jelly-text-codex-016",
+  "branch": "codex/016-finitions",
+  "readOnlyChanges": [],
+  "missingLocalLinks": [],
+  "recipeCodes": {
+    "ergonomie": 0,
+    "play-first": 0,
+    "salon-basin": 0,
+    "chimere": 0,
+    "duo-chimera": 0,
+    "video-chimera": 0,
+    "ville": 0,
+    "town-challenges": 0,
+    "riviere": 0
+  },
+  "entryBytes": {
+    "index-7gAOy7S1.js": 592254
+  },
+  "firstVisit": [
+    {
+      "name": "bureau",
+      "before": 4876044,
+      "after": 3034663,
+      "reduction": 0.37763830679132515
+    },
+    {
+      "name": "telephone",
+      "before": 4875887,
+      "after": 3034506,
+      "reduction": 0.3776504664689727
+    }
+  ],
+  "dev": {
+    "id": "tmp_3a1781e6",
+    "state": "running",
+    "healthy": true
+  },
+  "preview": {
+    "id": "tmp_ce4a473f",
+    "state": "stopped"
+  }
+}

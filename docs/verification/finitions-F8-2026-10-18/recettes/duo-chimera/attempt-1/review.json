@@ -1,0 +1,27 @@
+{
+  "base": "http://127.0.0.1:5284/?decor=salon",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-duo"
+    },
+    {
+      "name": "02-chimere-deux-visages",
+      "grafts": "1",
+      "undo": "Annuler : Devenir une chimère"
+    },
+    {
+      "name": "03-chimere-promenade",
+      "grafts": "1",
+      "before": "-0.058,0.036,0.000,0.000",
+      "after": "0.048,0.031,0.191,0.165",
+      "tool": "explore"
+    }
+  ],
+  "objects": [
+    "Tout sélectionner",
+    "Désélectionner",
+    "Petit fantôme · 1",
+    "Petit fantôme · 2"
+  ]
+}

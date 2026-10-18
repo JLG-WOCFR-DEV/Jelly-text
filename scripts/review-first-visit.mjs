@@ -33,7 +33,7 @@ try {
     run.beforeBytes=before.runs.find(r=>r.name===name).totalBytes;
     run.reduction=1-run.totalBytes/run.beforeBytes;
     if(run.reduction<.25)throw new Error(`${name}: reduction ${(run.reduction*100).toFixed(2)}% < 25%`);
-    if(list.some(r=>/parquet-|travertine-|salon-.*\.glb|candy-.*\.glb|laboratory-core|video-panel|image-export-dialog|library-panel|library-store|comparison-panel/.test(r.url)))throw new Error(`${name}: optional resources in the critical path`);
+    if(list.some(r=>/parquet-|travertine-|salon-.*\.glb|candy-.*\.glb|candy-lightmap|town-lightmap-night|laboratory-core|video-panel|image-export-dialog|library-panel|library-store|comparison-panel/.test(r.url)))throw new Error(`${name}: optional resources in the critical path`);
   }
   console.log(name,run.totalBytes,readySeconds,run.reduction??'baseline');
   await context.close();

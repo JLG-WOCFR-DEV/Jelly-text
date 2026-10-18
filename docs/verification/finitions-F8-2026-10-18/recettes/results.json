@@ -1,0 +1,162 @@
+{
+  "base": "http://127.0.0.1:5284/",
+  "set": "tout",
+  "out": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes",
+  "started": "2026-10-18T23:30:53.953Z",
+  "results": [
+    {
+      "subject": "ergonomie",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 45.156,
+          "lastError": null,
+          "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/ergonomie/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 45.156,
+      "lastError": null,
+      "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/ergonomie/attempt-1"
+    },
+    {
+      "subject": "play-first",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 14.751,
+          "lastError": null,
+          "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/play-first/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 14.751,
+      "lastError": null,
+      "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/play-first/attempt-1"
+    },
+    {
+      "subject": "salon-basin",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 24.605,
+          "lastError": null,
+          "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/salon-basin/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 24.605,
+      "lastError": null,
+      "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/salon-basin/attempt-1"
+    },
+    {
+      "subject": "chimere",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 15.36,
+          "lastError": null,
+          "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/chimere/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 15.36,
+      "lastError": null,
+      "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/chimere/attempt-1"
+    },
+    {
+      "subject": "duo-chimera",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 12.444,
+          "lastError": null,
+          "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/duo-chimera/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 12.444,
+      "lastError": null,
+      "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/duo-chimera/attempt-1"
+    },
+    {
+      "subject": "video-chimera",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 16.343,
+          "lastError": null,
+          "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/video-chimera/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 16.343,
+      "lastError": null,
+      "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/video-chimera/attempt-1"
+    },
+    {
+      "subject": "ville",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 106.177,
+          "lastError": null,
+          "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/ville/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 106.177,
+      "lastError": null,
+      "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/ville/attempt-1"
+    },
+    {
+      "subject": "town-challenges",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 45.152,
+          "lastError": null,
+          "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/town-challenges/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 45.152,
+      "lastError": null,
+      "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/town-challenges/attempt-1"
+    },
+    {
+      "subject": "riviere",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 13.633,
+          "lastError": null,
+          "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/riviere/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 13.633,
+      "lastError": null,
+      "artifacts": "/Volumes/Dev/Code/Jelly-text-codex-016/docs/verification/finitions-F8-2026-10-18/recettes/riviere/attempt-1"
+    }
+  ],
+  "finished": "2026-10-18T23:35:47.581Z"
+}

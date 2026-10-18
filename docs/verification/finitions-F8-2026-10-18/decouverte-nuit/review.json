@@ -1,0 +1,82 @@
+{
+  "base": "http://127.0.0.1:5284/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-aide-decor"
+    },
+    {
+      "name": "02-indice-nuit"
+    },
+    {
+      "name": "03-defi-statue",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "explore",
+        "nightPointLights": "1",
+        "nightLampPools": "4",
+        "candyBaked": "0",
+        "candyNightMap": "0",
+        "candyNightGlobes": "0",
+        "mesher": "gpu",
+        "bodyCount": "1",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "44.694",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "1",
+        "mouth": "0.08",
+        "eyes": "0.92",
+        "mascot": "-0.594,0.153,-0.288,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "60",
+        "textures": "41",
+        "transaction": "transaction-1",
+        "bodyEvent": "impact:2",
+        "p95": "18.3",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "04-carte-defis"
+    }
+  ],
+  "waitForHintSeconds": 35.534,
+  "cadence": {
+    "frames": 121,
+    "seconds": 2.0057000000119225,
+    "fps": 60.32806501434948,
+    "p50ms": 16.69999999999709,
+    "p95ms": 18.400000000001455
+  },
+  "elapsedSeconds": 48.373
+}

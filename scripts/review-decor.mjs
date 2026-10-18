@@ -29,6 +29,9 @@ await review('decor', async ({browser, base, report, shot}) => {
   await page.keyboard.press('Escape');
   assert(await trigger.evaluate(n => n === document.activeElement), 'Escape returns focus to Décor');
   await trigger.click(); await page.getByTestId('decor-salon').click();
+  // The accepted command can load the living room for the first time. Focus is
+  // promised when the popover closes, after that command has completed.
+  await page.getByTestId('decor-panel').waitFor({state:'hidden'});
   assert(await trigger.evaluate(n => n === document.activeElement), 'a choice returns focus');
   await trigger.click(); await page.mouse.click(1000, 700);
   assert(await trigger.evaluate(n => n === document.activeElement), 'an outside click returns focus');

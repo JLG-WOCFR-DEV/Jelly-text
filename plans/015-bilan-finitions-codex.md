@@ -160,5 +160,5 @@
 | F4 — Première visite légère | Livré : −37,79 %, entrée 587 Ko, décodeurs uniques, recettes vertes | `feda57a` | [F4](../docs/verification/finitions-F4-2026-10-18/README.md) |
 | F5 — Lumière cuite de nuit | Livré : 662 Ko, luminance ×3,59, p95 stable à 0,1 ms | `3181e2b` | [F5](../docs/verification/finitions-F5-2026-10-18/README.md) |
 | F6 — Téléphone et Éco | Livré : feuille tactile 44 px, 4 bancs de 60 s/effectif, Éco sans effets coûteux ; limite à 8 personnages | `408d2a3` | [F6](../docs/verification/finitions-F6-2026-10-18/README.md) |
-| F7 — Rivière rose (facultatif) | Livré : cuisson commune, deux atlas, quatre globes ; recettes jour/nuit et rivière vertes | ce commit | [F7](../docs/verification/finitions-F7-2026-10-18/README.md) |
-| F8 — Bilan final | À faire | | |
+| F7 — Rivière rose (facultatif) | Livré : cuisson commune, deux atlas, quatre globes ; recettes jour/nuit et rivière vertes | `23f54db` | [F7](../docs/verification/finitions-F7-2026-10-18/README.md) |
+| F8 — Bilan final | Livré : check, neuf recettes et compléments verts ; première visite −37,76 %, p95 ville 18,4 ms | ce commit | [Bilan F0–F8](../docs/verification/finitions-bilan-2026-10-18/README.md) |

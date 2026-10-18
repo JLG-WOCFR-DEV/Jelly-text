@@ -1,0 +1,273 @@
+{
+  "base": "http://127.0.0.1:5285/",
+  "browser": "155.0.8059.82",
+  "method": "Cold browser contexts; Chrome CDP Network.loadingFinished encodedDataLength, cache disabled; production preview. Bytes include response headers. Desktop simulated phone, no physical phone claim.",
+  "runs": [
+    {
+      "name": "bureau",
+      "viewport": {
+        "width": 1280,
+        "height": 860,
+        "dpr": 1
+      },
+      "readySeconds": 3.031,
+      "totalBytes": 3034663,
+      "requests": [
+        {
+          "url": "http://127.0.0.1:5285/",
+          "status": 200,
+          "mime": "text/html",
+          "bytes": 1010
+        },
+        {
+          "url": "http://127.0.0.1:5285/assets/index-D6LfJfPi.css",
+          "status": 200,
+          "mime": "text/css",
+          "bytes": 10786
+        },
+        {
+          "url": "http://127.0.0.1:5285/assets/index-7gAOy7S1.js",
+          "status": 200,
+          "mime": "text/javascript",
+          "bytes": 201120
+        },
+        {
+          "url": "http://127.0.0.1:5285/assets/three-CY7cjl9t.js",
+          "status": 200,
+          "mime": "text/javascript",
+          "bytes": 248556
+        },
+        {
+          "url": "http://127.0.0.1:5285/favicon.ico",
+          "status": 404,
+          "mime": "text/plain",
+          "bytes": 157
+        },
+        {
+          "url": "http://127.0.0.1:5285/assets/town-lightmap-DTSwV8R4.webp",
+          "status": 200,
+          "mime": "image/webp",
+          "bytes": 954658
+        },
+        {
+          "url": "http://127.0.0.1:5285/assets/town-DHRd7Sbz.glb",
+          "status": 200,
+          "mime": "model/gltf-binary",
+          "bytes": 1399711
+        },
+        {
+          "url": "http://127.0.0.1:5285/assets/town-probes-fdIYUBV4.js",
+          "status": 200,
+          "mime": "text/javascript",
+          "bytes": 13744
+        },
+        {
+          "url": "http://127.0.0.1:5285/draco/draco_decoder.wasm",
+          "status": 200,
+          "mime": "application/wasm",
+          "bytes": 192696
+        },
+        {
+          "url": "http://127.0.0.1:5285/draco/draco_wasm_wrapper.js",
+          "status": 200,
+          "mime": "text/javascript",
+          "bytes": 12068
+        },
+        {
+          "url": "http://127.0.0.1:5285/favicon.ico",
+          "status": 404,
+          "mime": "text/plain",
+          "bytes": 157
+        }
+      ],
+      "errors": [],
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "nightPointLights": "0",
+        "nightLampPools": "0",
+        "candyBaked": "0",
+        "candyNightMap": "0",
+        "candyNightGlobes": "0",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "145",
+        "dirtyBricks": "0",
+        "simulationTime": "6.189",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.08",
+        "eyes": "1.00",
+        "mascot": "-0.180,0.153,-0.135,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "52",
+        "textures": "40",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.2",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "beforeBytes": 4876044,
+      "reduction": 0.37763830679132515
+    },
+    {
+      "name": "telephone",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "dpr": 2
+      },
+      "readySeconds": 3.026,
+      "totalBytes": 3034506,
+      "requests": [
+        {
+          "url": "http://127.0.0.1:5285/",
+          "status": 200,
+          "mime": "text/html",
+          "bytes": 1010
+        },
+        {
+          "url": "http://127.0.0.1:5285/assets/index-D6LfJfPi.css",
+          "status": 200,
+          "mime": "text/css",
+          "bytes": 10786
+        },
+        {
+          "url": "http://127.0.0.1:5285/assets/index-7gAOy7S1.js",
+          "status": 200,
+          "mime": "text/javascript",
+          "bytes": 201120
+        },
+        {
+          "url": "http://127.0.0.1:5285/assets/three-CY7cjl9t.js",
+          "status": 200,
+          "mime": "text/javascript",
+          "bytes": 248556
+        },
+        {
+          "url": "http://127.0.0.1:5285/assets/town-lightmap-DTSwV8R4.webp",
+          "status": 200,
+          "mime": "image/webp",
+          "bytes": 954658
+        },
+        {
+          "url": "http://127.0.0.1:5285/assets/town-DHRd7Sbz.glb",
+          "status": 200,
+          "mime": "model/gltf-binary",
+          "bytes": 1399711
+        },
+        {
+          "url": "http://127.0.0.1:5285/assets/town-probes-fdIYUBV4.js",
+          "status": 200,
+          "mime": "text/javascript",
+          "bytes": 13744
+        },
+        {
+          "url": "http://127.0.0.1:5285/draco/draco_decoder.wasm",
+          "status": 200,
+          "mime": "application/wasm",
+          "bytes": 192696
+        },
+        {
+          "url": "http://127.0.0.1:5285/draco/draco_wasm_wrapper.js",
+          "status": 200,
+          "mime": "text/javascript",
+          "bytes": 12068
+        },
+        {
+          "url": "http://127.0.0.1:5285/favicon.ico",
+          "status": 404,
+          "mime": "text/plain",
+          "bytes": 157
+        }
+      ],
+      "errors": [],
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "nightPointLights": "0",
+        "nightLampPools": "0",
+        "candyBaked": "0",
+        "candyNightMap": "0",
+        "candyNightGlobes": "0",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "145",
+        "dirtyBricks": "0",
+        "simulationTime": "6.237",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.08",
+        "eyes": "1.00",
+        "mascot": "-0.180,0.153,-0.135,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "51",
+        "textures": "40",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.2",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "beforeBytes": 4875887,
+      "reduction": 0.3776504664689727
+    }
+  ]
+}
