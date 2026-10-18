@@ -1,0 +1,110 @@
+Authoring house-1
+Authoring house-2
+Authoring bakery
+Authoring patisserie
+Authoring tower
+Authoring tea
+Authoring hall
+Authoring house-3
+Authoring house-4
+Authoring house-5
+Authoring house-6
+Authoring house-7
+Authoring house-8
+Trees authored
+Sweets authored
+Joining by material
+Info: Saved as "town.blend"
+INFO Draco is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_draco_bridge.dylib
+INFO MeshOptimizer is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_meshopt_bridge.dylib
+02:37:44 | INFO: Starting glTF 2.0 export
+02:37:44 | INFO: Extracting primitive: Post
+02:37:44 | INFO: Primitives created: 2
+02:37:44 | INFO: Extracting primitive: Striped awning
+02:37:44 | INFO: Primitives created: 1
+02:37:44 | INFO: Extracting primitive: Caramel handle
+02:37:44 | INFO: Primitives created: 1
+02:37:44 | INFO: Extracting primitive: Chocolate backing
+02:37:44 | INFO: Primitives created: 1
+02:37:44 | INFO: Extracting primitive: Cotton candy
+02:37:44 | INFO: Primitives created: 1
+02:37:44 | INFO: Extracting primitive: Bank
+02:37:44 | INFO: Primitives created: 1
+02:37:44 | INFO: Extracting primitive: Basket sweets
+02:37:44 | INFO: Primitives created: 1
+02:37:44 | INFO: Extracting primitive: Basket sweets.001
+02:37:44 | INFO: Primitives created: 1
+02:37:44 | INFO: Extracting primitive: Iced plinth
+02:37:44 | INFO: Primitives created: 1
+02:37:44 | INFO: Extracting primitive: Plank
+02:37:44 | INFO: Primitives created: 1
+02:37:44 | INFO: Extracting primitive: Croissant
+02:37:44 | INFO: Primitives created: 1
+02:37:44 | INFO: Extracting primitive: Fondant roof
+02:37:44 | INFO: Primitives created: 1
+02:37:44 | INFO: Extracting primitive: River bed
+02:37:44 | INFO: Primitives created: 1
+02:37:44 | INFO: Extracting primitive: Window glass
+02:37:44 | INFO: Primitives created: 1
+02:37:44 | INFO: Draco encoder: Encoding mesh Town - Barley sugar red.
+02:37:44 | INFO: Draco encoder: Encoding mesh Town - Barley sugar white.
+02:37:44 | INFO: Draco encoder: Encoding mesh Town - Caramel.
+02:37:44 | INFO: Draco encoder: Encoding mesh Town - Chocolate.
+02:37:44 | INFO: Draco encoder: Encoding mesh Town - Cotton candy.
+02:37:44 | INFO: Draco encoder: Encoding mesh Town - Cream fondant.
+02:37:44 | INFO: Draco encoder: Encoding mesh Town - Gumdrop pink.
+02:37:44 | INFO: Draco encoder: Encoding mesh Town - Gumdrop red.
+02:37:44 | INFO: Draco encoder: Encoding mesh Town - Icing.
+02:37:44 | INFO: Draco encoder: Encoding mesh Town - Licorice.
+02:37:44 | INFO: Draco encoder: Encoding mesh Town - Pastry.
+02:37:44 | INFO: Draco encoder: Encoding mesh Town - Pink fondant.
+02:37:44 | INFO: Draco encoder: Encoding mesh Town - Rose syrup bed.
+02:37:44 | INFO: Draco encoder: Encoding mesh Town - Shop window.
+02:37:44 | INFO: Finished glTF 2.0 export in 0.15122604370117188 s
+00:20.461  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-014/docs/verification/014-x2-signatures/blender-trois-quarts.png'
+00:33.600  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-014/docs/verification/014-x2-signatures/blender-dessus.png'
+00:48.386  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-014/docs/verification/014-x2-signatures/blender-place.png'
+01:00.872  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-014/docs/verification/014-x2-signatures/blender-maison-0.png'
+01:15.529  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-014/docs/verification/014-x2-signatures/blender-maison-1.png'
+01:28.340  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-014/docs/verification/014-x2-signatures/blender-maison-2.png'
+01:40.807  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-014/docs/verification/014-x2-signatures/blender-bakery.png'
+01:52.135  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-014/docs/verification/014-x2-signatures/blender-patisserie.png'
+02:01.891  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-014/docs/verification/014-x2-signatures/blender-tower.png'
+02:19.478  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-014/docs/verification/014-x2-signatures/blender-tea.png'
+02:34.794  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-014/docs/verification/014-x2-signatures/blender-hall.png'
+
+Town exported: 14 material meshes, 102926 source polygons
+Previews rendered
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 01:35:57)
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 15064 vertices, 74304 indices, raw size: 630656, encoded size: 63942, compression ratio: 9.86
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 6200 vertices, 30450 indices, raw size: 259300, encoded size: 24379, compression ratio: 10.64
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1552 vertices, 7968 indices, raw size: 53184, encoded size: 6561, compression ratio: 8.11
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 4043 vertices, 20532 indices, raw size: 170440, encoded size: 19183, compression ratio: 8.88
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 28190 vertices, 42852 indices, raw size: 725928, encoded size: 69958, compression ratio: 10.38
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 8910 vertices, 52800 indices, raw size: 319440, encoded size: 39496, compression ratio: 8.09
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 2238 vertices, 7416 indices, raw size: 86448, encoded size: 9407, compression ratio: 9.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 6615 vertices, 37728 indices, raw size: 287136, encoded size: 27145, compression ratio: 10.58
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 8136 vertices, 46272 indices, raw size: 352896, encoded size: 31236, compression ratio: 11.30
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 25890 vertices, 102552 indices, raw size: 1033584, encoded size: 102928, compression ratio: 10.04
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 3260 vertices, 14352 indices, raw size: 133024, encoded size: 15221, compression ratio: 8.74
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1580 vertices, 7776 indices, raw size: 66112, encoded size: 10771, compression ratio: 6.14
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 15681 vertices, 87840 indices, raw size: 677472, encoded size: 65501, compression ratio: 10.34
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 716 vertices, 3168 indices, raw size: 29248, encoded size: 4416, compression ratio: 6.62
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 4638 vertices, 17160 indices, raw size: 145632, encoded size: 16722, compression ratio: 8.71
+
+Blender quit

@@ -1,0 +1,6207 @@
+{
+  "parts": 886,
+  "checks": [
+    {
+      "building": "house-1",
+      "part": "Chocolate square",
+      "overhangMm": 7.178,
+      "clearanceMm": 71.372,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.020",
+      "overhangMm": 0,
+      "clearanceMm": 112.355,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.029",
+      "overhangMm": 7.5,
+      "clearanceMm": 108.25,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.010",
+      "overhangMm": 1.0,
+      "clearanceMm": 85.033,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Iced door arch",
+      "overhangMm": 4.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.039",
+      "overhangMm": 0,
+      "clearanceMm": 80.928,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window icing.001",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window icing.003",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Gable icing",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.864,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.006",
+      "overhangMm": 7.0,
+      "clearanceMm": 85.033,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Walls",
+      "overhangMm": 0.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.016",
+      "overhangMm": 1.0,
+      "clearanceMm": 98.694,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.025",
+      "overhangMm": 0,
+      "clearanceMm": 108.25,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.045",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.149,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window glass.002",
+      "overhangMm": 6.5,
+      "clearanceMm": 49.5,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.035",
+      "overhangMm": 7.5,
+      "clearanceMm": 94.589,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window glass",
+      "overhangMm": 6.5,
+      "clearanceMm": 49.5,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.021",
+      "overhangMm": 0,
+      "clearanceMm": 112.355,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.001",
+      "overhangMm": 7.178,
+      "clearanceMm": 71.372,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.011",
+      "overhangMm": 7.5,
+      "clearanceMm": 85.033,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.030",
+      "overhangMm": 7.0,
+      "clearanceMm": 94.589,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.040",
+      "overhangMm": 1.0,
+      "clearanceMm": 80.928,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate door",
+      "overhangMm": 7.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window glass.001",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window glass.003",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Iced plinth",
+      "overhangMm": 3.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.007",
+      "overhangMm": 0,
+      "clearanceMm": 85.033,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.017",
+      "overhangMm": 7.5,
+      "clearanceMm": 98.694,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.026",
+      "overhangMm": 0,
+      "clearanceMm": 108.25,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.036",
+      "overhangMm": 7.0,
+      "clearanceMm": 80.928,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.046",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.149,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window mullion",
+      "overhangMm": 8.0,
+      "clearanceMm": 48.0,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window mullion.004",
+      "overhangMm": 8.0,
+      "clearanceMm": 48.0,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.022",
+      "overhangMm": 1.0,
+      "clearanceMm": 112.355,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window mullion.006",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Post cap.008",
+      "overhangMm": 0,
+      "clearanceMm": 139.5,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.031",
+      "overhangMm": 0,
+      "clearanceMm": 94.589,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Caramel handle",
+      "overhangMm": 11.2,
+      "clearanceMm": 19.8,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.002",
+      "overhangMm": 7.178,
+      "clearanceMm": 71.372,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.012",
+      "overhangMm": 7.0,
+      "clearanceMm": 98.694,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.041",
+      "overhangMm": 7.5,
+      "clearanceMm": 80.928,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window mullion.002",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.047",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.149,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window mullion.005",
+      "overhangMm": 8.3,
+      "clearanceMm": 58.5,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Gables",
+      "overhangMm": 0,
+      "clearanceMm": 79.0,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.018",
+      "overhangMm": 7.0,
+      "clearanceMm": 112.355,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.037",
+      "overhangMm": 0,
+      "clearanceMm": 80.928,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window mullion.001",
+      "overhangMm": 8.3,
+      "clearanceMm": 58.5,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.027",
+      "overhangMm": 0,
+      "clearanceMm": 108.25,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.008",
+      "overhangMm": 0,
+      "clearanceMm": 85.033,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Gable icing.001",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.864,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window mullion.007",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.003",
+      "overhangMm": 7.178,
+      "clearanceMm": 71.372,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.013",
+      "overhangMm": 0,
+      "clearanceMm": 98.694,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.032",
+      "overhangMm": 0,
+      "clearanceMm": 94.589,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.042",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.149,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Cream step",
+      "overhangMm": 16.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window mullion.003",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.023",
+      "overhangMm": 7.5,
+      "clearanceMm": 112.355,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.028",
+      "overhangMm": 1.0,
+      "clearanceMm": 108.25,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Iced sill",
+      "overhangMm": 8.5,
+      "clearanceMm": 43.5,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.019",
+      "overhangMm": 0,
+      "clearanceMm": 112.355,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.009",
+      "overhangMm": 0,
+      "clearanceMm": 85.033,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.038",
+      "overhangMm": 0,
+      "clearanceMm": 80.928,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Eaves icing.001",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate backing",
+      "overhangMm": 8.0,
+      "clearanceMm": 68.962,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Iced sill.002",
+      "overhangMm": 8.5,
+      "clearanceMm": 43.5,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.033",
+      "overhangMm": 0,
+      "clearanceMm": 94.589,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Cream step.001",
+      "overhangMm": 9.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.043",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.149,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Iced sill.001",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.014",
+      "overhangMm": 0,
+      "clearanceMm": 98.694,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate backing.001",
+      "overhangMm": 8.0,
+      "clearanceMm": 68.962,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Eaves icing",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.004",
+      "overhangMm": 7.178,
+      "clearanceMm": 71.372,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Iced sill.003",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.024",
+      "overhangMm": 7.0,
+      "clearanceMm": 108.25,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.005",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.372,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chimney",
+      "overhangMm": 0,
+      "clearanceMm": 103.0,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.015",
+      "overhangMm": 0,
+      "clearanceMm": 98.694,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.034",
+      "overhangMm": 1.0,
+      "clearanceMm": 94.589,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Chocolate square.044",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.149,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window icing",
+      "overhangMm": 4.5,
+      "clearanceMm": 46.5,
+      "highSign": false
+    },
+    {
+      "building": "house-1",
+      "part": "Window icing.002",
+      "overhangMm": 4.5,
+      "clearanceMm": 46.5,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Gable icing.003",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.922,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Eaves icing.002",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant ridge cap",
+      "overhangMm": 11.0,
+      "clearanceMm": 125.5,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Post cap.009",
+      "overhangMm": 0,
+      "clearanceMm": 139.5,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant scallop.002",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window glass.004",
+      "overhangMm": 6.5,
+      "clearanceMm": 44.4,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window mullion.014",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant scallop",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Caramel handle.001",
+      "overhangMm": 11.2,
+      "clearanceMm": 19.8,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant scallop.007",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Iced sill.005",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant scallop.005",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Chimney.001",
+      "overhangMm": 0,
+      "clearanceMm": 103.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window icing.004",
+      "overhangMm": 4.5,
+      "clearanceMm": 41.4,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window glass.007",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant roof",
+      "overhangMm": 8.0,
+      "clearanceMm": 72.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Chocolate door.001",
+      "overhangMm": 7.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant scallop.006",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window icing.006",
+      "overhangMm": 4.5,
+      "clearanceMm": 41.4,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Eaves icing.003",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window glass.005",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window mullion.011",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window mullion.012",
+      "overhangMm": 8.0,
+      "clearanceMm": 42.9,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant scallop.011",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window icing.005",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant scallop.004",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant ridge",
+      "overhangMm": 8.0,
+      "clearanceMm": 125.902,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Iced sill.007",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Cream step.003",
+      "overhangMm": 9.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window icing.007",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Gables.001",
+      "overhangMm": 0,
+      "clearanceMm": 79.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window mullion.013",
+      "overhangMm": 8.3,
+      "clearanceMm": 53.4,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Iced door arch.001",
+      "overhangMm": 4.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant scallop.009",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window mullion.010",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Iced plinth.001",
+      "overhangMm": 3.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window glass.006",
+      "overhangMm": 6.5,
+      "clearanceMm": 44.4,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant scallop.010",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant ridge cap.001",
+      "overhangMm": 11.0,
+      "clearanceMm": 125.5,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Iced sill.004",
+      "overhangMm": 8.5,
+      "clearanceMm": 38.4,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant scallop.003",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window mullion.015",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window mullion.008",
+      "overhangMm": 8.0,
+      "clearanceMm": 42.9,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant scallop.001",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Cream step.002",
+      "overhangMm": 16.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant scallop.008",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Iced sill.006",
+      "overhangMm": 8.5,
+      "clearanceMm": 38.4,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Window mullion.009",
+      "overhangMm": 8.3,
+      "clearanceMm": 53.4,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Walls.001",
+      "overhangMm": 0.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Fondant roof.001",
+      "overhangMm": 8.0,
+      "clearanceMm": 72.0,
+      "highSign": false
+    },
+    {
+      "building": "house-2",
+      "part": "Gable icing.002",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.922,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Display sill",
+      "overhangMm": 19.0,
+      "clearanceMm": 10.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant scallop.019",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Baguette score.004",
+      "overhangMm": 15.5,
+      "clearanceMm": 26.613,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Window glass.010",
+      "overhangMm": 5.6,
+      "clearanceMm": 65.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Pastry score.003",
+      "overhangMm": 29.061,
+      "clearanceMm": 104.108,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Window glass.008",
+      "overhangMm": 5.6,
+      "clearanceMm": 65.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Awning valance.004",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant scallop.012",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Awning valance.002",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Caramel handle.002",
+      "overhangMm": 11.2,
+      "clearanceMm": 19.8,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Walls.002",
+      "overhangMm": 0.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Window mullion.018",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Awning valance.007",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Eaves icing.004",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Baguette.001",
+      "overhangMm": 16.0,
+      "clearanceMm": 16.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Window mullion.022",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant ridge cap.002",
+      "overhangMm": 11.0,
+      "clearanceMm": 125.5,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Pastry score.002",
+      "overhangMm": 16.402,
+      "clearanceMm": 22.797,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Striped awning.005",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Striped awning",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant scallop.020",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Window mullion.016",
+      "overhangMm": 6.8,
+      "clearanceMm": 63.8,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant scallop.013",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Window mullion.020",
+      "overhangMm": 6.8,
+      "clearanceMm": 63.8,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Croissant",
+      "overhangMm": 18.2,
+      "clearanceMm": 16.882,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Baguette score.003",
+      "overhangMm": 15.5,
+      "clearanceMm": 22.613,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Cream step.004",
+      "overhangMm": 16.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Window mullion.023",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant ridge cap.003",
+      "overhangMm": 11.0,
+      "clearanceMm": 125.5,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Striped awning.003",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Iced plinth.002",
+      "overhangMm": 3.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Window mullion.019",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Baguette score.001",
+      "overhangMm": 15.5,
+      "clearanceMm": 26.613,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Gable icing.005",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.864,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Awning valance",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant scallop.021",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Baguette score.005",
+      "overhangMm": 15.5,
+      "clearanceMm": 30.613,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Window mullion.017",
+      "overhangMm": 7.04,
+      "clearanceMm": 72.2,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Awning valance.005",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant scallop.014",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Window mullion.021",
+      "overhangMm": 7.04,
+      "clearanceMm": 72.2,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Pastry score.004",
+      "overhangMm": 29.061,
+      "clearanceMm": 104.108,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Iced door arch.002",
+      "overhangMm": 4.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Cream step.005",
+      "overhangMm": 9.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Iced sill.011",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Croissant.001",
+      "overhangMm": 26.674,
+      "clearanceMm": 87.289,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant roof.003",
+      "overhangMm": 8.0,
+      "clearanceMm": 72.462,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Gable icing.004",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.864,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Baguette",
+      "overhangMm": 16.0,
+      "clearanceMm": 16.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Awning valance.003",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Gables.002",
+      "overhangMm": 0,
+      "clearanceMm": 79.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Iced sill.009",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant scallop.022",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Iced sill.008",
+      "overhangMm": 7.2,
+      "clearanceMm": 60.2,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Striped awning.006",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant scallop.015",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Iced sill.010",
+      "overhangMm": 7.2,
+      "clearanceMm": 60.2,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Striped awning.001",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Baguette score",
+      "overhangMm": 15.5,
+      "clearanceMm": 22.613,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Striped awning.004",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant roof.002",
+      "overhangMm": 8.0,
+      "clearanceMm": 72.462,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Window icing.010",
+      "overhangMm": 4.0,
+      "clearanceMm": 62.6,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Window icing.008",
+      "overhangMm": 4.0,
+      "clearanceMm": 62.6,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Curved shop glazing",
+      "overhangMm": 14.0,
+      "clearanceMm": 6.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant scallop.018",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant scallop.023",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Round bread",
+      "overhangMm": 18.0,
+      "clearanceMm": 16.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Window icing.009",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Awning valance.006",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant scallop.016",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Window icing.011",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Pastry score.005",
+      "overhangMm": 29.061,
+      "clearanceMm": 104.108,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant ridge.001",
+      "overhangMm": 8.0,
+      "clearanceMm": 125.902,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Pastry score.001",
+      "overhangMm": 16.402,
+      "clearanceMm": 22.797,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Baguette score.002",
+      "overhangMm": 15.5,
+      "clearanceMm": 30.613,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Awning valance.001",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Striped awning.002",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Window glass.009",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Striped awning.007",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "bakery",
+      "part": "Fondant scallop.017",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Chocolate door.002",
+      "overhangMm": 7.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Window glass.011",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Eaves icing.005",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Pastry score",
+      "overhangMm": 16.402,
+      "clearanceMm": 22.797,
+      "highSign": false
+    },
+    {
+      "building": "bakery",
+      "part": "Sign bracket",
+      "overhangMm": 19.0,
+      "clearanceMm": 98.701,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Window glass.014",
+      "overhangMm": 5.6,
+      "clearanceMm": 65.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Window glass.012",
+      "overhangMm": 5.6,
+      "clearanceMm": 65.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Cake sponge.002",
+      "overhangMm": 17.8,
+      "clearanceMm": 14.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Cake sponge",
+      "overhangMm": 17.8,
+      "clearanceMm": 14.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Awning valance.012",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Cake sponge.001",
+      "overhangMm": 17.8,
+      "clearanceMm": 14.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Cake sponge.003",
+      "overhangMm": 0,
+      "clearanceMm": 130.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant scallop.024",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Display sill.001",
+      "overhangMm": 19.0,
+      "clearanceMm": 10.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant scallop.031",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Window mullion.030",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Walls.003",
+      "overhangMm": 0.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Glazed cherry.003",
+      "overhangMm": 0,
+      "clearanceMm": 188.17,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Eaves icing.006",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Awning valance.010",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Glazed cherry.002",
+      "overhangMm": 13.244,
+      "clearanceMm": 33.806,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Window mullion.026",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Glazed cherry",
+      "overhangMm": 13.244,
+      "clearanceMm": 29.606,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant ridge cap.004",
+      "overhangMm": 11.0,
+      "clearanceMm": 125.5,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Glazed cherry.001",
+      "overhangMm": 13.244,
+      "clearanceMm": 31.706,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Window mullion.028",
+      "overhangMm": 6.8,
+      "clearanceMm": 63.8,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant scallop.032",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Striped awning.008",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant scallop.025",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Window mullion.024",
+      "overhangMm": 6.8,
+      "clearanceMm": 63.8,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Striped awning.013",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Striped awning.011",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Cherry stem.002",
+      "overhangMm": 11.626,
+      "clearanceMm": 36.358,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Cherry stem.001",
+      "overhangMm": 11.626,
+      "clearanceMm": 34.175,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Cream step.006",
+      "overhangMm": 16.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant ridge cap.005",
+      "overhangMm": 11.0,
+      "clearanceMm": 125.5,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Iced plinth.003",
+      "overhangMm": 3.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Cherry stem.003",
+      "overhangMm": 0,
+      "clearanceMm": 196.834,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Window mullion.027",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Cherry stem",
+      "overhangMm": 11.626,
+      "clearanceMm": 31.989,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Window mullion.031",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Cake icing.002",
+      "overhangMm": 18.004,
+      "clearanceMm": 24.5,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant scallop.033",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Gable icing.007",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.922,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant scallop.026",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Window mullion.029",
+      "overhangMm": 7.04,
+      "clearanceMm": 72.2,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Cake icing.003",
+      "overhangMm": 0,
+      "clearanceMm": 161.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Awning valance.008",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Window mullion.025",
+      "overhangMm": 7.04,
+      "clearanceMm": 72.2,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Cake icing",
+      "overhangMm": 18.004,
+      "clearanceMm": 22.5,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Cake icing.001",
+      "overhangMm": 18.004,
+      "clearanceMm": 23.5,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Awning valance.009",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Iced sill.013",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Iced sill.015",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Gable icing.006",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.922,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Gables.003",
+      "overhangMm": 0,
+      "clearanceMm": 79.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Awning valance.011",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant roof.005",
+      "overhangMm": 8.0,
+      "clearanceMm": 72.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Cream step.007",
+      "overhangMm": 9.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant scallop.034",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Striped awning.009",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant scallop.027",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Iced sill.014",
+      "overhangMm": 7.2,
+      "clearanceMm": 60.2,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Striped awning.014",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Iced sill.012",
+      "overhangMm": 7.2,
+      "clearanceMm": 60.2,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Awning valance.015",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant roof.004",
+      "overhangMm": 8.0,
+      "clearanceMm": 72.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant scallop.030",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Window icing.014",
+      "overhangMm": 4.0,
+      "clearanceMm": 62.6,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Window icing.012",
+      "overhangMm": 4.0,
+      "clearanceMm": 62.6,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Curved shop glazing.001",
+      "overhangMm": 14.0,
+      "clearanceMm": 6.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Striped awning.012",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant scallop.028",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Window icing.013",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Cake upper tier",
+      "overhangMm": 15.896,
+      "clearanceMm": 24.71,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Window icing.015",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant ridge.002",
+      "overhangMm": 8.0,
+      "clearanceMm": 125.902,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Cake upper tier.001",
+      "overhangMm": 15.896,
+      "clearanceMm": 25.97,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Awning valance.014",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Cake upper tier.003",
+      "overhangMm": 0,
+      "clearanceMm": 169.06,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Iced door arch.003",
+      "overhangMm": 4.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant scallop.035",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Caramel handle.003",
+      "overhangMm": 11.2,
+      "clearanceMm": 19.8,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Awning valance.013",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.0,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Window glass.015",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Eaves icing.007",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Striped awning.010",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Fondant scallop.029",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Window glass.013",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Chocolate door.003",
+      "overhangMm": 7.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "patisserie",
+      "part": "Striped awning.015",
+      "overhangMm": 36.0,
+      "clearanceMm": 60.5,
+      "highSign": true
+    },
+    {
+      "building": "patisserie",
+      "part": "Cake upper tier.002",
+      "overhangMm": 15.896,
+      "clearanceMm": 27.23,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Arched tower window",
+      "overhangMm": 7.0,
+      "clearanceMm": 84.0,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Tower cherry stem",
+      "overhangMm": 0,
+      "clearanceMm": 319.432,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Clock index.010",
+      "overhangMm": 8.0,
+      "clearanceMm": 194.504,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Dome rib.006",
+      "overhangMm": 1.824,
+      "clearanceMm": 254.945,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Clock index.006",
+      "overhangMm": 8.0,
+      "clearanceMm": 159.5,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Dome rib.004",
+      "overhangMm": 1.824,
+      "clearanceMm": 254.945,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Walls.004",
+      "overhangMm": 0.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Arched tower window.001",
+      "overhangMm": 7.0,
+      "clearanceMm": 129.0,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Dome rib.001",
+      "overhangMm": 0,
+      "clearanceMm": 254.945,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Dome rib.003",
+      "overhangMm": 0,
+      "clearanceMm": 254.945,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Clock index.009",
+      "overhangMm": 8.0,
+      "clearanceMm": 184.0,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Clock index.003",
+      "overhangMm": 8.0,
+      "clearanceMm": 184.0,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Lower cornice",
+      "overhangMm": 8.0,
+      "clearanceMm": 232.0,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Clock face",
+      "overhangMm": 4.0,
+      "clearanceMm": 157.0,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Licorice hand.001",
+      "overhangMm": 10.0,
+      "clearanceMm": 180.067,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Clock index",
+      "overhangMm": 8.0,
+      "clearanceMm": 205.5,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Clock index.004",
+      "overhangMm": 8.0,
+      "clearanceMm": 171.504,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Clock index.002",
+      "overhangMm": 8.0,
+      "clearanceMm": 194.504,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Door",
+      "overhangMm": 5.0,
+      "clearanceMm": 1.0,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Licorice hand",
+      "overhangMm": 10.0,
+      "clearanceMm": 185.0,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Dome rib.007",
+      "overhangMm": 0,
+      "clearanceMm": 254.945,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Clock index.008",
+      "overhangMm": 8.0,
+      "clearanceMm": 171.504,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Dome rib.005",
+      "overhangMm": 0,
+      "clearanceMm": 254.945,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Dome",
+      "overhangMm": 0.0,
+      "clearanceMm": 255.0,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Dome rib.002",
+      "overhangMm": 1.824,
+      "clearanceMm": 254.945,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Cornice",
+      "overhangMm": 5.0,
+      "clearanceMm": 241.0,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Dome rib",
+      "overhangMm": 1.824,
+      "clearanceMm": 254.945,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Plinth",
+      "overhangMm": 3.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Clock index.011",
+      "overhangMm": 8.0,
+      "clearanceMm": 202.374,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Tower pane.001",
+      "overhangMm": 9.5,
+      "clearanceMm": 131.0,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Tower pane",
+      "overhangMm": 9.5,
+      "clearanceMm": 86.0,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Clock index.007",
+      "overhangMm": 8.0,
+      "clearanceMm": 162.536,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Clock index.001",
+      "overhangMm": 8.0,
+      "clearanceMm": 202.374,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Clock index.005",
+      "overhangMm": 8.0,
+      "clearanceMm": 162.536,
+      "highSign": false
+    },
+    {
+      "building": "tower",
+      "part": "Cherry",
+      "overhangMm": 0,
+      "clearanceMm": 301.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Gable icing.008",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.815,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Walls.005",
+      "overhangMm": 0.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.093",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.503,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.073",
+      "overhangMm": 0,
+      "clearanceMm": 108.887,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window glass.016",
+      "overhangMm": 5.6,
+      "clearanceMm": 65.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.083",
+      "overhangMm": 7.5,
+      "clearanceMm": 95.909,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Cup handle",
+      "overhangMm": 0,
+      "clearanceMm": 135.369,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window glass.018",
+      "overhangMm": 5.6,
+      "clearanceMm": 65.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.054",
+      "overhangMm": 7.0,
+      "clearanceMm": 84.701,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Teapot spout",
+      "overhangMm": 16.0,
+      "clearanceMm": 24.918,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.070",
+      "overhangMm": 1.0,
+      "clearanceMm": 110.657,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.079",
+      "overhangMm": 0,
+      "clearanceMm": 95.909,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window mullion.034",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.089",
+      "overhangMm": 7.5,
+      "clearanceMm": 82.931,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window mullion.038",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.060",
+      "overhangMm": 7.0,
+      "clearanceMm": 97.679,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Post cap.010",
+      "overhangMm": 0,
+      "clearanceMm": 135.9,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.050",
+      "overhangMm": 7.159,
+      "clearanceMm": 71.722,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Tea surface",
+      "overhangMm": 0,
+      "clearanceMm": 165.1,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Caramel handle.004",
+      "overhangMm": 11.2,
+      "clearanceMm": 19.8,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.094",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.503,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window mullion.036",
+      "overhangMm": 6.8,
+      "clearanceMm": 63.8,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.055",
+      "overhangMm": 0,
+      "clearanceMm": 84.701,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.065",
+      "overhangMm": 7.5,
+      "clearanceMm": 97.679,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Iced plinth.004",
+      "overhangMm": 3.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.074",
+      "overhangMm": 0,
+      "clearanceMm": 108.887,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window mullion.032",
+      "overhangMm": 6.8,
+      "clearanceMm": 63.8,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.084",
+      "overhangMm": 7.0,
+      "clearanceMm": 82.931,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.080",
+      "overhangMm": 0,
+      "clearanceMm": 95.909,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window mullion.035",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.090",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.503,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window mullion.039",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.061",
+      "overhangMm": 0,
+      "clearanceMm": 97.679,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.051",
+      "overhangMm": 7.159,
+      "clearanceMm": 71.722,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Cream step.008",
+      "overhangMm": 16.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.071",
+      "overhangMm": 7.5,
+      "clearanceMm": 110.657,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.056",
+      "overhangMm": 0,
+      "clearanceMm": 84.701,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.066",
+      "overhangMm": 7.0,
+      "clearanceMm": 110.657,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.095",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.503,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Sugar steam",
+      "overhangMm": 0,
+      "clearanceMm": 170.072,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.075",
+      "overhangMm": 0,
+      "clearanceMm": 108.887,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window mullion.033",
+      "overhangMm": 7.04,
+      "clearanceMm": 72.2,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.085",
+      "overhangMm": 0,
+      "clearanceMm": 82.931,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window mullion.037",
+      "overhangMm": 7.04,
+      "clearanceMm": 72.2,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Gables.004",
+      "overhangMm": 0,
+      "clearanceMm": 79.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Saucer",
+      "overhangMm": 0,
+      "clearanceMm": 130.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.052",
+      "overhangMm": 7.159,
+      "clearanceMm": 71.722,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Cup rim",
+      "overhangMm": 0,
+      "clearanceMm": 163.222,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate backing.003",
+      "overhangMm": 8.0,
+      "clearanceMm": 69.357,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Teapot",
+      "overhangMm": 18.0,
+      "clearanceMm": 19.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Iced sill.017",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.081",
+      "overhangMm": 0,
+      "clearanceMm": 95.909,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.091",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.503,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Iced sill.019",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.062",
+      "overhangMm": 0,
+      "clearanceMm": 97.679,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Eaves icing.008",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Curved shop glazing.002",
+      "overhangMm": 14.0,
+      "clearanceMm": 6.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Eaves icing.009",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.076",
+      "overhangMm": 1.0,
+      "clearanceMm": 108.887,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Iced sill.016",
+      "overhangMm": 7.2,
+      "clearanceMm": 60.2,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.086",
+      "overhangMm": 0,
+      "clearanceMm": 82.931,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Iced sill.018",
+      "overhangMm": 7.2,
+      "clearanceMm": 60.2,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.057",
+      "overhangMm": 0,
+      "clearanceMm": 84.701,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.067",
+      "overhangMm": 0,
+      "clearanceMm": 110.657,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate backing.002",
+      "overhangMm": 8.0,
+      "clearanceMm": 69.357,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Cream step.009",
+      "overhangMm": 9.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.072",
+      "overhangMm": 7.0,
+      "clearanceMm": 108.887,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Teapot lid",
+      "overhangMm": 18.0,
+      "clearanceMm": 35.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.082",
+      "overhangMm": 1.0,
+      "clearanceMm": 95.909,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.063",
+      "overhangMm": 0,
+      "clearanceMm": 97.679,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Display sill.002",
+      "overhangMm": 19.0,
+      "clearanceMm": 10.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.053",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.722,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window icing.018",
+      "overhangMm": 4.0,
+      "clearanceMm": 62.6,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.092",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.503,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chimney.002",
+      "overhangMm": 0,
+      "clearanceMm": 99.4,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window icing.016",
+      "overhangMm": 4.0,
+      "clearanceMm": 62.6,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.048",
+      "overhangMm": 7.159,
+      "clearanceMm": 71.722,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Teacup",
+      "overhangMm": 0,
+      "clearanceMm": 134.2,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window icing.017",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Sugar steam.001",
+      "overhangMm": 0,
+      "clearanceMm": 170.072,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.077",
+      "overhangMm": 7.5,
+      "clearanceMm": 108.887,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.087",
+      "overhangMm": 0,
+      "clearanceMm": 82.931,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window icing.019",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.058",
+      "overhangMm": 1.0,
+      "clearanceMm": 84.701,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Teapot handle",
+      "overhangMm": 15.4,
+      "clearanceMm": 21.788,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.068",
+      "overhangMm": 0,
+      "clearanceMm": 110.657,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Sugar steam.002",
+      "overhangMm": 0,
+      "clearanceMm": 170.072,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Iced door arch.004",
+      "overhangMm": 4.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.064",
+      "overhangMm": 1.0,
+      "clearanceMm": 97.679,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.078",
+      "overhangMm": 7.0,
+      "clearanceMm": 95.909,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.059",
+      "overhangMm": 7.5,
+      "clearanceMm": 84.701,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.069",
+      "overhangMm": 0,
+      "clearanceMm": 110.657,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate door.004",
+      "overhangMm": 7.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.049",
+      "overhangMm": 7.159,
+      "clearanceMm": 71.722,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window glass.017",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Chocolate square.088",
+      "overhangMm": 1.0,
+      "clearanceMm": 82.931,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Gable icing.009",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.815,
+      "highSign": false
+    },
+    {
+      "building": "tea",
+      "part": "Window glass.019",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket handle.002",
+      "overhangMm": 0,
+      "clearanceMm": 32.842,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets.005",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Candy basket.001",
+      "overhangMm": 0,
+      "clearanceMm": 24.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.012",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets.004",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.016",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.022",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Candy basket",
+      "overhangMm": 0,
+      "clearanceMm": 24.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.018",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket handle",
+      "overhangMm": 0,
+      "clearanceMm": 32.842,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets.002",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.011",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets.003",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.025",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.021",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.005",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.001",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Column.001",
+      "overhangMm": 0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.008",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets.011",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall counter",
+      "overhangMm": 0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.020",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.003",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.024",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Column.002",
+      "overhangMm": 0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.007",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.004",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets.009",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Column",
+      "overhangMm": 0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets.014",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets.010",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket handle.001",
+      "overhangMm": 0,
+      "clearanceMm": 32.842,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall roof",
+      "overhangMm": 10.0,
+      "clearanceMm": 110.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.014",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.010",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets.007",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.002",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets.012",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.015",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.006",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Candy basket.002",
+      "overhangMm": 0,
+      "clearanceMm": 24.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Column.003",
+      "overhangMm": 0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets.008",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets.013",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets.006",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.017",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.013",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.009",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Basket sweets.001",
+      "overhangMm": 0,
+      "clearanceMm": 30.2,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.023",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "hall",
+      "part": "Hall scallop.019",
+      "overhangMm": 11.0,
+      "clearanceMm": 102.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Iced sill.021",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Iced sill.023",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window icing.021",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window glass.020",
+      "overhangMm": 6.5,
+      "clearanceMm": 44.4,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window icing.023",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Eaves icing.010",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Eaves icing.011",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Gable icing.010",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.922,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant scallop.046",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant scallop.039",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant roof.006",
+      "overhangMm": 8.0,
+      "clearanceMm": 72.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window glass.022",
+      "overhangMm": 6.5,
+      "clearanceMm": 44.4,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant scallop.044",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant scallop.043",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Cream step.010",
+      "overhangMm": 16.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Walls.006",
+      "overhangMm": 0.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window mullion.043",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Iced sill.020",
+      "overhangMm": 8.5,
+      "clearanceMm": 38.4,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window mullion.047",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Iced sill.022",
+      "overhangMm": 8.5,
+      "clearanceMm": 38.4,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant scallop.042",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant scallop.049",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant ridge cap.007",
+      "overhangMm": 11.0,
+      "clearanceMm": 125.5,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant scallop.038",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Gable icing.011",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.922,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant ridge.003",
+      "overhangMm": 8.0,
+      "clearanceMm": 125.902,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Caramel handle.005",
+      "overhangMm": 11.2,
+      "clearanceMm": 19.8,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Post cap.011",
+      "overhangMm": 0,
+      "clearanceMm": 139.5,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window mullion.042",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window mullion.041",
+      "overhangMm": 8.3,
+      "clearanceMm": 53.4,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window mullion.046",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window mullion.045",
+      "overhangMm": 8.3,
+      "clearanceMm": 53.4,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant scallop.041",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant scallop.048",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant ridge cap.006",
+      "overhangMm": 11.0,
+      "clearanceMm": 125.5,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant scallop.037",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant roof.007",
+      "overhangMm": 8.0,
+      "clearanceMm": 72.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Chocolate door.005",
+      "overhangMm": 7.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Iced plinth.005",
+      "overhangMm": 3.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window icing.020",
+      "overhangMm": 4.5,
+      "clearanceMm": 41.4,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window glass.021",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window icing.022",
+      "overhangMm": 4.5,
+      "clearanceMm": 41.4,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Chimney.003",
+      "overhangMm": 0,
+      "clearanceMm": 103.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Gables.005",
+      "overhangMm": 0,
+      "clearanceMm": 79.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window mullion.040",
+      "overhangMm": 8.0,
+      "clearanceMm": 42.9,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window glass.023",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant scallop.040",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant scallop.047",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant scallop.036",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Fondant scallop.045",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Window mullion.044",
+      "overhangMm": 8.0,
+      "clearanceMm": 42.9,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Iced door arch.005",
+      "overhangMm": 4.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-3",
+      "part": "Cream step.011",
+      "overhangMm": 9.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Iced sill.025",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant ridge cap.008",
+      "overhangMm": 11.0,
+      "clearanceMm": 125.5,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Iced sill.027",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Post cap.012",
+      "overhangMm": 0,
+      "clearanceMm": 139.5,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window mullion.050",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window mullion.049",
+      "overhangMm": 8.3,
+      "clearanceMm": 58.5,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Cream step.013",
+      "overhangMm": 9.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant scallop.059",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Eaves icing.012",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant roof.009",
+      "overhangMm": 8.0,
+      "clearanceMm": 72.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Iced plinth.006",
+      "overhangMm": 3.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Cream step.012",
+      "overhangMm": 16.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window glass.025",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window mullion.048",
+      "overhangMm": 8.0,
+      "clearanceMm": 48.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant scallop.058",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Eaves icing.013",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant scallop.055",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant scallop.051",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Chocolate door.006",
+      "overhangMm": 7.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window glass.027",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window mullion.052",
+      "overhangMm": 8.0,
+      "clearanceMm": 48.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant roof.008",
+      "overhangMm": 8.0,
+      "clearanceMm": 72.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Gable icing.012",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.922,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Gable icing.013",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.922,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window mullion.053",
+      "overhangMm": 8.3,
+      "clearanceMm": 58.5,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant scallop.053",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Walls.007",
+      "overhangMm": 0.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Caramel handle.006",
+      "overhangMm": 11.2,
+      "clearanceMm": 19.8,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window mullion.054",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant scallop.054",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant scallop.057",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant scallop.050",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Iced door arch.006",
+      "overhangMm": 4.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window icing.027",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window glass.026",
+      "overhangMm": 6.5,
+      "clearanceMm": 49.5,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant ridge.004",
+      "overhangMm": 8.0,
+      "clearanceMm": 125.902,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Gables.006",
+      "overhangMm": 0,
+      "clearanceMm": 79.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window icing.025",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window glass.024",
+      "overhangMm": 6.5,
+      "clearanceMm": 49.5,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant scallop.052",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window mullion.055",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window icing.026",
+      "overhangMm": 4.5,
+      "clearanceMm": 46.5,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Chimney.004",
+      "overhangMm": 0,
+      "clearanceMm": 103.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Iced sill.026",
+      "overhangMm": 8.5,
+      "clearanceMm": 43.5,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant ridge cap.009",
+      "overhangMm": 11.0,
+      "clearanceMm": 125.5,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window mullion.051",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Iced sill.024",
+      "overhangMm": 8.5,
+      "clearanceMm": 43.5,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Window icing.024",
+      "overhangMm": 4.5,
+      "clearanceMm": 46.5,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant scallop.060",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant scallop.056",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-4",
+      "part": "Fondant scallop.061",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.121",
+      "overhangMm": 0,
+      "clearanceMm": 108.25,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window glass.028",
+      "overhangMm": 6.5,
+      "clearanceMm": 44.4,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Gable icing.014",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.864,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Walls.008",
+      "overhangMm": 0.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.131",
+      "overhangMm": 7.5,
+      "clearanceMm": 94.589,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window glass.030",
+      "overhangMm": 6.5,
+      "clearanceMm": 44.4,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.141",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.149,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.102",
+      "overhangMm": 7.0,
+      "clearanceMm": 85.033,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.112",
+      "overhangMm": 1.0,
+      "clearanceMm": 98.694,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window mullion.058",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Post cap.013",
+      "overhangMm": 0,
+      "clearanceMm": 139.5,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Caramel handle.007",
+      "overhangMm": 11.2,
+      "clearanceMm": 19.8,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.098",
+      "overhangMm": 7.178,
+      "clearanceMm": 71.372,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.108",
+      "overhangMm": 7.0,
+      "clearanceMm": 98.694,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.118",
+      "overhangMm": 1.0,
+      "clearanceMm": 112.355,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.127",
+      "overhangMm": 0,
+      "clearanceMm": 94.589,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.137",
+      "overhangMm": 7.5,
+      "clearanceMm": 80.928,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window mullion.062",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.113",
+      "overhangMm": 7.5,
+      "clearanceMm": 98.694,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window mullion.056",
+      "overhangMm": 8.0,
+      "clearanceMm": 42.9,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Iced plinth.007",
+      "overhangMm": 3.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.142",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.149,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.103",
+      "overhangMm": 0,
+      "clearanceMm": 85.033,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.122",
+      "overhangMm": 0,
+      "clearanceMm": 108.25,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window mullion.060",
+      "overhangMm": 8.0,
+      "clearanceMm": 42.9,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.132",
+      "overhangMm": 7.0,
+      "clearanceMm": 80.928,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window mullion.063",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Cream step.014",
+      "overhangMm": 16.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.099",
+      "overhangMm": 7.178,
+      "clearanceMm": 71.372,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.109",
+      "overhangMm": 0,
+      "clearanceMm": 98.694,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.119",
+      "overhangMm": 7.5,
+      "clearanceMm": 112.355,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.138",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.149,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.128",
+      "overhangMm": 0,
+      "clearanceMm": 94.589,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window mullion.059",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.123",
+      "overhangMm": 0,
+      "clearanceMm": 108.25,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window mullion.057",
+      "overhangMm": 8.3,
+      "clearanceMm": 53.4,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Gable icing.015",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.864,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Gables.007",
+      "overhangMm": 0,
+      "clearanceMm": 79.0,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.143",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.149,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.104",
+      "overhangMm": 0,
+      "clearanceMm": 85.033,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.133",
+      "overhangMm": 0,
+      "clearanceMm": 80.928,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window mullion.061",
+      "overhangMm": 8.3,
+      "clearanceMm": 53.4,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.114",
+      "overhangMm": 7.0,
+      "clearanceMm": 112.355,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.139",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.149,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Iced sill.029",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Iced sill.031",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Cream step.015",
+      "overhangMm": 9.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.100",
+      "overhangMm": 7.178,
+      "clearanceMm": 71.372,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Eaves icing.014",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate backing.005",
+      "overhangMm": 8.0,
+      "clearanceMm": 68.962,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.110",
+      "overhangMm": 0,
+      "clearanceMm": 98.694,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.129",
+      "overhangMm": 0,
+      "clearanceMm": 94.589,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Iced sill.030",
+      "overhangMm": 8.5,
+      "clearanceMm": 38.4,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate backing.004",
+      "overhangMm": 8.0,
+      "clearanceMm": 68.962,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Eaves icing.015",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.105",
+      "overhangMm": 0,
+      "clearanceMm": 85.033,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.134",
+      "overhangMm": 0,
+      "clearanceMm": 80.928,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.115",
+      "overhangMm": 0,
+      "clearanceMm": 112.355,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.124",
+      "overhangMm": 1.0,
+      "clearanceMm": 108.25,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Iced sill.028",
+      "overhangMm": 8.5,
+      "clearanceMm": 38.4,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.101",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.372,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window icing.030",
+      "overhangMm": 4.5,
+      "clearanceMm": 41.4,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.120",
+      "overhangMm": 7.0,
+      "clearanceMm": 108.25,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window icing.028",
+      "overhangMm": 4.5,
+      "clearanceMm": 41.4,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.130",
+      "overhangMm": 1.0,
+      "clearanceMm": 94.589,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.140",
+      "overhangMm": 7.5,
+      "clearanceMm": 71.149,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chimney.005",
+      "overhangMm": 0,
+      "clearanceMm": 103.0,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.111",
+      "overhangMm": 0,
+      "clearanceMm": 98.694,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.125",
+      "overhangMm": 7.5,
+      "clearanceMm": 108.25,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.135",
+      "overhangMm": 0,
+      "clearanceMm": 80.928,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window icing.029",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window icing.031",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Iced door arch.007",
+      "overhangMm": 4.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.096",
+      "overhangMm": 7.178,
+      "clearanceMm": 71.372,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.116",
+      "overhangMm": 0,
+      "clearanceMm": 112.355,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.106",
+      "overhangMm": 1.0,
+      "clearanceMm": 85.033,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window glass.029",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.107",
+      "overhangMm": 7.5,
+      "clearanceMm": 85.033,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.117",
+      "overhangMm": 0,
+      "clearanceMm": 112.355,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.126",
+      "overhangMm": 7.0,
+      "clearanceMm": 94.589,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.136",
+      "overhangMm": 1.0,
+      "clearanceMm": 80.928,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Window glass.031",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate door.007",
+      "overhangMm": 7.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-5",
+      "part": "Chocolate square.097",
+      "overhangMm": 7.178,
+      "clearanceMm": 71.372,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window mullion.069",
+      "overhangMm": 8.3,
+      "clearanceMm": 53.4,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.160",
+      "overhangMm": 0,
+      "clearanceMm": 114.16,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Iced sill.033",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.156",
+      "overhangMm": 0,
+      "clearanceMm": 99.76,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.169",
+      "overhangMm": 7.0,
+      "clearanceMm": 93.16,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.173",
+      "overhangMm": 7.5,
+      "clearanceMm": 93.16,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.165",
+      "overhangMm": 0,
+      "clearanceMm": 107.56,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.162",
+      "overhangMm": 0,
+      "clearanceMm": 114.16,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window mullion.066",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Iced sill.035",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Eaves icing.016",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window mullion.068",
+      "overhangMm": 8.0,
+      "clearanceMm": 42.9,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate backing.006",
+      "overhangMm": 8.0,
+      "clearanceMm": 68.5,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.147",
+      "overhangMm": 7.2,
+      "clearanceMm": 70.96,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.152",
+      "overhangMm": 0,
+      "clearanceMm": 85.36,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window icing.033",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window glass.035",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.172",
+      "overhangMm": 0,
+      "clearanceMm": 93.16,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Walls.009",
+      "overhangMm": 0.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Cream step.016",
+      "overhangMm": 16.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.151",
+      "overhangMm": 0,
+      "clearanceMm": 85.36,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.168",
+      "overhangMm": 7.5,
+      "clearanceMm": 107.56,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window mullion.064",
+      "overhangMm": 8.0,
+      "clearanceMm": 42.9,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window glass.033",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate door.008",
+      "overhangMm": 7.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.149",
+      "overhangMm": 7.0,
+      "clearanceMm": 85.36,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.145",
+      "overhangMm": 7.2,
+      "clearanceMm": 70.96,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.182",
+      "overhangMm": 7.5,
+      "clearanceMm": 70.735,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.178",
+      "overhangMm": 7.5,
+      "clearanceMm": 78.76,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.163",
+      "overhangMm": 7.5,
+      "clearanceMm": 114.16,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Gables.008",
+      "overhangMm": 0,
+      "clearanceMm": 79.0,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window icing.032",
+      "overhangMm": 4.5,
+      "clearanceMm": 41.4,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.167",
+      "overhangMm": 0,
+      "clearanceMm": 107.56,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.155",
+      "overhangMm": 0,
+      "clearanceMm": 99.76,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Gable icing.017",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.922,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.146",
+      "overhangMm": 7.2,
+      "clearanceMm": 70.96,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Iced sill.032",
+      "overhangMm": 8.5,
+      "clearanceMm": 38.4,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.171",
+      "overhangMm": 0,
+      "clearanceMm": 93.16,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.159",
+      "overhangMm": 7.0,
+      "clearanceMm": 114.16,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Caramel handle.008",
+      "overhangMm": 11.2,
+      "clearanceMm": 19.8,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.150",
+      "overhangMm": 0,
+      "clearanceMm": 85.36,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window mullion.067",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Eaves icing.017",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Gable icing.016",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.922,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window glass.032",
+      "overhangMm": 6.5,
+      "clearanceMm": 44.4,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.148",
+      "overhangMm": 7.5,
+      "clearanceMm": 70.96,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.144",
+      "overhangMm": 7.2,
+      "clearanceMm": 70.96,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.181",
+      "overhangMm": 7.5,
+      "clearanceMm": 70.735,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.177",
+      "overhangMm": 0,
+      "clearanceMm": 78.76,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window icing.035",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Cream step.017",
+      "overhangMm": 9.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.166",
+      "overhangMm": 0,
+      "clearanceMm": 107.56,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window glass.034",
+      "overhangMm": 6.5,
+      "clearanceMm": 44.4,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.154",
+      "overhangMm": 7.0,
+      "clearanceMm": 99.76,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window mullion.070",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window mullion.065",
+      "overhangMm": 8.3,
+      "clearanceMm": 53.4,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.179",
+      "overhangMm": 7.5,
+      "clearanceMm": 70.735,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.170",
+      "overhangMm": 0,
+      "clearanceMm": 93.16,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.158",
+      "overhangMm": 7.5,
+      "clearanceMm": 99.76,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.183",
+      "overhangMm": 7.5,
+      "clearanceMm": 70.735,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Post cap.014",
+      "overhangMm": 0,
+      "clearanceMm": 139.5,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.180",
+      "overhangMm": 7.5,
+      "clearanceMm": 70.735,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.153",
+      "overhangMm": 7.5,
+      "clearanceMm": 85.36,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.176",
+      "overhangMm": 0,
+      "clearanceMm": 78.76,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.164",
+      "overhangMm": 7.0,
+      "clearanceMm": 107.56,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window mullion.071",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Iced sill.034",
+      "overhangMm": 8.5,
+      "clearanceMm": 38.4,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.161",
+      "overhangMm": 0,
+      "clearanceMm": 114.16,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Window icing.034",
+      "overhangMm": 4.5,
+      "clearanceMm": 41.4,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.157",
+      "overhangMm": 0,
+      "clearanceMm": 99.76,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.174",
+      "overhangMm": 7.0,
+      "clearanceMm": 78.76,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate square.175",
+      "overhangMm": 0,
+      "clearanceMm": 78.76,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chimney.006",
+      "overhangMm": 0,
+      "clearanceMm": 103.0,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Iced door arch.008",
+      "overhangMm": 4.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Chocolate backing.007",
+      "overhangMm": 8.0,
+      "clearanceMm": 68.5,
+      "highSign": false
+    },
+    {
+      "building": "house-6",
+      "part": "Iced plinth.008",
+      "overhangMm": 3.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.188",
+      "overhangMm": 7.5,
+      "clearanceMm": 70.96,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window mullion.078",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window mullion.074",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.184",
+      "overhangMm": 7.2,
+      "clearanceMm": 70.96,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.194",
+      "overhangMm": 7.0,
+      "clearanceMm": 99.76,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.198",
+      "overhangMm": 7.5,
+      "clearanceMm": 99.76,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.190",
+      "overhangMm": 0,
+      "clearanceMm": 85.36,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Eaves icing.018",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.200",
+      "overhangMm": 0,
+      "clearanceMm": 114.16,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window icing.039",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Walls.010",
+      "overhangMm": 0.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.202",
+      "overhangMm": 0,
+      "clearanceMm": 114.16,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window glass.038",
+      "overhangMm": 6.5,
+      "clearanceMm": 49.5,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Iced sill.037",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.203",
+      "overhangMm": 7.5,
+      "clearanceMm": 114.16,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate backing.008",
+      "overhangMm": 8.0,
+      "clearanceMm": 68.5,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window icing.038",
+      "overhangMm": 4.5,
+      "clearanceMm": 46.5,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Iced sill.038",
+      "overhangMm": 8.5,
+      "clearanceMm": 43.5,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.210",
+      "overhangMm": 0,
+      "clearanceMm": 93.16,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.206",
+      "overhangMm": 0,
+      "clearanceMm": 107.56,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.220",
+      "overhangMm": 7.5,
+      "clearanceMm": 70.735,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.216",
+      "overhangMm": 0,
+      "clearanceMm": 78.76,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Post cap.015",
+      "overhangMm": 0,
+      "clearanceMm": 139.5,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Iced sill.036",
+      "overhangMm": 8.5,
+      "clearanceMm": 43.5,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.201",
+      "overhangMm": 0,
+      "clearanceMm": 114.16,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.204",
+      "overhangMm": 7.0,
+      "clearanceMm": 107.56,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.193",
+      "overhangMm": 7.5,
+      "clearanceMm": 85.36,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window glass.036",
+      "overhangMm": 6.5,
+      "clearanceMm": 49.5,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.208",
+      "overhangMm": 7.5,
+      "clearanceMm": 107.56,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.218",
+      "overhangMm": 7.5,
+      "clearanceMm": 78.76,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.187",
+      "overhangMm": 7.2,
+      "clearanceMm": 70.96,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.197",
+      "overhangMm": 0,
+      "clearanceMm": 99.76,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window icing.037",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.212",
+      "overhangMm": 0,
+      "clearanceMm": 93.16,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.222",
+      "overhangMm": 7.5,
+      "clearanceMm": 70.735,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.209",
+      "overhangMm": 7.0,
+      "clearanceMm": 93.16,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.205",
+      "overhangMm": 0,
+      "clearanceMm": 107.56,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.219",
+      "overhangMm": 7.5,
+      "clearanceMm": 70.735,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.215",
+      "overhangMm": 0,
+      "clearanceMm": 78.76,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window mullion.073",
+      "overhangMm": 8.3,
+      "clearanceMm": 58.5,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Cream step.019",
+      "overhangMm": 9.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Gable icing.019",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.922,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Iced sill.039",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.213",
+      "overhangMm": 7.5,
+      "clearanceMm": 93.16,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.186",
+      "overhangMm": 7.2,
+      "clearanceMm": 70.96,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window icing.036",
+      "overhangMm": 4.5,
+      "clearanceMm": 46.5,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Gables.009",
+      "overhangMm": 0,
+      "clearanceMm": 79.0,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.192",
+      "overhangMm": 0,
+      "clearanceMm": 85.36,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.207",
+      "overhangMm": 0,
+      "clearanceMm": 107.56,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window glass.039",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.217",
+      "overhangMm": 0,
+      "clearanceMm": 78.76,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chimney.007",
+      "overhangMm": 0,
+      "clearanceMm": 103.0,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Gable icing.018",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.922,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.196",
+      "overhangMm": 0,
+      "clearanceMm": 99.76,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window mullion.077",
+      "overhangMm": 8.3,
+      "clearanceMm": 58.5,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.223",
+      "overhangMm": 7.5,
+      "clearanceMm": 70.735,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.211",
+      "overhangMm": 0,
+      "clearanceMm": 93.16,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.221",
+      "overhangMm": 7.5,
+      "clearanceMm": 70.735,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Iced door arch.009",
+      "overhangMm": 4.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window glass.037",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.214",
+      "overhangMm": 7.0,
+      "clearanceMm": 78.76,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window mullion.072",
+      "overhangMm": 8.0,
+      "clearanceMm": 48.0,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Eaves icing.019",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate door.009",
+      "overhangMm": 7.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Cream step.018",
+      "overhangMm": 16.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.189",
+      "overhangMm": 7.0,
+      "clearanceMm": 85.36,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window mullion.079",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window mullion.075",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.185",
+      "overhangMm": 7.2,
+      "clearanceMm": 70.96,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.191",
+      "overhangMm": 0,
+      "clearanceMm": 85.36,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Iced plinth.009",
+      "overhangMm": 3.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.195",
+      "overhangMm": 0,
+      "clearanceMm": 99.76,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate backing.009",
+      "overhangMm": 8.0,
+      "clearanceMm": 68.5,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Window mullion.076",
+      "overhangMm": 8.0,
+      "clearanceMm": 48.0,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Chocolate square.199",
+      "overhangMm": 7.0,
+      "clearanceMm": 114.16,
+      "highSign": false
+    },
+    {
+      "building": "house-7",
+      "part": "Caramel handle.009",
+      "overhangMm": 11.2,
+      "clearanceMm": 19.8,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window icing.043",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window glass.042",
+      "overhangMm": 6.5,
+      "clearanceMm": 44.4,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Gable icing.020",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.922,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Eaves icing.021",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant ridge.005",
+      "overhangMm": 8.0,
+      "clearanceMm": 125.902,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant scallop.070",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Iced door arch.010",
+      "overhangMm": 4.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Cream step.021",
+      "overhangMm": 9.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Iced sill.041",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant scallop.064",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant scallop.067",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant roof.010",
+      "overhangMm": 8.0,
+      "clearanceMm": 72.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Iced sill.043",
+      "overhangMm": 8.5,
+      "clearanceMm": 33.3,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Cream step.020",
+      "overhangMm": 16.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window mullion.083",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant scallop.063",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Iced plinth.010",
+      "overhangMm": 3.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Eaves icing.020",
+      "overhangMm": 3.0,
+      "clearanceMm": 72.402,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant scallop.072",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Iced sill.040",
+      "overhangMm": 8.5,
+      "clearanceMm": 38.4,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant ridge cap.011",
+      "overhangMm": 11.0,
+      "clearanceMm": 125.5,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant scallop.066",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window mullion.087",
+      "overhangMm": 8.3,
+      "clearanceMm": 48.3,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Iced sill.042",
+      "overhangMm": 8.5,
+      "clearanceMm": 38.4,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Gable icing.021",
+      "overhangMm": 4.0,
+      "clearanceMm": 70.922,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Gables.010",
+      "overhangMm": 0,
+      "clearanceMm": 79.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Caramel handle.010",
+      "overhangMm": 11.2,
+      "clearanceMm": 19.8,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant scallop.068",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window mullion.082",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window mullion.086",
+      "overhangMm": 8.0,
+      "clearanceMm": 37.8,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window mullion.081",
+      "overhangMm": 8.3,
+      "clearanceMm": 53.4,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant ridge cap.010",
+      "overhangMm": 11.0,
+      "clearanceMm": 125.5,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window mullion.085",
+      "overhangMm": 8.3,
+      "clearanceMm": 53.4,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Post cap.016",
+      "overhangMm": 0,
+      "clearanceMm": 139.5,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant scallop.074",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant roof.011",
+      "overhangMm": 8.0,
+      "clearanceMm": 72.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window mullion.080",
+      "overhangMm": 8.0,
+      "clearanceMm": 42.9,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant scallop.075",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window glass.041",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window mullion.084",
+      "overhangMm": 8.0,
+      "clearanceMm": 42.9,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window glass.043",
+      "overhangMm": 6.5,
+      "clearanceMm": 39.3,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Chimney.008",
+      "overhangMm": 0,
+      "clearanceMm": 103.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant scallop.071",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window icing.040",
+      "overhangMm": 4.5,
+      "clearanceMm": 41.4,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window glass.040",
+      "overhangMm": 6.5,
+      "clearanceMm": 44.4,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Chocolate door.010",
+      "overhangMm": 7.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant scallop.073",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window icing.042",
+      "overhangMm": 4.5,
+      "clearanceMm": 41.4,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant scallop.065",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Walls.011",
+      "overhangMm": 0.0,
+      "clearanceMm": -0.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Window icing.041",
+      "overhangMm": 4.5,
+      "clearanceMm": 36.3,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant scallop.062",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    },
+    {
+      "building": "house-8",
+      "part": "Fondant scallop.069",
+      "overhangMm": 11.0,
+      "clearanceMm": 67.0,
+      "highSign": false
+    }
+  ]
+}

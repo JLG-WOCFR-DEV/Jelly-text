@@ -12,10 +12,12 @@ import bpy, bmesh
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from candy_kit import (Palette, apply, clear_scene, cotton_tree, cylinder, finish, gumdrop, join_by_material,
                        licorice_bridge, point, render_previews, soft_box, striped_post, house, facade_variant)
+from town_signatures import shop_details, tower_details, hall_details, check_footprint
 
 ROOT = Path(__file__).resolve().parents[1]
 L = json.loads((ROOT / "assets" / "town" / "layout.json").read_text())
 PREVIEWS = "--previews" in sys.argv
+OUT = ROOT / (sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else "docs/verification/mini-ville-2026-10-18")
 clear_scene()
 pal = Palette()
 base, top = L["base"], L["base"]["top"]
@@ -90,7 +92,9 @@ def awning(b):
         stripe.rotation_euler = (math.radians(-28), 0, 0)
     soft_box("Shop window", (b["x"], top + .03, front + .002), (b["w"] * .6, .034, .005), pal.glass, .003)
 
+footprint_checks = []
 for b in L["buildings"]:
+    before = set(bpy.context.scene.objects)
     print("Authoring", b["id"], flush=True)
     kind, roof_mat = b["kind"], pal.chocolate if b["roof"] == "chocolate" else pal.fondant
     if kind == "hall":
@@ -99,6 +103,8 @@ for b in L["buildings"]:
                 striped_post(pal, "Column", b["x"] + sx * (b["w"] / 2 - .01), b["z"] + sz * (b["d"] / 2 - .01), top, .008, b["h"], 0, pitch=.05)
         soft_box("Hall roof", (b["x"], top + b["h"] + .008, b["z"]), (b["w"] + .02, .016, b["d"] + .02), roof_mat, .006)
         soft_box("Hall counter", (b["x"], top + .012, b["z"]), (b["w"] * .6, .024, .02), pal.licorice, .004)
+        hall_details(pal, b, top)
+        footprint_checks.extend(check_footprint(set(bpy.context.scene.objects) - before, b, top))
         continue
     if kind != "tower":
         house(pal, {**b, "ground": top, "roofRise": rise})
@@ -107,7 +113,7 @@ for b in L["buildings"]:
         soft_box("Plinth", (b["x"], top + .004, b["z"]), (b["w"] + .006, .008, b["d"] + .006), pal.cream_light, .002)
     if kind == "tower":
         crown = top + b["h"]
-        soft_box("Cornice", (b["x"], crown, b["z"]), (b["w"] + .01, .01, b["d"] + .01), pal.cream_light, .003)
+        soft_box("Cornice", (b["x"], crown - .004, b["z"]), (b["w"] + .01, .01, b["d"] + .01), pal.cream_light, .003)
         bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=b["w"] * .5, location=point(b["x"], crown + .005, b["z"]))
         dome = bpy.context.object
         mesh = bmesh.new(); mesh.from_mesh(dome.data)
@@ -119,30 +125,15 @@ for b in L["buildings"]:
         face_z = b["z"] + b["d"] / 2 + .002
         bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=.028, depth=.004, location=point(b["x"], top + b["h"] * .74, face_z))
         clock = bpy.context.object; clock.rotation_euler = (math.radians(90), 0, 0); finish(clock, "Clock face", pal.cream_light)
-        for length, angle in ((.018, 0), (.012, 1.9)):
-            hand = soft_box("Clock hand", (b["x"] + math.sin(angle) * length / 2, top + b["h"] * .74 + math.cos(angle) * length / 2, face_z + .003), (.003, length, .002), pal.chocolate, 0)
-            hand.rotation_euler = (0, -angle, 0)
         facade(b, door=True, windows=0)
-        for k in (.38, .56):
-            soft_box("Tower window", (b["x"], top + b["h"] * k, b["z"] + b["d"] / 2 + .003), (.014, .022, .004), pal.glass, .005)
+        tower_details(pal, b, top)
+        footprint_checks.extend(check_footprint(set(bpy.context.scene.objects) - before, b, top))
         continue
-    ridge = top + b["h"] + rise
-    if kind in ("bakery", "patisserie"):
-        awning(b)
-    if kind == "bakery":
-        for k in range(3):
-            bpy.ops.mesh.primitive_torus_add(major_radius=.006, minor_radius=.0035, location=point(b["x"] - .016 + k * .016, top + .02, b["z"] + b["d"] / 2 + .006))
-            finish(bpy.context.object, "Croissant", pal.pastry)
-    if kind == "patisserie":
-        cylinder("Cake", b["x"], ridge - .008, b["z"], .018, .016, pal.cream_light)
-        cylinder("Cake icing", b["x"], ridge + .006, b["z"], .019, .006, pal.fondant)
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10, radius=.008, location=point(b["x"], ridge + .02, b["z"]))
-        finish(bpy.context.object, "Cherry", pal.cane_red)
-    if kind == "tea":
-        cylinder("Teacup", b["x"], ridge - .004, b["z"], .02, .022, pal.cream_light)
-        cylinder("Saucer", b["x"], ridge - .007, b["z"], .03, .004, pal.cream_light)
-        bpy.ops.mesh.primitive_torus_add(major_radius=.009, minor_radius=.0025, location=point(b["x"] + .023, ridge + .008, b["z"]))
-        handle = bpy.context.object; handle.rotation_euler = (math.radians(90), 0, 0); finish(handle, "Cup handle", pal.cream_light)
+    shop_details(pal, b, top, rise)
+    footprint_checks.extend(check_footprint(set(bpy.context.scene.objects) - before, b, top))
+
+OUT.mkdir(parents=True, exist_ok=True)
+(OUT / "footprints.json").write_text(json.dumps({"parts": len(footprint_checks), "checks": footprint_checks}, indent=2) + "\n")
 
 # --- Fountain: rim, pool floor and pedestal (the glowing ghost statue is built by the app) --
 f = L["fountain"]
@@ -199,7 +190,7 @@ print(f"Town exported: {len(bpy.context.scene.objects)} material meshes, {polygo
 if PREVIEWS:
     level = L["river"]["level"]
     planes = [((s["x0"] + s["x1"]) / 2, level, (s["z0"] + s["z1"]) / 2, s["x1"] - s["x0"], s["z1"] - s["z0"]) for s in L["river"]["segments"]]
-    out = ROOT / (sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else "docs/verification/mini-ville-2026-10-18")
+    out = OUT
     views = {
         "trois-quarts": ((1.4, 1.25, 1.65), (0, .03, 0)), "dessus": ((0, 2.3, .001), (0, 0, 0)),
         "place": ((.25, .32, .3), (-.2, .07, -.24)),
@@ -208,5 +199,19 @@ if PREVIEWS:
         ids = ["house-8", "house-6", "house-1"]
         b = next(b for b in L["buildings"] if b["id"] == ids[variant])
         views[f"maison-{variant}"] = ((b["x"] + .17, top + .28, b["z"] + .38), (b["x"], top + .075, b["z"]))
+    for b in L["buildings"]:
+        if b["kind"] in ("bakery", "patisserie", "tea", "hall", "tower"):
+            height, distance, offset = .085, .50, .19
+            if b["kind"] == "tower":
+                height, distance, offset = .17, .78, .22
+            elif b["kind"] == "bakery":
+                height, distance, offset = .075, .52, .28
+            elif b["kind"] == "patisserie":
+                height, distance, offset = .10, .52, -.26
+            elif b["kind"] == "tea":
+                height, distance, offset = .10, .54, .19
+            views[b["id"]] = ((b["x"] + offset, top + height + .13, b["z"] + distance), (b["x"], top + height, b["z"]))
+    if "--view" in sys.argv:
+        views = {name: views[name] for name in sys.argv[sys.argv.index("--view") + 1].split(",")}
     render_previews(out, views, water_planes=planes, cpu="--cpu-previews" in sys.argv)
     print("Previews rendered")

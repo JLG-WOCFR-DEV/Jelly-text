@@ -197,11 +197,15 @@ def licorice_bridge(pal, cx, cz, bridge, deck_top, post_x, post_z, ground):
 
 
 def tube(name, coords, radius, mat):
+    closed = len(coords) > 2 and (Vector(coords[0]) - Vector(coords[-1])).length < 1e-7
+    if closed:
+        coords = coords[:-1]
     curve = bpy.data.curves.new(name, "CURVE"); curve.dimensions = "3D"
     spline = curve.splines.new("POLY"); spline.points.add(len(coords) - 1)
+    spline.use_cyclic_u = closed
     for p, co in zip(spline.points, coords):
         p.co = (*point(*co), 1)
-    curve.bevel_depth = radius; curve.bevel_resolution = 1; curve.use_fill_caps = True
+    curve.bevel_depth = radius; curve.bevel_resolution = 1; curve.use_fill_caps = not closed
     obj = bpy.data.objects.new(name, curve); bpy.context.collection.objects.link(obj)
     bpy.ops.object.select_all(action="DESELECT"); obj.select_set(True)
     bpy.context.view_layer.objects.active = obj; bpy.ops.object.convert(target="MESH")
@@ -232,7 +236,7 @@ def facade_variant(identifier):
     return sum((i + 1) * ord(c) for i, c in enumerate(identifier)) % 3
 
 
-def window(pal, x, y, z, arched=False, turn=0):
+def window(pal, x, y, z, arched=False, turn=0, scale=1):
     before = set(bpy.context.scene.objects)
     if arched:
         arch("Window icing", x, y - .013, z, .024, .03, .005, pal.cream_light)
@@ -243,9 +247,11 @@ def window(pal, x, y, z, arched=False, turn=0):
     for k, size in enumerate(((.002, .023, .002), (.019, .002, .002))):
         soft_box("Window mullion", (x, y, z + .005 + k * .0003), size, pal.cream_light, .0004)
     soft_box("Iced sill", (x, y - .014, z + .002), (.028, .004, .009), pal.cream_light, .001)
-    if turn:
+    if turn or scale != 1:
         origin = Vector(point(x, 0, z))
-        matrix = Matrix.Translation(origin) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Translation(-origin)
+        pivot = Vector(point(x, y, z))
+        matrix = (Matrix.Translation(origin) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Translation(-origin)
+                  @ Matrix.Translation(pivot) @ Matrix.Scale(scale, 4) @ Matrix.Translation(-pivot))
         for obj in set(bpy.context.scene.objects) - before:
             obj.matrix_world = matrix @ obj.matrix_world
 
@@ -309,7 +315,8 @@ def house(pal, b):
             sphere("Fondant ridge cap", (x, top + h + rise - .0015, z + side * (d / 2 + .008)), (.003,) * 3, pal.fondant)
     for face in (-1, 1):
         tube("Gable icing", [(x - w / 2, top + h - .012, z + face * (d / 2 + .001)), (x, top + h + rise - .012, z + face * (d / 2 + .001)), (x + w / 2, top + h - .012, z + face * (d / 2 + .001))], .003, pal.cream_light)
-    door_x = x + (variant - 1) * .012
+    shop = b["kind"] in ("bakery", "patisserie", "tea")
+    door_x = x - w * .32 if shop else x + (variant - 1) * .012
     arch("Iced door arch", door_x, top, front + .001, .032, .054, .006, pal.cream_light)
     arch("Chocolate door", door_x, top, front + .005, .026, .048, .004, pal.chocolate)
     sphere("Caramel handle", (door_x + .008, top + .022, front + .009), (.0022, .0022, .0022), pal.caramel)
@@ -317,10 +324,11 @@ def house(pal, b):
     for depth, height in ((.016, .001), (.009, .002)):
         soft_box("Cream step", (door_x, top + height / 2, front + depth / 2), (.039, height, depth), pal.cream_light, .0003)
     for sx in (-1, 1):
-        window(pal, x + sx * w * .35, top + h * (.64 if variant != 2 else .7), front + .002, variant == 1)
+        window(pal, x + sx * w * .35, top + (.073 if shop else h * (.64 if variant != 2 else .7)), front + .002, variant == 1, scale=.8 if shop else 1)
         window(pal, x + sx * (w / 2 + .002), top + h * .58, z, variant != 0, sx * math.pi / 2)
     if b["kind"] in ("house", "tea"):
-        striped_post(pal, "Chimney", x + w * .22, z - d * .2, top + h + rise * .4, .009, .045, .010, pitch=.03)
+        cx, cz, lift = (-.34, -.34, .32) if b["kind"] == "tea" else (.22, -.2, .4)
+        striped_post(pal, "Chimney", x + w * cx, z + d * cz, top + h + rise * lift, .009, .045, .010, pitch=.03)
     return variant
 
 
