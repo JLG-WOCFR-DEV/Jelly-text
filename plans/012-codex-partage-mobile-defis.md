@@ -131,7 +131,7 @@
 | --- | --- | --- |
 | `swim` | « Nager six secondes » | 6 s **cumulées** de nage (`world.swimming(body)`) dans une session ; ajouter `swimming: boolean` à `ChallengeSnapshot` |
 | `haul` | « Sortir de l'eau par la margelle » | un instant de nage suivi, moins de 1 s plus tard, d'un appui sur la margelle (`overCoping` et `basinFootprint`, exportés par `src/physics/water.ts`, avec les pieds à ±6 mm de `BASIN.rim`) |
-| `wave` | « Surfer une vague » | nage pendant que la machine est en Houle ou Tempête et que la mascotte monte de plus de 1,5 cm en 0,4 s ; ajouter `waveMode` et l'historique nécessaire dans le tracker, sans horloge murale |
+| `wave` | « Surfer une vague » | nage pendant que la machine est en Houle ou Tempête et que la mascotte monte d’au moins 4 mm en 0,4 s (critère modifié par le propriétaire le 18 octobre, reprise 015) ; ajouter `waveMode` et l'historique nécessaire dans le tracker, sans horloge murale |
 
 **Célébration.**
 - Quand le dernier défi est validé : le toast « Tous les défis réussis ! » ; dans la carte, une bannière « Bravo, tu connais tout le salon. » ; une pluie de 24 confettis CSS (particules de couleurs `COLOR_OPTIONS`, 1,6 s, `pointer-events: none`). Absente en mouvement réduit.
@@ -222,8 +222,10 @@
 | --- | --- | --- | --- |
 | 0 — Accessibilité | Fait ; annonce vidéo raccordée au lot 1 | f25409d | [a11y-live](../docs/verification/a11y-live-2026-10-18/README.md) |
 | 1 — Partage | Fait | ec67838 | [partage](../docs/verification/partage-2026-10-18/README.md) |
-| 2 — Joystick | Fait après autorisation : stick tactile, vitesse ×3,95, vibrations directes, Chrome/CPU/check et cinq recettes verts | Lot A (ce commit) | [joystick](../docs/verification/joystick-2026-10-18/README.md) |
-| 3 — Défis du bassin | Fait au seuil autorisé ≥4 mm : trois mascottes positives, eau calme négative, dix défis et célébration ; Chrome/CPU/check et cinq recettes verts | Lot B (ce commit) | [défis-bassin](../docs/verification/defis-bassin-2026-10-18/README.md) |
-| 4 — Verre allégé | Fait après autorisation : verre opaque sans flou en Éco résolu, vidéo 3/6 Mbit/s ; Chrome/CPU/check et cinq recettes verts | Lot C (ce commit) | [verre-allégé](../docs/verification/verre-allege-2026-10-18/README.md) |
-| 5 — Lien de composition | Fait | Ce commit | [lien-composition](../docs/verification/lien-composition-2026-10-18/README.md) |
+| 2 — Joystick | Fait après autorisation : stick tactile, vitesse ×3,95, vibrations directes, Chrome/CPU/check et cinq recettes verts | e5b7ea7 | [joystick](../docs/verification/joystick-2026-10-18/README.md) |
+| 3 — Défis du bassin | Fait au seuil autorisé ≥4 mm : trois mascottes positives, eau calme négative, dix défis et célébration ; Chrome/CPU/check et cinq recettes verts | f649f1a | [défis-bassin](../docs/verification/defis-bassin-2026-10-18/README.md) |
+| 4 — Verre allégé | Fait après autorisation : verre opaque sans flou en Éco résolu, vidéo 3/6 Mbit/s ; Chrome/CPU/check et cinq recettes verts | 2ad1b2b | [verre-allégé](../docs/verification/verre-allege-2026-10-18/README.md) |
+| 5 — Lien de composition | Fait | 1f83eff | [lien-composition](../docs/verification/lien-composition-2026-10-18/README.md) |
 | 6 — Alléger le runtime | Reporté après fusion | — | Décision du propriétaire : hors de cette exécution |
+
+Bilan de la reprise 015 : [recette consolidée](../docs/verification/015-bilan/README.md), lot F (ce commit). Aucune extraction du runtime au lot 6, toujours reporté.
