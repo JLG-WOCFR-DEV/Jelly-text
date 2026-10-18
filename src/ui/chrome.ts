@@ -146,6 +146,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
 
   const toolbarUi = mountToolbar(app, {
     run, onError: reportError, extraBusy: () => gpuCheckPending,
+    announce: text => announcer.say(text),
     onModeChange: mode => { mascotUi.setMode(mode); padMode = mode; options.onModeChange?.(mode); render(app.getState()); }, onBounce: options.onBounce, onExploreReturn: options.onExploreReturn,
     onAddOpen: () => helpUi?.close(),
     onSceneTextInput: options.onSceneTextInput,
@@ -612,6 +613,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       helpUi.close();
       return true;
     },
+    closeDecor() { return toolbarUi.closeDecor(); },
     setToolMode(mode: InteractionMode) { toolbarUi.setMode(mode); mascotUi.setMode(mode); padMode = mode; render(app.getState()); },
     setMascotFaces(faces: readonly { id: string; situation: FaceSituation }[]) { mascotUi.setFaces(faces); },
     /** Opens the colour menu for an object the runtime has already selected. */

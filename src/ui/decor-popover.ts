@@ -10,6 +10,7 @@ export type DecorPopoverOptions = {
   onError?: (error: unknown) => void;
   onOpen?: () => void;
   busy?: () => boolean;
+  announce?: (text: string) => void;
 };
 
 export type DecorPopoverHandle = {
@@ -35,6 +36,12 @@ const PLACES: ReadonlyArray<{ value: FloorKind; label: string }> = [
 /** Without a chosen hour the decor keeps its studio light, shown as early afternoon. */
 const STUDIO_HOUR = 15;
 
+export function describeHour(hour: number): string {
+  const h = hour % 24;
+  const sky = h >= 21 || h <= 5 ? "la nuit est tombée : la statue brille" : h >= 18 ? "le soleil se couche" : h < 11 ? "le jour se lève" : "il fait jour";
+  return `${formatHour(hour)}, ${sky}.`;
+}
+
 /** « Décor » next to Incarner: where the scene takes place, and at what time of day. */
 export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): DecorPopoverHandle {
   const { run, onError } = options;
@@ -43,6 +50,17 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
   panel.setAttribute("aria-label", "Décor"); panel.hidden = panel.inert = true;
   let trigger: HTMLElement | null = null;
   let latest = app.getState();
+  const choose = async (command: AppCommand, finish: boolean) => {
+    const before = app.getState().document;
+    const result = await run(command);
+    if (result.ok) {
+      const after = app.getState().document;
+      if (command.type === "setFloor" && after.floor !== before.floor) options.announce?.(`Décor : ${PLACES.find(place => place.value === after.floor)!.label}.`);
+      if (command.type === "setLight" && after.light.hour !== before.light.hour) options.announce?.(describeHour(after.light.hour!));
+      if (finish) close(true);
+    }
+    return result;
+  };
 
   const head = el("div", "add-head");
   const closeButton = createIconButton("Fermer le décor", "close", () => { close(true); }, onError);
@@ -51,7 +69,7 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
   const places = el("div", "decor-places");
   places.setAttribute("role", "radiogroup"); places.setAttribute("aria-label", "Lieu");
   const placeButtons = PLACES.map(place => {
-    const button = createButton(place.label, () => run({ type: "setFloor", floor: place.value }), onError);
+    const button = createButton(place.label, () => choose({ type: "setFloor", floor: place.value }, true), onError);
     button.classList.add("decor-choice"); button.dataset.testid = `decor-${place.value}`; button.dataset.place = place.value;
     button.setAttribute("role", "radio");
     places.append(button);
@@ -62,18 +80,45 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
   const moments = el("div", "decor-moments");
   moments.setAttribute("role", "radiogroup"); moments.setAttribute("aria-label", "Moment de la journée");
   const momentButtons = DAY_MOMENTS.map(moment => {
-    const button = createButton(moment.label, () => run({ type: "setLight", value: { hour: moment.hour } }), onError);
+    const button = createButton(moment.label, () => choose({ type: "setLight", value: { hour: moment.hour } }, true), onError);
     button.classList.add("decor-choice"); button.dataset.testid = `decor-hour-${moment.id}`;
     button.setAttribute("role", "radio");
     moments.append(button);
     return button;
   });
+  function radioKeys(group: HTMLElement, buttons: HTMLButtonElement[], command: (index: number) => AppCommand): void {
+    group.addEventListener("keydown", event => {
+      const enabled = buttons.filter(button => !button.disabled);
+      const index = enabled.indexOf(document.activeElement as HTMLButtonElement);
+      if (index < 0 || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", " ", "Enter"].includes(event.key)) return;
+      event.preventDefault(); event.stopPropagation();
+      if (event.key === " " || event.key === "Enter") { enabled[index]!.click(); return; }
+      const next = event.key === "Home" ? 0 : event.key === "End" ? enabled.length - 1 : (index + (["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 1) + enabled.length) % enabled.length;
+      const button = enabled[next]!;
+      button.focus({ preventScroll: true });
+      void choose(command(buttons.indexOf(button)), false).catch(onError);
+    });
+  }
+  radioKeys(places, placeButtons, index => ({ type: "setFloor", floor: PLACES[index]!.value }));
+  radioKeys(moments, momentButtons, index => ({ type: "setLight", value: { hour: DAY_MOMENTS[index]!.hour } }));
+  const rove = (buttons: HTMLButtonElement[]) => {
+    const entry = buttons.find(button => !button.disabled && button.getAttribute("aria-checked") === "true") ?? buttons.find(button => !button.disabled);
+    for (const button of buttons) button.tabIndex = button === entry ? 0 : -1;
+  };
   let transaction: TransactionId | null = null, closing = false;
+  let gestureHour: number | undefined;
   const endGesture = async (cancel: boolean) => {
     const id = transaction; transaction = null;
     if (!id) return;
     closing = true;
-    try { if (cancel) await app.cancelTransaction(id); else await app.commitTransaction(id); } finally { closing = false; }
+    try {
+      if (cancel) await app.cancelTransaction(id);
+      else {
+        await app.commitTransaction(id);
+        const accepted = app.getState().document.light.hour;
+        if (accepted !== undefined && accepted !== gestureHour) options.announce?.(describeHour(accepted));
+      }
+    } finally { closing = false; }
   };
   const hour = createParameterSlider({
     definition: { id: "hour", label: "Réglage fin", min: 0, max: 24, step: .25, format: formatHour },
@@ -81,7 +126,8 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
     onError,
     async onBegin() {
       if (transaction || closing) return;
-      await admitObjectTransaction({ whenIdle: () => app.whenIdle(), stillHeld: () => !closing && !transaction, begin: () => (transaction = app.beginTransaction("Changer l’heure")) });
+      gestureHour = app.getState().document.light.hour;
+      await admitObjectTransaction({ whenIdle: () => app.whenIdle(), stillHeld: () => !panel.hidden && !closing && !transaction, begin: () => (transaction = app.beginTransaction("Changer l’heure")) });
     },
     onPreview: value => run({ type: "setLight", value: { hour: value } }),
     onCommit: () => endGesture(false),
@@ -108,6 +154,8 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
   function close(focus = false): boolean {
     if (panel.hidden) return false;
     panel.hidden = panel.inert = true;
+    hour.abort();
+    void endGesture(true).catch(onError);
     trigger?.setAttribute("aria-expanded", "false");
     if (focus) trigger?.focus({ preventScroll: true });
     window.dispatchEvent(new Event("resize"));
@@ -129,12 +177,19 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
       button.setAttribute("aria-checked", String(current)); button.classList.toggle("is-current", current);
       button.disabled = !lightOn;
     }
+    rove(placeButtons); rove(momentButtons);
     if (!hour.isEditing()) hour.render({ value: chosen ?? STUDIO_HOUR, mixed: false, enabled: lightOn });
   }
   render(latest);
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === "Escape" && !event.defaultPrevented && close(true)) {
+      event.preventDefault(); event.stopPropagation();
+    }
+  };
+  window.addEventListener("keydown", onKey);
 
   return {
     panel, open, close, isOpen, render,
-    dispose() { void endGesture(true); hour.dispose(); },
+    dispose() { window.removeEventListener("keydown", onKey); void endGesture(true); hour.dispose(); },
   };
 }

@@ -153,8 +153,8 @@
 
 | Lot | État | Commit | Recette |
 | --- | --- | --- | --- |
-| F0 — Lanceur de recettes | Livré : 9 recettes vertes, sorties temporaires | ce commit | [F0](../docs/verification/finitions-F0-2026-10-18/README.md) |
-| F1 — Décor accessible | À faire | | |
+| F0 — Lanceur de recettes | Livré : 9 recettes vertes, sorties temporaires | `4c47c11` | [F0](../docs/verification/finitions-F0-2026-10-18/README.md) |
+| F1 — Décor accessible | Livré : 25 assertions et recette clavier vertes | ce commit | [F1](../docs/verification/finitions-F1-2026-10-18/README.md) |
 | F2 — Aide, indice, défi de nuit | À faire | | |
 | F3 — Objets au changement de décor | À faire | | |
 | F4 — Première visite légère | À faire | | |

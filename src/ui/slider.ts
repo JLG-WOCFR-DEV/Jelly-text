@@ -62,6 +62,7 @@ export function createParameterSlider(options: ParameterSliderOptions): Paramete
 
   let editing = false;
   let starting: Promise<void> | null = null;
+  let generation = 0;
   let mixed = false;
   const cleanups: (() => void)[] = [];
 
@@ -75,10 +76,11 @@ export function createParameterSlider(options: ParameterSliderOptions): Paramete
     if (restart || control.disabled) return Promise.resolve();
     if (editing) return Promise.resolve();
     if (starting) return starting;
+    const admitted = generation;
     starting = waitForIdle()
       .then(() => onBegin())
       .then(() => {
-        if (control.disabled) return;
+        if (control.disabled || admitted !== generation) return;
         mixed = false;
         editing = true;
       });
@@ -123,7 +125,9 @@ export function createParameterSlider(options: ParameterSliderOptions): Paramete
     });
   };
   const onChange = (): void => {
-    if (!restart) finish(false);
+    // Native keyboard ranges emit input and change in the same event turn.
+    // Let admission and the input preview enqueue before committing the gesture.
+    if (!restart) void Promise.resolve(starting).then(() => finish(false)).catch(onError);
   };
   const onPointerCancel = (): void => {
     finish(true);
@@ -179,6 +183,7 @@ export function createParameterSlider(options: ParameterSliderOptions): Paramete
       return editing || starting !== null;
     },
     abort() {
+      generation++;
       finish(true);
     },
   };

@@ -579,6 +579,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   input.slurp=()=>dispatch({type:"deleteSelection"});input.undo=()=>dispatch({type:"undo"});input.redo=()=>dispatch({type:"redo"});
   input.onEscape=()=>{
     if(ui?.closeHelp())return;
+    if(ui?.closeDecor())return;
     if(input.mode==="explore"){explorer.leave();ui?.setToolMode("move");input.setMode("move");return;}
     const transaction=app.getState().presentation.transaction;if(transaction)void app.cancelTransaction(transaction.id);else dispatch({type:"openPanel",panel:null});
   };

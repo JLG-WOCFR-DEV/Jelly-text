@@ -17,6 +17,7 @@ export type ToolbarOptions = {
   onExploreReturn?: () => void;
   onAddOpen?: () => void;
   onSceneTextInput?: (signal: SceneTextSignal) => void;
+  announce?: (text: string) => void;
 };
 export type ToolbarHandle = {
   element: HTMLElement;
@@ -27,6 +28,7 @@ export type ToolbarHandle = {
   setMode(mode: InteractionMode): void;
   focusCapture(): void;
   closeAdd(): boolean;
+  closeDecor(): boolean;
   setDraftStatus(status: "saved" | "pending" | "unavailable"): void;
 };
 
@@ -62,7 +64,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   move.dataset.testid = "tool-move";
   bounce.dataset.testid = "tool-bounce"; explore.dataset.testid = "tool-explore"; home.dataset.testid = "tool-explore-return";
   // Where and when: the decor and the time of day, one tap away from playing.
-  const decorPanel = mountDecorPopover(app, { run, onError, busy: () => options.extraBusy?.() === true, onOpen: () => { closeAdd(false); more.close(false); void run({ type: "openPanel", panel: null }); } });
+  const decorPanel = mountDecorPopover(app, { run, onError, announce: options.announce, busy: () => options.extraBusy?.() === true, onOpen: () => { closeAdd(false); more.close(false); options.onAddOpen?.(); void run({ type: "openPanel", panel: null }); } });
   const decor = createIconButton("Décor et heure de la journée", "decor", () => { if (!decorPanel.close(true)) decorPanel.open(decor); }, onError);
   decor.dataset.testid = "tool-decor"; decor.setAttribute("aria-controls", "jelly-decor"); decor.setAttribute("aria-expanded", "false");
   tools.append(move, explore, decor, bounce, home);
@@ -89,7 +91,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
       // The narrowest phones also hand Rétablir to the menu (see the 360 px rule in style.css).
       ...(window.innerWidth <= 360 ? [{ id: "redo", label: "Rétablir", disabled: redo.disabled, onSelect: () => redo.click() }] : []),
       { id: "bounce", label: "Rebondir", hint: typeof matchMedia === "function" && matchMedia("(any-pointer: coarse)").matches ? undefined : "Espace", disabled: bounce.disabled, onSelect: () => bounce.click() },
-      { id: "decor", label: "Décor et heure", onSelect: () => decorPanel.open(decor) },
+      { id: "decor", label: "Décor et heure", onSelect: () => decorPanel.open(more.trigger) },
       { id: "frame", label: "Tout cadrer", disabled: frame.disabled, onSelect: () => frame.click() },
       ...(mode === "explore" ? [{ id: "home", label: "Revenir au départ", disabled: home.disabled, onSelect: () => home.click() }] : []),
       { id: "help", label: "Aide", onSelect: () => element.querySelector<HTMLButtonElement>('[data-testid="open-help"]')?.click() },
@@ -234,7 +236,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     if (panel.hidden) return false;
     setAddOpen(false); if (focus) add.focus({ preventScroll: true }); return true;
   }
-  const outside = (event: PointerEvent) => { if (event.target instanceof Node && !element.contains(event.target)) { closeAdd(false); decorPanel.close(false); } };
+  const outside = (event: PointerEvent) => { if (event.target instanceof Node && !element.contains(event.target)) { closeAdd(false); if (decorPanel.close(true)) event.preventDefault(); } };
   document.addEventListener("pointerdown", outside);
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "Escape" && (closeAdd(true) || decorPanel.close(true))) { event.preventDefault(); event.stopPropagation(); }
@@ -296,7 +298,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     settings.setAttribute("aria-expanded", String(state.presentation.panel !== null));
   }
   render(latest);
-  return { element, capture, settings, render, closeAdd,
+  return { element, capture, settings, render, closeAdd, closeDecor: () => decorPanel.close(true),
     setDraftStatus(status) {
       draftStatus.dataset.status = status;
       draftStatus.textContent = status === "saved" ? "Sauvegardé ici" : status === "pending" ? "Sauvegarde…" : "Sauvegarde indisponible";
