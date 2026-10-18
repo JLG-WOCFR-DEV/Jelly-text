@@ -86,6 +86,26 @@
   },
   "roofRise": 0.045,
   "wallHeight": 0.085,
+  "roofDecor": {
+    "cake": {
+      "radius": 0.021,
+      "height": 0.062
+    },
+    "tea": {
+      "saucerRadius": 0.042,
+      "saucerHeight": 0.0056,
+      "cupRadius": 0.028,
+      "cupBottom": 0.0042,
+      "cupHeight": 0.0308,
+      "teaRadius": 0.023,
+      "teaBottom": 0.0351,
+      "teaHeight": 0.001
+    },
+    "dome": {
+      "base": 0.005,
+      "radiusRatio": 0.5
+    }
+  },
   "buildings": [
     {
       "id": "house-1",

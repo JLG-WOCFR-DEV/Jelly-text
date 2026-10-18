@@ -81,4 +81,23 @@ TOWN.fences.forEach((f, i) => {
 });
 assert(townSupports.filter(s => s.id.startsWith("town:fence-")).length === 25, "all five fence spans per garden have bench-style collision");
 assert(townSupports.filter(s => s.id.startsWith("town:lamp-")).length === 12, "lamp feet, poles and globes have their own supports");
+// Roof ornaments: actual static contacts and independently computed authored heights.
+const patisserie=TOWN.buildings.find(b=>b.kind==="patisserie")!,tea=TOWN.buildings.find(b=>b.kind==="tea")!;
+const cake=townSupports.filter(s=>s.id.startsWith("town:patisserie-cake"));
+const cup=townSupports.filter(s=>["town:tea-saucer","town:tea-cup","town:tea-surface"].includes(s.id));
+assert(cake.length===3&&cup.length===3,"cake tiers, saucer, cup and tea all have cylindrical supports");
+function drop(x:number,z:number){
+ const world=new JellyWorld(),body=world.spawnBlob("blueberry",true)!;
+ body.mascot=true;body.mascotShape="ghost";body.config.fusionMode="off";body.cage=body.makeCage();
+ body.px=x;body.pz=z;body.py=.48;world.solids=sceneSolids(doc);world.setWaters(sceneWaters(doc));
+ for(let i=0;i<480;i++)world.step(null,false);
+ return {feet:body.py-bodyHalfHeight(body.toSample()),x:body.px,z:body.pz,grounded:world.grounded(body)};
+}
+const cakePose=drop(patisserie.x,patisserie.z);
+assert(cakePose.grounded&&Math.abs(cakePose.feet-.25266)<.002,`a real mascot lands on the cake upper tier at the authored height: ${JSON.stringify(cakePose)}`);
+const saucerPose=drop(tea.x+.035,tea.z);
+assert(saucerPose.grounded&&Math.abs(saucerPose.feet-.2006)<.002,`a real mascot can rest on the saucer outside the cup: ${JSON.stringify(saucerPose)}`);
+const cupPose=drop(tea.x,tea.z);
+assert(cupPose.grounded&&Math.abs(cupPose.feet-.2311)<.002,"the tea surface carries a mascot inside the cup");
+console.log(JSON.stringify({kind:"roof-collisions",cakePose,saucerPose,cupPose}));
 console.log(`verify-town: ${assertions} assertions passed`);

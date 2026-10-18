@@ -69,7 +69,7 @@ export function candySolids(): SolidBody[] {
 
 /** The mini-town's supports, from the same layout as its Blender model. */
 export function townSolids(): SolidBody[] {
-  const { base, bridge, bridges, buildings, fountain, roofRise, tree, trees, gumdrop, gumdrops, benches, bench, posts, fences, lamps } = TOWN;
+  const { base, bridge, bridges, buildings, fountain, roofRise, tree, trees, gumdrop, gumdrops, benches, bench, posts, fences, lamps, roofDecor } = TOWN;
   const furniture = "furniture" as const, top = base.top;
   const solids: SolidBody[] = townBanks().map((r, i) => ({ id: `town:bank-${i}`, kind: "block" as const, px: (r.x0 + r.x1) / 2, py: top / 2, pz: (r.z0 + r.z1) / 2, hx: (r.x1 - r.x0) / 2, hy: top / 2, hz: (r.z1 - r.z0) / 2, surface: furniture }));
   bridges.forEach(({ x, z }, i) => {
@@ -89,6 +89,23 @@ export function townSolids(): SolidBody[] {
     // A gabled roof: two ramps rising from the eaves to the ridge, which one can walk along.
     const eaves = top + b.h, quarter = b.w / 4;
     for (const side of [-1, 1] as const) solids.push({ id: `town:${b.id}-roof-${side < 0 ? "left" : "right"}`, kind: "ramp", px: b.x + side * quarter, py: eaves + roofRise / 2, pz: b.z, hx: quarter, hy: roofRise / 2, hz: b.d / 2, surface: furniture, ...(side > 0 ? { slope: -1 as const } : {}) });
+  }
+  // Shop ornaments use the same cylinders and bases as the authored roof decorations.
+  const ornament=(id:string,x:number,z:number,bottom:number,radius:number,height:number)=>solids.push({id,kind:"post",px:x,py:bottom+height/2,pz:z,hx:radius,hy:height/2,hz:radius,surface:furniture});
+  for(const b of buildings){
+    const ridge=top+b.h+roofRise;
+    if(b.kind==="patisserie"){
+      const {radius:r,height:h}=roofDecor.cake;
+      ornament("town:patisserie-cake-base",b.x,b.z,ridge,r,h*.58);
+      ornament("town:patisserie-cake-icing",b.x,b.z,ridge+h*.5,r*1.03,h*.16);
+      ornament("town:patisserie-cake-tier",b.x,b.z,ridge+h*.63,r*.72,h*.3);
+    }
+    if(b.kind==="tea"){
+      const c=roofDecor.tea;
+      ornament("town:tea-saucer",b.x,b.z,ridge,c.saucerRadius,c.saucerHeight);
+      ornament("town:tea-cup",b.x,b.z,ridge+c.cupBottom,c.cupRadius,c.cupHeight);
+      ornament("town:tea-surface",b.x,b.z,ridge+c.teaBottom,c.teaRadius,c.teaHeight);
+    }
   }
   // The fountain: a ring of rim stones, a pedestal and the statue of the ghost.
   const rimRadius = fountain.radius - fountain.rimThickness / 2, stones = 18;
