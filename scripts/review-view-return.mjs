@@ -1,6 +1,7 @@
+import {recipeOutput} from './recipe-output.mjs';
 import {createRequire} from 'node:module';import {mkdir,writeFile} from 'node:fs/promises';
 const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
-const out=process.argv[2]??'docs/verification/retour-scene-2026-10-16/view-before';await mkdir(out,{recursive:true});
+const out=process.argv[2]??recipeOutput('view-return');await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:false});const report={errors:[]};
 try{const page=await browser.newPage({viewport:{width:1280,height:860}});page.on('pageerror',e=>report.errors.push(String(e)));await page.goto('http://127.0.0.1:5273/scripts/review-view-return.html');
  await page.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});const help=page.getByTestId('help-dismiss');if(await help.isVisible())await help.click();await page.waitForTimeout(2500);

@@ -1,7 +1,8 @@
+import {recipeOutput} from './recipe-output.mjs';
 // Real Chrome: the candy-river diorama renders, a mascot wades in the flowing rose water and crosses the licorice bridge.
 import {createRequire} from 'node:module';import {mkdir,writeFile} from 'node:fs/promises';import {join} from 'node:path';
 const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
-const base=process.argv[2]??'http://127.0.0.1:5273/',out=process.argv[3]??'docs/verification/riviere-rose-2026-10-18';await mkdir(out,{recursive:true});
+const base=process.argv[2]??'http://127.0.0.1:5273/',out=process.argv[3]??recipeOutput('riviere');await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:false});const report={base,errors:[],steps:[]};
 const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 try{

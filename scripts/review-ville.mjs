@@ -1,3 +1,4 @@
+import {recipeOutput} from './recipe-output.mjs';
 // Chrome/WebGPU: the final town, real keyboard walks and repeatable frame windows.
 import {createRequire} from 'node:module';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
@@ -5,7 +6,7 @@ import {join} from 'node:path';
 import {townDocument,loadTownFixture,frameTownCamera,canvasState,walkTownTo} from './town-review-kit.mjs';
 import {TOWN_SCALE as K} from '../src/physics/town-layout.ts';
 const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
-const base=process.argv[2]??'http://127.0.0.1:5281/',out=process.argv[3]??'docs/verification/014-x5-recette';
+const base=process.argv[2]??'http://127.0.0.1:5281/',out=process.argv[3]??recipeOutput('ville');
 const layout=JSON.parse(await readFile(new URL('../assets/town/layout.json',import.meta.url),'utf8'));
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:false,args:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling']});

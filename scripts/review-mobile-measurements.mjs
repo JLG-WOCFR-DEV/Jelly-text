@@ -1,3 +1,4 @@
+import {recipeOutput} from './recipe-output.mjs';
 // Real 60 s protocol on a simulated viewport. This is functional QA, never phone performance.
 import {createRequire} from 'node:module';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
@@ -5,7 +6,7 @@ import {join} from 'node:path';
 const require=createRequire(import.meta.url);
 const {chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
 const base=process.argv[2]??'https://127.0.0.1:5274/';
-const out=process.argv[3]??'docs/verification/mobile-banc-2026-10-16';
+const out=process.argv[3]??recipeOutput('mobile-measurements');
 await mkdir(out,{recursive:true});
 const report={base,claim:'Contrôles et protocole sur desktop à 390 × 844, DPR 2 ; aucune mesure de téléphone.',errors:[],requests:[],steps:[]};
 const browser=await chromium.launch({channel:'chrome',headless:false});

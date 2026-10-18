@@ -1,9 +1,10 @@
+import {recipeOutput} from './recipe-output.mjs';
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 const require = createRequire(import.meta.url);
 const { chromium } = require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
-const out = 'docs/verification/lumiere-sol-2026-10-16'; await mkdir(out, { recursive: true });
+const out = process.argv[3] ?? recipeOutput('ground-light'); await mkdir(out, { recursive: true });
 const report = { steps: [], errors: [], phaseMethod: 'Controlled BreathStyle cycle shared by skin and light; live clock, pause and reduced motion checked separately.' };
 const browser = await chromium.launch({ channel: 'chrome', headless: false });
 const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });

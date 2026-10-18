@@ -1,3 +1,4 @@
+import {recipeOutput} from './recipe-output.mjs';
 import {createRequire} from 'node:module';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -5,7 +6,7 @@ const require=createRequire(import.meta.url);
 export const {chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
 export const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 export async function review(subject,run){
- const base=process.argv[2]??'http://127.0.0.1:5282/',out=process.argv[3]??`docs/verification/${subject}-2026-10-18`;
+ const base=process.argv[2]??'http://127.0.0.1:5282/',out=process.argv[3]??recipeOutput(subject);
  await mkdir(out,{recursive:true});const browser=await chromium.launch({channel:'chrome',headless:false});
  const report={base,errors:[],steps:[]};const start=Date.now();
  const shot=async(page,name,extra={})=>{await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:84});report.steps.push({name,...extra});console.log(name,JSON.stringify(extra));};

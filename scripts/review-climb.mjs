@@ -1,3 +1,4 @@
+import {recipeOutput} from './recipe-output.mjs';
 // Bounded recipe against Portly's existing server. Native UI input; production runtime.
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -5,7 +6,7 @@ import { join } from 'node:path';
 const require = createRequire(import.meta.url);
 const { chromium } = require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
 const base = process.argv[2] ?? 'http://127.0.0.1:5273/';
-const out = process.argv[3] ?? 'docs/verification/escalade-2026-10-16';
+const out = process.argv[3] ?? recipeOutput('climb');
 await mkdir(out, { recursive: true });
 const report = { base, steps: [], errors: [] };
 const browser = await chromium.launch({ channel: 'chrome', headless: false });

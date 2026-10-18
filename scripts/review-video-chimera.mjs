@@ -1,7 +1,8 @@
+import {recipeOutput} from './recipe-output.mjs';
 // Real Chrome: film the scene to a WebM file, and keep a chimera through reload, undo and redo.
 import {createRequire} from 'node:module';import {mkdir,writeFile,stat} from 'node:fs/promises';import {join} from 'node:path';
 const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
-const base=process.argv[2]??'http://127.0.0.1:5273/',out=process.argv[3]??'docs/verification/video-chimere-2026-10-17';await mkdir(out,{recursive:true});
+const base=process.argv[2]??'http://127.0.0.1:5273/',out=process.argv[3]??recipeOutput('video-chimera');await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:false});const report={base,errors:[],steps:[]};
 const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 try{

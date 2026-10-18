@@ -153,7 +153,7 @@
 
 | Lot | État | Commit | Recette |
 | --- | --- | --- | --- |
-| F0 — Lanceur de recettes | À faire | | |
+| F0 — Lanceur de recettes | Livré : 9 recettes vertes, sorties temporaires | ce commit | [F0](../docs/verification/finitions-F0-2026-10-18/README.md) |
 | F1 — Décor accessible | À faire | | |
 | F2 — Aide, indice, défi de nuit | À faire | | |
 | F3 — Objets au changement de décor | À faire | | |

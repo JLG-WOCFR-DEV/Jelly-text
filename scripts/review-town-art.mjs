@@ -1,9 +1,10 @@
+import {recipeOutput} from './recipe-output.mjs';
 import {createRequire} from 'node:module';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {canvasState,focusTownPoint} from './town-review-kit.mjs';
 const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
-const base=process.argv[2]??'http://127.0.0.1:5281/',out=process.argv[3]??'docs/verification/014-x1-maisons',group=process.argv[4]??'houses';
+const base=process.argv[2]??'http://127.0.0.1:5281/',out=process.argv[3]??recipeOutput('town-art'),group=process.argv[4]??'houses';
 const layout=JSON.parse(await readFile(new URL('../assets/town/layout.json',import.meta.url),'utf8'));
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:false,args:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling']}),report={base,group,errors:[],steps:[]};

@@ -1,7 +1,8 @@
+import {recipeOutput} from './recipe-output.mjs';
 // Black-box check of the deployed build. Pair with verify-public-view.py for image evidence.
 import {createRequire} from 'node:module';import {mkdir,writeFile} from 'node:fs/promises';
 const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
-const base=process.argv[2]??'https://jelly-text-playground.jewoc.chatgpt.site/';const out='docs/verification/retour-scene-2026-10-16/public';await mkdir(out,{recursive:true});
+const base=process.argv[2]??'https://jelly-text-playground.jewoc.chatgpt.site/';const out=process.argv[3]??recipeOutput('public-view');await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:false});const report={base,errors:[],states:[]};
 try{const page=await browser.newPage({viewport:{width:1280,height:860}});page.on('pageerror',e=>report.errors.push(String(e)));await page.goto(new URL('?decor=salon',base).href);await page.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});
  const help=page.getByTestId('help-dismiss');if(await help.isVisible())await help.click();await page.getByRole('button',{name:'Réglages',exact:true}).click();await page.getByRole('button',{name:'Scènes',exact:true}).click();await page.locator('button.scene-card',{hasText:'Un visage à déplacer'}).click();await page.keyboard.press('Escape');await page.waitForTimeout(2500);

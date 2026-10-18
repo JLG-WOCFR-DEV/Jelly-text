@@ -1,0 +1,162 @@
+{
+  "base": "http://127.0.0.1:5284/",
+  "set": "tout",
+  "out": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795",
+  "started": "2026-10-18T21:56:12.757Z",
+  "results": [
+    {
+      "subject": "ergonomie",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 45.029,
+          "lastError": null,
+          "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/ergonomie/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 45.029,
+      "lastError": null,
+      "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/ergonomie/attempt-1"
+    },
+    {
+      "subject": "play-first",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 18.044,
+          "lastError": null,
+          "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/play-first/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 18.044,
+      "lastError": null,
+      "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/play-first/attempt-1"
+    },
+    {
+      "subject": "salon-basin",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 27.154,
+          "lastError": null,
+          "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/salon-basin/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 27.154,
+      "lastError": null,
+      "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/salon-basin/attempt-1"
+    },
+    {
+      "subject": "chimere",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 16.134,
+          "lastError": null,
+          "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/chimere/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 16.134,
+      "lastError": null,
+      "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/chimere/attempt-1"
+    },
+    {
+      "subject": "duo-chimera",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 14.224,
+          "lastError": null,
+          "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/duo-chimera/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 14.224,
+      "lastError": null,
+      "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/duo-chimera/attempt-1"
+    },
+    {
+      "subject": "video-chimera",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 19.479,
+          "lastError": null,
+          "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/video-chimera/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 19.479,
+      "lastError": null,
+      "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/video-chimera/attempt-1"
+    },
+    {
+      "subject": "ville",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 111.997,
+          "lastError": null,
+          "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/ville/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 111.997,
+      "lastError": null,
+      "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/ville/attempt-1"
+    },
+    {
+      "subject": "town-challenges",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 47.94,
+          "lastError": null,
+          "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/town-challenges/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 47.94,
+      "lastError": null,
+      "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/town-challenges/attempt-1"
+    },
+    {
+      "subject": "riviere",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 13.97,
+          "lastError": null,
+          "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/riviere/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 13.97,
+      "lastError": null,
+      "artifacts": "/tmp/jelly-recettes/2026-10-18T21-56-12-756Z-58795/riviere/attempt-1"
+    }
+  ],
+  "finished": "2026-10-18T22:01:26.752Z"
+}

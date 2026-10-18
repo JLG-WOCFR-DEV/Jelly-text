@@ -1,9 +1,10 @@
+import {recipeOutput} from './recipe-output.mjs';
 import {createRequire} from 'node:module';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {townDocument,loadTownFixture,canvasState,walkTownTo} from './town-review-kit.mjs';
 const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
-const base=process.argv[2]??'http://127.0.0.1:5281/',out=process.argv[3]??'docs/verification/014-x4-defis';
+const base=process.argv[2]??'http://127.0.0.1:5281/',out=process.argv[3]??recipeOutput('town-challenges');
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:false,args:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling']});
 const report={base,errors:[],steps:[],walks:[]};let page;

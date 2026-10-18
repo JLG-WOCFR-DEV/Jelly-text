@@ -1,7 +1,8 @@
+import {recipeOutput} from './recipe-output.mjs';
 // Visitor check of the compiled public Site, with real pointer and keyboard actions.
 import {createRequire} from 'node:module';import {mkdir,writeFile} from 'node:fs/promises';
 const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
-const base=process.argv[2]??'https://jelly-text-playground.jewoc.chatgpt.site/';const out='docs/verification/mobilier-controle-2026-10-16/public';await mkdir(out,{recursive:true});
+const base=process.argv[2]??'https://jelly-text-playground.jewoc.chatgpt.site/';const out=process.argv[3]??recipeOutput('public-controls');await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:false});const report={base,errors:[],states:[]};
 const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 try{const page=await browser.newPage({viewport:{width:1280,height:860}});page.on('pageerror',e=>report.errors.push(String(e)));await page.goto(new URL('?decor=salon',base).href);await page.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});

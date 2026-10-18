@@ -1,8 +1,10 @@
+import {recipeOutput} from './recipe-output.mjs';
 // Listener integration test: simulate hidden-tab state explicitly; native movement remains UI-driven.
 import { createRequire } from 'node:module';
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 const require = createRequire(import.meta.url);
 const { chromium } = require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const out=process.argv[3]??recipeOutput('climb-interruption'); await mkdir(out,{recursive:true});
 const browser = await chromium.launch({ channel: 'chrome', headless: false });
 const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
 const report = { method: 'Visibility state and event injected; movement through native keyboard input.', errors: [] };
@@ -22,4 +24,4 @@ try {
   if (report.after.climbing !== '0' || report.after.tool !== 'move' || Number(report.after.mascot.split(',')[1]) >= Number(report.before.mascot.split(',')[1])) throw new Error('Hidden-tab cleanup must release grip and resume gravity');
   if (report.errors.length) throw new Error('Browser errors');
 } catch (e) { report.failure = String(e); process.exitCode = 1; }
-finally { await writeFile('docs/verification/escalade-2026-10-16/interruption.json', JSON.stringify(report, null, 2)); await browser.close(); }
+finally { await writeFile(out+'/interruption.json', JSON.stringify(report, null, 2)); await browser.close(); }

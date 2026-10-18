@@ -7,6 +7,7 @@ The ghost statue on the fountain is not here: the app builds it from the mascot'
 """
 from pathlib import Path
 import json, math, sys
+from datetime import datetime, timezone
 import bpy, bmesh
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -18,7 +19,7 @@ from town_props import fence, lamp, sweet
 ROOT = Path(__file__).resolve().parents[1]
 L = json.loads((ROOT / "assets" / "town" / "layout.json").read_text())
 PREVIEWS = "--previews" in sys.argv
-OUT = ROOT / (sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else "docs/verification/mini-ville-2026-10-18")
+OUT = ROOT / sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else Path("/tmp/jelly-recettes") / datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%S-%f") / "build-town"
 clear_scene()
 pal = Palette()
 base, top = L["base"], L["base"]["top"]

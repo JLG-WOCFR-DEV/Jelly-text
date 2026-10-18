@@ -1,10 +1,12 @@
 """Inspect the real browser ZIP; retain its manifest and first/last PNG, not a huge duplicate archive."""
 import hashlib
 import json
+import sys
 from pathlib import Path
 from zipfile import ZipFile
 
-folder = Path("docs/verification/machine-vagues-2026-10-14/sound")
+if len(sys.argv) < 2: raise SystemExit('Dossier de recette requis')
+folder = Path(sys.argv[1])
 archive = folder / "water-export.zip"
 raw = archive.read_bytes()
 with ZipFile(archive) as zipped:

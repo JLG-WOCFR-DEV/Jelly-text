@@ -1,3 +1,4 @@
+import {recipeOutput} from './recipe-output.mjs';
 // Real-time desktop soak on the existing preview. No server and no app test hooks.
 // SECONDS=600 node scripts/qualify-waves.mjs [url] [output-directory]
 import { createRequire } from 'node:module';
@@ -5,7 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 const { chromium } = createRequire(import.meta.url)('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
 const base = process.argv[2] ?? 'http://127.0.0.1:5278/';
-const out = process.argv[3] ?? 'docs/verification/machine-vagues-2026-10-14/qualification-browser';
+const out = process.argv[3] ?? recipeOutput('qualify-waves');
 const seconds = Number(process.env.SECONDS ?? 600);
 if (!Number.isFinite(seconds) || seconds < 10 || seconds > 900) throw new Error('Durée hors limites');
 await mkdir(out, { recursive: true });

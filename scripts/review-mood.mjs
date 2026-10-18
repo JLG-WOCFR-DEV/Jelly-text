@@ -1,3 +1,4 @@
+import {recipeOutput} from './recipe-output.mjs';
 // Bounded visual review of touch reactions and mood; same runtime as review-astra-material.mjs.
 // Usage: node scripts/review-mood.mjs [baseUrl] [outDir]
 import { createRequire } from 'node:module';
@@ -5,7 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 const require = createRequire(import.meta.url);
 const { chromium } = require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
 const base = process.argv[2] ?? 'http://127.0.0.1:5273/';
-const out = process.argv[3] ?? new URL('../docs/verification/humeur-2026-10-14/', import.meta.url).pathname;
+const out = process.argv[3] ?? recipeOutput('mood');
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: false });
 const report = { date: new Date().toISOString(), base, steps: [] };

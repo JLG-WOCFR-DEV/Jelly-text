@@ -1,10 +1,11 @@
+import {recipeOutput} from './recipe-output.mjs';
 // Diagnostic loop: detect an unrequested rewind/replaced canvas through the public UI.
 import {createRequire} from 'node:module';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
 const base=process.argv[2]??'https://jelly-text-playground.jewoc.chatgpt.site/';
-const out=process.argv[3]??'docs/verification/retour-scene-2026-10-16';await mkdir(out,{recursive:true});
+const out=process.argv[3]??recipeOutput('scene-return');await mkdir(out,{recursive:true});
 const report={base,errors:[],steps:[],navigations:0};
 const browser=await chromium.launch({channel:'chrome',headless:false});
 const page=await browser.newPage({viewport:{width:1280,height:860}});

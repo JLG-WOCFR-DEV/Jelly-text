@@ -1,7 +1,8 @@
+import {recipeOutput} from './recipe-output.mjs';
 import {createRequire} from 'node:module';import {mkdir,writeFile} from 'node:fs/promises';
 const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
 const phase=process.argv[2]??'after',base=process.argv[3]??'http://127.0.0.1:5273/';
-const out=`docs/verification/portraits-menus-2026-10-16/${phase}`;await mkdir(out,{recursive:true});
+const out=process.argv[4]??recipeOutput('menu-portraits');await mkdir(out,{recursive:true});
 const report={phase,base,errors:[]},browser=await chromium.launch({channel:'chrome',headless:false});
 try{const page=await browser.newPage({viewport:{width:1280,height:1000}});page.on('pageerror',e=>report.errors.push(String(e)));
  await page.goto(new URL('?decor=salon',base).href);await page.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});const help=page.getByTestId('help-dismiss');if(await help.isVisible())await help.click();

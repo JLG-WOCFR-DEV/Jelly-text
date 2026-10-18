@@ -1,8 +1,9 @@
+import {recipeOutput} from './recipe-output.mjs';
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 const { chromium } = createRequire(import.meta.url)('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
 const base = process.argv[2] ?? 'http://127.0.0.1:5278/';
-const out = 'docs/verification/machine-vagues-2026-10-14/sound';
+const out = process.argv[3] ?? recipeOutput('wave-sound');
 await mkdir(out, { recursive: true });
 const report = { errors: [], note: 'Appels Web Audio mesurés ; timbre à écouter par une personne.' };
 const browser = await chromium.launch({ channel: 'chrome', headless: false });
