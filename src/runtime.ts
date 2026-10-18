@@ -17,6 +17,7 @@ import candyUrl from "./assets/candy.glb?url";
 import { CandyLand } from "./graphics/candy-land.ts";
 import townUrl from "./assets/town.glb?url";
 import townLightmapUrl from "./assets/town-lightmap.webp?url";
+import townNightLightmapUrl from "./assets/town-lightmap-night.webp?url";
 import { TownLand } from "./graphics/town-land.ts";
 import { TOWN, TOWN_SCALE } from "./physics/town-layout.ts";
 import { createJellyMaterial } from "./graphics/jelly-material.ts";
@@ -91,7 +92,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const contactShadows=new SalonContactShadows();
   const basin=new Basin(caustics);
   const candy=new CandyLand(candyUrl,()=>lighting.invalidateShadow());
-  const town=new TownLand(townUrl,{lightmap:townLightmapUrl,probes:()=>import("./assets/town-probes.json").then(m=>m.default)},()=>lighting.invalidateShadow());
+  const town=new TownLand(townUrl,{lightmap:townLightmapUrl,nightLightmap:townNightLightmapUrl,probes:()=>import("./assets/town-probes.json").then(m=>m.default)},()=>lighting.invalidateShadow());
   const keyLight=new THREE.Vector3();
   scene.add(table.mesh,salon.group,contactShadows.mesh,basin.group,candy.group,town.group);
   const material=createJellyMaterial(),composite=createComposite(renderer,scene,camera);

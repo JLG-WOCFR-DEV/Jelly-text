@@ -1,5 +1,7 @@
 // The mini-town's baked light (scripts/bake-town.py) is complete and consistent with the model.
 import { readFileSync, statSync } from "node:fs";
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import { shIrradiance } from "../src/graphics/irradiance-probes.ts";
 
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
@@ -30,3 +32,9 @@ for (const probe of probes.probes) {
 assert(darkest > .15, `no probe is walled in (darkest ${darkest.toFixed(2)} of open sky)`);
 assert(pinkest > 1.25, `the rose river tints the light bounced up from below (red/green ${pinkest.toFixed(2)})`);
 console.log(`town bake: ${gltf.meshes.length} meshes with lightmap UVs, atlas ${(lightmap / 1e6).toFixed(2)} MB, 48 probes (darkest ${darkest.toFixed(2)}, pinkest ${pinkest.toFixed(2)})`);
+const night = readFileSync(new URL('../src/assets/town-lightmap-night.webp', import.meta.url));
+assert(night.byteLength > 10000 && night.byteLength <= 1_000_000, `night atlas fits 1 MB (${night.byteLength} bytes)`);
+const samples = JSON.parse(readFileSync(new URL('../src/assets/town-night-samples.json', import.meta.url), 'utf8'));
+const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+assert(samples.textureSha256 === sha(night) && samples.modelSha256 === sha(glb), 'night wall samples, atlas and exported UVs belong to the same bake');
+console.log('town night pixels: ' + execFileSync('python3', ['scripts/verify-night-lightmap.py'], {encoding:'utf8'}).trim());

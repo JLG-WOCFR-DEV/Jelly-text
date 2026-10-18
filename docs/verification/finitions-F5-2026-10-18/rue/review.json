@@ -1,0 +1,57 @@
+{
+  "base": "http://127.0.0.1:5284/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "rue-lampadaire",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "0",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "0.000",
+        "paused": "1",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "0",
+        "taps": "0",
+        "bubbles": "0",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "44",
+        "textures": "41",
+        "transaction": "",
+        "p95": "18.5",
+        "median": "16.7",
+        "frameSamples": "180"
+      }
+    }
+  ],
+  "cadence": {
+    "frames": 121,
+    "seconds": 2.002900000035763,
+    "fps": 60.41240201599655,
+    "p50ms": 16.699999999999818,
+    "p95ms": 18.199999999999818
+  },
+  "elapsedSeconds": 7.981
+}

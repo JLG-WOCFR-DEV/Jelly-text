@@ -89,10 +89,13 @@ export class TownLand {
   private disposed = false;
   private readonly url: string;
   private readonly lightmapUrl: string | null;
+  private readonly nightLightmapUrl: string | null;
   private readonly loadProbes: (() => Promise<ProbeData>) | null;
   private probes = false;
   private readonly onLoaded: () => void;
   private lightmap: THREE.Texture | null = null;
+  private nightLightmap: THREE.Texture | null = null;
+  private nightLoading: Promise<void> | null = null;
   private readonly baked: THREE.MeshStandardMaterial[] = [];
   private readonly windows: THREE.MeshStandardMaterial[] = [];
   private readonly night = floatUniform();
@@ -100,8 +103,10 @@ export class TownLand {
   private readonly statueLight = new THREE.PointLight("#ff8fbd", 0, 1.1, 2);
   private day: Daylight = daylight(undefined);
 
-  constructor(url: string, baked: { lightmap?: string; probes?: () => Promise<ProbeData> } = {}, onLoaded: () => void = () => {}) {
+  constructor(url: string, baked: { lightmap?: string; nightLightmap?: string; probes?: () => Promise<ProbeData> } = {}, onLoaded: () => void = () => {}) {
     this.url = url; this.lightmapUrl = baked.lightmap ?? null; this.loadProbes = baked.probes ?? null; this.onLoaded = onLoaded;
+    this.nightLightmapUrl = baked.nightLightmap ?? null;
+    this.group.visible = false;
     // Everything below is authored in plan units (like the Blender model); the group makes it playable size.
     this.group.name = "jelly-town"; this.group.visible = false; this.group.scale.setScalar(TOWN_SCALE);
     const plan = positionWorld.div(TOWN_SCALE);
@@ -142,7 +147,7 @@ export class TownLand {
       this.group.add(globe); this.owned.push(globe); this.lampGlobes.push(globe);
       const pool = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
       const reach = plan.xz.sub(vec3(lamp.x, 0, lamp.z).xz).length().div(.075);
-      pool.colorNode = color("#ffb25c").mul(float(1).sub(smoothstep(0, 1, reach)).pow(2).mul(this.night).mul(.55));
+      pool.colorNode = color("#ffb25c").mul(float(1).sub(smoothstep(0, 1, reach)).pow(2).mul(this.night).mul(.18));
       this.addOwned(new THREE.CircleGeometry(.075, 32).rotateX(-Math.PI / 2), pool, [lamp.x, base.top + .0015, lamp.z], "town-lamp-pool", 3);
     }
     // Droplets arcing from the statue's crown into the pool.
@@ -175,6 +180,7 @@ export class TownLand {
   setActive(active: boolean): void {
     this.group.visible = active && !this.disposed;
     probeField.setActive(this.probes && this.group.visible);
+    this.ensureNightLightmap();
     if (this.group.visible && !this.decor && !this.loading) {
       const lightmap = this.lightmapUrl ? new THREE.TextureLoader().loadAsync(this.lightmapUrl).catch(() => null) : Promise.resolve(null);
       const probes = this.loadProbes ? this.loadProbes().catch(() => null) : Promise.resolve(null);
@@ -197,13 +203,28 @@ export class TownLand {
     }
   }
 
+  private ensureNightLightmap(): void {
+    if (!this.group.visible || this.day.night <= 0 || !this.nightLightmapUrl || this.nightLightmap || this.nightLoading || this.disposed) return;
+    this.nightLoading = new THREE.TextureLoader().loadAsync(this.nightLightmapUrl).then(map => {
+      if (this.disposed) { map.dispose(); return; }
+      map.channel = 1; map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+      this.nightLightmap = map; this.setDaylight(this.day); this.onLoaded();
+    }).catch(() => { this.nightLoading = null; });
+  }
+
   /** Time of day: the baked bounce light fades at night while windows, lamps and the statue light up. */
   setDaylight(day: Daylight): void {
     this.day = day; this.night.value = day.night;
-    for (const m of this.baked) m.lightMapIntensity = LIGHTMAP_GAIN * day.bakedGain;
+    this.ensureNightLightmap();
+    const nightMap = day.night > .5 ? this.nightLightmap : null;
+    for (const m of this.baked) {
+      const map = nightMap ?? this.lightmap;
+      if (m.lightMap !== map) { m.lightMap = map; m.needsUpdate = true; }
+      m.lightMapIntensity = LIGHTMAP_GAIN * (nightMap ? .35 + .65 * (day.night - .5) * 2 : day.bakedGain);
+    }
     for (const m of this.windows) m.emissiveIntensity = day.night * 1.8;
     for (const globe of this.lampGlobes) { globe.visible = day.night > .02; (globe.material as THREE.MeshStandardNodeMaterial).emissiveIntensity = day.night * 3; }
-    this.statueLight.intensity = day.night * .14;
+    this.statueLight.intensity = day.night * .04;
   }
 
   isLoaded(): boolean { return !!this.decor; }
@@ -220,7 +241,7 @@ export class TownLand {
     if (this.disposed) return;
     this.disposed = true;
     probeField.setActive(false);
-    this.decor?.dispose(); this.lightmap?.dispose();
+    this.decor?.dispose(); this.lightmap?.dispose(); this.nightLightmap?.dispose();
     for (const mesh of this.owned) { mesh.geometry.dispose(); for (const m of [mesh.material].flat()) m.dispose(); }
     this.group.removeFromParent(); this.group.clear();
   }

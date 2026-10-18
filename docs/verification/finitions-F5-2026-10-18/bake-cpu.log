@@ -1,0 +1,195 @@
+00:00.502  blend            | Read blend: "/Volumes/Dev/Code/Jelly-text-codex-016/assets/town/town.blend"
+Cycles device: CPU
+/Volumes/Dev/Code/Jelly-text-codex-016/scripts/bake-town.py:61: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat = bpy.data.materials.new(name); mat.use_nodes = True
+/Volumes/Dev/Code/Jelly-text-codex-016/scripts/bake-town.py:72: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world = scene.world or bpy.data.worlds.new("Bake sky"); scene.world = world; world.use_nodes = True
+/Volumes/Dev/Code/Jelly-text-codex-016/scripts/bake-town.py:100: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Bake sky: 41 s
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Bake sun bounce: 52 s
+/Volumes/Dev/Code/Jelly-text-codex-016/scripts/bake-town.py:155: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat = bpy.data.materials.new(name); mat.use_nodes = True
+/Volumes/Dev/Code/Jelly-text-codex-016/scripts/bake-town.py:166: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if mat.name != "Shop window" or not mat.use_nodes: continue
+Lightmap: mean irradiance 0.236, max 2.243
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Bake night: 107 s
+Night atlas: 662490 bytes; wall samples near/far: 8527/41551
+/Volumes/Dev/Code/Jelly-text-codex-016/scripts/bake-town.py:287: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat = bpy.data.materials.new("Marker"); mat.use_nodes = True
+03:22.928  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpon69byrj/check.exr'
+Orientation check: marker at u=0.76, row 15 of 32; mirrored=False
+03:22.995  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:23.076  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:23.146  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:23.210  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:23.262  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:23.323  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:23.383  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:23.433  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:23.524  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:23.609  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:23.674  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:23.745  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:23.824  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:23.886  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:23.948  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.010  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.067  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.135  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.198  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.256  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.320  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.378  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.438  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.492  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.546  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.606  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.667  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.724  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.786  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.852  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.912  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:24.979  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:25.037  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:25.101  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:25.164  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:25.227  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:25.295  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:25.375  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:25.445  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:25.499  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:25.619  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:25.684  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:25.741  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:25.800  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:25.868  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:25.928  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:26.013  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:26.067  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+03:26.124  render           | Saved: '/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/tmpyzhppig0/probe.exr'
+Probe 0,5 walled in: averaged from 3 neighbours
+Probes: 48 in 3 s, 29667 bytes
+INFO Draco is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_draco_bridge.dylib
+INFO MeshOptimizer is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_meshopt_bridge.dylib
+00:43:14 | INFO: Starting glTF 2.0 export
+00:43:14 | INFO: Extracting primitive: Post
+00:43:14 | INFO: Primitives created: 2
+00:43:14 | INFO: Extracting primitive: Striped awning
+00:43:14 | INFO: Primitives created: 1
+00:43:14 | INFO: Extracting primitive: Caramel handle
+00:43:14 | INFO: Primitives created: 1
+00:43:14 | INFO: Extracting primitive: Chocolate backing
+00:43:14 | INFO: Primitives created: 1
+00:43:14 | INFO: Extracting primitive: Cotton candy
+00:43:14 | INFO: Primitives created: 1
+00:43:14 | INFO: Extracting primitive: Bank
+00:43:14 | INFO: Primitives created: 1
+00:43:14 | INFO: Extracting primitive: Berlingot
+00:43:14 | INFO: Primitives created: 1
+00:43:14 | INFO: Extracting primitive: Sphere.019
+00:43:14 | INFO: Primitives created: 1
+00:43:14 | INFO: Extracting primitive: Iced plinth
+00:43:14 | INFO: Primitives created: 1
+00:43:14 | INFO: Extracting primitive: Plank
+00:43:14 | INFO: Primitives created: 1
+00:43:14 | INFO: Extracting primitive: Croissant
+00:43:14 | INFO: Primitives created: 1
+00:43:14 | INFO: Extracting primitive: Fondant roof
+00:43:14 | INFO: Primitives created: 1
+00:43:14 | INFO: Extracting primitive: River bed
+00:43:14 | INFO: Primitives created: 1
+00:43:14 | INFO: Extracting primitive: Window glass
+00:43:14 | INFO: Primitives created: 1
+00:43:14 | INFO: Draco encoder: Encoding mesh Town - Barley sugar red.
+00:43:14 | INFO: Draco encoder: Encoding mesh Town - Barley sugar white.
+00:43:14 | INFO: Draco encoder: Encoding mesh Town - Caramel.
+00:43:14 | INFO: Draco encoder: Encoding mesh Town - Chocolate.
+00:43:14 | INFO: Draco encoder: Encoding mesh Town - Cotton candy.
+00:43:14 | INFO: Draco encoder: Encoding mesh Town - Cream fondant.
+00:43:14 | INFO: Draco encoder: Encoding mesh Town - Gumdrop pink.
+00:43:14 | INFO: Draco encoder: Encoding mesh Town - Gumdrop red.
+00:43:14 | INFO: Draco encoder: Encoding mesh Town - Icing.
+00:43:14 | INFO: Draco encoder: Encoding mesh Town - Licorice.
+00:43:14 | INFO: Draco encoder: Encoding mesh Town - Pastry.
+00:43:14 | INFO: Draco encoder: Encoding mesh Town - Pink fondant.
+00:43:14 | INFO: Draco encoder: Encoding mesh Town - Rose syrup bed.
+00:43:14 | INFO: Draco encoder: Encoding mesh Town - Shop window.
+00:43:14 | INFO: Finished glTF 2.0 export in 0.19747495651245117 s
+
+Town exported with lightmap UVs
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 01:35:57)
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 20552 vertices, 74304 indices, raw size: 970688, encoded size: 110692, compression ratio: 8.77
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 9324 vertices, 30450 indices, raw size: 433860, encoded size: 48417, compression ratio: 8.96
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 5568 vertices, 7968 indices, raw size: 216256, encoded size: 36090, compression ratio: 5.99
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 6226 vertices, 20532 indices, raw size: 290104, encoded size: 37693, compression ratio: 7.70
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 28326 vertices, 42852 indices, raw size: 1217624, encoded size: 142327, compression ratio: 8.56
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 45120 vertices, 45120 indices, raw size: 1107080, encoded size: 327536, compression ratio: 3.38
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 3014 vertices, 7416 indices, raw size: 135392, encoded size: 19115, compression ratio: 7.08
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 4129 vertices, 18072 indices, raw size: 200944, encoded size: 24163, compression ratio: 8.32
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 5899 vertices, 26616 indices, raw size: 288712, encoded size: 32306, compression ratio: 8.94
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 61320 vertices, 166104 indices, raw size: 2785008, encoded size: 333946, compression ratio: 8.34
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 6942 vertices, 23424 indices, raw size: 324528, encoded size: 47200, compression ratio: 6.88
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 2050 vertices, 7776 indices, raw size: 97552, encoded size: 17346, compression ratio: 5.62
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 22967 vertices, 87840 indices, raw size: 1094360, encoded size: 129535, compression ratio: 8.45
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 862 vertices, 3168 indices, raw size: 40816, encoded size: 6528, compression ratio: 6.25
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 11232 vertices, 17160 indices, raw size: 446400, encoded size: 70190, compression ratio: 6.36
+
+Blender quit

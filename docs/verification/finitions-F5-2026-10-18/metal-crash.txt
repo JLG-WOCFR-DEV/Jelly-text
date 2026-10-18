@@ -1,0 +1,16 @@
+# Blender 5.2.1, Commit date: 2026-08-24 16:50, Hash 9e2066aef7ef
+
+# backtrace
+0   Blender                             0x000000010171c878 _ZN7blender33BLI_system_backtrace_with_os_infoEP7__sFILEPKv + 56
+1   Blender                             0x0000000100e1b170 _ZNSt3__117__call_once_proxyB8ne200100INS_5tupleIJRZN7blenderL19sig_handle_crash_fnEiE3$_0EEEEEvPv + 376
+2   libc++.1.dylib                      0x000000018761245c _ZNSt3__111__call_onceERVmPvPFvS2_E + 196
+3   Blender                             0x0000000100e1af6c _ZN7blenderL19sig_handle_crash_fnEi + 84
+4   libsystem_platform.dylib            0x0000000187710144 _sigtramp + 56
+5   Metal                               0x0000000194467230 -[_MTLBinaryArchive airntSerializeToURL:options:error:] + 432
+6   Blender                             0x00000001040bfd9c _ZN3ccl19MetalKernelPipeline7compileEv + 3788
+7   Blender                             0x00000001040beb9c _ZN3ccl11ShaderCache19compile_thread_funcEv + 504
+8   Blender                             0x00000001040c3744 _ZNSt3__114__thread_proxyB8ne200100INS_5tupleIJNS_10unique_ptrINS_15__thread_structENS_14default_deleteIS3_EEEEZN3ccl11ShaderCache11load_kernelENS7_12DeviceKernelEPNS7_11MetalDeviceENS7_17MetalPipelineTypeEE3$_0EEEEEPvSF_ + 52
+9   libsystem_pthread.dylib             0x0000000187705d00 _pthread_start + 136
+10  libsystem_pthread.dylib             0x0000000187700cec thread_start + 8
+
+# Python backtrace

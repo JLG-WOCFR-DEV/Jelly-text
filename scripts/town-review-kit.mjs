@@ -40,9 +40,10 @@ export async function focusTownPoint(page, point, wheel=-2400) {
 
 /** Import a normal composition through Studio, preserving its authored camera.
  * Reload-at-boot frames the whole town and is reserved for gameplay fixtures. */
-export async function frameTownCamera(page, camera) {
+export async function frameTownCamera(page, camera, hour) {
   const doc=townDocument();doc.name=`Cadrage ville ${++fixtureSequence}`;
   doc.objects=[];doc.text='';doc.camera={position:world(camera.position),target:world(camera.target)};
+  if(hour!==undefined)doc.light.hour=hour;
   const valid=validateScene(doc);
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!document.querySelector('canvas[data-engine]')?.dataset.transaction);

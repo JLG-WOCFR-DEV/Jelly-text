@@ -1,0 +1,7 @@
+{
+  "base": "http://127.0.0.1:5284/",
+  "errors": [],
+  "steps": [],
+  "failure": "Error: the day first visit does not request the night atlas",
+  "elapsedSeconds": 3.875
+}

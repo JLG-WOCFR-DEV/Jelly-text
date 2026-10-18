@@ -1,7 +1,11 @@
 """Bake the mini-town's global illumination (plan 013, C1): one lightmap atlas and irradiance probes.
 
 Run after build-town.py, through Portly:
-  Blender --background --factory-startup --python scripts/bake-town.py [-- --samples 128 --size 2048 --probes-only]
+  Blender --background --factory-startup --python scripts/bake-town.py [-- --samples 128 --size 2048 --with-night]
+
+--with-night (also --night) always bakes day and night together on one UV packing and exports once.
+--probes-only updates only the existing daytime probe grid, without touching either atlas.
+--cpu avoids native Metal shader-cache compilation on machines where that backend crashes.
 
 What is baked is what the real-time renderer cannot do cheaply: sky light occluded by the town
 (ambient occlusion of the sky dome) and coloured bounce light from both the sky and the sun.
@@ -13,7 +17,7 @@ is counted twice. Outputs:
   plus an open-sky reference, which tint the jellies' reflections (src/graphics/irradiance-probes.ts).
 """
 from pathlib import Path
-import json, math, sys, tempfile, time
+import hashlib, json, math, sys, tempfile, time
 import bpy, mathutils
 import numpy as np
 
@@ -23,6 +27,9 @@ def option(name, default):
     return int(args[args.index(name) + 1]) if name in args else default
 SAMPLES, SIZE = option("--samples", 256), option("--size", 2048)
 PROBES_ONLY = "--probes-only" in args
+WITH_NIGHT = "--with-night" in args or "--night" in args
+if WITH_NIGHT and PROBES_ONLY: raise SystemExit("La nuit exige la cuisson conjointe de jour pour partager les UV.")
+night_manifest = None
 LIGHTMAP_SCALE = .5  # stored irradiance; the app multiplies back by 1 / LIGHTMAP_SCALE
 PROBE_GRID, PROBE_RES, PROBE_SAMPLES = (8, 6), (64, 32), 64
 
@@ -34,7 +41,8 @@ layout = json.loads((ROOT / "assets" / "town" / "layout.json").read_text())
 # --- Cycles on the GPU when available -------------------------------------------------------
 scene.render.engine = "CYCLES"
 prefs = bpy.context.preferences.addons["cycles"].preferences
-for backend in ("METAL", "OPTIX", "CUDA", "HIP"):
+scene.cycles.device = "CPU"
+for backend in (() if "--cpu" in args else ("METAL", "OPTIX", "CUDA", "HIP")):
     try:
         prefs.compute_device_type = backend; prefs.get_devices()
         if any(device.type != "CPU" for device in prefs.devices):
@@ -42,6 +50,7 @@ for backend in ("METAL", "OPTIX", "CUDA", "HIP"):
             scene.cycles.device = "GPU"; print(f"Cycles on {backend}", flush=True); break
     except TypeError:
         continue
+print(f"Cycles device: {scene.cycles.device}", flush=True)
 scene.cycles.samples = SAMPLES
 scene.render.bake.margin = 4
 
@@ -116,16 +125,72 @@ def bake_lightmap():
     background.inputs["Strength"].default_value = 0; sun.data.energy = SUN
     bounce = bake("Bake sun bounce", False, True)
 
+    def save_atlas(lightmap, name):
+        out = bpy.data.images.new(name, SIZE, SIZE, alpha=False, float_buffer=True)
+        out.pixels.foreach_set(np.concatenate([np.clip(lightmap, 0, 1), np.ones((SIZE, SIZE, 1), np.float32)], axis=2).ravel())
+        # Standard writes linear irradiance as sRGB bytes, retaining the shadow steps.
+        scene.view_settings.view_transform = "Standard"; scene.view_settings.look = "None"
+        scene.view_settings.exposure = 0; scene.view_settings.gamma = 1
+        settings = scene.render.image_settings
+        settings.file_format = "WEBP"; settings.color_mode = "RGB"; settings.quality = 88
+        path = ROOT / "src" / "assets" / f"{name}.webp"
+        out.save_render(str(path), scene=scene)
+        return path
+
     lightmap = (sky + bounce)[..., :3] * LIGHTMAP_SCALE
-    out = bpy.data.images.new("Town lightmap", SIZE, SIZE, alpha=False, float_buffer=True)
-    out.pixels.foreach_set(np.concatenate([np.clip(lightmap, 0, 1), np.ones((SIZE, SIZE, 1), np.float32)], axis=2).ravel())
-    # The Standard view transform writes linear values as sRGB bytes: fine steps in the shadows.
-    scene.view_settings.view_transform = "Standard"; scene.view_settings.look = "None"
-    scene.view_settings.exposure = 0; scene.view_settings.gamma = 1
-    settings = scene.render.image_settings
-    settings.file_format = "WEBP"; settings.color_mode = "RGB"; settings.quality = 88
-    out.save_render(str(ROOT / "src" / "assets" / "town-lightmap.webp"), scene=scene)
+    save_atlas(lightmap, "town-lightmap")
     print(f"Lightmap: mean irradiance {float(lightmap.mean() / LIGHTMAP_SCALE):.3f}, max {float(lightmap.max() / LIGHTMAP_SCALE):.3f}")
+    if WITH_NIGHT:
+        # A third pass on precisely the same UV layer. Nothing is repacked or exported between passes.
+        global night_manifest
+        previous_color = background.inputs["Color"].default_value[:]
+        energies = [(obj, obj.data.energy) for obj in scene.objects if obj.type == "LIGHT"]
+        for obj, _energy in energies: obj.data.energy = 0
+        background.inputs["Color"].default_value = (.07, .11, .28, 1)
+        background.inputs["Strength"].default_value = .2
+        emitters, windows = [], []
+        def emitter(name, location, radius, rgb, strength):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=radius, location=location)
+            obj = bpy.context.object; obj.name = name; emitters.append(obj)
+            mat = bpy.data.materials.new(name); mat.use_nodes = True
+            nodes = mat.node_tree.nodes; emission = nodes.new("ShaderNodeEmission")
+            emission.inputs["Color"].default_value = (*rgb, 1); emission.inputs["Strength"].default_value = strength
+            mat.node_tree.links.new(emission.outputs[0], nodes["Material Output"].inputs["Surface"])
+            obj.data.materials.append(mat)
+        top = layout["base"]["top"]
+        for i, lamp in enumerate(layout["lamps"]):
+            emitter(f"Bake night lamp {i}", (lamp["x"], -lamp["z"], top + lamp["height"] + lamp["globe"]), lamp["globe"] * 1.13, (1, .47, .19), 30)
+        f = layout["fountain"]; scale = f["statueScale"]
+        emitter("Bake night statue", (f["x"], -f["z"], top + f["pedestal"]["height"] + .035 * scale), .04 * scale, (1, .19, .43), 8)
+        for mat in bpy.data.materials:
+            if mat.name != "Shop window" or not mat.use_nodes: continue
+            bsdf = mat.node_tree.nodes.get("Principled BSDF")
+            windows.append((bsdf, bsdf.inputs["Emission Color"].default_value[:], bsdf.inputs["Emission Strength"].default_value))
+            bsdf.inputs["Emission Color"].default_value = (1, .48, .20, 1)
+            bsdf.inputs["Emission Strength"].default_value = 3
+        night_path = save_atlas(bake("Bake night", True, True)[..., :3] * LIGHTMAP_SCALE, "town-lightmap-night")
+        # CPU verification samples real atlas pixels at wall triangle centres, stratified by distance.
+        near, far = [], []
+        for obj in meshes:
+            obj.data.calc_loop_triangles(); uv = obj.data.uv_layers["Lightmap"].data
+            for tri in obj.data.loop_triangles:
+                normal = obj.matrix_world.to_3x3() @ tri.normal
+                if abs(normal.z) > .4: continue
+                centre = sum((obj.matrix_world @ obj.data.vertices[i].co for i in tri.vertices), mathutils.Vector()) / 3
+                if not top + .02 < centre.z < top + .14: continue
+                distance = min(math.hypot(centre.x - lamp["x"], centre.y + lamp["z"]) for lamp in layout["lamps"])
+                coords = sum((uv[i].uv for i in tri.loops), mathutils.Vector((0, 0))) / 3
+                sample = {"uv": [float(coords.x), float(coords.y)], "position": [float(centre.x), float(centre.z), float(-centre.y)], "distance": distance}
+                if distance < .15: near.append(sample)
+                elif distance > .30: far.append(sample)
+        limited = lambda points: points[::max(1, len(points) // 256)]
+        night_manifest = {"version": 1, "width": SIZE, "height": SIZE, "near": limited(near), "far": limited(far), "textureSha256": hashlib.sha256(night_path.read_bytes()).hexdigest()}
+        print(f"Night atlas: {night_path.stat().st_size} bytes; wall samples near/far: {len(near)}/{len(far)}", flush=True)
+        for obj in emitters: bpy.data.objects.remove(obj, do_unlink=True)
+        for bsdf, rgb, strength in windows:
+            bsdf.inputs["Emission Color"].default_value = rgb; bsdf.inputs["Emission Strength"].default_value = strength
+        for obj, energy in energies: obj.data.energy = energy
+        background.inputs["Color"].default_value = previous_color
 
 # --- Irradiance probes -----------------------------------------------------------------------
 def sh9(x, y, z):
@@ -261,3 +326,6 @@ if not PROBES_ONLY:
                               export_draco_position_quantization=14, export_draco_normal_quantization=10,
                               export_draco_texcoord_quantization=14)
     print("Town exported with lightmap UVs")
+    if night_manifest:
+        night_manifest["modelSha256"] = hashlib.sha256((ROOT / "src" / "assets" / "town.glb").read_bytes()).hexdigest()
+        (ROOT / "src" / "assets" / "town-night-samples.json").write_text(json.dumps(night_manifest, separators=(",", ":")) + "\n")
