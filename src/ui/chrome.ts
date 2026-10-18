@@ -58,6 +58,7 @@ export type ChromeOptions = {
   onModeChange?: (mode: InteractionMode) => void;
   onBounce?: () => void;
   onExploreReturn?: () => void;
+  onStick?: (x: number, y: number) => void;
   onExploreControl?: (action: ExploreControl, pressed: boolean) => void;
   onGpuCheck?: () => Promise<unknown>;
   onDiagnosticExport?: () => unknown;
@@ -175,6 +176,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   let padMode: InteractionMode = "move";
   const explorePad = mountExplorePad({
     onControl: options.onExploreControl,
+    onStick: options.onStick,
     onLeave: () => { toolbarUi.setMode("move"); mascotUi.setMode("move"); padMode = "move"; options.onModeChange?.("move"); render(app.getState()); },
   });
   cleanups.push(() => explorePad.dispose());

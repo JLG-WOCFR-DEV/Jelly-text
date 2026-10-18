@@ -1,7 +1,7 @@
 import { installMiniDom, MiniEvent } from "./verify-ui-shell-dom.ts";
 installMiniDom();
 import { ExploreInput } from "../src/explore.ts";
-import { mountExplorePad } from "../src/ui/explore-pad.ts";
+import { mountExplorePad, vibrateExplore } from "../src/ui/explore-pad.ts";
 
 let assertions = 0;
 function assert(value: unknown, message: string) { assertions++; if (!value) throw new Error(message); }
@@ -72,3 +72,34 @@ node("right").dispatchEvent(pointer("pointerdown", 10));
 pad.dispose();
 assert(!input.buttons().right && !document.body.contains(pad.element), "disposal releases controls and removes the overlay");
 console.log(`verify-ui-explore-pad: ${assertions} assertions passed`);
+
+let reduced=false, vibration=0;
+Object.assign(globalThis,{matchMedia:(query:string)=>({matches:query.includes("coarse")||reduced&&query.includes("reduced-motion")})});
+Object.defineProperty(navigator,"vibrate",{configurable:true,value:(duration:number)=>{vibration+=duration;return true;}});
+vibrateExplore(false);assert(vibration===0,"replay has no haptic");
+vibrateExplore(true);assert(vibration===12,"live coarse pointer gets 12ms");
+reduced=true;vibrateExplore(true);assert(vibration===12,"reduced motion suppresses vibration");reduced=false;
+const touch=mountExplorePad({onControl:(a,p)=>input.control(a,p),onStick:(x,y)=>input.setStick(x,y),onLeave(){}});
+document.body.append(touch.element);touch.render(true,true);
+const stick=touch.element.querySelector('[data-testid="explore-stick"]') as HTMLElement;
+Object.assign(stick,{getBoundingClientRect:()=>({left:10,top:10,width:120,height:120})});
+const drag=(type:string,id:number,x=70,y=10)=>{const event=pointer(type,id);Object.assign(event,{clientX:x,clientY:y});stick.dispatchEvent(event);};
+drag("pointerdown",30);assert(input.buttons().stick?.y===-1,"real pad drag emits a bounded analog vector");
+const thumb=stick.querySelector("span") as HTMLElement;
+assert(thumb.style.transform.includes("-34px"),"thumb moves to bounded edge");
+drag("pointermove",31,130,70);assert(input.buttons().stick?.y===-1,"second pointer cannot steal stick");
+input.down(key("keydown","z"));drag("pointerup",30);
+assert(!input.buttons().stick&&input.buttons().forward,"release centres stick and keeps keyboard");
+input.clear();drag("pointerdown",32);drag("lostpointercapture",32);
+assert(!input.buttons().stick&&thumb.style.transform==="translate(0px, 0px)","capture loss centres and releases");
+for(const event of ["pointercancel","blur","visibilitychange","pause","dispose"]){
+ drag("pointerdown",40);
+ if(event==="blur")window.dispatchEvent(new MiniEvent(event) as unknown as Event);
+ else if(event==="visibilitychange"){Object.assign(document,{hidden:true});document.dispatchEvent(new MiniEvent(event) as unknown as Event);Object.assign(document,{hidden:false});}
+ else if(event==="pause")touch.render(true,false);
+ else if(event==="dispose")touch.dispose();
+ else drag(event,40);
+ assert(!input.buttons().stick,`${event} releases analog input`);
+ touch.render(true,true);
+}
+console.log(`verify-ui-explore-pad: ${assertions} assertions passed with touch/haptic coverage`);

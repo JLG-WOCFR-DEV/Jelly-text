@@ -284,6 +284,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .explore-jump, .explore-run { min-width: 88px; height: 48px; }
 .explore-jump { background: var(--studio-accent); color: white; }
 .explore-run { border-color: var(--line); background: var(--studio-selected); color: var(--studio-accent); }
+.explore-stick { position: relative; flex: 0 0 120px; width: 120px; height: 120px; border: 1px solid var(--line); border-radius: 50%; background: var(--studio-selected); touch-action: none; }
+.explore-stick-thumb { position: absolute; left: 33px; top: 33px; width: 52px; height: 52px; border-radius: 50%; background: var(--studio-accent); pointer-events: none; }
+.explore-stick[data-disabled="true"] { opacity: .5; }
+@media (any-pointer: coarse) {
+  .explore-pad-controls { justify-content: space-between; padding-top: 12px; }
+  .explore-jump { min-width: 64px; width: 64px; height: 64px; padding: 0; border-radius: 50%; }
+}
 /* Keyboard and mouse: the pad shrinks to a reminder; the touch controls appear only with a touch screen. */
 @media not all and (any-pointer: coarse) {
   .explore-pad { width: auto; max-width: calc(100vw - 32px); padding: 8px 8px 8px 14px; }

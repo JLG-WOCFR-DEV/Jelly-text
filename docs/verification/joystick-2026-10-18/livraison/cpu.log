@@ -1,0 +1,7 @@
+[portly] starting: node --experimental-strip-types scripts/verify-explore.ts && node --experimental-strip-types scripts/verify-ui-explore-pad.ts && npm run typecheck  (cwd: /Volumes/Dev/Code/Jelly-text-codex-015)
+verify-explore: 66 assertions passed
+verify-ui-explore-pad: 24 assertions passed
+verify-ui-explore-pad: 37 assertions passed with touch/haptic coverage
+npm notice run jelly-text@0.1.0 typecheck
+npm notice run tsc --noEmit
+⠙[portly] process exited (0)

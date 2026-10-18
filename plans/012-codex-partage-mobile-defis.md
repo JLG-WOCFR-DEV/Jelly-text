@@ -222,7 +222,7 @@
 | --- | --- | --- | --- |
 | 0 — Accessibilité | Fait ; annonce vidéo raccordée au lot 1 | f25409d | [a11y-live](../docs/verification/a11y-live-2026-10-18/README.md) |
 | 1 — Partage | Fait | ec67838 | [partage](../docs/verification/partage-2026-10-18/README.md) |
-| 2 — Joystick | Bloqué : raccord onStick et vibration hors des fichiers autorisés | 0109acf | [joystick](../docs/verification/joystick-2026-10-18/README.md) |
+| 2 — Joystick | Fait après autorisation : stick tactile, vitesse ×3,95, vibrations directes, Chrome/CPU/check et cinq recettes verts | Lot A (ce commit) | [joystick](../docs/verification/joystick-2026-10-18/README.md) |
 | 3 — Défis du bassin | Bloqué : remontées de 5,11 à 10,06 mm en 0,4 s, sous le seuil >15 mm ; produit conservé | 3854269 | [défis-bassin](../docs/verification/defis-bassin-2026-10-18/README.md) |
 | 4 — Verre allégé | Bloqué : option videoBitsPerSecond absente du service vidéo en lecture seule | 4d46f54 | [verre-allégé](../docs/verification/verre-allege-2026-10-18/README.md) |
 | 5 — Lien de composition | Fait | Ce commit | [lien-composition](../docs/verification/lien-composition-2026-10-18/README.md) |

@@ -27,6 +27,8 @@ import { PlayInput } from "./input.ts";
 import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
 import { bounceTargetIds, movedPosition, restingHeight } from "./object-gestures.ts";
 import { sceneSolids } from "./physics/scene-solids.ts";
+import { vibrateExplore } from "./ui/explore-pad.ts";
+import { heightOnSolid } from "./physics/solids.ts";
 import { mountChrome } from "./ui/chrome.ts";
 import { createWelcomeDocument, createJellyApp, captureRecordedCommand, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
 import { AdaptiveQualityController, resolvedQuality } from "./services/quality.ts";
@@ -194,7 +196,17 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       }catch(error){ui?.setProgress(facadeErrorText(error));}finally{chimeraPending=false;}
     })();
   };
+  const hapticFurniture = new Set<string>();
   const onBodyEvent=(event:BodyEvent)=>{
+    if(event.type==="impact"&&liveCompanion()){
+      const body=explorer.mascotBody(),world=host.hybrid?.world;
+      if(body&&body.id===event.id&&input.mode==="explore"&&world){
+        const feet=body.py-bodyHalfHeight(body.toSample());
+        const furniture=world.solids.find(solid=>solid.surface==="furniture"&&Math.abs(feet-(heightOnSolid(solid,body.px,body.pz)??-Infinity))<=.006);
+        const contact=furniture?`${event.id}:${furniture.id}`:null;
+        if(contact&&!hapticFurniture.has(contact)){hapticFurniture.add(contact);vibrateExplore(true);}
+      }
+    }
     if((event.type==="waterEnter"||event.type==="swallow"||event.type==="graft")&&input.mode==="explore"&&event.id===explorer.mascotBody()?.id)challengeEvents.push(event.type);
     if(event.type==="settled")return;
     const reaction=waterReaction(event,reducedQuery.matches);
@@ -578,7 +590,12 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     onSceneTextInput:signal=>{if(liveCompanion()&&companionEnabled("reading"))reader.input(signal,cueTime);},
     onModeChange:explorer.changeMode,
     onBounce:()=>{void bounceSelection();},
-    onExploreControl:(action,pressed)=>{exploreKeys.control(action,pressed&&!paused&&!manual&&!playing&&input.mode==="explore");},
+    onStick:(x,y)=>{exploreKeys.setStick(...(!paused&&!manual&&!playing&&input.mode==="explore"?[x,y] as const:[0,0] as const));},
+    onExploreControl:(action,pressed)=>{
+      const admitted=pressed&&!paused&&!manual&&!playing&&input.mode==="explore";
+      exploreKeys.control(action,admitted);
+      if(action==="jump"&&admitted){hapticFurniture.clear();vibrateExplore(liveCompanion());}
+    },
     onExploreReturn:explorer.returnToStart,
     // Layout changes resize the viewport; only an explicit action reframes the scene.
     reportOcclusion:()=>{if(!disposed)rendererHandle.resize();},
