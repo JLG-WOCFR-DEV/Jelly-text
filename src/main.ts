@@ -1,5 +1,6 @@
 import { startGame } from "./runtime.ts";
 import type { SceneDocument } from "./app/types.ts";
+import { prepareIncomingShare } from "./services/share-link.ts";
 import { readDraft } from "./services/draft.ts";
 
 const status = document.querySelector<HTMLElement>("#status");
@@ -43,5 +44,6 @@ async function launch(document?: SceneDocument): Promise<void> {
     if (!cancelled && current === generation) fatal(error instanceof Error ? error : new Error(String(error)), document);
   }
 }
+prepareIncomingShare(location.hash);
 void launch(readDraft());
 if (import.meta.hot) import.meta.hot.dispose(() => {cancelled=true;++generation;stop?.();});

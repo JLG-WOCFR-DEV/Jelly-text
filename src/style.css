@@ -756,3 +756,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .share-preview :is(video, img) { display: block; width: 100%; max-height: 58dvh; object-fit: contain; border-radius: 9px; background: var(--bar); }
 .share-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .share-actions button { min-width: 88px; min-height: 44px; }
+
+.share-link-fallback { margin-top: 12px; }
+.share-link-fallback input { width: 100%; min-width: 0; font-size: 16px; scroll-margin-block: 12px; }
+.incoming-share h2 { overflow-wrap: anywhere; text-wrap: balance; }
+.incoming-share .control-hint { line-height: 1.45; }

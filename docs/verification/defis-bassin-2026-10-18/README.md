@@ -27,3 +27,5 @@ Les mesures concernent les trajectoires indiquées, pas toutes les positions, to
 Le `check` complet final est vert (59 s, build 2,87 s). Dans Chrome, la carte est à `2 / 7` après canapé et plongeon ; les nouveaux objectifs ne sont pas présents. Échantillon de 2.00 s : 60.4 i/s, médiane 16.7 ms et p95 17.0 ms. Mesure de cadence sur ce Mac, pas un temps CPU/GPU isolé ni une mesure sur téléphone.
 
 Les cinq régressions finales sont vertes : ergonomie 46,9 s, jeu 19,4 s, salon/bassin 28,0 s, chimère 17,9 s, vidéo/chimère 27,0 s. Ces durées décrivent l'exécution des recettes, pas le rendu.
+
+Recoupement final en qualité Haute : les trois mascottes de Grosses vagues ont été incarnées séparément pendant douze secondes. Remontées maximales en 0,4 s : bunny 7.247 mm, mochi 5.107 mm, cloud 10.062 mm. Toutes restent sous les plus de 15 mm demandés. Le rapport est dans [final-scope.json](../lien-composition-2026-10-18/final-scope.json).

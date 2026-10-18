@@ -1,0 +1,40 @@
+{
+  "protectedFilesUnchanged": true,
+  "protectedPaths": [
+    "src/physics",
+    "src/sdf",
+    "src/engines",
+    "src/input.ts",
+    "src/app/controller.ts",
+    "src/app/scene.ts",
+    "src/app/types.ts",
+    "src/services/video.ts"
+  ],
+  "scene": "Grosses vagues",
+  "quality": "high",
+  "seconds": 12,
+  "windowSeconds": 0.4,
+  "shapes": [
+    {
+      "id": "pool-bunny",
+      "shape": "bunny",
+      "maxRise": 0.0072470842811872965,
+      "threshold": 0.015,
+      "waveCriterion": false
+    },
+    {
+      "id": "pool-mochi",
+      "shape": "mochi",
+      "maxRise": 0.005106639455872433,
+      "threshold": 0.015,
+      "waveCriterion": false
+    },
+    {
+      "id": "pool-cloud",
+      "shape": "cloud",
+      "maxRise": 0.010062031070151398,
+      "threshold": 0.015,
+      "waveCriterion": false
+    }
+  ]
+}
