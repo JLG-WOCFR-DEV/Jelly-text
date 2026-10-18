@@ -16,7 +16,7 @@ try{
   const state=()=>page.locator('canvas[data-engine]').evaluate(canvas=>({...canvas.dataset}));
   const shot=async name=>{await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:80});report.steps.push({name,canvas:await state(),status:await page.getByTestId('measurement-status').textContent()});};
   const assert=(ok,message)=>{if(!ok)throw new Error(message);};
-  await page.goto(base);await page.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});
+  await page.goto(new URL('?decor=salon',base).href);await page.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});
   const help=page.getByTestId('help-dismiss');if(await help.isVisible())await help.click();
   await page.waitForTimeout(2500);
   const pause=page.getByRole('button',{name:'Pause',exact:true});if(await pause.isVisible())await pause.click();

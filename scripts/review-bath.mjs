@@ -13,7 +13,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
   const errors = [];
   page.on('pageerror', error => errors.push(String(error)));
-  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.goto(new URL('?decor=salon',base).href, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('canvas[data-engine]', { timeout: 60000 });
   await page.getByRole('button', { name: 'Réglages' }).click();
   await page.getByRole('button', { name: 'Scènes', exact: true }).click();

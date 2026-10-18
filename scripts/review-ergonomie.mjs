@@ -5,7 +5,7 @@ const base=process.argv[2]??'http://127.0.0.1:5273/',out=process.argv[3]??'docs/
 const browser=await chromium.launch({channel:'chrome',headless:false});const report={base,errors:[],steps:[]};
 const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 const FORBIDDEN=/GPU|[Hh]ybride|[Ll]aboratoire|Profil du|Debug|Mesures/;
-async function open(options,query='',{keepHelp=false}={}){
+async function open(options,query='?decor=salon',{keepHelp=false}={}){
  const page=await browser.newPage(options);page.on('pageerror',e=>report.errors.push(String(e)));
  await page.goto(base+query);await page.evaluate(()=>localStorage.clear());await page.reload();
  await page.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});await page.waitForTimeout(1200);
@@ -56,7 +56,7 @@ try{
  const words=(await spoken(page)).match(FORBIDDEN);report.forbidden=words?.[0]??null;
  await shot(page,'05-reglages-joueur',{forbidden:report.forbidden});assert(!words,`player mode shows no engine word: ${words?.[0]}`);
  await page.close();
- const dev=await open({viewport:{width:1280,height:860}},'?dev=1');
+ const dev=await open({viewport:{width:1280,height:860}},'?decor=salon&dev=1');
  await dev.getByTestId('settings').click();await dev.waitForTimeout(300);
  assert(await dev.locator('.panel-nav').getByRole('button',{name:'Debug',exact:true}).count(),'?dev=1 brings the developer panels back');
  await shot(dev,'06-reglages-dev');await dev.close();

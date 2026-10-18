@@ -7,7 +7,7 @@ const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 try{
  const context=await browser.newContext({viewport:{width:1280,height:860},acceptDownloads:true});
  const page=await context.newPage();page.on('pageerror',e=>report.errors.push(String(e)));
- await page.goto(base);await page.evaluate(()=>{localStorage.clear();localStorage.setItem('jelly-coach-enabled','0');});await page.reload();
+ await page.goto(new URL('?decor=salon',base).href);await page.evaluate(()=>{localStorage.clear();localStorage.setItem('jelly-coach-enabled','0');});await page.reload();
  const ready=async()=>{await page.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});await page.waitForTimeout(1500);const resume=page.getByRole('button',{name:'Reprendre',exact:true});if(await resume.isVisible())await resume.click();};
  await ready();const help=page.getByTestId('help-dismiss');if(await help.isVisible())await help.click();
  const state=()=>page.locator('canvas[data-engine]').evaluate(c=>({...c.dataset}));

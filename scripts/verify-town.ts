@@ -1,27 +1,29 @@
 import { heightOnSolid } from "../src/physics/solids.ts";
 import { JellyWorld } from "../src/physics/world.ts";
-import { sceneSolids } from "../src/physics/scene-solids.ts";
+import { sceneSolids, townPlanSolids } from "../src/physics/scene-solids.ts";
 import { sceneWaters } from "../src/physics/scene-waters.ts";
 import { createDefaultDocument, validateScene } from "../src/app/scene.ts";
 import { bodyHalfHeight } from "../src/sdf/field.ts";
 import { PHYS } from "../src/constants.ts";
-import { TOWN, townBanks, townDeckTop } from "../src/physics/town-layout.ts";
+import { TOWN, TOWN_SCALE, townBanks, townDeckTop } from "../src/physics/town-layout.ts";
 
 let assertions = 0;
 function assert(ok: unknown, message: string): void { assertions++; if (!ok) throw new Error(message); }
 const doc = createDefaultDocument(); doc.objects = []; doc.floor = "town";
 const top = TOWN.base.top;
+// The physics runs at the playable scale; starts go out in plan units, measurements come back in plan units.
+const K = TOWN_SCALE;
 
 function walk(start: [number, number], control: (step: number) => { x: number; z: number; jump?: boolean }, seconds: number, adhesion = 0) {
   const world = new JellyWorld(), body = world.spawnBlob("blueberry", true)!;
   body.mascot = true; body.mascotShape = "ghost"; body.config.fusionMode = "off"; body.config.adhesion = adhesion; body.cage = body.makeCage();
-  body.px = start[0]; body.pz = start[1]; body.py = .3; world.solids = sceneSolids(doc); world.setWaters(sceneWaters(doc));
+  body.px = start[0] * K; body.pz = start[1] * K; body.py = .3 * K; world.solids = sceneSolids(doc); world.setWaters(sceneWaters(doc));
   for (let i = 0; i < 240; i++) world.step(null, false);
   const trace: { x: number; z: number; feet: number; wading: number; climbing: boolean }[] = [];
-  for (let i = 0; i < Math.round(seconds / PHYS.step); i++) {
+  for (let i = 0; i < Math.round(seconds * K / PHYS.step); i++) {
     const c = control(i); body.control = { x: c.x, z: c.z, running: false, jump: !!c.jump };
     world.step(null, false);
-    trace.push({ x: body.px, z: body.pz, feet: body.py - bodyHalfHeight(body.toSample()), wading: world.wading(body), climbing: !!body.climbing });
+    trace.push({ x: body.px / K, z: body.pz / K, feet: (body.py - bodyHalfHeight(body.toSample())) / K, wading: world.wading(body), climbing: !!body.climbing });
   }
   return { world, body, trace };
 }
@@ -49,10 +51,12 @@ TOWN.bridges.forEach(({ x, z }, i) => {
   assert(deck.length > 15 && deck.every(t => t.wading === 0) && Math.max(...deck.map(t => t.feet)) > townDeckTop(0) - .006, `bridge ${i + 1} carries the mascot over the river`);
   assert(trace.at(-1)!.x > x + .1, `bridge ${i + 1} leads to the other bank`);
 });
-// Walking into a house hops onto its roof; walking on climbs to the ridge.
+// A house is three mascots tall: a sticky jelly climbs its wall, then walks up the roof to the ridge.
 const house = TOWN.buildings.find(b => b.id === "house-7")!;
-const roof = walk([house.x - .13, house.z], () => ({ x: 1, z: 0 }), 2.2);
-assert(Math.max(...roof.trace.map(t => t.feet)) > top + house.h + TOWN.roofRise - .008, "a mascot hops onto a roof and reaches its ridge");
+const roof = walk([house.x - .13, house.z], () => ({ x: 1, z: 0 }), 3.2, .55);
+assert(roof.trace.some(t => t.climbing) && Math.max(...roof.trace.map(t => t.feet)) > top + house.h + TOWN.roofRise - .008, "a mascot climbs a house and reaches its ridge");
+const plain = walk([house.x - .13, house.z], () => ({ x: 1, z: 0 }), 2.2);
+assert(Math.max(...plain.trace.map(t => t.feet)) < top + .02, "a house wall is too tall to hop onto: Animal Crossing proportions");
 // The clock tower is climbed, all the way up, with a sticky jelly.
 const tower = TOWN.buildings.find(b => b.kind === "tower")!;
 const climb = walk([tower.x, tower.z + .1], () => ({ x: 0, z: -1 }), 4.5, .55);
@@ -69,7 +73,8 @@ assert(inside.length > 30 && inside.every(t => Math.hypot(t.x - f.x, t.z - f.z) 
 const still = walk([f.x + .075, f.z + .02], idle, 2);
 assert(Math.hypot(still.trace.at(-1)!.x - still.trace[60]!.x, still.trace.at(-1)!.z - still.trace[60]!.z) < .01, "the fountain's water is still");
 // Five gardens: actual collision spans and visible picket caps leave a 7 cm door corridor.
-const townSupports = sceneSolids(doc);
+const townSupports = townPlanSolids();
+assert(sceneSolids(doc).length === townSupports.length, "the playable town has every planned support");
 assert(TOWN.fences.length === 5 && TOWN.lamps.length === 4 && TOWN.baskets.length === 3, "five gardens, four lamps and three baskets come from the shared plan");
 TOWN.fences.forEach((f, i) => {
   const b = TOWN.buildings.find(b => b.id === f.house)!;
@@ -90,9 +95,9 @@ assert(cake.length===3&&cup.length===3,"cake tiers, saucer, cup and tea all have
 function drop(x:number,z:number){
  const world=new JellyWorld(),body=world.spawnBlob("blueberry",true)!;
  body.mascot=true;body.mascotShape="ghost";body.config.fusionMode="off";body.cage=body.makeCage();
- body.px=x;body.pz=z;body.py=.48;world.solids=sceneSolids(doc);world.setWaters(sceneWaters(doc));
+ body.px=x*K;body.pz=z*K;body.py=.48*K;world.solids=sceneSolids(doc);world.setWaters(sceneWaters(doc));
  for(let i=0;i<480;i++)world.step(null,false);
- return {feet:body.py-bodyHalfHeight(body.toSample()),x:body.px,z:body.pz,grounded:world.grounded(body)};
+ return {feet:(body.py-bodyHalfHeight(body.toSample()))/K,x:body.px/K,z:body.pz/K,grounded:world.grounded(body)};
 }
 const cakePose=drop(patisserie.x,patisserie.z);
 assert(cakePose.grounded&&Math.abs(cakePose.feet-.25266)<.002,`a real mascot lands on the cake upper tier at the authored height: ${JSON.stringify(cakePose)}`);

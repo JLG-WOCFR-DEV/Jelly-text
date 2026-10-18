@@ -4,7 +4,7 @@ import type { WaveMode } from "../physics/wave-machine.ts";
 import { hasBasin, hasSalon } from "../app/floor.ts";
 import type { FloorKind } from "../app/types.ts";
 import { heightOnSolid, type SolidBody } from "../physics/solids.ts";
-import { TOWN } from "../physics/town-layout.ts";
+import { TOWN, TOWN_SCALE } from "../physics/town-layout.ts";
 
 /** Small goals met by the embodied mascot under real physics. */
 export type ChallengeId = "seat" | "back" | "table" | "plunge" | "wall" | "snack" | "chimera" | "swim" | "haul" | "wave" | "town-tower" | "town-bridges" | "town-fountain";
@@ -142,12 +142,14 @@ export class ChallengeTracker {
   private inTown(s: ChallengeSnapshot, dt: number): ChallengeId[] {
     const met: ChallengeId[] = [], support = supportUnder(s);
     if ((support?.id === "town:tower" || support?.id.startsWith("town:tower-dome-"))) met.push("town-tower");
-    const moved = this.townPoint && Math.hypot(s.px - this.townPoint.x, s.pz - this.townPoint.z) > .08;
-    this.townPoint = { x: s.px, z: s.pz };
+    // Bridges and fountain are read on the town plan; the playable town is TOWN_SCALE larger.
+    const px = s.px / TOWN_SCALE, pz = s.pz / TOWN_SCALE;
+    const moved = this.townPoint && Math.hypot(px - this.townPoint.x, pz - this.townPoint.z) > .08;
+    this.townPoint = { x: px, z: pz };
     TOWN.bridges.forEach((b, i) => {
       if (this.crossed.has(i)) return;
-      const pass = this.bridgePasses[i]!, dx = s.px - b.x;
-      if (moved || (s.wading ?? 0) > 0 || Math.abs(s.pz - b.z) > TOWN.bridge.hz + .025) {
+      const pass = this.bridgePasses[i]!, dx = px - b.x;
+      if (moved || (s.wading ?? 0) > 0 || Math.abs(pz - b.z) > TOWN.bridge.hz + .025) {
         pass.entry = 0; pass.deck = false; return;
       }
       if (!pass.deck && s.grounded && Math.abs(dx) >= TOWN.bridge.hx) pass.entry = Math.sign(dx);
@@ -159,7 +161,7 @@ export class ChallengeTracker {
     });
     if (this.crossed.size === TOWN.bridges.length) met.push("town-bridges");
     const f = TOWN.fountain;
-    if ((s.wading ?? 0) > 0 && Math.hypot(s.px - f.x, s.pz - f.z) < f.radius - f.rimThickness) this.fountainSeconds += dt;
+    if ((s.wading ?? 0) > 0 && Math.hypot(px - f.x, pz - f.z) < f.radius - f.rimThickness) this.fountainSeconds += dt;
     if (this.fountainSeconds >= 2 - 1e-9) met.push("town-fountain");
     return met;
   }

@@ -17,11 +17,12 @@ import { CandyLand } from "./graphics/candy-land.ts";
 import townUrl from "./assets/town.glb?url";
 import townLightmapUrl from "./assets/town-lightmap.webp?url";
 import { TownLand } from "./graphics/town-land.ts";
-import { TOWN } from "./physics/town-layout.ts";
+import { TOWN, TOWN_SCALE } from "./physics/town-layout.ts";
 import { createJellyMaterial } from "./graphics/jelly-material.ts";
 import { createComposite } from "./graphics/composite.ts";
 import { CausticField } from "./graphics/caustics.ts";
 import { SceneLighting } from "./graphics/lighting.ts";
+import { daylight } from "./graphics/daylight.ts";
 import { capturePng, exportDimensions, pngUrl } from "./graphics/capture.ts";
 import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
 import { PlayInput } from "./input.ts";
@@ -220,15 +221,21 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let ui:ReturnType<typeof mountChrome>|null=null;
   let last=0,lastPublish=0,ignoreDt=true,loopOrigin=0;
   const applyPresentation=(doc:Readonly<SceneDocument>,previous?:Readonly<SceneDocument>):void=>{
-    if(!previous||JSON.stringify(previous.light)!==JSON.stringify(doc.light))lighting.apply(doc.light);
+    if(!previous||JSON.stringify(previous.light)!==JSON.stringify(doc.light)){
+      lighting.apply(doc.light);env.setPresetEnvironment(SceneLighting.environmentLevel(doc.light));
+      const day=daylight(doc.light.hour);env.setDaylight(day);town.setDaylight(day);
+    }
     if(!previous||previous.floor!==doc.floor){
       const room=hasSalon(doc.floor),water=hasBasin(doc.floor),village=hasTown(doc.floor),sweets=hasCandy(doc.floor)||village;
       table.setKind(sweets?"plain":doc.floor);salon.setActive(room);salon.group.position.z=salonShiftZ(doc.floor);env.setSalon(room);
       candy.setActive(hasCandy(doc.floor));town.setActive(village);table.mesh.visible=!sweets;
       basin.setActive(water);
       env.setBasin(water);rendererHandle.setBasinView(water);
-      env.setCandy(sweets); // after the basin: its fog reset must not haze the diorama
-      lighting.light.shadow.intensity=sweets?.55:room?.28:.14;
+      lighting.setExtent(village?TOWN_SCALE*1.25:1,doc.light); // before setCandy, which owns the decor's IBL level
+      // The larger town: the view reaches past its fog, and the orbit may back off to see it whole.
+      camera.far=village?16:8;camera.updateProjectionMatrix();input.controls.maxDistance=CAMERA.maxDistance*(village?TOWN_SCALE:1);
+      env.setCandy(sweets,village?TOWN_SCALE:1); // after the basin: its fog reset must not haze the diorama
+      lighting.setShadowStrength(village?.9:sweets?.55:room?.28:.14,doc.light);
       lighting.invalidateShadow();
       renderer.domElement.setAttribute("aria-label",`${village?"Mini-ville en sucre : une rivière rose, deux ponts, une fontaine et sa statue lumineuse.":sweets?"Rivière de bonbons : une eau rose coule sous un pont en réglisse.":water?`${room?"Salon avec bassin d’eau":"Bassin d’eau"} : les personnages flottent et créent des ondulations.`:`${room?"Salon":"Plateau"} de gelée.`} Glisse une forme pour l’attraper et la lancer, ou utilise les flèches pour jouer avec la mascotte.`);
     }
@@ -312,8 +319,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const b=host.bounds();
     const min=new THREE.Vector3(...b.min),max=new THREE.Vector3(...b.max);
     if(hasTown(liveDocument.floor)){
-      min.min(new THREE.Vector3(-TOWN.base.hx,0,-TOWN.base.hz));
-      max.max(new THREE.Vector3(TOWN.base.hx,TOWN.base.top+.25,TOWN.base.hz));
+      min.min(new THREE.Vector3(-TOWN.base.hx,0,-TOWN.base.hz).multiplyScalar(TOWN_SCALE));
+      max.max(new THREE.Vector3(TOWN.base.hx,TOWN.base.top+.25,TOWN.base.hz).multiplyScalar(TOWN_SCALE));
     }
     if(hasCandy(liveDocument.floor)){
       // The whole diorama, banks and trees, frames the view.
@@ -406,7 +413,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
           camera.position.copy(input.controls.target).add(new THREE.Vector3(.30,.36,.80));input.controls.update();
         }
         if(command.type==="setFloor"&&next.floor==="town"&&previous.floor!=="town"){
-          camera.position.copy(input.controls.target).add(new THREE.Vector3(.62,.72,1.05));input.controls.update();
+          camera.position.copy(input.controls.target).add(new THREE.Vector3(.62,.72,1.05).multiplyScalar(TOWN_SCALE*.85));input.controls.update();
         }
         if(command.type==="setFloor"&&next.floor==="candy"&&previous.floor!=="candy"){
           // A three-quarter view over the canal, like the reference diorama.
@@ -742,6 +749,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   ignoreDt=true;last=0;loopOrigin=0;
   onStage("");
   renderer.setAnimationLoop(frame);
-  requestAnimationFrame(()=>{ if(!disposed){host.refresh();frameAll();companion.cue({type:"scene",hasMascot:liveDocument.objects.some(object=>object.mascot)});} });
+  // In the town the composition's own camera is the view (close on the square); elsewhere frame the jelly.
+  requestAnimationFrame(()=>{ if(!disposed){host.refresh();if(!hasTown(liveDocument.floor))frameAll();companion.cue({type:"scene",hasMascot:liveDocument.objects.some(object=>object.mascot)});} });
   return stop;
 }

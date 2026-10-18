@@ -9,7 +9,7 @@ await review('partage',async({browser,base,out,report,shot})=>{
   Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.sharedFiles.push({title:data.title,files:data.files.map(f=>({name:f.name,type:f.type,size:f.size,file:f instanceof File}))});}});
  });
  const page=await context.newPage();page.on('pageerror',e=>report.errors.push(String(e)));
- await page.goto(base);await page.evaluate(()=>localStorage.clear());await page.reload();await ready(page);
+ await page.goto(new URL('?decor=salon',base).href);await page.evaluate(()=>localStorage.clear());await page.reload();await ready(page);
  await page.getByTestId('settings').click();await page.locator('.panel-nav').getByRole('button',{name:'Export',exact:true}).click();
  let downloads=0;page.on('download',()=>downloads++);
  await page.getByTestId('video-record').click();await page.waitForTimeout(2200);await page.getByTestId('video-stop').click();

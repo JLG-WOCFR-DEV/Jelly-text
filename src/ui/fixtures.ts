@@ -7,7 +7,7 @@ import { LETTER } from "../constants.ts";
 import { BASIN } from "../physics/water.ts";
 import { SALON_POOL_SHIFT_Z } from "../app/floor.ts";
 import { CANDY } from "../physics/candy-layout.ts";
-import { TOWN } from "../physics/town-layout.ts";
+import { TOWN, TOWN_SCALE } from "../physics/town-layout.ts";
 
 /** Explicit conversion from diagnostic descriptions to the editable v1 document. */
 export const UI_SCENES = SCENE_FIXTURES.map((fixture) => {
@@ -126,12 +126,13 @@ UI_SCENES.push({ id: "river", title: river.name, description: "Un diorama en suc
 // The mini-town: the ghost on the fountain square, a candy by the market hall, a letter riding the river.
 const town = createDefaultDocument();
 town.name = "Mini-ville"; town.floor = "town"; town.fusionMode = "contact"; town.text = "J";
-town.camera = { position: [.62, .79, 1.05], target: [0, .07, 0] };
-const ground = TOWN.base.top + .05;
+const K = TOWN_SCALE;
+town.camera = { position: [.62 * K * .85, .79 * K * .85, 1.05 * K * .85], target: [0, .07 * K, 0] };
+const ground = TOWN.base.top * K + .05;
 town.objects = [
-  { id: "town-ghost", char: "blob", mascot: true, mascotShape: DEFAULT_MASCOT_SHAPE, flavor: DEFAULT_FLAVOR, recipeId: "jelly", position: [-.08, ground, -.08], geometry: clone(town.defaults.geometry), parameters: clone(town.defaults.parameters) },
-  { id: "town-candy", char: "blob", mascot: true, mascotShape: "mochi", flavor: "strawberry", recipeId: "bonbon", position: [.56, ground, -.24], geometry: { ...town.defaults.geometry, size: .85 }, parameters: clone(RECIPES.find(recipe => recipe.id === "bonbon")!.parameters) },
-  { id: "town-j", char: "J", flavor: "yuzu", recipeId: "jelly", position: [.34, .06, -.46], geometry: { ...town.defaults.geometry, size: .7 }, parameters: clone(town.defaults.parameters) },
+  { id: "town-ghost", char: "blob", mascot: true, mascotShape: DEFAULT_MASCOT_SHAPE, flavor: DEFAULT_FLAVOR, recipeId: "jelly", position: [-.08 * K, ground, -.08 * K], geometry: clone(town.defaults.geometry), parameters: clone(town.defaults.parameters) },
+  { id: "town-candy", char: "blob", mascot: true, mascotShape: "mochi", flavor: "strawberry", recipeId: "bonbon", position: [.56 * K, ground, -.24 * K], geometry: { ...town.defaults.geometry, size: .85 }, parameters: clone(RECIPES.find(recipe => recipe.id === "bonbon")!.parameters) },
+  { id: "town-j", char: "J", flavor: "yuzu", recipeId: "jelly", position: [.34 * K, .06 * K, -.46 * K], geometry: { ...town.defaults.geometry, size: .7 }, parameters: clone(town.defaults.parameters) },
 ];
 town.cursorX = .1;
 UI_SCENES.push({ id: "town", title: town.name, description: "Une petite ville en sucre : rivière rose en S, deux ponts en réglisse, maisons à toits en chocolat, tour de l’horloge et fontaine à la statue lumineuse.", laboratoryCompatible: false, document: validateScene(town) });

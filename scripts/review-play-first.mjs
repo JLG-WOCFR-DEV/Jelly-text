@@ -6,7 +6,7 @@ const browser=await chromium.launch({channel:'chrome',headless:false});const rep
 const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 async function open(options){
  const page=await browser.newPage(options);page.on('pageerror',e=>report.errors.push(String(e)));
- await page.goto(base);await page.evaluate(()=>localStorage.clear());await page.reload();
+ await page.goto(new URL('?decor=salon',base).href);await page.evaluate(()=>localStorage.clear());await page.reload();
  await page.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});await page.waitForTimeout(1500);
  const resume=page.getByRole('button',{name:'Reprendre',exact:true});if(await resume.isVisible())await resume.click();
  return page;

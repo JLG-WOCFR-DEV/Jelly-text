@@ -2,6 +2,7 @@ import { startGame } from "./runtime.ts";
 import type { SceneDocument } from "./app/types.ts";
 import { prepareIncomingShare } from "./services/share-link.ts";
 import { readDraft } from "./services/draft.ts";
+import { createWelcomeDocument, WELCOME_FLOORS } from "./app/scene.ts";
 
 const status = document.querySelector<HTMLElement>("#status");
 const viewport = document.querySelector<HTMLElement>("#viewport");
@@ -45,5 +46,8 @@ async function launch(document?: SceneDocument): Promise<void> {
   }
 }
 prepareIncomingShare(location.hash);
-void launch(readDraft());
+// The demo opens in the mini-town; `?decor=salon` (or any decor) opens a fresh visit elsewhere.
+const asked = new URLSearchParams(location.search).get("decor");
+const decor = WELCOME_FLOORS.find(floor => floor === asked);
+void launch(readDraft() ?? (decor ? createWelcomeDocument(decor) : undefined));
 if (import.meta.hot) import.meta.hot.dispose(() => {cancelled=true;++generation;stop?.();});

@@ -3,6 +3,7 @@ import {createRequire} from 'node:module';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {townDocument,loadTownFixture,frameTownCamera,canvasState,walkTownTo} from './town-review-kit.mjs';
+import {TOWN_SCALE as K} from '../src/physics/town-layout.ts';
 const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
 const base=process.argv[2]??'http://127.0.0.1:5281/',out=process.argv[3]??'docs/verification/014-x5-recette';
 const layout=JSON.parse(await readFile(new URL('../assets/town/layout.json',import.meta.url),'utf8'));
@@ -44,7 +45,7 @@ try{
  await enter([-.63,.115,.1]);await walk([-.49,.1],{tolerance:.012});await page.waitForTimeout(300);
  const roof=await shot('02-promenade-toit');
  const highest=Math.max(...report.walks.at(-1).trace.map(p=>Number(p.mascot.split(',')[1])));
- assert(highest-.036>=layout.base.top+layout.wallHeight+layout.roofRise-.008,'the real keyboard walk reaches the roof ridge');
+ assert((highest-.036)/K>=layout.base.top+layout.wallHeight+layout.roofRise-.008,'the real keyboard walk reaches the roof ridge (climbing the wall first)');
  report.roof={highestCenter:highest,nominalHalfHeight:.036,state:roof};
 
  await enter([.14,.115,-.3]);

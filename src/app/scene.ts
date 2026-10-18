@@ -3,8 +3,9 @@ import { DEFAULT_FLAVOR, FLAVOR_ORDER } from "../flavors.ts";
 import type { FlavorName } from "../flavors.ts";
 import { glyphAdvance, normalizeChar } from "../sdf/glyphs.ts";
 import { DEFAULT_GEOMETRY, DEFAULT_MATERIAL, LIGHT_PRESETS, PARAMETERS, RECIPES } from "./registry.ts";
-import { MAX_EATEN, type EatenLetter, type Graft, type GraftSeat, type GeometryParameters, type MaterialParameters, type RecipeId, type SceneDocument, type SceneObject, type Vec3 } from "./types.ts";
+import { MAX_EATEN, type EatenLetter, type Graft, type GraftSeat, type GeometryParameters, type MaterialParameters, type RecipeId, type SceneDocument, type FloorKind, type SceneObject, type Vec3 } from "./types.ts";
 import { DEFAULT_MASCOT_SHAPE, MASCOT_SHAPES, isMascotShape } from "../sdf/mascot-shapes.ts";
+import { TOWN, TOWN_SCALE } from "../physics/town-layout.ts";
 
 export const MAX_SCENE_OBJECTS = 128;
 export const MAX_TEXT_LENGTH = 4096;
@@ -32,13 +33,28 @@ export function createDefaultDocument(): SceneDocument {
   };
 }
 
-/** Live first launch: the default character plus the word JELLY. */
-export function createWelcomeDocument(): SceneDocument {
+/** Decors a link may open on (`?decor=`); the demo starts in the mini-town. */
+export const WELCOME_FLOORS = ["town", "candy", "salon", "salon-pool", "pool", "wood", "ceramic", "plain"] as const satisfies readonly FloorKind[];
+
+/** Live first launch: the default character plus the word JELLY, in the mini-town unless a decor is asked for. */
+export function createWelcomeDocument(floor: FloorKind = "town"): SceneDocument {
   const document = createDefaultDocument();
   document.name = "JELLY";
   document.objects[0]!.mascot = true;
   document.objects[0]!.mascotShape = DEFAULT_MASCOT_SHAPE;
   appendText(document, "JELLY");
+  document.floor = floor;
+  if (floor === "town") {
+    // JELLY stands in an arc on the fountain square, facing the camera; the ghost waits in front on the street.
+    const k = TOWN_SCALE, { fountain } = TOWN, ground = TOWN.base.top * k;
+    document.objects[0]!.position = [-.1 * k, ground + .05, -.075 * k];
+    document.objects.slice(1).forEach((object, i) => {
+      const angle = (115 - i * 20) * Math.PI / 180;
+      object.position = [(fountain.x + Math.cos(angle) * .145) * k, ground + .05, (fountain.z + Math.sin(angle) * .145) * k];
+    });
+    const target: Vec3 = [-.17 * k, ground + .02, -.15 * k];
+    document.camera = { position: [target[0] + .68, target[1] + .74, target[2] + 1.1], target };
+  }
   return document;
 }
 
@@ -180,7 +196,8 @@ export function validateScene(input: unknown): SceneDocument {
     cursorX: number(raw.cursorX, "Curseur", -1000, 1000), engine: choice(raw.engine, ["hybrid", "volumetric"], "Moteur"),
     quality: choice(raw.quality ?? "auto", ["auto", "eco", "balanced", "high"], "Qualité"), fusionMode: choice(raw.fusionMode ?? "contact", ["off", "contact", "slow"], "Fusion"),
     defaults: { flavor: choice(defaults.flavor, FLAVOR_ORDER, "Couleur"), recipeId: choice(defaults.recipeId, recipeIds, "Recette"), geometry: geometry(defaults.geometry), parameters: parameters(defaults.parameters) },
-    light: { preset: choice(light.preset, ["soft", "side", "back", "custom"], "Éclairage"), azimuth: number(light.azimuth, "Azimut", -180, 180), elevation: number(light.elevation, "Hauteur lumière", 5, 89), intensity: number(light.intensity, "Intensité", 0, 5) },
+    light: { preset: choice(light.preset, ["soft", "side", "back", "custom"], "Éclairage"), azimuth: number(light.azimuth, "Azimut", -180, 180), elevation: number(light.elevation, "Hauteur lumière", 5, 89), intensity: number(light.intensity, "Intensité", 0, 5),
+      ...(light.hour !== undefined ? { hour: number(light.hour, "Heure", 0, 24) } : {}) },
     ...(raw.waveMachine !== undefined ? { waveMachine: { mode: choice(record(raw.waveMachine, "Machine à vagues").mode, WAVE_MODES, "Machine à vagues") } } : {}),
     floor: choice(raw.floor ?? "wood", ["plain", "ceramic", "wood", "salon", "pool", "salon-pool", "candy", "town"], "Sol"), camera: { position, target }, labProfile: choice(raw.labProfile ?? "light", ["light", "standard", "extended"], "Profil laboratoire"),
   };

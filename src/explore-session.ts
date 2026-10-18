@@ -1,3 +1,5 @@
+import type { FloorKind } from "./app/types.ts";
+import { TOWN, TOWN_SCALE } from "./physics/town-layout.ts";
 export const EXPLORE_RECOVER_RADIUS = 0.92;
 export const EXPLORE_RECOVER_FLOOR = -0.05;
 export const EXPLORE_SAFE_HEIGHT = 0.18;
@@ -13,9 +15,14 @@ export type ExplorePose = {
 
 export type ExploreOrigin = { px: number; py: number; pz: number };
 
+/** How far an embodied mascot may roam before it counts as escaped: the larger town reaches further. */
+export function exploreRecoverRadius(floor: FloorKind): number {
+  return floor === "town" ? Math.hypot(TOWN.base.hx, TOWN.base.hz) * TOWN_SCALE + .15 : EXPLORE_RECOVER_RADIUS;
+}
+
 /** Teleport a fallen or escaped mascot back to the explore start. Mutates and returns whether it recovered. */
-export function recoverExplorePose(body: ExplorePose, start: ExploreOrigin | null): boolean {
-  if (body.py >= EXPLORE_RECOVER_FLOOR && Math.hypot(body.px, body.pz) <= EXPLORE_RECOVER_RADIUS) return false;
+export function recoverExplorePose(body: ExplorePose, start: ExploreOrigin | null, radius = EXPLORE_RECOVER_RADIUS): boolean {
+  if (body.py >= EXPLORE_RECOVER_FLOOR && Math.hypot(body.px, body.pz) <= radius) return false;
   const safe = start ?? { px: 0, py: EXPLORE_SAFE_HEIGHT, pz: 0 };
   body.px = safe.px;
   body.py = Math.max(EXPLORE_SAFE_HEIGHT, safe.py);

@@ -73,7 +73,8 @@ export interface SceneDocument {
     geometry: GeometryParameters;
     parameters: MaterialParameters;
   };
-  light: { preset: LightPreset; azimuth: number; elevation: number; intensity: number };
+  /** `hour` (0–24): time of day; absent, the decor keeps its studio light. */
+  light: { preset: LightPreset; azimuth: number; elevation: number; intensity: number; hour?: number };
   floor: FloorKind;
   waveMachine?: { mode: WaveMode };
   camera: { position: Vec3; target: Vec3 };

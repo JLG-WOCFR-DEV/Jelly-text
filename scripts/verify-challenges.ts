@@ -7,7 +7,7 @@ import { SALON_POOL_SHIFT_Z } from "../src/app/floor.ts";
 import { CHALLENGES, SALON_CHALLENGES, CHALLENGES_KEY, ChallengeLog, ChallengeTracker, type ChallengeId } from "../src/services/challenges.ts";
 import { sceneForUI } from "../src/ui/fixtures.ts";
 import type { FloorKind } from "../src/app/types.ts";
-import { TOWN } from "../src/physics/town-layout.ts";
+import { TOWN, TOWN_SCALE as K } from "../src/physics/town-layout.ts";
 import { sceneWaters } from "../src/physics/scene-waters.ts";
 
 let assertions = 0;
@@ -48,31 +48,31 @@ const fromFloor = play("salon-pool", [0, 0, .40], () => ({ x: 0, z: -1 }), 2);
 assert(!fromFloor.has("plunge"), "walking in from the floor is not a plunge");
 assert([...play("salon", [-.046, 0, 0], forward, 2)].join() === [...seat].join(), "the same steps meet the same goals");
 
-// The town uses the real shared solids and water; no success event is injected.
+// The town uses the real shared solids and water; no success event is injected. Plan coordinates × K are world.
 const tower = TOWN.buildings.find(b => b.kind === "tower")!;
-assert(play("town", [tower.x, .3, tower.z + .1], forward, 5.5).has("town-tower"), "climbing the tower reaches actual top support");
+assert(play("town", [tower.x * K, .5, (tower.z + .1) * K], forward, 5.5 * K).has("town-tower"), "climbing the tower reaches actual top support");
 const f = TOWN.fountain;
 let entered = false;
-const bath = play("town", [f.x, .3, f.z + .2], (_i, body, world) => {
-  if (world.wading(body) > 0 && Math.hypot(body.px - f.x, body.pz - f.z) < .085) entered = true;
+const bath = play("town", [f.x * K, .5, (f.z + .2) * K], (_i, body, world) => {
+  if (world.wading(body) > 0 && Math.hypot(body.px - f.x * K, body.pz - f.z * K) < .085 * K) entered = true;
   return { x: 0, z: entered ? 0 : -1 };
-}, 6);
+}, 6 * K);
 assert(entered && bath.has("town-fountain"), "walking into the fountain and stopping wades for two simulation seconds");
-assert(!play("town", [.34, .3, -.45], () => ({ x: 0, z: 0 }), 3).has("town-fountain"), "the river is not the fountain");
-assert(!play("town", [.14, .3, -.3], () => ({ x: 1, z: 0 }), 3.5).has("town-bridges"), "crossing one bridge does not meet the two-bridge goal");
+assert(!play("town", [.34 * K, .5, -.45 * K], () => ({ x: 0, z: 0 }), 3).has("town-fountain"), "the river is not the fountain");
+assert(!play("town", [.14 * K, .5, -.3 * K], () => ({ x: 1, z: 0 }), 3.5 * K).has("town-bridges"), "crossing one bridge does not meet the two-bridge goal");
 let waypoint = 0;
 const route = [[.50, -.3], [.46, -.1], [.46, .17], [.04, .20], [.04, .32], [-.32, .32]] as const;
-const bridges = play("town", [.14, .3, -.3], (_i, body) => {
+const bridges = play("town", [.14 * K, .5, -.3 * K], (_i, body) => {
   const target = route[waypoint]; if (!target) return { x: 0, z: 0 };
-  const dx = target[0] - body.px, dz = target[1] - body.pz, length = Math.hypot(dx, dz);
-  if (length < .015) { waypoint++; return { x: 0, z: 0 }; }
+  const dx = target[0] * K - body.px, dz = target[1] * K - body.pz, length = Math.hypot(dx, dz);
+  if (length < .015 * K) { waypoint++; return { x: 0, z: 0 }; }
   return { x: dx / length, z: dz / length };
-}, 22);
+}, 22 * K);
 assert(waypoint === route.length && bridges.has("town-bridges"), "one continuous physical walk crosses both decks dry");
 
 // Paused and discontinuous timing never turns a short bath into two seconds.
 const bathClock = new ChallengeTracker();
-const wet = { floor: "town" as const, px: f.x + .075, py: TOWN.base.top + .036, pz: f.z, half: .036, grounded: true, swimming: false, climbing: null, solids: sceneSolids({ ...doc, floor: "town" }), events: [] as const, wading: 1 };
+const wet = { floor: "town" as const, px: (f.x + .075) * K, py: TOWN.base.top * K + .036, pz: f.z * K, half: .036, grounded: true, swimming: false, climbing: null, solids: sceneSolids({ ...doc, floor: "town" }), events: [] as const, wading: 1 };
 assert(!bathClock.step({ ...wet, time: 100, deltaSeconds: 0 }).includes("town-fountain"), "a paused snapshot adds no bath time");
 for (let i = 0; i < 19; i++) assert(!bathClock.step({ ...wet, time: 100 + i * .1, deltaSeconds: .1 }).includes("town-fountain"), "less than two cumulative seconds stays incomplete");
 assert(bathClock.step({ ...wet, time: 102, deltaSeconds: .1 }).includes("town-fountain"), "two cumulative accepted seconds complete the bath");

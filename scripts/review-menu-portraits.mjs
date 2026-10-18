@@ -4,7 +4,7 @@ const phase=process.argv[2]??'after',base=process.argv[3]??'http://127.0.0.1:527
 const out=`docs/verification/portraits-menus-2026-10-16/${phase}`;await mkdir(out,{recursive:true});
 const report={phase,base,errors:[]},browser=await chromium.launch({channel:'chrome',headless:false});
 try{const page=await browser.newPage({viewport:{width:1280,height:1000}});page.on('pageerror',e=>report.errors.push(String(e)));
- await page.goto(base);await page.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});const help=page.getByTestId('help-dismiss');if(await help.isVisible())await help.click();
+ await page.goto(new URL('?decor=salon',base).href);await page.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});const help=page.getByTestId('help-dismiss');if(await help.isVisible())await help.click();
  await page.getByRole('button',{name:'Réglages',exact:true}).click();await page.getByRole('button',{name:'Scènes',exact:true}).click();await page.locator('button.scene-card',{hasText:'Un visage à déplacer'}).click();await page.waitForTimeout(1200);
  await page.screenshot({path:`${out}/scenes.jpg`,type:'jpeg',quality:88});
  await page.getByRole('button',{name:'Mascotte',exact:true}).click();await page.locator('.mascot-panel details > summary').click();

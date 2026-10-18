@@ -1,5 +1,5 @@
 import { ExploreInput, stickWalk, exploreKey, walkVector, applyWalk, faceYaw, lerpAngle, EXPLORE_SPEED, EXPLORE_JUMP } from "../src/explore.ts";
-import { EXPLORE_NEED_MASCOT, exploreMascotId, followLookHeight, recoverExplorePose, walkRecordingDelta } from "../src/explore-session.ts";
+import { EXPLORE_NEED_MASCOT, exploreMascotId, exploreRecoverRadius, followLookHeight, recoverExplorePose, walkRecordingDelta } from "../src/explore-session.ts";
 import { presentMascotGraphics } from "../src/mascot-present.ts";
 import { bounceTargetIds, movedPosition } from "../src/object-gestures.ts";
 import { LETTER, PHYS } from "../src/constants.ts";
@@ -103,6 +103,8 @@ close(lost.py, 0.18, 1e-12, "recovery never stays below the safe height");
 assert(lost.vx === 0 && lost.vy === 0 && lost.vz === 0, "recovery kills leftover velocity");
 const grounded = { px: 0, py: 0.04, pz: 0.1, vx: 0, vy: 0, vz: 0 };
 assert(!recoverExplorePose(grounded, null), "a pose inside the scene is left alone");
+assert(!recoverExplorePose({ px: -1.134, py: .153, pz: .18, vx: 0, vy: 0, vz: 0 }, null, exploreRecoverRadius("town")), "the larger mini-town is not an escape");
+assert(recoverExplorePose({ px: -1.134, py: .153, pz: .18, vx: 0, vy: 0, vz: 0 }, null, exploreRecoverRadius("salon")), "the same spot is outside the living room");
 close(followLookHeight(-0.04), 0.02, 1e-12, "the follow look never looks under the floor");
 assert(walkRecordingDelta("", { x: 0, z: 0 }).emit === null, "idle start does not record a stop");
 const first = walkRecordingDelta("", { x: 0, z: -1 });

@@ -42,8 +42,8 @@ class ProbeField {
   private readonly bounds = uniform(new THREE.Vector4(0, 0, 1, 1));
   private readonly active = uniform(0);
 
-  /** Returns false (and stays neutral) when the data does not match the expected grid. */
-  load(data: ProbeData): boolean {
+  /** Returns false (and stays neutral) when the data does not match the expected grid. `scale`: plan to world. */
+  load(data: ProbeData, scale = 1): boolean {
     const { grid, probes, reference } = data;
     if (grid.nx !== GRID.nx || grid.nz !== GRID.nz || probes.length !== GRID.nx * GRID.nz) return false;
     AXES.forEach((axis, a) => {
@@ -54,7 +54,7 @@ class ProbeField {
       });
       this.textures[a]!.needsUpdate = true;
     });
-    this.bounds.value.set(grid.x0, grid.z0, 1 / (grid.x1 - grid.x0), 1 / (grid.z1 - grid.z0));
+    this.bounds.value.set(grid.x0 * scale, grid.z0 * scale, 1 / ((grid.x1 - grid.x0) * scale), 1 / ((grid.z1 - grid.z0) * scale));
     return true;
   }
 

@@ -9,7 +9,7 @@ import type { PerspectiveCamera } from "three/webgpu";
 import { admitObjectTransaction, facadeErrorText } from "../gestures.ts";
 import { ExploreInput, walkVector, stickWalk } from "../explore.ts";
 import { releaseMascotControl } from "../physics/mascot-control.ts";
-import { EXPLORE_NEED_MASCOT, exploreMascotId, followLookHeight, recoverExplorePose, walkRecordingDelta } from "../explore-session.ts";
+import { EXPLORE_NEED_MASCOT, exploreMascotId, exploreRecoverRadius, followLookHeight, recoverExplorePose, walkRecordingDelta } from "../explore-session.ts";
 
 export type ExplorerSessionPorts = {
   host: Pick<EngineHost,"hybrid"|"objectId">;
@@ -68,7 +68,7 @@ export function createExplorerSession(ports: ExplorerSessionPorts) {
   const recoverAndFollow=():void=>{
     const body=mascotBody();
     if(!body)return;
-    if(recoverExplorePose(body,exploreStart))releaseMascotControl(body);
+    if(recoverExplorePose(body,exploreStart,exploreRecoverRadius(ports.document().floor)))releaseMascotControl(body);
     input.follow(body.px,followLookHeight(body.py),body.pz);
   };
   const leaveExplore=():void=>{

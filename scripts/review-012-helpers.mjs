@@ -24,7 +24,7 @@ export async function ready(page){
 }
 export async function fresh(browser,base,report,options={}){
  const page=await browser.newPage({viewport:{width:1280,height:860},...options});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));
- await page.goto(base);await page.evaluate(()=>localStorage.clear());await page.reload();await ready(page);return page;
+ await page.goto(new URL('?decor=salon',base).href);await page.evaluate(()=>localStorage.clear());await page.reload();await ready(page);return page;
 }
 export const hold=async(page,key,ms)=>{await page.keyboard.down(key);await page.waitForTimeout(ms);await page.keyboard.up(key);};
 export async function graft(page){

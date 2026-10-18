@@ -11,6 +11,14 @@ export type Building = { id: string; kind: "house" | "bakery" | "patisserie" | "
 
 const TOP = .065;
 
+/**
+ * Animal Crossing proportions: houses about three mascots tall, wide streets. The plan below (and the
+ * Blender model built from it) is authored at 1; the playable town is this much larger. Physics
+ * (`townSolids`, `sceneWaters`) and the town's graphics group apply it; `townToWorld` converts a plan length.
+ */
+export const TOWN_SCALE = 1.8;
+export const townToWorld = (planLength: number): number => planLength * TOWN_SCALE;
+
 export const TOWN = Object.freeze({
   base: { hx: .7, hz: .5, top: TOP, corner: .05 },
   /** An S of three straight reaches; each carries its own current (unit direction, m/s via `speed`). */

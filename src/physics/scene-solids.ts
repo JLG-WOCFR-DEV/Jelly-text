@@ -2,7 +2,7 @@ import type { SceneDocument } from "../app/types.ts";
 import { solidFromPosition, type SolidBody } from "./solids.ts";
 import { hasCandy, hasSalon, hasTown, salonShiftZ } from "../app/floor.ts";
 import { bridgeDeckTop, CANDY } from "./candy-layout.ts";
-import { TOWN, townBanks, townDeckTop } from "./town-layout.ts";
+import { TOWN, TOWN_SCALE, townBanks, townDeckTop } from "./town-layout.ts";
 
 type BridgeSpec = { hx: number; hz: number; thickness: number; railLift: number };
 /** An arched licorice deck along x (four ramps, open underneath) and its two rails. */
@@ -67,8 +67,15 @@ export function candySolids(): SolidBody[] {
   return solids;
 }
 
-/** The mini-town's supports, from the same layout as its Blender model. */
+/** The mini-town's playable supports: the plan's, at the town's scale. */
 export function townSolids(): SolidBody[] {
+  const k = TOWN_SCALE;
+  return townPlanSolids().map(solid => ({ ...solid, px: solid.px * k, py: solid.py * k, pz: solid.pz * k, hx: solid.hx * k, hy: solid.hy * k, hz: solid.hz * k,
+    ...(solid.thickness !== undefined ? { thickness: solid.thickness * k } : {}) }));
+}
+
+/** The mini-town's supports in plan units, from the same layout as its Blender model. */
+export function townPlanSolids(): SolidBody[] {
   const { base, bridge, bridges, buildings, fountain, roofRise, tree, trees, gumdrop, gumdrops, benches, bench, posts, fences, lamps, roofDecor } = TOWN;
   const furniture = "furniture" as const, top = base.top;
   const solids: SolidBody[] = townBanks().map((r, i) => ({ id: `town:bank-${i}`, kind: "block" as const, px: (r.x0 + r.x1) / 2, py: top / 2, pz: (r.z0 + r.z1) / 2, hx: (r.x1 - r.x0) / 2, hy: top / 2, hz: (r.z1 - r.z0) / 2, surface: furniture }));
@@ -83,8 +90,9 @@ export function townSolids(): SolidBody[] {
       solids.push({ id: `town:${b.id}-roof`, kind: "block", px: b.x, py: top + b.h + .008, pz: b.z, hx: b.w / 2 + .01, hy: .008, hz: b.d / 2 + .01, surface: furniture });
       continue;
     }
-    // Walls: furniture one hops onto. The clock tower is a plain block: it is climbed.
-    solids.push({ id: `town:${b.id}`, kind: "block", px: b.x, py: top + b.h / 2, pz: b.z, hx: b.w / 2, hy: b.h / 2, hz: b.d / 2, ...(b.kind === "tower" ? {} : { surface: furniture }) });
+    // Walls are plain blocks: at the town's scale they stand three mascots tall, so a sticky jelly climbs
+    // them (like the clock tower) and walks on over the roof.
+    solids.push({ id: `town:${b.id}`, kind: "block", px: b.x, py: top + b.h / 2, pz: b.z, hx: b.w / 2, hy: b.h / 2, hz: b.d / 2 });
     if (b.kind === "tower") {
       // Concentric posts approximate the existing hemisphere with <= 1 mm steps.
       // Subtract the support solver's existing 1 mm radial tolerance.
@@ -119,7 +127,8 @@ export function townSolids(): SolidBody[] {
     }
   }
   // The fountain: a ring of rim stones, a pedestal and the statue of the ghost.
-  const rimRadius = fountain.radius - fountain.rimThickness / 2, stones = 18;
+  // Overlapping stones: a closed ring, so the hop probe always meets the rim, wherever one walks in.
+  const rimRadius = fountain.radius - fountain.rimThickness / 2, stones = Math.ceil(2 * Math.PI * rimRadius / (fountain.rimThickness * 1.2));
   for (let i = 0; i < stones; i++) {
     const a = i / stones * Math.PI * 2;
     solids.push({ id: `town:fountain-rim-${i}`, kind: "post", px: fountain.x + Math.cos(a) * rimRadius, py: top + fountain.rim / 2, pz: fountain.z + Math.sin(a) * rimRadius, hx: fountain.rimThickness * .9, hy: fountain.rim / 2, hz: fountain.rimThickness * .9, surface: furniture });

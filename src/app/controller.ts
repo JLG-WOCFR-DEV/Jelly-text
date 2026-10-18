@@ -387,10 +387,12 @@ export class JellyAppController implements JellyApp {
         next.labProfile = command.profile; break;
       case "setLight": {
         if (!command.value || typeof command.value !== "object" || Array.isArray(command.value)) return failure("invalid-value", "Lumière invalide.");
-        const preset = command.value.preset;
-        if (preset && preset !== "custom" && Object.hasOwn(LIGHT_PRESETS, preset)) next.light = clone(LIGHT_PRESETS[preset]);
+        const preset = command.value.preset, hour = next.light.hour;
+        if (preset && preset !== "custom" && Object.hasOwn(LIGHT_PRESETS, preset)) next.light = { ...clone(LIGHT_PRESETS[preset]), ...(hour !== undefined ? { hour } : {}) };
         next.light = { ...next.light, ...command.value };
-        if (!preset && Object.keys(command.value).length) next.light.preset = "custom";
+        // The time of day is not a light setting of its own: it keeps the chosen preset.
+        if (!preset && Object.keys(command.value).some(key => key !== "hour")) next.light.preset = "custom";
+        if (next.light.hour !== undefined && !(Number.isFinite(next.light.hour) && next.light.hour >= 0 && next.light.hour <= 24)) return failure("invalid-value", "Heure invalide.");
         break;
       }
       case "setFloor":

@@ -87,7 +87,7 @@ assert(panel.hidden && document.activeElement === button("open-add"), "Escape cl
 await app.dispatch({ type: "openPanel", panel: null }); await flush();
 button("tool-more").click(); await flush();
 const items = () => [...document.querySelectorAll('[role="menuitem"]')].map(node => (node as HTMLElement).dataset.item);
-assert(items().join() === "bounce,frame,help,settings", `the Plus menu holds the secondary actions: ${items().join()}`);
+assert(items().join() === "bounce,decor,frame,help,settings", `the Plus menu holds the secondary actions, the decor among them: ${items().join()}`);
 (document.querySelector('[data-item="settings"]') as HTMLButtonElement).click(); await flush();
 assert(app.getState().presentation.panel !== null, "Plus → Réglages opens the settings like the toolbar button");
 await app.dispatch({ type: "openPanel", panel: null }); await flush();

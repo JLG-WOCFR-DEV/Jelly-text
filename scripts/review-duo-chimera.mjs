@@ -6,7 +6,7 @@ const browser=await chromium.launch({channel:'chrome',headless:false});const rep
 const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 try{
  const page=await browser.newPage({viewport:{width:1280,height:860}});page.on('pageerror',e=>report.errors.push(String(e)));
- await page.goto(base);await page.evaluate(()=>{localStorage.clear();localStorage.setItem('jelly-coach-enabled','0');});await page.reload();
+ await page.goto(new URL('?decor=salon',base).href);await page.evaluate(()=>{localStorage.clear();localStorage.setItem('jelly-coach-enabled','0');});await page.reload();
  await page.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});await page.waitForTimeout(1200);
  const help=page.getByTestId('help-dismiss');if(await help.isVisible())await help.click();
  const state=()=>page.locator('canvas[data-engine]').evaluate(c=>({...c.dataset}));

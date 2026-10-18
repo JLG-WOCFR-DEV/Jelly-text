@@ -6,6 +6,7 @@ import type { SceneTextSignal } from "../services/scene-reading.ts";
 import { mascotPortrait, paintMascotPortrait } from "./mascot-portrait.ts";
 import { floorWithBasin, hasBasin, hasSalon } from "../app/floor.ts";
 import { mountMenu } from "./menu.ts";
+import { mountDecorPopover } from "./decor-popover.ts";
 
 export type ToolbarOptions = {
   run: (command: AppCommand) => Promise<CommandResult>;
@@ -60,7 +61,11 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   const home = createIconButton("Revenir au départ", "home", () => options.onExploreReturn?.(), onError);
   move.dataset.testid = "tool-move";
   bounce.dataset.testid = "tool-bounce"; explore.dataset.testid = "tool-explore"; home.dataset.testid = "tool-explore-return";
-  tools.append(move, explore, bounce, home);
+  // Where and when: the decor and the time of day, one tap away from playing.
+  const decorPanel = mountDecorPopover(app, { run, onError, busy: () => options.extraBusy?.() === true, onOpen: () => { closeAdd(false); more.close(false); void run({ type: "openPanel", panel: null }); } });
+  const decor = createIconButton("Décor et heure de la journée", "decor", () => { if (!decorPanel.close(true)) decorPanel.open(decor); }, onError);
+  decor.dataset.testid = "tool-decor"; decor.setAttribute("aria-controls", "jelly-decor"); decor.setAttribute("aria-expanded", "false");
+  tools.append(move, explore, decor, bounce, home);
   const view = group("Vue et lecture");
   const frame = createIconButton("Tout cadrer", "frame", () => run({ type: "frameAll" }), onError);
   const pause = createIconButton("Pause", "pause", () => run({ type: "setPaused", paused: !app.getState().simulation.paused }), onError);
@@ -84,6 +89,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
       // The narrowest phones also hand Rétablir to the menu (see the 360 px rule in style.css).
       ...(window.innerWidth <= 360 ? [{ id: "redo", label: "Rétablir", disabled: redo.disabled, onSelect: () => redo.click() }] : []),
       { id: "bounce", label: "Rebondir", hint: typeof matchMedia === "function" && matchMedia("(any-pointer: coarse)").matches ? undefined : "Espace", disabled: bounce.disabled, onSelect: () => bounce.click() },
+      { id: "decor", label: "Décor et heure", onSelect: () => decorPanel.open(decor) },
       { id: "frame", label: "Tout cadrer", disabled: frame.disabled, onSelect: () => frame.click() },
       ...(mode === "explore" ? [{ id: "home", label: "Revenir au départ", disabled: home.disabled, onSelect: () => home.click() }] : []),
       { id: "help", label: "Aide", onSelect: () => element.querySelector<HTMLButtonElement>('[data-testid="open-help"]')?.click() },
@@ -117,7 +123,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   brand.append(el("strong", "studio-wordmark", "Jelly Text"), metadata);
   const rail = el("div", "studio-tool-rail");
   rail.append(history, tools, view, utility, moreGroup);
-  for (const [control, text] of [[move, "Toucher"], [explore, "Incarner"]] as const) {
+  for (const [control, text] of [[move, "Toucher"], [explore, "Incarner"], [decor, "Décor"]] as const) {
     control.classList.add("tool-labeled");
     const label = el("span", "tool-label", text);
     label.setAttribute("aria-hidden", "true");
@@ -215,27 +221,28 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   basin.dataset.testid = "add-basin";
   const basinHint = el("p", "control-hint", "Un bassin pour faire flotter les personnages de la scène.");
   panel.append(head, form, el("p", "add-section-label", "Objets en gelée"), labeled("Forme du personnage", mascotShape), objects, el("p", "add-section-label", "Obstacles"), props, el("p", "add-section-label", "Décor"), basin, basinHint);
-  element.append(brand, rail, add, exportAction, panel);
+  element.append(brand, rail, add, exportAction, panel, decorPanel.panel);
 
   function setAddOpen(open: boolean): void {
     if (!open) endAttention();
     panel.hidden = panel.inert = !open;
     add.setAttribute("aria-expanded", String(open));
-    if (open) { more.close(false); options.onAddOpen?.(); void run({ type: "openPanel", panel: null }); capture.focus({ preventScroll: true }); }
+    if (open) { more.close(false); decorPanel.close(false); options.onAddOpen?.(); void run({ type: "openPanel", panel: null }); capture.focus({ preventScroll: true }); }
     window.dispatchEvent(new Event("resize"));
   }
   function closeAdd(focus = false): boolean {
     if (panel.hidden) return false;
     setAddOpen(false); if (focus) add.focus({ preventScroll: true }); return true;
   }
-  const outside = (event: PointerEvent) => { if (event.target instanceof Node && !element.contains(event.target)) closeAdd(false); };
+  const outside = (event: PointerEvent) => { if (event.target instanceof Node && !element.contains(event.target)) { closeAdd(false); decorPanel.close(false); } };
   document.addEventListener("pointerdown", outside);
   const onKey = (event: KeyboardEvent) => {
-    if (event.key === "Escape" && closeAdd(true)) { event.preventDefault(); event.stopPropagation(); }
+    if (event.key === "Escape" && (closeAdd(true) || decorPanel.close(true))) { event.preventDefault(); event.stopPropagation(); }
   };
   element.addEventListener("keydown", onKey);
   function render(state: Readonly<AppState>): void {
     latest = state;
+    decorPanel.render(state);
     const capabilities = app.getCapabilities();
     const busy = state.simulation.status === "busy" || options.extraBusy?.() === true || submitting;
     compositionName.textContent = state.document.name || "Sans titre";
@@ -299,6 +306,6 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     },
     setMode(next: InteractionMode) { mode = next; more.close(false); render(latest); },
     focusCapture() { if (!add.disabled) setAddOpen(true); },
-    dispose() { disposed = true; endAttention(); isolate(); more.dispose(); window.removeEventListener("resize", onWide); mascotShape.removeEventListener("change", onMascotShape); form.removeEventListener("submit", onSubmit); capture.removeEventListener("input", onInput); capture.removeEventListener("compositionstart", onCompositionStart); capture.removeEventListener("compositionend", onCompositionEnd); capture.removeEventListener("blur", endAttention); capture.removeEventListener("focus", signalText); capture.removeEventListener("keyup", signalText); capture.removeEventListener("click", signalText); element.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", outside); },
+    dispose() { disposed = true; endAttention(); isolate(); more.dispose(); decorPanel.dispose(); window.removeEventListener("resize", onWide); mascotShape.removeEventListener("change", onMascotShape); form.removeEventListener("submit", onSubmit); capture.removeEventListener("input", onInput); capture.removeEventListener("compositionstart", onCompositionStart); capture.removeEventListener("compositionend", onCompositionEnd); capture.removeEventListener("blur", endAttention); capture.removeEventListener("focus", signalText); capture.removeEventListener("keyup", signalText); capture.removeEventListener("click", signalText); element.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", outside); },
   };
 }

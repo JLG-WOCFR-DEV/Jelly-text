@@ -15,9 +15,12 @@ export type SliderSpec = {
   unit?: string;
   application?: "immediate" | "restart";
   digits?: number;
+  /** Custom display (and spoken value), e.g. "19 h 30". */
+  format?: (value: number) => string;
 };
 
 export function formatParameterValue(definition: SliderSpec, value: number): string {
+  if (definition.format) return definition.format(value);
   const digits = definition.digits ?? (definition.id === "spacing" ? 3 : 2);
   return `${value.toFixed(digits)}${definition.unit ? ` ${definition.unit}` : ""}`;
 }

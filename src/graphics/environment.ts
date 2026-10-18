@@ -1,8 +1,14 @@
 import * as THREE from "three/webgpu";
 import { float, uv } from "three/tsl";
+import { daylight, type Daylight, type Rgb } from "./daylight.ts";
 
 /** Baked softboxes adapted from Softie (MIT); attribution in THIRD_PARTY.md. */
-export function createEnvironment(renderer: THREE.WebGPURenderer, scene: THREE.Scene): { setSalon: (active: boolean) => void; setBasin: (active: boolean) => void; setCandy: (active: boolean) => void; dispose: () => void } {
+export type SceneEnvironment = {
+  setSalon: (active: boolean) => void; setBasin: (active: boolean) => void; setCandy: (active: boolean, extent?: number) => void;
+  setDaylight: (day: Daylight) => void; setPresetEnvironment: (level: number) => void; dispose: () => void;
+};
+
+export function createEnvironment(renderer: THREE.WebGPURenderer, scene: THREE.Scene): SceneEnvironment {
   scene.background = new THREE.Color("#E9ECE7");
   scene.fog = new THREE.Fog("#E9ECE7", 1.55, 3.4);
   const studio = new THREE.Scene(); studio.background = new THREE.Color(0x8e98a4);
@@ -26,26 +32,35 @@ export function createEnvironment(renderer: THREE.WebGPURenderer, scene: THREE.S
   cards.forEach(mesh => { mesh.geometry.dispose(); mesh.material.dispose(); });
   scene.environment = target.texture; scene.environmentIntensity = .82;
   const hemi = new THREE.HemisphereLight(0xf4f7fb, 0x6d6e74, .13); scene.add(hemi);
+  // The decor sets a base look; the time of day modifies it, never accumulating.
+  const base = { background: "#E9ECE7", near: 1.55, far: 3.4, environment: .82, hemiSky: "#f4f7fb", hemiGround: "#6d6e74", hemi: .13 };
+  let day: Daylight = daylight(undefined);
+  const color = new THREE.Color();
+  const tinted = (hex: string, tint: Rgb) => new THREE.Color(hex).multiply(color.setRGB(tint[0], tint[1], tint[2], THREE.SRGBColorSpace));
+  const apply = () => {
+    const sky = new THREE.Color(base.background).lerp(color.setRGB(day.sky[0], day.sky[1], day.sky[2], THREE.SRGBColorSpace), day.skyAmount);
+    scene.background = sky;
+    scene.fog = new THREE.Fog(sky.clone(), base.near, base.far);
+    scene.environmentIntensity = base.environment * day.envGain;
+    hemi.color.copy(tinted(base.hemiSky, day.hemiTint)); hemi.groundColor.copy(tinted(base.hemiGround, day.hemiTint));
+    hemi.intensity = base.hemi * day.hemiGain;
+  };
+  let salon = false, candy = false, basin = false, extent = 1;
+  const decor = () => {
+    Object.assign(base, candy
+      // The candy diorama sits in a warm sugared-cream studio; pastel sugar needs less grey studio light.
+      // A larger decor (the town) pushes the fog back, but its far side still melts the ground's edge into the sky.
+      ? { background: "#f3e6d3", near: extent > 1 ? 6 : 3.4, far: extent > 1 ? 12 : 8, environment: .45, hemiSky: "#fff4e6", hemiGround: "#c9a98a", hemi: .32 }
+      : { background: salon ? "#e7dece" : "#E9ECE7", near: basin ? 3.2 : 1.55, far: basin ? 7 : 3.4, environment: .82,
+          hemiSky: salon ? "#fff3de" : "#f4f7fb", hemiGround: salon ? "#9a8267" : "#6d6e74", hemi: .13 });
+    apply();
+  };
   return {
-    setSalon(active) {
-      scene.background = new THREE.Color(active ? "#e7dece" : "#E9ECE7");
-      scene.fog = new THREE.Fog(active ? "#e7dece" : "#E9ECE7", 1.55, 3.4);
-      hemi.color.set(active ? "#fff3de" : "#f4f7fb");
-      hemi.groundColor.set(active ? "#9a8267" : "#6d6e74");
-    },
-    // The candy diorama sits in a warm sugared-cream studio.
-    setCandy(active) {
-      // Pastel sugar needs less grey studio light and deeper shadows to keep its colour.
-      scene.environmentIntensity = active ? .45 : .82;
-      hemi.intensity = active ? .32 : .13;
-      if (!active) return;
-      scene.background = new THREE.Color("#f3e6d3");
-      scene.fog = new THREE.Fog("#f3e6d3", 3.4, 8);
-      hemi.color.set("#fff4e6"); hemi.groundColor.set("#c9a98a");
-    },
-    setBasin(active) {
-      if (scene.fog instanceof THREE.Fog) { scene.fog.near = active ? 3.2 : 1.55; scene.fog.far = active ? 7 : 3.4; }
-    },
+    setSalon(active) { salon = active; decor(); },
+    setCandy(active, size = 1) { candy = active; extent = size; decor(); },
+    setBasin(active) { basin = active; decor(); },
+    setDaylight(next) { day = next; apply(); },
+    setPresetEnvironment(level) { if (!candy) { base.environment = level; apply(); } },
     dispose() { scene.remove(hemi); target.dispose(); pmrem.dispose(); }
   };
 }

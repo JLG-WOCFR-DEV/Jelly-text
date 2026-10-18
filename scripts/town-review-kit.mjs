@@ -1,12 +1,16 @@
 // Fresh-browser recipe fixtures use the app's validated draft format. Gameplay uses real keys.
 import { sceneForUI } from '../src/ui/fixtures.ts';
 import { validateScene } from '../src/app/scene.ts';
+import { TOWN_SCALE as K } from '../src/physics/town-layout.ts';
+// Recipes speak in town-plan units (assets/town/layout.json); the playable town is K times larger.
+const world = ([x, y, z]) => [x * K, y * K, z * K];
 export const townDocument = () => sceneForUI('town');
 export const canvasState = page => page.locator('canvas[data-engine]').evaluate(c => ({...c.dataset}));
 let fixtureSequence = 0;
 const seededPages = new WeakSet();
 export async function loadTownFixture(page, document) {
   document.name = `Recette ville ${++fixtureSequence}`;
+  document.objects = document.objects.map(object => ({ ...object, position: world(object.position) }));
   document.text = document.objects.filter(object=>object.char!=='blob').map(object=>object.char).join('');
   document = validateScene(document);
   if(!seededPages.has(page)){
@@ -38,7 +42,7 @@ export async function focusTownPoint(page, point, wheel=-2400) {
  * Reload-at-boot frames the whole town and is reserved for gameplay fixtures. */
 export async function frameTownCamera(page, camera) {
   const doc=townDocument();doc.name=`Cadrage ville ${++fixtureSequence}`;
-  doc.objects=[];doc.text='';doc.camera=camera;
+  doc.objects=[];doc.text='';doc.camera={position:world(camera.position),target:world(camera.target)};
   const valid=validateScene(doc);
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!document.querySelector('canvas[data-engine]')?.dataset.transaction);
@@ -64,7 +68,7 @@ export async function walkTownTo(page, target, options={}) {
   let held=[], previous=null, origin=null, stuck=0;
   try{
     for(let i=0;i<(options.maxSteps??160);i++){
-      const state=await canvasState(page),[x,,z]=state.mascot.split(',').map(Number);
+      const state=await canvasState(page),[x,,z]=state.mascot.split(',').map(value=>Number(value)/K);
       options.trace?.push({mascot:state.mascot,grounded:state.grounded,climbing:state.climbing,time:state.simulationTime});
       if(await options.stopWhen?.())return state;
       const dx=target[0]-x,dz=target[1]-z;

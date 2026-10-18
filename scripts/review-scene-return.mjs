@@ -12,7 +12,7 @@ page.on('pageerror',e=>report.errors.push(String(e)));page.on('framenavigated',f
 const state=()=>page.locator('canvas[data-engine]').evaluate(c=>({...c.dataset}));
 const shot=async name=>{const canvas=await state();await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:75});report.steps.push({name,canvas});console.log(name,JSON.stringify({time:canvas.simulationTime,pose:canvas.mascot,paused:canvas.paused,gesture:canvas.gesture}));return canvas;};
 try{
- await page.goto(base);await page.waitForSelector('canvas[data-engine]',{timeout:60000});await page.waitForSelector('#status[hidden]',{state:'attached',timeout:60000});
+ await page.goto(new URL('?decor=salon',base).href);await page.waitForSelector('canvas[data-engine]',{timeout:60000});await page.waitForSelector('#status[hidden]',{state:'attached',timeout:60000});
  const help=page.getByTestId('help-dismiss');if(await help.isVisible())await help.click();
  await page.getByRole('button',{name:'Réglages',exact:true}).click();await page.getByRole('button',{name:'Scènes',exact:true}).click();
  await page.locator('button.scene-card',{hasText:'Un visage à déplacer'}).click();await page.keyboard.press('Escape');
