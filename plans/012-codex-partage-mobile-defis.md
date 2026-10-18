@@ -224,6 +224,6 @@
 | 1 — Partage | Fait | ec67838 | [partage](../docs/verification/partage-2026-10-18/README.md) |
 | 2 — Joystick | Fait après autorisation : stick tactile, vitesse ×3,95, vibrations directes, Chrome/CPU/check et cinq recettes verts | Lot A (ce commit) | [joystick](../docs/verification/joystick-2026-10-18/README.md) |
 | 3 — Défis du bassin | Fait au seuil autorisé ≥4 mm : trois mascottes positives, eau calme négative, dix défis et célébration ; Chrome/CPU/check et cinq recettes verts | Lot B (ce commit) | [défis-bassin](../docs/verification/defis-bassin-2026-10-18/README.md) |
-| 4 — Verre allégé | Bloqué : option videoBitsPerSecond absente du service vidéo en lecture seule | 4d46f54 | [verre-allégé](../docs/verification/verre-allege-2026-10-18/README.md) |
+| 4 — Verre allégé | Fait après autorisation : verre opaque sans flou en Éco résolu, vidéo 3/6 Mbit/s ; Chrome/CPU/check et cinq recettes verts | Lot C (ce commit) | [verre-allégé](../docs/verification/verre-allege-2026-10-18/README.md) |
 | 5 — Lien de composition | Fait | Ce commit | [lien-composition](../docs/verification/lien-composition-2026-10-18/README.md) |
 | 6 — Alléger le runtime | Reporté après fusion | — | Décision du propriétaire : hors de cette exécution |

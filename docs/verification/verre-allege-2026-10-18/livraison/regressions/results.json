@@ -1,0 +1,40 @@
+[
+  {
+    "subject": "ergonomie",
+    "code": 0,
+    "seconds": 44.434
+  },
+  {
+    "subject": "play-first",
+    "code": 0,
+    "seconds": 14.771,
+    "attempts": [
+      {
+        "subject": "play-first",
+        "code": 1,
+        "seconds": 8.12
+      },
+      {
+        "subject": "play-first",
+        "code": 0,
+        "seconds": 14.771
+      }
+    ],
+    "artifact": "retry-2/play-first"
+  },
+  {
+    "subject": "salon-basin",
+    "code": 0,
+    "seconds": 25.152
+  },
+  {
+    "subject": "chimere",
+    "code": 0,
+    "seconds": 15.025
+  },
+  {
+    "subject": "video-chimera",
+    "code": 0,
+    "seconds": 16.393
+  }
+]

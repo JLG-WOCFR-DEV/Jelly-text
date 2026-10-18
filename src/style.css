@@ -732,9 +732,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   box-shadow: var(--glass-inner), var(--glass-shadow);
 }
 :root :is(.shell .shell-panel, .add-popover, .help-card, .tc-menu-popup) { --glass-tint: var(--glass-tint-strong); }
+:root[data-glass="lite"] { --glass-tint: #fffefb; --glass-tint-strong: #fffefb; }
+:root[data-glass="lite"] :is(.shell .toolbar, .tc-menu-popup, .add-popover, .color-menu, .help-card, .explore-pad, .coach-bubble, .mascot-selection, .video-pill, .share-card, .challenge-celebration-toast, .shell .shell-panel) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* Without a backdrop blur, or when the system asks for less transparency, the glass turns opaque. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass-tint: #fffefb; --glass-tint-strong: #fffefb; } }
-@media (prefers-reduced-transparency: reduce) { :root { --glass-tint: #fffefb; --glass-tint-strong: #fffefb; } }
+@media (prefers-reduced-transparency: reduce) { :root { --glass-tint: #fffefb; --glass-tint-strong: #fffefb; } :root :is(.shell .toolbar, .tc-menu-popup, .add-popover, .color-menu, .help-card, .explore-pad, .coach-bubble, .mascot-selection, .video-pill, .share-card, .challenge-celebration-toast, .shell .shell-panel) { -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
 /* Jello: a popover arrives with one soft wobble; pressed controls squash and spring back. */
 @keyframes jello-in {

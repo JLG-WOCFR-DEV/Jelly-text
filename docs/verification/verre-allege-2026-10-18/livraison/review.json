@@ -1,0 +1,175 @@
+{
+  "base": "http://127.0.0.1:5283/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-eco-opaque",
+      "glass": "lite",
+      "backdrop": "none",
+      "tint": "rgb(255, 254, 251)",
+      "edge": "1px",
+      "shadow": "rgba(255, 255, 255, 0.95) 0px 1px 0px 0px inset, rgba(37, 42, 36, 0.07) 0px -1px 1px 0px inset, rgba(37, 42, 36, 0.12) 0px 0px 0px 0.5px inset, rgba(37, 42, 36, 0.06) 0px 1px 2px 0px, rgba(60, 46, 28, 0.16) 0px 14px 36px 0px"
+    },
+    {
+      "name": "02-video-eco",
+      "rate": {
+        "requested": 3000000,
+        "actual": 3000000
+      }
+    },
+    {
+      "name": "03-auto-retabli",
+      "glass": null,
+      "backdrop": "blur(20px) saturate(1.7)",
+      "tint": "rgba(255, 254, 250, 0.76)",
+      "edge": "1px",
+      "shadow": "rgba(255, 255, 255, 0.95) 0px 1px 0px 0px inset, rgba(37, 42, 36, 0.07) 0px -1px 1px 0px inset, rgba(37, 42, 36, 0.12) 0px 0px 0px 0.5px inset, rgba(37, 42, 36, 0.06) 0px 1px 2px 0px, rgba(60, 46, 28, 0.16) 0px 14px 36px 0px"
+    },
+    {
+      "name": "04-video-auto",
+      "rate": {
+        "requested": 6000000,
+        "actual": 6000000
+      }
+    },
+    {
+      "name": "05-transparence-reduite",
+      "glass": null,
+      "backdrop": "none",
+      "tint": "rgb(255, 254, 251)",
+      "edge": "1px",
+      "shadow": "rgba(255, 255, 255, 0.95) 0px 1px 0px 0px inset, rgba(37, 42, 36, 0.07) 0px -1px 1px 0px inset, rgba(37, 42, 36, 0.12) 0px 0px 0px 0.5px inset, rgba(37, 42, 36, 0.06) 0px 1px 2px 0px, rgba(60, 46, 28, 0.16) 0px 14px 36px 0px"
+    }
+  ],
+  "eco": {
+    "glass": "lite",
+    "backdrop": "none",
+    "tint": "rgb(255, 254, 251)",
+    "edge": "1px",
+    "shadow": "rgba(255, 255, 255, 0.95) 0px 1px 0px 0px inset, rgba(37, 42, 36, 0.07) 0px -1px 1px 0px inset, rgba(37, 42, 36, 0.12) 0px 0px 0px 0.5px inset, rgba(37, 42, 36, 0.06) 0px 1px 2px 0px, rgba(60, 46, 28, 0.16) 0px 14px 36px 0px",
+    "rate": {
+      "requested": 3000000,
+      "actual": 3000000
+    }
+  },
+  "surfaces": [
+    {
+      "class": "toolbar shell-toolbar",
+      "blur": "none",
+      "tint": "rgb(255, 254, 251)"
+    },
+    {
+      "class": "shell-panel settings-panel",
+      "blur": "none",
+      "tint": "rgb(255, 254, 251)"
+    },
+    {
+      "class": "share-card",
+      "blur": "none",
+      "tint": "rgb(255, 254, 251)"
+    },
+    {
+      "class": "explore-pad",
+      "blur": "none",
+      "tint": "rgb(255, 254, 251)"
+    },
+    {
+      "class": "mascot-selection",
+      "blur": "none",
+      "tint": "rgb(255, 254, 251)"
+    },
+    {
+      "class": "coach-bubble",
+      "blur": "none",
+      "tint": "rgb(255, 254, 251)"
+    },
+    {
+      "class": "video-pill",
+      "blur": "none",
+      "tint": "rgb(255, 254, 251)"
+    },
+    {
+      "class": "help-card",
+      "blur": "none",
+      "tint": "rgb(255, 254, 251)"
+    }
+  ],
+  "auto": {
+    "glass": null,
+    "backdrop": "blur(20px) saturate(1.7)",
+    "tint": "rgba(255, 254, 250, 0.76)",
+    "edge": "1px",
+    "shadow": "rgba(255, 255, 255, 0.95) 0px 1px 0px 0px inset, rgba(37, 42, 36, 0.07) 0px -1px 1px 0px inset, rgba(37, 42, 36, 0.12) 0px 0px 0px 0.5px inset, rgba(37, 42, 36, 0.06) 0px 1px 2px 0px, rgba(60, 46, 28, 0.16) 0px 14px 36px 0px",
+    "rate": {
+      "requested": 6000000,
+      "actual": 6000000
+    }
+  },
+  "reduced": {
+    "glass": null,
+    "backdrop": "none",
+    "tint": "rgb(255, 254, 251)",
+    "edge": "1px",
+    "shadow": "rgba(255, 255, 255, 0.95) 0px 1px 0px 0px inset, rgba(37, 42, 36, 0.07) 0px -1px 1px 0px inset, rgba(37, 42, 36, 0.12) 0px 0px 0px 0.5px inset, rgba(37, 42, 36, 0.06) 0px 1px 2px 0px, rgba(60, 46, 28, 0.16) 0px 14px 36px 0px"
+  },
+  "glassLiteImplemented": true,
+  "final": {
+    "engine": "hybrid",
+    "testid": "jelly-canvas",
+    "gesture": "rest",
+    "tool": "move",
+    "mesher": "gpu",
+    "bodyCount": "6",
+    "grabbing": "0",
+    "bricks": "80",
+    "dirtyBricks": "40",
+    "simulationTime": "6.734",
+    "paused": "0",
+    "floor": "salon",
+    "floating": "0",
+    "waveMode": "off",
+    "wavePhase": "0",
+    "waveAmplitude": "0",
+    "waterEnergy": "0",
+    "decorMeshes": "13",
+    "contactShadows": "15",
+    "mouth": "0.08",
+    "eyes": "1.00",
+    "mascot": "-0.046,0.036,0.000,0.000",
+    "solidContacts": "0",
+    "contactDepth": "0.00000",
+    "grounded": "1",
+    "climbing": "0",
+    "running": "0",
+    "taps": "0",
+    "face": "rest",
+    "bubbles": "32",
+    "freeBubbles": "0",
+    "bubblePops": "0",
+    "inclusions": "0",
+    "eaten": "0",
+    "welcome": "",
+    "reading": "",
+    "quality": "auto",
+    "caustic": "512",
+    "allocated": "77937836",
+    "tethers": "0",
+    "grafts": "0",
+    "geometries": "44",
+    "textures": "41",
+    "transaction": "",
+    "bodyEvent": "impact:5",
+    "p95": "18.5",
+    "median": "16.7",
+    "frameSamples": "180",
+    "reach": "6"
+  },
+  "cadence": {
+    "frames": 121,
+    "seconds": 2.013700000000001,
+    "fps": 60.08839449769079,
+    "p50ms": 16.69999999999891,
+    "p95ms": 18.5
+  },
+  "elapsedSeconds": 10.584
+}

@@ -57,7 +57,7 @@ export function mountVideoPanel(options: {
     if (!canvas) { status.textContent = "La scène n’est pas encore prête."; return; }
     try {
       let current: VideoRecording | null = null;
-      current = startVideoRecording(canvas, { onAutoStop: blob => { save(blob, current!.type); clear(); } }, options.ports);
+      current = startVideoRecording(canvas, { videoBitsPerSecond: document.documentElement.dataset.glass === "lite" ? 3_000_000 : undefined, onAutoStop: blob => { save(blob, current!.type); clear(); } }, options.ports);
       recording = current;
     } catch (error) { status.textContent = error instanceof Error ? error.message : String(error); return; }
     status.textContent = "Enregistrement en cours…";

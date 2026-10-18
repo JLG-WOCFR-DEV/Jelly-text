@@ -1,0 +1,13 @@
+01-accueil move -0.046,0.036,0.000,0.000 Rien à annuler
+02-glisser-lancer move -0.046,0.036,0.000,0.000 Annuler : Attraper la gelée
+file:///Volumes/Dev/Code/Jelly-text-codex-015/scripts/review-play-first.mjs:6
+const assert=(ok,message)=>{if(!ok)throw new Error(message);};
+                                         ^
+
+Error: a held press lifts before moving
+    at assert [90m(file:///Volumes/Dev/Code/Jelly-text-codex-015/[39mscripts/review-play-first.mjs:6:42[90m)[39m
+    at [90mfile:///Volumes/Dev/Code/Jelly-text-codex-015/[39mscripts/review-play-first.mjs:37:2
+[90m    at runNextTicks (node:internal/process/task_queues:65:5)[39m
+[90m    at process.processImmediate (node:internal/timers:502:9)[39m
+
+Node.js v26.5.1

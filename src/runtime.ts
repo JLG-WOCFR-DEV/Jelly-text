@@ -31,6 +31,7 @@ import { vibrateExplore } from "./ui/explore-pad.ts";
 import { heightOnSolid } from "./physics/solids.ts";
 import { mountChrome } from "./ui/chrome.ts";
 import { createWelcomeDocument, createJellyApp, captureRecordedCommand, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
+import { glassMode } from "./services/glass-mode.ts";
 import { AdaptiveQualityController, resolvedQuality } from "./services/quality.ts";
 import { DiagnosticsCollector, diagnosticsEnabled, measureCPU, type FrameMeasurement, type StageDurations } from "./diagnostics/metrics.ts";
 import { runComparison, type BenchmarkGpuSampleListener } from "./services/comparison.ts";
@@ -330,6 +331,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
     const isolated=host.hybrid?.surface.isolatedMascots;
     const samples=breathingSamples(host.samples(),simTime,reduced,id=>!!isolated?.has(id),breath);
+    const glass=glassMode(resolvedQuality(liveDocument.quality,quality.getSettings()));if(document.documentElement.dataset.glass!==glass){if(glass)document.documentElement.dataset.glass=glass;else delete document.documentElement.dataset.glass;}
     candy.update(simTime,reduced);
     town.update(simTime,reduced,keyLight.copy(lighting.light.position).sub(lighting.light.target.position));
     if(basin.update(samples,simTime,reduced,resolvedQuality(liveDocument.quality,quality.getSettings()),host.hybrid?.world.water,host.hybrid?.world.waveMachine.state))lighting.invalidateShadow();
