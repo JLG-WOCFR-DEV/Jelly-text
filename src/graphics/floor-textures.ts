@@ -11,7 +11,25 @@ export type FloorTextureMaps = Record<FloorMaterial, Record<FloorMap, THREE.Text
 export class FloorTextures {
   private disposed = false;
   readonly maps: FloorTextureMaps;
-  constructor(maps: FloorTextureMaps) { this.maps = maps; }
+  private readonly pending = new Map<FloorMaterial, Promise<void>>();
+  private readonly request?: (material: FloorMaterial) => Promise<FloorTextures>;
+  constructor(maps: FloorTextureMaps, request?: (material: FloorMaterial) => Promise<FloorTextures>) { this.maps = maps; this.request=request; }
+
+  ensure(material: FloorMaterial): Promise<void> {
+    if (!this.request || this.disposed) return Promise.resolve();
+    let pending = this.pending.get(material);
+    if (!pending) {
+      pending = this.request(material).then(loaded => {
+        if (!this.disposed) for (const map of FLOOR_MAPS) {
+          this.maps[material][map].copy(loaded.maps[material][map]);
+          this.maps[material][map].needsUpdate = true;
+        }
+        loaded.dispose();
+      }).catch(error => { this.pending.delete(material); throw error; });
+      this.pending.set(material, pending);
+    }
+    return pending;
+  }
 
   dispose(): void {
     if (this.disposed) return;
@@ -25,8 +43,9 @@ export class FloorTextures {
 export async function loadFloorTextures(
   urls: FloorTextureUrls,
   load: (url: string) => Promise<THREE.Texture> = url => new THREE.TextureLoader().loadAsync(url),
+  materials: readonly FloorMaterial[] = FLOOR_MATERIALS,
 ): Promise<FloorTextures> {
-  const entries = FLOOR_MATERIALS.flatMap(material => FLOOR_MAPS.map(map => ({ material, map, url: urls[material][map] })));
+  const entries = materials.flatMap(material => FLOOR_MAPS.map(map => ({ material, map, url: urls[material][map] })));
   // Wait for every request even on failure so late successes cannot leak textures.
   const results = await Promise.allSettled(entries.map(async ({ material, map, url }) => {
     const value = await load(url);
@@ -46,10 +65,25 @@ export async function loadFloorTextures(
     throw new Error("Les textures du sol n’ont pas pu être chargées.", { cause: failure.reason });
   }
   const maps = { travertine: {}, parquet: {} } as FloorTextureMaps;
+  for (const material of FLOOR_MATERIALS) if (!materials.includes(material)) for (const map of FLOOR_MAPS) maps[material][map] = new THREE.Texture();
   results.forEach((result, index) => {
     if (result.status !== "fulfilled") return;
     const entry = entries[index]!;
     maps[entry.material][entry.map] = result.value;
   });
   return new FloorTextures(maps);
+}
+
+/** The hidden table starts with local one-pixel images; only the displayed floor requests its maps. */
+export function deferredFloorTextures(urls: FloorTextureUrls): FloorTextures {
+  const maps = { travertine: {}, parquet: {} } as FloorTextureMaps;
+  for (const material of FLOOR_MATERIALS) for (const map of FLOOR_MAPS) {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = map === 'normal' ? '#8080ff' : map === 'color' ? '#e8d9c4' : '#ffffff'; context.fillRect(0,0,1,1);
+    const texture = new THREE.Texture(canvas); texture.needsUpdate = true;
+    texture.colorSpace = map === 'color' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    maps[material][map] = texture;
+  }
+  return new FloorTextures(maps, material => loadFloorTextures(urls, undefined, [material]));
 }

@@ -1,5 +1,5 @@
 import {
-  SceneLibrary,
+  type SceneLibrary,
   type AppCommand, type AppState, type CommandResult, type EngineCapabilities,
   type JellyApp,
 } from "../app/index.ts";
@@ -14,8 +14,7 @@ import type { SceneTextSignal } from "../services/scene-reading.ts";
 import { mountMaterialPanel } from "./material-panel.ts";
 import { mountRecipePicker } from "./recipe-picker.ts";
 import { mountLightPanel } from "./light-panel.ts";
-import { mountEnginePanel } from "./engine-panel.ts";
-import { mountComparisonPanel } from "./comparison-panel.ts";
+import { deferredPanel } from "./deferred-panel.ts";
 import { HELP_STORAGE_KEY, mountHelp, type HelpHandle } from "./help.ts";
 import { mountColorPicker } from "./color-picker.ts";
 import { mountMascotPanel } from "./mascot-panel.ts";
@@ -24,9 +23,6 @@ import { mountTextEditor } from "./text-editor.ts";
 import { mountSelectionActions } from "./selection-actions.ts";
 import { createStudioStorageLock, mountSaveDialog } from "./save-dialog.ts";
 import { mountImportDialog } from "./import-dialog.ts";
-import { mountLibraryPanel } from "./library-panel.ts";
-import { mountImageExportDialog } from "./image-export-dialog.ts";
-import { mountAnimationPanel } from "./animation-panel.ts";
 import type { InteractionMode } from "../app/types.ts";
 import { browserDraftStorage, readDraft, watchDraft } from "../services/draft.ts";
 import { mountObjectList } from "./object-list.ts";
@@ -42,7 +38,6 @@ import { mountCoachBubble } from "./coach-bubble.ts";
 import { CHALLENGES, ChallengeLog, type ChallengeId } from "../services/challenges.ts";
 import { mountChallengesCard } from "./challenges-card.ts";
 import { mountShareSheet } from "./share-sheet.ts";
-import { mountVideoPanel } from "./video-panel.ts";
 import { companionEnabled, onCompanionPreferenceChange } from "../services/companion-memory.ts";
 import { mountMobileMeasurements, type MobileMeasurementsOptions } from "./mobile-measurements.ts";
 
@@ -92,7 +87,14 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const cleanups: (() => void)[] = [() => announcer.dispose()];
   let helpUi: HelpHandle | null = null;
   const objectUrls = new Set<string>();
-  const library = new SceneLibrary();
+  let storedLibrary: Promise<SceneLibrary> | null = null;
+  const library = new Proxy({} as SceneLibrary, {get(_target,key) {
+    if (!["list","load","save","rename","duplicate","remove","undoRemove"].includes(String(key))) return undefined;
+    return (...args: unknown[]) => {
+      storedLibrary ??= import("../app/library-store.ts").then(module => new module.SceneLibrary());
+      return storedLibrary.then(value => Reflect.apply(Reflect.get(value,key),value,args));
+    };
+  }});
   const storageLock = createStudioStorageLock();
   const exportComposition = (): void => {
     void run({ type: "exportScene" }).then((result) => {
@@ -197,7 +199,12 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const lightUi = mountLightPanel(app, { run, onError: reportError, extraBusy: () => gpuCheckPending });
   lightPanel.append(lightUi.element);
   cleanups.push(() => lightUi.dispose());
-  const engineUi = mountEnginePanel(app, { run, onError: reportError, extraBusy: () => gpuCheckPending, developer });
+  let observedResolution: string | null = null;
+  const engineUi = deferredPanel(app, state => state.presentation.panel === "light" || state.document.engine === "volumetric", async () => {
+    const {mountEnginePanel} = await import("./engine-panel.ts");
+    const panel = mountEnginePanel(app, {run, onError:reportError, extraBusy:()=>gpuCheckPending, developer});
+    panel.setObservedResolution(observedResolution); return panel;
+  }, reportError);
   lightPanel.append(engineUi.element);
   cleanups.push(() => engineUi.dispose());
 
@@ -224,10 +231,10 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     lock: storageLock,
     onError: reportError,
     extraBusy: () => gpuCheckPending,
-    onSaved: () => { void libraryUi.refresh(); },
+    onSaved: () => { void libraryUi.ensure().then(panel => panel.refresh()).catch(reportError); },
     onExportJson: exportComposition,
   });
-  const libraryUi = mountLibraryPanel(app, {
+  const libraryUi = deferredPanel(app, state => state.presentation.panel === "studio", async () => (await import("./library-panel.ts")).mountLibraryPanel(app, {
     library,
     lock: storageLock,
     run,
@@ -242,7 +249,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       name.focus({ focusVisible: true } as FocusOptions);
       name.select();
     },
-  });
+  }), reportError);
   storage.append(saveUi.element, libraryUi.element);
   studio.append(storage);
   studio.append(resetScene);
@@ -291,25 +298,29 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   files.append(importUi.element, button("Exporter la composition", exportComposition), copyLink, linkStatus, fallbackLink);
   cleanups.push(() => importUi.dispose());
 
-  const exportImageUi = mountImageExportDialog(app, {
+  const exportImageUi = deferredPanel(app, state => state.presentation.panel === "export", async () => (await import("./image-export-dialog.ts")).mountImageExportDialog(app, {
     run,
     onError: reportError,
     extraBusy: () => gpuCheckPending,
     onDownload: download,
     onShare: share,
-  });
+  }), reportError);
   exportPanel.append(exportImageUi.element);
   cleanups.push(() => exportImageUi.dispose());
-  const videoUi = mountVideoPanel({ canvas: options.videoCanvas ?? (() => null), run, onShare: share, onReady: options.onVideoReady, onError: reportError });
+  const videoPill = el("div");
+  const videoUi = deferredPanel(app, state => state.presentation.panel === "export", async () => {
+    const panel = (await import("./video-panel.ts")).mountVideoPanel({canvas:options.videoCanvas??(()=>null),run,onShare:share,onReady:options.onVideoReady,onError:reportError});
+    videoPill.append(panel.pill); return panel;
+  }, reportError);
   exportPanel.append(videoUi.element);
   cleanups.push(() => videoUi.dispose());
-  const animationUi = mountAnimationPanel(app, {
+  const animationUi = deferredPanel(app, state => state.presentation.panel === "export", async () => (await import("./animation-panel.ts")).mountAnimationPanel(app, {
     run,
     onError: reportError,
     extraBusy: () => gpuCheckPending,
     onDownload: download,
     onClip: (result) => downloadResult(result, "jelly-gestes.json"),
-  });
+  }), reportError);
   exportPanel.append(animationUi.element);
   studio.append(files);
   cleanups.push(() => animationUi.dispose());
@@ -328,12 +339,12 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     catch (error) { gpuResult.textContent = error instanceof Error ? error.message : String(error); throw error; }
     finally { gpuCheckPending = false; gpuCheck.disabled = false; render(app.getState()); }
   });   gpuCheck.disabled = !options.onGpuCheck;
-  const comparisonUi = mountComparisonPanel(app, {
+  const comparisonUi = deferredPanel(app, state => state.presentation.panel === "diagnostics", async () => (await import("./comparison-panel.ts")).mountComparisonPanel(app, {
     run,
     onError: reportError,
     extraBusy: () => gpuCheckPending,
     exportResult: downloadResult,
-  });
+  }), reportError);
   diagnostics.append(gpuCheck, gpuResult, comparisonUi.element, diagnosticText);
   cleanups.push(() => comparisonUi.dispose());
   const mobileMeasurements=mountMobileMeasurements({run:options.onMobileMeasure,download});
@@ -442,7 +453,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
         event.stopPropagation();
         return true;
       }
-      if (engineUi.cancelDraft()) {
+      if (engineUi.peek()?.cancelDraft()) {
         event.preventDefault();
         event.stopPropagation();
         return true;
@@ -469,7 +480,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const pollCue = () => {
     const doc = app.getState().document;
     coach.observe({ type: "decor", floor: doc.floor, hour: doc.light.hour });
-    if (coachBubble.isVisible() || videoUi.isRecording()) return;
+    if (coachBubble.isVisible() || videoUi.peek()?.isRecording()) return;
     const id = coach.due(coachQuiet);
     if (id) { coach.markSeen(id); coachBubble.show(id, CUE_TEXT[id], id === "town-night" ? { label: "Choisir la nuit", run: () => { coachBubble.hide(); toolbarUi.openDecor(); } } : undefined); }
   };
@@ -477,7 +488,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const onAnyKey = (event: KeyboardEvent) => { if (!event.repeat && event.key !== "Shift") { coach.observe({ type: "key" }); coachBubble.hide(); } };
   window.addEventListener("keydown", onAnyKey, true);
   cleanups.push(() => { clearInterval(cueTimer); stopCoachPreference(); window.removeEventListener("keydown", onAnyKey, true); coachBubble.dispose(); });
-  shell.root.append(shareUi.element,announcer.element,explorePad.element,mascotSelection.element,colorMenu.element,coachBubble.element,videoUi.pill);
+  shell.root.append(shareUi.element,announcer.element,explorePad.element,mascotSelection.element,colorMenu.element,coachBubble.element,videoPill);
 
   let helpStorage: Pick<Storage, "getItem" | "setItem"> | null = null;
   try {
@@ -601,13 +612,13 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
     setDiagnostics(report: string) {
       if (disposed) return;
       diagnosticText.textContent = report;
-      engineUi.setObservedResolution(observedResolutionFromReport(report));
+      observedResolution=observedResolutionFromReport(report); engineUi.peek()?.setObservedResolution(observedResolution);
     },
     setProgress(text: string) {
       message(text, "info");
-      comparisonUi.noteProgress(text);
-      exportImageUi.noteProgress(text);
-      animationUi.noteProgress(text);
+      comparisonUi.peek()?.noteProgress(text);
+      exportImageUi.peek()?.noteProgress(text);
+      animationUi.peek()?.noteProgress(text);
     },
     focusCapture() { toolbarUi.focusCapture(); },
     closeHelp() {

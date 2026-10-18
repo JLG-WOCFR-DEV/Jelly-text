@@ -1,0 +1,91 @@
+{
+  "base": "http://127.0.0.1:5285/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-bibliotheque-differee"
+    },
+    {
+      "name": "02-laboratoire-gpu",
+      "state": {
+        "engine": "volumetric",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "3",
+        "grabbing": "0",
+        "bricks": "0",
+        "dirtyBricks": "0",
+        "simulationTime": "0.000",
+        "paused": "1",
+        "floor": "wood",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "0",
+        "taps": "0",
+        "bubbles": "0",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "37594884",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "43",
+        "textures": "48",
+        "transaction": "",
+        "p95": "18.7",
+        "median": "16.7",
+        "frameSamples": "98"
+      }
+    },
+    {
+      "name": "03-comparaison-differee"
+    }
+  ],
+  "requests": [
+    "http://127.0.0.1:5285/?dev=1",
+    "http://127.0.0.1:5285/assets/index-CTE9RGT6.js",
+    "http://127.0.0.1:5285/assets/three-DjcD_XUh.js",
+    "http://127.0.0.1:5285/assets/index-CYruAaUc.css",
+    "http://127.0.0.1:5285/?dev=1",
+    "http://127.0.0.1:5285/assets/index-CTE9RGT6.js",
+    "http://127.0.0.1:5285/assets/three-DjcD_XUh.js",
+    "http://127.0.0.1:5285/assets/index-CYruAaUc.css",
+    "http://127.0.0.1:5285/assets/town-DHRd7Sbz.glb",
+    "http://127.0.0.1:5285/assets/town-lightmap-DKAjPGki.webp",
+    "http://127.0.0.1:5285/assets/town-probes-IUl-GTzu.js",
+    "http://127.0.0.1:5285/draco/draco_wasm_wrapper.js",
+    "http://127.0.0.1:5285/draco/draco_decoder.wasm",
+    "blob:http://127.0.0.1:5285/c1506982-ebf6-4224-b8c5-c5b3c37317d6",
+    "blob:http://127.0.0.1:5285/c1506982-ebf6-4224-b8c5-c5b3c37317d6",
+    "blob:http://127.0.0.1:5285/c1506982-ebf6-4224-b8c5-c5b3c37317d6",
+    "blob:http://127.0.0.1:5285/c1506982-ebf6-4224-b8c5-c5b3c37317d6",
+    "http://127.0.0.1:5285/assets/library-panel-Docc0ZP0.js",
+    "http://127.0.0.1:5285/assets/library-store-BwFy2wPT.js",
+    "http://127.0.0.1:5285/assets/parquet-color-BHOXO7mU.webp",
+    "http://127.0.0.1:5285/assets/parquet-normal-CRw-Zfzy.webp",
+    "http://127.0.0.1:5285/assets/parquet-roughness-CcfabLx6.webp",
+    "http://127.0.0.1:5285/assets/parquet-ao-BO2Sj4aD.webp",
+    "http://127.0.0.1:5285/assets/engine-panel-C4ZHXxxq.js",
+    "http://127.0.0.1:5285/assets/laboratory-core-C2inAhFh.js",
+    "http://127.0.0.1:5285/assets/comparison-panel-DVm3ML-L.js"
+  ],
+  "cadence": {
+    "frames": 121,
+    "seconds": 2.0125,
+    "fps": 60.12422360248447,
+    "p50ms": 16.699999999999818,
+    "p95ms": 18.600000000000364
+  },
+  "elapsedSeconds": 7.922
+}

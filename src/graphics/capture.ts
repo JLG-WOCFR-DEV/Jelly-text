@@ -1,10 +1,7 @@
 import * as THREE from "three/webgpu";
-import { checkAbort } from "../services/comparison.ts";
+import { checkAbort } from "../services/abort.ts";
 
-export function exportDimensions(size:1080|2160,ratio:number):{width:number;height:number}{
-  if(![1080,2160].includes(size)||!Number.isFinite(ratio)||ratio<.25||ratio>4)throw new Error("Dimensions d’export invalides.");
-  return ratio>=1?{width:size,height:Math.round(size/ratio)}:{width:Math.round(size*ratio),height:size};
-}
+export {exportDimensions} from "./capture-size.ts";
 /** The caller freezes simulation. Only the dedicated canvas is encoded, including its background. */
 export async function capturePng(renderer:THREE.WebGPURenderer,camera:THREE.PerspectiveCamera,render:()=>void,width:number,height:number,signal:AbortSignal):Promise<Blob>{
   checkAbort(signal);

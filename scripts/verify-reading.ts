@@ -70,7 +70,11 @@ event(capture, "compositionend"); assert(signals.at(-1)?.text === "miam", "finis
 event(capture, "blur"); assert(signals.at(-1) === null, "leaving the Add field releases draft attention");
 const editor = input("text-editor"); editor.value = "dodo"; event(editor, "input");
 assert(signals.at(-1)?.text === "dodo", "the Studio scene editor is connected too");
-event(editor, "blur"); const count = signals.length;
+event(editor, "blur");
+assert(!input('library-filter'), 'the library is deferred until Studio is opened');
+await app.dispatch({type:'openPanel',panel:'studio'});
+for(let i=0;i<100&&!input('library-filter');i++) await new Promise(resolve=>setTimeout(resolve,5));
+const count = signals.length;
 for (const id of ["save-name", "library-filter", "position-x"]) {
   const field = input(id); assert(!!field, `${id} is an actual unrelated UI field`);
   field.value = "bonjour"; event(field, "input"); event(field, "keyup"); event(field, "change");

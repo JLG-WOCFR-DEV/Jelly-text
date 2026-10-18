@@ -1,5 +1,5 @@
 import type { ExportedFrame, FrameSequenceManifest, FrameSequenceSink } from "./export.ts";
-import { checkAbort } from "./comparison.ts";
+import { checkAbort } from "./abort.ts";
 
 const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   let c = n;

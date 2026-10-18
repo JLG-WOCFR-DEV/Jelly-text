@@ -55,3 +55,24 @@ export async function loadSalon(url: string): Promise<SalonDecor> {
     draco.dispose();
   }
 }
+
+/** Same owner as the town: no model request before the living room is visited. */
+export class DeferredSalon {
+  readonly group = new THREE.Group();
+  private decor: SalonDecor | null = null;
+  private loading: Promise<void> | null = null;
+  private disposed = false;
+  get meshCount(): number { return this.decor?.meshCount ?? 0; }
+  private readonly url: string;
+  constructor(url: string) { this.url=url; this.group.visible = false; }
+  async ensure(): Promise<void> {
+    if (this.disposed || this.decor) return;
+    this.loading ??= loadSalon(this.url).then(decor => {
+      if (this.disposed) { decor.dispose(); return; }
+      this.decor = decor; decor.setActive(true); this.group.add(decor.group);
+    }).catch(error => { this.loading = null; throw error; });
+    await this.loading;
+  }
+  setActive(active: boolean): void { this.group.visible = active && !this.disposed; }
+  dispose(): void { if (this.disposed) return; this.disposed = true; this.decor?.dispose(); this.group.removeFromParent(); this.group.clear(); }
+}

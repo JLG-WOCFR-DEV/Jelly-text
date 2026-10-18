@@ -1,4 +1,6 @@
 import { DiagnosticsCollector } from "../diagnostics/metrics.ts";
+import { checkAbort } from "./abort.ts";
+export { checkAbort } from "./abort.ts";
 import type { DiagnosticEnvironment, DiagnosticReport, FrameMeasurement, StageDurations } from "../diagnostics/metrics.ts";
 import type { RenderQuality } from "./quality.ts";
 
@@ -73,10 +75,6 @@ export interface ComparisonOptions<Scene> {
   /** Override only for deliberately named custom protocols/tests; exact values appear in the report. */
   protocol?: { warmupMs?: number; measurementMs?: number; repetitions?: number; viewport?: { width: number; height: number; dpr: number } };
   onProgress?(progress: ComparisonProgress): void;
-}
-
-export function checkAbort(signal: AbortSignal): void {
-  if (signal.aborted) throw new DOMException("Operation cancelled", "AbortError");
 }
 
 function errorMessage(error: unknown): string {

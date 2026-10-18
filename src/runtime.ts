@@ -6,9 +6,9 @@ import { createTable } from "./graphics/table.ts";
 import { nextWaveMode } from "./physics/wave-machine.ts";
 import { Basin } from "./graphics/basin.ts";
 import { BASIN } from "./physics/water.ts";
-import { loadFloorTextures } from "./graphics/floor-textures.ts";
+import { deferredFloorTextures } from "./graphics/floor-textures.ts";
 import { FLOOR_TEXTURE_URLS } from "./graphics/floor-assets.ts";
-import { loadSalon } from "./graphics/salon.ts";
+import { DeferredSalon } from "./graphics/salon.ts";
 import { hasBasin, hasCandy, hasSalon, hasTown, salonShiftZ } from "./app/floor.ts";
 import { CANDY } from "./physics/candy-layout.ts";
 import { SalonContactShadows } from "./graphics/contact-shadows.ts";
@@ -24,7 +24,6 @@ import { createComposite } from "./graphics/composite.ts";
 import { CausticField } from "./graphics/caustics.ts";
 import { SceneLighting } from "./graphics/lighting.ts";
 import { daylight } from "./graphics/daylight.ts";
-import { capturePng, exportDimensions, pngUrl } from "./graphics/capture.ts";
 import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
 import { PlayInput } from "./input.ts";
 import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
@@ -36,9 +35,8 @@ import { createWelcomeDocument, createJellyApp, captureRecordedCommand, Recordin
 import { glassMode } from "./services/glass-mode.ts";
 import { AdaptiveQualityController, resolvedQuality } from "./services/quality.ts";
 import { DiagnosticsCollector, diagnosticsEnabled, measureCPU, type FrameMeasurement, type StageDurations } from "./diagnostics/metrics.ts";
-import { runComparison, type BenchmarkGpuSampleListener } from "./services/comparison.ts";
+import type { BenchmarkGpuSampleListener } from "./services/comparison.ts";
 import { GestureRecorder, ReplayClock, type RecordedClip, type RecordedIntent } from "./services/recording.ts";
-import { verifyLaboratoryGPU } from "./lab/verify-gpu.ts";
 import { seedLaboratory } from "./lab/seed.ts";
 import { createComparisonClip } from "./services/app-scenarios.ts";
 import { verifyGpuField } from "./diagnostics/gpu-checks.ts";
@@ -78,9 +76,14 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let simulationError:string|null=null;
   let fatalHandler=(error:Error)=>onFatal(error);
   onStage("Préparation des textures du décor…");
-  const floorTextures=await loadFloorTextures(FLOOR_TEXTURE_URLS);
+  const floorTextures=deferredFloorTextures(FLOOR_TEXTURE_URLS);
   onStage("Installation du salon…");
-  const salon=await loadSalon(salonUrl).catch(error=>{floorTextures.dispose();throw error;});
+  const salon=new DeferredSalon(salonUrl);
+  const ensureDecor=async(floor:SceneDocument["floor"])=>{
+    if(hasSalon(floor)||hasBasin(floor)||floor==="wood")await floorTextures.ensure("parquet");
+    else if(floor==="plain")await floorTextures.ensure("travertine");
+    if(hasSalon(floor))await salon.ensure();
+  };
   onStage("Initialisation WebGPU…");
   const rendererHandle=await createRenderer(viewport,error=>fatalHandler(error)).catch(error=>{salon.dispose();floorTextures.dispose();throw error;});
   const {renderer,camera}=rendererHandle;
@@ -250,7 +253,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }
     caustics.invalidate();
   };
-  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();companion.resetWaterSound();moodTime=0;replay.reset();applyPresentation(doc);caustics.updateBounds(host.bounds());canvasDiagnostics.reset();};
+  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await ensureDecor(doc.floor);await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();companion.resetWaterSound();moodTime=0;replay.reset();applyPresentation(doc);caustics.updateBounds(host.bounds());canvasDiagnostics.reset();};
   const beginGpuFrame=(timestamp:number):void=>{measuredTimestamp=timestamp;beginDiagnosticGpuFrame(host,measuredTimestamp,collector,benchmarkGpuListener);};
   const render=(cpu:StageDurations={}):void=>{
     const reduced=reducedQuery.matches;
@@ -378,7 +381,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     applyDocument:async(c,n,p)=>{await host.apply(c,n,p);applyPresentation(n,p);liveDocument=n;},advanceTime:seconds=>{simTime+=seconds;},prepare,
     paused:()=>paused,setPaused:value=>{paused=value;},setPlaying:value=>{playing=value;},nextFrame:nextAnimationFrame,
     presentPlayback:(time,duration)=>{render();canvasDiagnostics.paint();app.reportSimulation({time,paused,status:"busy"});ui?.setProgress(`Lecture · ${time.toFixed(1)} / ${duration.toFixed(1)} s`);},
-    capture:(width,height,signal)=>capturePng(renderer,camera,()=>render(),width,height,signal),aspect:()=>camera.aspect,progress:text=>ui?.setProgress(text)});
+    capture:async(width,height,signal)=>(await import("./graphics/capture.ts")).capturePng(renderer,camera,()=>render(),width,height,signal),aspect:()=>camera.aspect,progress:text=>ui?.setProgress(text)});
   const adapter:JellyRuntimeAdapter={
     getCapabilities:capabilities,captureCheckpoint:currentCheckpoint,
     restoreCheckpoint:async(c,d)=>{
@@ -391,6 +394,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       if(["loadScene","reset","setEngine","deleteSelection"].includes(command.type))saveCompanions();
       manual=true;
       try{
+        await ensureDecor(next.floor);
         // A fresh welcome layout must not carry transient letter contacts from the previous decor.
         if(command.type==="setFloor"&&isWelcomeDocument(next))await host.prepare(next);
         else await host.apply(command,next,previous);
@@ -444,7 +448,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
           return success();
         }
         if(command.type==="frameAll"){host.refresh();return success(frameAll());}
-        if(command.type==="exportImage")return success(await runExclusive("Export de l’image…",async signal=>{const {width,height}=exportDimensions(command.size,command.ratio);return {blob:await capturePng(renderer,camera,()=>render(),width,height,signal),filename:`jelly-${command.size}.png`};},true));
+        if(command.type==="exportImage")return success(await runExclusive("Export de l’image…",async signal=>{const {capturePng,exportDimensions}=await import("./graphics/capture.ts");const {width,height}=exportDimensions(command.size,command.ratio);return {blob:await capturePng(renderer,camera,()=>render(),width,height,signal),filename:`jelly-${command.size}.png`};},true));
         if(command.type==="startRecording"){
           if(recording||playing)return fail("Arrête la lecture ou l’enregistrement en cours.");
           manual=true;try{await prepare(liveDocument);}finally{manual=false;last=performance.now();}recording=new GestureRecorder(structuredClone(liveDocument));recordingTimeline=new RecordingTimeline();explorer.resetRecording();paused=false;ui?.setProgress("Enregistrement · 0 s");return success();
@@ -473,6 +477,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
           const document=structuredClone(liveDocument),scenario=createComparisonClip(document,command.scenario);
           seedLaboratory(document,document.labProfile);
           return success(await runExclusive("Préparation de la comparaison…",async signal=>{
+            const {runComparison}=await import("./services/comparison.ts");
+            const {capturePng,pngUrl}=await import("./graphics/capture.ts");
             const result=await runComparison({scene:document,environment:reportEnvironment(),signal,
               createEngine:mode=>{
                 let previous=0,clock:ReplayClock|null=null;
@@ -557,7 +563,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     onExploreReturn:explorer.returnToStart,
     // Layout changes resize the viewport; only an explicit action reframes the scene.
     reportOcclusion:()=>{if(!disposed)rendererHandle.resize();},
-    onGpuCheck:()=>runExclusive("Validation CPU / GPU…",async()=>{host.dispose();return {field:await verifyGpuField(renderer),laboratoryGelContact:await verifyLaboratoryGPU(renderer,{profile:"light",material:"gel",seconds:.5}),laboratoryViscousContact:await verifyLaboratoryGPU(renderer,{profile:"light",material:"viscous",seconds:.5}),laboratoryGelSettled:await verifyLaboratoryGPU(renderer,{profile:"light",material:"gel",seconds:1})};}),
+    onGpuCheck:()=>runExclusive("Validation CPU / GPU…",async()=>{const {verifyLaboratoryGPU}=await import("./lab/verify-gpu.ts");host.dispose();return {field:await verifyGpuField(renderer),laboratoryGelContact:await verifyLaboratoryGPU(renderer,{profile:"light",material:"gel",seconds:.5}),laboratoryViscousContact:await verifyLaboratoryGPU(renderer,{profile:"light",material:"viscous",seconds:.5}),laboratoryGelSettled:await verifyLaboratoryGPU(renderer,{profile:"light",material:"gel",seconds:1})};}),
     onDiagnosticExport:()=>collector.snapshot(),
     onMobileMeasure:async(mode,progress,signal)=>{
       if(recording||playing||input.mode==="explore")throw new Error("Termine l’enregistrement, la lecture ou le mode Incarner avant la mesure.");

@@ -5,8 +5,8 @@ import { releaseMascotControl } from "../physics/mascot-control.ts";
 import { ReplayClock, type RecordedClip, type RecordedIntent } from "../services/recording.ts";
 import { FrameSequenceExporter } from "../services/export.ts";
 import { PngZipSink } from "../services/zip.ts";
-import { exportDimensions } from "../graphics/capture.ts";
-import { checkAbort } from "../services/comparison.ts";
+import { exportDimensions } from "../graphics/capture-size.ts";
+import { checkAbort } from "../services/abort.ts";
 
 export type RuntimeReplayPorts={
   host:Pick<EngineHost,"hybrid"|"physicalId"|"capture"|"restore"|"apply"|"samples"|"beginGrab"|"endGrab"|"step"|"dispose">;

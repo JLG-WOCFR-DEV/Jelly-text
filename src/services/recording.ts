@@ -1,4 +1,4 @@
-import { checkAbort } from "./comparison.ts";
+import { checkAbort } from "./abort.ts";
 
 export type Vector3Tuple = [number, number, number];
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };

@@ -1,4 +1,4 @@
-import { checkAbort } from "./comparison.ts";
+import { checkAbort } from "./abort.ts";
 import { ReplayClock } from "./recording.ts";
 import type { RecordedClip, ReplayAdapter } from "./recording.ts";
 

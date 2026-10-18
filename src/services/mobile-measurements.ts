@@ -3,7 +3,7 @@ import type { SceneDocument } from "../app/types.ts";
 import { FLAVOR_ORDER } from "../flavors.ts";
 import { distribution, type DiagnosticEnvironment, type Distribution } from "../diagnostics/metrics.ts";
 import type { QualityMode, RenderQuality } from "./quality.ts";
-import { checkAbort } from "./comparison.ts";
+import { checkAbort } from "./abort.ts";
 
 export const MOBILE_PROTOCOL=Object.freeze({counts:Object.freeze([1,4,8] as const),warmupMs:2000,measurementMs:60000,floor:"pool",waveMode:"swell"});
 export type MobileQuality={mode:QualityMode;effective:Exclude<QualityMode,"auto">;render:RenderQuality};

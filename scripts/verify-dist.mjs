@@ -22,6 +22,11 @@ assert(!html.includes("/src/"), "production HTML does not point at /src");
 assert(!html.includes('src="/assets/'), "asset URLs are relative so a static host can serve a subfolder");
 assert(/src="(?:\.\/)?assets\//.test(html), "script assets live next to index.html");
 const assets = existsSync(join("dist", "assets")) ? readdirSync(join("dist", "assets")) : [];
+assert(!assets.some(name => /^draco_/.test(name)), "decoder copies only live in dist/draco, never assets");
+for (const name of assets.filter(name => /^index-.*\.js$/.test(name))) {
+  const bytes = readFileSync(join("dist", "assets", name)).byteLength;
+  assert(bytes <= 1_000_000, `entry bundle ${name} fits 1.0 MB (${bytes} bytes)`);
+}
 assert(assets.some((name) => name.endsWith(".js")), "the bundle includes a JS module");
 assert(assets.some((name) => name.endsWith(".css")), "the bundle includes CSS");
 assert(assets.some((name) => name.startsWith("salon-") && name.endsWith(".glb")), "the production build includes the authored salon model");

@@ -1,6 +1,8 @@
 import { createDefaultDocument } from "../src/app/scene.ts";
 import { LAB_BUDGETS, LAB_DOMAIN, LAB_DENSITY, LAB_CFL_LIMIT, PARTICLE_FLOATS, labMaterialConstants, labMaterialForRecipe, labTimeStepForScene, quadraticWeights, seedLaboratory } from "../src/lab/seed.ts";
-import { MpmLaboratory } from "../src/lab/laboratory.ts";
+// These assertions deliberately inspect private CPU validation state in the unchanged implementation.
+// The public lazy facade remains covered by every GPU lifecycle test.
+import { MpmLaboratory } from "../src/lab/laboratory-core.ts";
 import { DEFAULT_GEOMETRY, DEFAULT_MATERIAL } from "../src/app/registry.ts";
 import type { SceneObject } from "../src/app/types.ts";
 
