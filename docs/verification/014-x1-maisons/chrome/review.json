@@ -1,0 +1,30 @@
+{
+  "base": "http://127.0.0.1:5281/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-mini-ville",
+      "floor": "town",
+      "mascot": "-0.080,0.101,-0.080,0.000",
+      "p95": "17.6",
+      "median": "16.7"
+    },
+    {
+      "name": "02-fontaine-statue",
+      "mascot": "-0.150,0.101,-0.203,-2.607"
+    },
+    {
+      "name": "03-statue-gros-plan"
+    }
+  ],
+  "inPool": {
+    "x": -0.136,
+    "y": 0.101,
+    "z": -0.175
+  },
+  "perf": {
+    "p95": "17.6",
+    "median": "16.7",
+    "frameSamples": "180"
+  }
+}

@@ -1,0 +1,33 @@
+npm notice run jelly-text@0.1.0 build
+npm notice run node scripts/copy-draco.mjs && tsc --noEmit && vite build
+Draco: local WASM decoder and JS fallback copied
+[36mvite v7.3.6 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[39m 169 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                                 [39m[1m[2m    0.68 kB[22m[1m[22m[2m │ gzip:   0.40 kB[22m
+[2mdist/[22m[2massets/[22m[32mparquet-ao-BO2Sj4aD.webp            [39m[1m[2m    9.17 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mtravertine-roughness-Dx7sRvQK.webp  [39m[1m[2m   43.85 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mdraco_wasm_wrapper-fZCQGLGb.js      [39m[1m[2m   58.46 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mdraco_wasm_wrapper-DxJM36Ib.js      [39m[1m[2m   58.76 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mparquet-roughness-CcfabLx6.webp     [39m[1m[2m   96.30 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mparquet-color-BHOXO7mU.webp         [39m[1m[2m  106.09 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mtravertine-color-CBvM--ft.webp      [39m[1m[2m  134.21 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mdraco_decoder-Z1_iN-Ht.wasm         [39m[1m[2m  192.42 kB[22m[1m[22m[2m │ gzip:  63.46 kB[22m
+[2mdist/[22m[2massets/[22m[32mcandy-ByRpCRHQ.glb                  [39m[1m[2m  218.73 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mtravertine-normal-CMvEy0Gm.webp     [39m[1m[2m  260.09 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mdraco_decoder-C32yEggz.wasm         [39m[1m[2m  285.75 kB[22m[1m[22m[2m │ gzip:  88.64 kB[22m
+[2mdist/[22m[2massets/[22m[32msalon-CSLtZPGp.glb                  [39m[1m[2m  396.82 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mtown-D7FbZaz2.glb                   [39m[1m[2m  460.23 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mdraco_decoder-fzg4nYZr.js           [39m[1m[2m  719.41 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mparquet-normal-CRw-Zfzy.webp        [39m[1m[2m  773.32 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[35mindex-nJ5PbKgh.css                  [39m[1m[2m   45.01 kB[22m[1m[22m[2m │ gzip:   9.52 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-CUDkIAw5.js                   [39m[1m[33m1,512.66 kB[39m[22m[2m │ gzip: 452.46 kB[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 3.58s[39m
+verify-dist: 17 assets, relative URLs ok

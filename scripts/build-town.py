@@ -11,7 +11,7 @@ import bpy, bmesh
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from candy_kit import (Palette, apply, clear_scene, cotton_tree, cylinder, finish, gumdrop, join_by_material,
-                       licorice_bridge, point, render_previews, soft_box, striped_post)
+                       licorice_bridge, point, render_previews, soft_box, striped_post, house, facade_variant)
 
 ROOT = Path(__file__).resolve().parents[1]
 L = json.loads((ROOT / "assets" / "town" / "layout.json").read_text())
@@ -91,6 +91,7 @@ def awning(b):
     soft_box("Shop window", (b["x"], top + .03, front + .002), (b["w"] * .6, .034, .005), pal.glass, .003)
 
 for b in L["buildings"]:
+    print("Authoring", b["id"], flush=True)
     kind, roof_mat = b["kind"], pal.chocolate if b["roof"] == "chocolate" else pal.fondant
     if kind == "hall":
         for sx in (-1, 1):
@@ -99,8 +100,11 @@ for b in L["buildings"]:
         soft_box("Hall roof", (b["x"], top + b["h"] + .008, b["z"]), (b["w"] + .02, .016, b["d"] + .02), roof_mat, .006)
         soft_box("Hall counter", (b["x"], top + .012, b["z"]), (b["w"] * .6, .024, .02), pal.licorice, .004)
         continue
-    soft_box("Walls", (b["x"], top + b["h"] / 2, b["z"]), (b["w"], b["h"], b["d"]), pal.cream, .004)
-    soft_box("Plinth", (b["x"], top + .004, b["z"]), (b["w"] + .006, .008, b["d"] + .006), pal.cream_light, .002)
+    if kind != "tower":
+        house(pal, {**b, "ground": top, "roofRise": rise})
+    else:
+        soft_box("Walls", (b["x"], top + b["h"] / 2, b["z"]), (b["w"], b["h"], b["d"]), pal.cream, .004)
+        soft_box("Plinth", (b["x"], top + .004, b["z"]), (b["w"] + .006, .008, b["d"] + .006), pal.cream_light, .002)
     if kind == "tower":
         crown = top + b["h"]
         soft_box("Cornice", (b["x"], crown, b["z"]), (b["w"] + .01, .01, b["d"] + .01), pal.cream_light, .003)
@@ -122,11 +126,7 @@ for b in L["buildings"]:
         for k in (.38, .56):
             soft_box("Tower window", (b["x"], top + b["h"] * k, b["z"] + b["d"] / 2 + .003), (.014, .022, .004), pal.glass, .005)
         continue
-    gable_roof(b, roof_mat)
-    facade(b, door=True, windows=2)
     ridge = top + b["h"] + rise
-    if kind in ("house", "tea"):
-        striped_post(pal, "Chimney", b["x"] + b["w"] * .22, b["z"] - b["d"] * .2, top + b["h"] + rise * .4, .007, .045, .008, pitch=.03)
     if kind in ("bakery", "patisserie"):
         awning(b)
     if kind == "bakery":
@@ -167,8 +167,10 @@ cylinder("Pedestal top", f["x"], top + f["pedestal"]["height"] - .004, f["z"], f
 tree = L["tree"]
 for x, z in L["trees"]:
     cotton_tree(pal, x, z, top, tree["trunkBottom"], tree["trunkTop"], tree["trunkHeight"], tree["canopy"], detail=3)
+print("Trees authored", flush=True)
 for x, z, flavor in L["gumdrops"]:
     gumdrop(pal, x, z, top, L["gumdrop"]["radius"], L["gumdrop"]["height"], flavor)
+print("Sweets authored", flush=True)
 bench = L["bench"]
 for x, z, turned in L["benches"]:
     w, d = (bench["d"], bench["w"]) if turned else (bench["w"], bench["d"])
@@ -179,7 +181,11 @@ for x, z, turned in L["benches"]:
 for x, z in L["posts"]:
     striped_post(pal, "Street post", x, z, top, .008, .05, .009, pitch=.03)
 
+print("Joining by material", flush=True)
 join_by_material("Town")
+polygons = sum(len(obj.data.polygons) for obj in bpy.context.scene.objects if obj.type == "MESH")
+assert polygons <= 120_000, f"Town polygon budget exceeded: {polygons}"
+assert len(bpy.context.scene.objects) <= 16, "Town mesh budget exceeded"
 bpy.context.scene["description"] = "Jelly Text: candy mini-town. Cream banks, S-shaped rose river, licorice bridges, houses with chocolate or fondant roofs, clock tower, fountain square."
 asset_dir = ROOT / "assets" / "town"; runtime_dir = ROOT / "src" / "assets"
 bpy.ops.wm.save_as_mainfile(filepath=str(asset_dir / "town.blend"), compress=True)
@@ -193,8 +199,14 @@ print(f"Town exported: {len(bpy.context.scene.objects)} material meshes, {polygo
 if PREVIEWS:
     level = L["river"]["level"]
     planes = [((s["x0"] + s["x1"]) / 2, level, (s["z0"] + s["z1"]) / 2, s["x1"] - s["x0"], s["z1"] - s["z0"]) for s in L["river"]["segments"]]
-    render_previews(ROOT / "docs" / "verification" / "mini-ville-2026-10-18", {
-        "trois-quarts": ((1.05, .95, 1.25), (0, .03, 0)), "dessus": ((0, 1.9, .001), (0, 0, 0)),
+    out = ROOT / (sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else "docs/verification/mini-ville-2026-10-18")
+    views = {
+        "trois-quarts": ((1.4, 1.25, 1.65), (0, .03, 0)), "dessus": ((0, 2.3, .001), (0, 0, 0)),
         "place": ((.25, .32, .3), (-.2, .07, -.24)),
-    }, water_planes=planes)
+    }
+    for variant in range(3):
+        ids = ["house-8", "house-6", "house-1"]
+        b = next(b for b in L["buildings"] if b["id"] == ids[variant])
+        views[f"maison-{variant}"] = ((b["x"] + .17, top + .28, b["z"] + .38), (b["x"], top + .075, b["z"]))
+    render_previews(out, views, water_planes=planes, cpu="--cpu-previews" in sys.argv)
     print("Previews rendered")
