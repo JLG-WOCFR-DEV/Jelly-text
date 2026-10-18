@@ -155,8 +155,8 @@
 | --- | --- | --- | --- |
 | F0 — Lanceur de recettes | Livré : 9 recettes vertes, sorties temporaires | `4c47c11` | [F0](../docs/verification/finitions-F0-2026-10-18/README.md) |
 | F1 — Décor accessible | Livré : 25 assertions et recette clavier vertes | `d0f5986` | [F1](../docs/verification/finitions-F1-2026-10-18/README.md) |
-| F2 — Aide, indice, défi de nuit | Livré : aide, indice réel à 40 s, défi et parcours de jour verts | ce commit | [F2](../docs/verification/finitions-F2-2026-10-18/README.md) |
-| F3 — Objets au changement de décor | À faire | | |
+| F2 — Aide, indice, défi de nuit | Livré : aide, indice réel à 40 s, défi et parcours de jour verts | `28be16d` | [F2](../docs/verification/finitions-F2-2026-10-18/README.md) |
+| F3 — Objets au changement de décor | Livré : 176 assertions, trois tours Chrome, JELLY au sec | ce commit | [F3](../docs/verification/finitions-F3-2026-10-18/README.md) |
 | F4 — Première visite légère | À faire | | |
 | F5 — Lumière cuite de nuit | À faire | | |
 | F6 — Téléphone et Éco | À faire | | |

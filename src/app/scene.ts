@@ -6,6 +6,7 @@ import { DEFAULT_GEOMETRY, DEFAULT_MATERIAL, LIGHT_PRESETS, PARAMETERS, RECIPES 
 import { MAX_EATEN, type EatenLetter, type Graft, type GraftSeat, type GeometryParameters, type MaterialParameters, type RecipeId, type SceneDocument, type FloorKind, type SceneObject, type Vec3 } from "./types.ts";
 import { DEFAULT_MASCOT_SHAPE, MASCOT_SHAPES, isMascotShape } from "../sdf/mascot-shapes.ts";
 import { TOWN, TOWN_SCALE } from "../physics/town-layout.ts";
+import { CANDY } from "../physics/candy-layout.ts";
 
 export const MAX_SCENE_OBJECTS = 128;
 export const MAX_TEXT_LENGTH = 4096;
@@ -54,6 +55,13 @@ export function createWelcomeDocument(floor: FloorKind = "town"): SceneDocument 
     });
     const target: Vec3 = [-.17 * k, ground + .02, -.15 * k];
     document.camera = { position: [target[0] + .68, target[1] + .74, target[2] + 1.1], target };
+  } else if (floor === "candy") {
+    document.objects[0]!.position = [.20, CANDY.base.top + .05, -.18];
+    document.objects.slice(1).forEach((object, i) => { object.position = [-.365 + i * .053, CANDY.base.top + .05, .22]; });
+    document.camera = { position: [.42, .46, .78], target: [0, .055, 0] };
+  } else if (floor === "pool" || floor === "salon-pool") {
+    for (const object of document.objects) object.position[2] = .30;
+    document.objects[0]!.position[2] = .40;
   }
   return document;
 }

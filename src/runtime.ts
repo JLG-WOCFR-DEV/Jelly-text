@@ -1,5 +1,6 @@
 import * as THREE from "three/webgpu";
 import { createRenderer } from "./graphics/renderer.ts";
+import {isWelcomeDocument} from "./app/floor-seating.ts";
 import { createEnvironment } from "./graphics/environment.ts";
 import { createTable } from "./graphics/table.ts";
 import { nextWaveMode } from "./physics/wave-machine.ts";
@@ -390,7 +391,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       if(["loadScene","reset","setEngine","deleteSelection"].includes(command.type))saveCompanions();
       manual=true;
       try{
-        await host.apply(command,next,previous);
+        // A fresh welcome layout must not carry transient letter contacts from the previous decor.
+        if(command.type==="setFloor"&&isWelcomeDocument(next))await host.prepare(next);
+        else await host.apply(command,next,previous);
         if(["addText","addBlob","applyText"].includes(command.type)){
           host.refresh();
           await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
@@ -405,21 +408,22 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
           const samples=host.samples().filter(body=>physical.has(body.id));
           if(samples.length)reader.submit(command.text,[samples.reduce((sum,b)=>sum+b.px,0)/samples.length,samples.reduce((sum,b)=>sum+b.py,0)/samples.length,samples.reduce((sum,b)=>sum+b.pz,0)/samples.length],cueTime);
         }
-        if(command.type==="setFloor"&&next.floor==="salon"&&previous.floor!=="salon"){
+        const frameDecor=command.type==="setFloor"&&!isWelcomeDocument(next);
+        if(frameDecor&&next.floor==="salon"&&previous.floor!=="salon"){
           camera.position.copy(input.controls.target).add(new THREE.Vector3(.38,.265,.84));input.controls.update();
         }
-        if(command.type==="setFloor"&&next.floor==="salon-pool"&&previous.floor!=="salon-pool"){
+        if(frameDecor&&next.floor==="salon-pool"&&previous.floor!=="salon-pool"){
           // High enough to read the water, low enough to keep the sofa behind it.
           camera.position.copy(input.controls.target).add(new THREE.Vector3(.30,.36,.80));input.controls.update();
         }
-        if(command.type==="setFloor"&&next.floor==="town"&&previous.floor!=="town"){
+        if(frameDecor&&next.floor==="town"&&previous.floor!=="town"){
           camera.position.copy(input.controls.target).add(new THREE.Vector3(.62,.72,1.05).multiplyScalar(TOWN_SCALE*.85));input.controls.update();
         }
-        if(command.type==="setFloor"&&next.floor==="candy"&&previous.floor!=="candy"){
+        if(frameDecor&&next.floor==="candy"&&previous.floor!=="candy"){
           // A three-quarter view over the canal, like the reference diorama.
           camera.position.copy(input.controls.target).add(new THREE.Vector3(.42,.46,.78));input.controls.update();
         }
-        if(command.type==="setFloor"&&next.floor==="pool"&&previous.floor!=="pool"){
+        if(frameDecor&&next.floor==="pool"&&previous.floor!=="pool"){
           camera.position.copy(input.controls.target).add(new THREE.Vector3(.10,.43,.66));input.controls.update();
         }
       }finally{manual=false;last=performance.now();}

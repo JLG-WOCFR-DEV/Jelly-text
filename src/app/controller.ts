@@ -1,10 +1,12 @@
 import { LIGHT_PRESETS, PARAMETERS } from "./registry.ts";
 import { isMascotShape } from "../sdf/mascot-shapes.ts";
+import {isWelcomeDocument, seatObjectsForFloor} from "./floor-seating.ts";
+import {createWelcomeDocument} from "./scene.ts";
 import { hasBasin, hasCandy, hasSalon, hasTown } from "./floor.ts";
 import { allocateObjectId, appendText, clone, createDefaultDocument, decodeScene, encodeScene, freeze, getParameter, getRecipe, isFlavor, MAX_SCENE_OBJECTS, parseText, validateScene } from "./scene.ts";
 import { MAX_EATEN, type AppCommand, type AppState, type CommandResult, type EngineCapabilities, type JellyApp, type JellyRuntimeAdapter, type MaterialParameters, type ObjectId, type RuntimeAction, type SceneDocument, type SimulationState, type TransactionId } from "./types.ts";
 
-type Snapshot = { document: SceneDocument; initial: SceneDocument; selection: ObjectId[]; simulation: SimulationState; checkpoint: unknown };
+type Snapshot = { document: SceneDocument; initial: SceneDocument; selection: ObjectId[]; simulation: SimulationState; checkpoint: unknown; welcomeIntact: boolean };
 type HistoryEntry = { label: string; before: Snapshot; after: Snapshot };
 type Transaction = { id: TransactionId; label: string; before: Snapshot; closing: boolean };
 
@@ -25,6 +27,7 @@ const errorText = (error: unknown) => error instanceof Error ? error.message : "
 export class JellyAppController implements JellyApp {
   private document: SceneDocument;
   private initial: SceneDocument;
+  private welcomeIntact = false;
   private selection: ObjectId[] = [];
   private simulation: SimulationState = { paused: false, time: 0, status: "ready", error: null };
   private panel: string | null = null;
@@ -49,6 +52,7 @@ export class JellyAppController implements JellyApp {
     this.adapter = adapter;
     this.document = validateScene(document);
     this.initial = clone(this.document);
+    this.welcomeIntact = isWelcomeDocument(this.document);
     this.objectSequence = this.document.nextObjectId;
     this.historyLimit = Number.isFinite(historyLimit) ? Math.max(1, Math.min(200, Math.floor(historyLimit))) : 60;
     const capabilityError = this.checkDocument(this.document);
@@ -186,7 +190,7 @@ export class JellyAppController implements JellyApp {
   }
 
   private capture(): Snapshot {
-    return { document: clone(this.document), initial: clone(this.initial), selection: [...this.selection], simulation: clone(this.simulation), checkpoint: this.adapter.captureCheckpoint() };
+    return { document: clone(this.document), initial: clone(this.initial), selection: [...this.selection], simulation: clone(this.simulation), checkpoint: this.adapter.captureCheckpoint(), welcomeIntact: this.welcomeIntact };
   }
 
   private equalSnapshots(a: Snapshot, b: Snapshot): boolean {
@@ -203,6 +207,7 @@ export class JellyAppController implements JellyApp {
     await this.adapter.restoreCheckpoint(snapshot.checkpoint, freeze(clone(restored)));
     this.document = restored;
     this.initial = clone(snapshot.initial);
+    this.welcomeIntact = snapshot.welcomeIntact;
     this.selection = [...snapshot.selection];
     this.simulation = clone(snapshot.simulation);
     this.objectSequence = Math.max(this.objectSequence, this.document.nextObjectId);
@@ -396,6 +401,12 @@ export class JellyAppController implements JellyApp {
         break;
       }
       case "setFloor":
+        if (next.floor === command.floor) break;
+        if (this.welcomeIntact) {
+          const welcome = createWelcomeDocument(command.floor);
+          next.objects.forEach((object, i) => { object.position = clone(welcome.objects[i]!.position); });
+          next.camera = clone(welcome.camera);
+        } else next = seatObjectsForFloor(next, command.floor);
         next.floor = command.floor;
         if (!hasBasin(command.floor)) delete next.waveMachine;
         break;
@@ -457,7 +468,7 @@ export class JellyAppController implements JellyApp {
     try {
       const applied = command.type === "renameScene" ? undefined : await this.adapter.applyDocument(command, freeze(clone(next)), freeze(clone(this.document)));
       if (applied && !applied.ok) { await this.adapter.restoreCheckpoint(before.checkpoint, freeze(clone(before.document))); return applied; }
-      if (autoFrameCommands.has(command.type) || command.type === "setFloor" && (hasSalon(next.floor) || hasBasin(next.floor) || hasCandy(next.floor) || hasTown(next.floor))) {
+      if (autoFrameCommands.has(command.type) || command.type === "setFloor" && !this.welcomeIntact && (hasSalon(next.floor) || hasBasin(next.floor) || hasCandy(next.floor) || hasTown(next.floor))) {
         const framed = await this.adapter.perform({ type: "frameAll" });
         const camera = framed.ok && framed.data && typeof framed.data === "object" ? (framed.data as { camera?: SceneDocument["camera"] }).camera : undefined;
         if (camera) next.camera = camera;
@@ -467,6 +478,8 @@ export class JellyAppController implements JellyApp {
         if (!paused.ok) { await this.adapter.restoreCheckpoint(before.checkpoint, freeze(clone(before.document))); return paused; }
       }
       this.document = next;
+      if (command.type === "loadScene" || command.type === "reset") this.welcomeIntact = isWelcomeDocument(next);
+      else if (command.type !== "setFloor") this.welcomeIntact = false;
       this.selection = selection;
       if (pauseAfter) this.simulation = { ...this.simulation, paused: true, status: "paused" };
       if (["reset", "setEngine", "setLabProfile", "loadScene"].includes(command.type)) this.simulation.time = 0;

@@ -1,0 +1,1250 @@
+{
+  "base": "http://127.0.0.1:5284/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "tour-1-candy-0",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "80",
+        "dirtyBricks": "80",
+        "simulationTime": "2.534",
+        "paused": "0",
+        "floor": "candy",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.09",
+        "eyes": "0.98",
+        "mascot": "0.200,0.101,-0.180,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "2",
+        "grafts": "0",
+        "geometries": "66",
+        "textures": "40",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.2",
+        "median": "16.7",
+        "frameSamples": "71"
+      },
+      "positions": [
+        {
+          "id": "initial-blob",
+          "position": [
+            0.2,
+            0.115,
+            -0.18
+          ]
+        },
+        {
+          "id": "jelly-1",
+          "position": [
+            -0.365,
+            0.115,
+            0.22
+          ]
+        },
+        {
+          "id": "jelly-2",
+          "position": [
+            -0.312,
+            0.115,
+            0.22
+          ]
+        },
+        {
+          "id": "jelly-3",
+          "position": [
+            -0.259,
+            0.115,
+            0.22
+          ]
+        },
+        {
+          "id": "jelly-4",
+          "position": [
+            -0.206,
+            0.115,
+            0.22
+          ]
+        },
+        {
+          "id": "jelly-5",
+          "position": [
+            -0.153,
+            0.115,
+            0.22
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tour-1-town-1",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "177",
+        "dirtyBricks": "177",
+        "simulationTime": "4.461",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.68",
+        "eyes": "0.32",
+        "mascot": "-0.180,0.153,-0.135,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "joy",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "2",
+        "grafts": "0",
+        "geometries": "66",
+        "textures": "40",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.2",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "positions": [
+        {
+          "id": "initial-blob",
+          "position": [
+            -0.1,
+            0.09277777777777778,
+            -0.075
+          ]
+        },
+        {
+          "id": "jelly-1",
+          "position": [
+            -0.26127964795240144,
+            0.09277777777777778,
+            -0.10858537087968576
+          ]
+        },
+        {
+          "id": "jelly-2",
+          "position": [
+            -0.21263758269841046,
+            0.09277777777777778,
+            -0.09555176877669691
+          ]
+        },
+        {
+          "id": "jelly-3",
+          "position": [
+            -0.1624712384601345,
+            0.09277777777777778,
+            -0.0999407551880851
+          ]
+        },
+        {
+          "id": "jelly-4",
+          "position": [
+            -0.11683141672909832,
+            0.09277777777777778,
+            -0.12122295357809619
+          ]
+        },
+        {
+          "id": "jelly-5",
+          "position": [
+            -0.08122295357809621,
+            0.09277777777777778,
+            -0.15683141672909834
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tour-1-salon-2",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "80",
+        "dirtyBricks": "80",
+        "simulationTime": "6.779",
+        "paused": "0",
+        "floor": "salon",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "13",
+        "contactShadows": "15",
+        "mouth": "0.68",
+        "eyes": "0.32",
+        "mascot": "-0.046,0.036,0.000,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "joy",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "2",
+        "grafts": "0",
+        "geometries": "81",
+        "textures": "48",
+        "transaction": "",
+        "bodyEvent": "impact:7",
+        "p95": "18.3",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "positions": [
+        {
+          "id": "initial-blob",
+          "position": [
+            -0.046,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-1",
+          "position": [
+            0.0752,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-2",
+          "position": [
+            0.15012,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-3",
+          "position": [
+            0.22588000000000003,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-4",
+          "position": [
+            0.29996000000000006,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-5",
+          "position": [
+            0.3782400000000001,
+            0.18,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tour-1-town-3",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "184",
+        "dirtyBricks": "184",
+        "simulationTime": "9.049",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.10",
+        "eyes": "0.98",
+        "mascot": "-0.180,0.153,-0.135,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "2",
+        "grafts": "0",
+        "geometries": "80",
+        "textures": "48",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.1",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "positions": [
+        {
+          "id": "initial-blob",
+          "position": [
+            -0.1,
+            0.09277777777777778,
+            -0.075
+          ]
+        },
+        {
+          "id": "jelly-1",
+          "position": [
+            -0.26127964795240144,
+            0.09277777777777778,
+            -0.10858537087968576
+          ]
+        },
+        {
+          "id": "jelly-2",
+          "position": [
+            -0.21263758269841046,
+            0.09277777777777778,
+            -0.09555176877669691
+          ]
+        },
+        {
+          "id": "jelly-3",
+          "position": [
+            -0.1624712384601345,
+            0.09277777777777778,
+            -0.0999407551880851
+          ]
+        },
+        {
+          "id": "jelly-4",
+          "position": [
+            -0.11683141672909832,
+            0.09277777777777778,
+            -0.12122295357809619
+          ]
+        },
+        {
+          "id": "jelly-5",
+          "position": [
+            -0.08122295357809621,
+            0.09277777777777778,
+            -0.15683141672909834
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tour-2-candy-4",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "80",
+        "dirtyBricks": "80",
+        "simulationTime": "11.402",
+        "paused": "0",
+        "floor": "candy",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.68",
+        "eyes": "0.32",
+        "mascot": "0.200,0.101,-0.180,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "joy",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "3",
+        "grafts": "0",
+        "geometries": "81",
+        "textures": "48",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.4",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "positions": [
+        {
+          "id": "initial-blob",
+          "position": [
+            0.2,
+            0.115,
+            -0.18
+          ]
+        },
+        {
+          "id": "jelly-1",
+          "position": [
+            -0.365,
+            0.115,
+            0.22
+          ]
+        },
+        {
+          "id": "jelly-2",
+          "position": [
+            -0.312,
+            0.115,
+            0.22
+          ]
+        },
+        {
+          "id": "jelly-3",
+          "position": [
+            -0.259,
+            0.115,
+            0.22
+          ]
+        },
+        {
+          "id": "jelly-4",
+          "position": [
+            -0.206,
+            0.115,
+            0.22
+          ]
+        },
+        {
+          "id": "jelly-5",
+          "position": [
+            -0.153,
+            0.115,
+            0.22
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tour-2-town-5",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "182",
+        "dirtyBricks": "182",
+        "simulationTime": "13.711",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.68",
+        "eyes": "0.32",
+        "mascot": "-0.180,0.153,-0.135,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "joy",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "2",
+        "grafts": "0",
+        "geometries": "80",
+        "textures": "48",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.2",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "positions": [
+        {
+          "id": "initial-blob",
+          "position": [
+            -0.1,
+            0.09277777777777778,
+            -0.075
+          ]
+        },
+        {
+          "id": "jelly-1",
+          "position": [
+            -0.26127964795240144,
+            0.09277777777777778,
+            -0.10858537087968576
+          ]
+        },
+        {
+          "id": "jelly-2",
+          "position": [
+            -0.21263758269841046,
+            0.09277777777777778,
+            -0.09555176877669691
+          ]
+        },
+        {
+          "id": "jelly-3",
+          "position": [
+            -0.1624712384601345,
+            0.09277777777777778,
+            -0.0999407551880851
+          ]
+        },
+        {
+          "id": "jelly-4",
+          "position": [
+            -0.11683141672909832,
+            0.09277777777777778,
+            -0.12122295357809619
+          ]
+        },
+        {
+          "id": "jelly-5",
+          "position": [
+            -0.08122295357809621,
+            0.09277777777777778,
+            -0.15683141672909834
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tour-2-salon-6",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "80",
+        "dirtyBricks": "80",
+        "simulationTime": "16.165",
+        "paused": "0",
+        "floor": "salon",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "13",
+        "contactShadows": "15",
+        "mouth": "0.68",
+        "eyes": "0.32",
+        "mascot": "-0.046,0.036,0.000,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "joy",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "2",
+        "grafts": "0",
+        "geometries": "81",
+        "textures": "48",
+        "transaction": "",
+        "bodyEvent": "impact:7",
+        "p95": "33.0",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "positions": [
+        {
+          "id": "initial-blob",
+          "position": [
+            -0.046,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-1",
+          "position": [
+            0.0752,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-2",
+          "position": [
+            0.15012,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-3",
+          "position": [
+            0.22588000000000003,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-4",
+          "position": [
+            0.29996000000000006,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-5",
+          "position": [
+            0.3782400000000001,
+            0.18,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tour-2-town-7",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "184",
+        "dirtyBricks": "184",
+        "simulationTime": "18.494",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.09",
+        "eyes": "0.99",
+        "mascot": "-0.180,0.153,-0.135,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "2",
+        "grafts": "0",
+        "geometries": "80",
+        "textures": "48",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.2",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "positions": [
+        {
+          "id": "initial-blob",
+          "position": [
+            -0.1,
+            0.09277777777777778,
+            -0.075
+          ]
+        },
+        {
+          "id": "jelly-1",
+          "position": [
+            -0.26127964795240144,
+            0.09277777777777778,
+            -0.10858537087968576
+          ]
+        },
+        {
+          "id": "jelly-2",
+          "position": [
+            -0.21263758269841046,
+            0.09277777777777778,
+            -0.09555176877669691
+          ]
+        },
+        {
+          "id": "jelly-3",
+          "position": [
+            -0.1624712384601345,
+            0.09277777777777778,
+            -0.0999407551880851
+          ]
+        },
+        {
+          "id": "jelly-4",
+          "position": [
+            -0.11683141672909832,
+            0.09277777777777778,
+            -0.12122295357809619
+          ]
+        },
+        {
+          "id": "jelly-5",
+          "position": [
+            -0.08122295357809621,
+            0.09277777777777778,
+            -0.15683141672909834
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tour-3-candy-8",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "80",
+        "dirtyBricks": "80",
+        "simulationTime": "20.862",
+        "paused": "0",
+        "floor": "candy",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.10",
+        "eyes": "0.98",
+        "mascot": "0.200,0.101,-0.180,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "3",
+        "grafts": "0",
+        "geometries": "81",
+        "textures": "48",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.5",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "positions": [
+        {
+          "id": "initial-blob",
+          "position": [
+            0.2,
+            0.115,
+            -0.18
+          ]
+        },
+        {
+          "id": "jelly-1",
+          "position": [
+            -0.365,
+            0.115,
+            0.22
+          ]
+        },
+        {
+          "id": "jelly-2",
+          "position": [
+            -0.312,
+            0.115,
+            0.22
+          ]
+        },
+        {
+          "id": "jelly-3",
+          "position": [
+            -0.259,
+            0.115,
+            0.22
+          ]
+        },
+        {
+          "id": "jelly-4",
+          "position": [
+            -0.206,
+            0.115,
+            0.22
+          ]
+        },
+        {
+          "id": "jelly-5",
+          "position": [
+            -0.153,
+            0.115,
+            0.22
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tour-3-town-9",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "182",
+        "dirtyBricks": "182",
+        "simulationTime": "23.173",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.10",
+        "eyes": "0.97",
+        "mascot": "-0.180,0.153,-0.135,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "2",
+        "grafts": "0",
+        "geometries": "80",
+        "textures": "48",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.0",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "positions": [
+        {
+          "id": "initial-blob",
+          "position": [
+            -0.1,
+            0.09277777777777778,
+            -0.075
+          ]
+        },
+        {
+          "id": "jelly-1",
+          "position": [
+            -0.26127964795240144,
+            0.09277777777777778,
+            -0.10858537087968576
+          ]
+        },
+        {
+          "id": "jelly-2",
+          "position": [
+            -0.21263758269841046,
+            0.09277777777777778,
+            -0.09555176877669691
+          ]
+        },
+        {
+          "id": "jelly-3",
+          "position": [
+            -0.1624712384601345,
+            0.09277777777777778,
+            -0.0999407551880851
+          ]
+        },
+        {
+          "id": "jelly-4",
+          "position": [
+            -0.11683141672909832,
+            0.09277777777777778,
+            -0.12122295357809619
+          ]
+        },
+        {
+          "id": "jelly-5",
+          "position": [
+            -0.08122295357809621,
+            0.09277777777777778,
+            -0.15683141672909834
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tour-3-salon-10",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "80",
+        "dirtyBricks": "80",
+        "simulationTime": "25.506",
+        "paused": "0",
+        "floor": "salon",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "13",
+        "contactShadows": "15",
+        "mouth": "0.67",
+        "eyes": "0.32",
+        "mascot": "-0.046,0.036,0.000,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "joy",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "2",
+        "grafts": "0",
+        "geometries": "81",
+        "textures": "48",
+        "transaction": "",
+        "bodyEvent": "impact:7",
+        "p95": "18.2",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "positions": [
+        {
+          "id": "initial-blob",
+          "position": [
+            -0.046,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-1",
+          "position": [
+            0.0752,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-2",
+          "position": [
+            0.15012,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-3",
+          "position": [
+            0.22588000000000003,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-4",
+          "position": [
+            0.29996000000000006,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "jelly-5",
+          "position": [
+            0.3782400000000001,
+            0.18,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tour-3-town-11",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "mesher": "gpu",
+        "bodyCount": "6",
+        "grabbing": "0",
+        "bricks": "184",
+        "dirtyBricks": "184",
+        "simulationTime": "27.853",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.10",
+        "eyes": "0.97",
+        "mascot": "-0.180,0.153,-0.135,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest",
+        "bubbles": "32",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77674544",
+        "tethers": "2",
+        "grafts": "0",
+        "geometries": "80",
+        "textures": "48",
+        "transaction": "",
+        "bodyEvent": "impact:2",
+        "p95": "18.4",
+        "median": "16.7",
+        "frameSamples": "180"
+      },
+      "positions": [
+        {
+          "id": "initial-blob",
+          "position": [
+            -0.1,
+            0.09277777777777778,
+            -0.075
+          ]
+        },
+        {
+          "id": "jelly-1",
+          "position": [
+            -0.26127964795240144,
+            0.09277777777777778,
+            -0.10858537087968576
+          ]
+        },
+        {
+          "id": "jelly-2",
+          "position": [
+            -0.21263758269841046,
+            0.09277777777777778,
+            -0.09555176877669691
+          ]
+        },
+        {
+          "id": "jelly-3",
+          "position": [
+            -0.1624712384601345,
+            0.09277777777777778,
+            -0.0999407551880851
+          ]
+        },
+        {
+          "id": "jelly-4",
+          "position": [
+            -0.11683141672909832,
+            0.09277777777777778,
+            -0.12122295357809619
+          ]
+        },
+        {
+          "id": "jelly-5",
+          "position": [
+            -0.08122295357809621,
+            0.09277777777777778,
+            -0.15683141672909834
+          ]
+        }
+      ]
+    }
+  ],
+  "cadence": {
+    "frames": 121,
+    "seconds": 2.0016000000476852,
+    "fps": 60.451638687608586,
+    "p50ms": 16.600000000002183,
+    "p95ms": 18.200000000000728
+  },
+  "elapsedSeconds": 34.164
+}
