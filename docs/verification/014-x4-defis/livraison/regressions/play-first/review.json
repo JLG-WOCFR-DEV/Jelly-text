@@ -1,0 +1,53 @@
+{
+  "base": "http://127.0.0.1:5283/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-accueil",
+      "tool": "move",
+      "mascot": "-0.046,0.036,0.000,0.000",
+      "gesture": "rest",
+      "undo": "Rien à annuler"
+    },
+    {
+      "name": "02-glisser-lancer",
+      "tool": "move",
+      "mascot": "-0.046,0.036,0.000,0.000",
+      "gesture": "rest",
+      "undo": "Annuler : Attraper la gelée"
+    },
+    {
+      "name": "03-appui-long-deplacer",
+      "tool": "move",
+      "mascot": "-0.046,0.036,0.000,0.000",
+      "gesture": "rest",
+      "undo": "Annuler : Déplacer un objet"
+    },
+    {
+      "name": "04-fleche-sans-clic",
+      "tool": "explore",
+      "mascot": "-0.109,0.036,-0.139,-2.716",
+      "gesture": "rest",
+      "undo": "Annuler : Déplacer un objet"
+    },
+    {
+      "name": "05-mobile-commandes",
+      "tool": "explore",
+      "mascot": "-0.046,0.036,0.000,0.000",
+      "gesture": "rest",
+      "undo": "Rien à annuler"
+    }
+  ],
+  "letter": {
+    "x": 510,
+    "y": 600,
+    "hit": "3"
+  },
+  "desktopPad": {
+    "x": 16,
+    "y": 782,
+    "width": 404.640625,
+    "height": 62
+  },
+  "touchExit": "move"
+}
