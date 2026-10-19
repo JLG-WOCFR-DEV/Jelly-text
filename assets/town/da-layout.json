@@ -1,0 +1,116 @@
+{
+  "fountain": {
+    "x": -0.2,
+    "z": -0.24,
+    "ground": 0.065,
+    "pedestalHeight": 0.055,
+    "footRadius": 0.03,
+    "columnRadius": 0.017,
+    "plateRadius": 0.047,
+    "plateThickness": 0.009,
+    "bearHeight": 0.108,
+    "bearHalfWidth": 0.036,
+    "jets": 4
+  },
+  "lollipop": {
+    "radius": 0.019,
+    "depth": 0.007,
+    "poleRadius": 0.004,
+    "spiralTurns": 2.35
+  },
+  "garland": {
+    "postIndices": [
+      0
+    ],
+    "posts": [
+      [
+        -0.44,
+        -0.06
+      ],
+      [
+        -0.16,
+        -0.06
+      ]
+    ],
+    "height": 0.175,
+    "sag": 0.032,
+    "candyCount": 5,
+    "candyRadius": 0.01,
+    "hook": 0.014
+  },
+  "lamps": [
+    {
+      "x": -0.31,
+      "z": -0.1,
+      "height": 0.1,
+      "radius": 0.003,
+      "globe": 0.01,
+      "footRadius": 0.008,
+      "footHeight": 0.004
+    },
+    {
+      "x": -0.03,
+      "z": -0.09,
+      "height": 0.1,
+      "radius": 0.003,
+      "globe": 0.01,
+      "footRadius": 0.008,
+      "footHeight": 0.004
+    },
+    {
+      "x": 0.215,
+      "z": -0.225,
+      "height": 0.1,
+      "radius": 0.003,
+      "globe": 0.01,
+      "footRadius": 0.008,
+      "footHeight": 0.004
+    },
+    {
+      "x": -0.28,
+      "z": 0.4,
+      "height": 0.1,
+      "radius": 0.003,
+      "globe": 0.01,
+      "footRadius": 0.008,
+      "footHeight": 0.004
+    }
+  ],
+  "posts": [
+    [
+      -0.44,
+      -0.06
+    ],
+    [
+      -0.16,
+      -0.06
+    ]
+  ],
+  "candies": [
+    [
+      -0.3933333333333333,
+      0.2082222222222222,
+      -0.06
+    ],
+    [
+      -0.3466666666666667,
+      0.19755555555555554,
+      -0.06
+    ],
+    [
+      -0.3,
+      0.19399999999999998,
+      -0.06
+    ],
+    [
+      -0.2533333333333333,
+      0.19755555555555554,
+      -0.06
+    ],
+    [
+      -0.20666666666666664,
+      0.2082222222222222,
+      -0.06
+    ]
+  ]
+}

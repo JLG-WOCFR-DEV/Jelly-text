@@ -37,7 +37,7 @@ export function createDefaultDocument(): SceneDocument {
 /** Decors a link may open on (`?decor=`); the demo starts in the mini-town. */
 export const WELCOME_FLOORS = ["town", "candy", "salon", "salon-pool", "pool", "wood", "ceramic", "plain"] as const satisfies readonly FloorKind[];
 
-/** Live first launch: the default character plus the word JELLY, in the mini-town unless a decor is asked for. */
+/** Live first launch: the default character plus JELLY, in the mini-town at night unless a decor is asked for. */
 export function createWelcomeDocument(floor: FloorKind = "town"): SceneDocument {
   const document = createDefaultDocument();
   document.name = "JELLY";
@@ -46,6 +46,7 @@ export function createWelcomeDocument(floor: FloorKind = "town"): SceneDocument 
   appendText(document, "JELLY");
   document.floor = floor;
   if (floor === "town") {
+    document.light.hour = 23;
     // JELLY stands in an arc on the fountain square, facing the camera; the ghost waits in front on the street.
     const k = TOWN_SCALE, { fountain } = TOWN, ground = TOWN.base.top * k;
     document.objects[0]!.position = [-.1 * k, ground + .05, -.075 * k];

@@ -135,7 +135,7 @@ town.objects = [
   { id: "town-j", char: "J", flavor: "yuzu", recipeId: "jelly", position: [.34 * K, .06 * K, -.46 * K], geometry: { ...town.defaults.geometry, size: .7 }, parameters: clone(town.defaults.parameters) },
 ];
 town.cursorX = .1;
-UI_SCENES.push({ id: "town", title: town.name, description: "Une petite ville en sucre : rivière rose en S, deux ponts en réglisse, maisons à toits en chocolat, tour de l’horloge et fontaine à la statue lumineuse.", laboratoryCompatible: false, document: validateScene(town) });
+UI_SCENES.push({ id: "town", title: town.name, description: "Une petite ville en sucre : rivière rose, ponts en réglisse, fontaine au nounours jaune, lampadaires sucettes et guirlande de bonbons.", laboratoryCompatible: false, document: validateScene(town) });
 
 export function sceneForUI(id: string): SceneDocument | null {
   const scene = UI_SCENES.find((fixture) => fixture.id === id);

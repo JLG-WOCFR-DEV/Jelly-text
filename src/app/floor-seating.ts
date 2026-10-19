@@ -13,9 +13,9 @@ import {mascotShapeBounds} from '../sdf/mascot-shapes.ts';
 import {LETTER, PHYS} from '../constants.ts';
 import {EXPLORE_JUMP} from '../explore.ts';
 
-/** Identity metadata and camera framing do not alter the authored welcome objects. */
+/** Identity, framing and the chosen hour do not alter the authored welcome objects. */
 export function isWelcomeDocument(document: Readonly<SceneDocument>): boolean {
-  const comparable = (doc: Readonly<SceneDocument>) => JSON.stringify({...doc, camera: null,
+  const comparable = (doc: Readonly<SceneDocument>) => JSON.stringify({...doc, camera: null, light: {...doc.light, hour: null},
     objects: doc.objects.map(({companionId: _identity, ...object}) => object)});
   return comparable(document) === comparable(validateScene(createWelcomeDocument(document.floor)));
 }

@@ -38,6 +38,8 @@ assert(decodeScene(encodeScene(createWelcomeDocument("salon"))).light.hour === u
 
 // The demo opens in the town, JELLY on the square and the ghost on dry ground in front of it.
 const welcome = createWelcomeDocument();
+assert(welcome.floor === "town" && welcome.light.hour === 23 && daylight(welcome.light.hour).night === 1, "the first visit opens on the mini-town at night");
+assert(decodeScene(encodeScene(welcome)).light.hour === 23, "the welcome night survives save and load");
 assert(welcome.floor === "town" && welcome.text === "JELLY" && welcome.objects[0]!.mascot, "the demo starts in the mini-town");
 const f = TOWN.fountain;
 for (const object of welcome.objects.slice(1)) {

@@ -139,7 +139,7 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
   hour.element.dataset.testid = "decor-hour";
 
   panel.append(head, el("p", "add-section-label", "Lieu"), places, el("p", "add-section-label", "Heure"), moments, hour.element,
-    el("p", "control-hint", "La nuit, les fenêtres et les lampadaires s’allument, et la statue de la fontaine brille."));
+    el("p", "control-hint", "La nuit, la Mini-ville s’illumine de rose et de turquoise, et des grappes de lucioles se promènent près des arbres et de l’eau."));
 
   const isOpen = () => !panel.hidden;
   function positionPanel(): void {

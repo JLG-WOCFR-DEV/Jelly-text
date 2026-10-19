@@ -1,5 +1,5 @@
 import {createWelcomeDocument, createJellyApp, MockJellyRuntime, validateScene} from '../src/app/index.ts';
-import {seatObjectsForFloor} from '../src/app/floor-seating.ts';
+import {isWelcomeDocument, seatObjectsForFloor} from '../src/app/floor-seating.ts';
 import {sceneSolids} from '../src/physics/scene-solids.ts';
 import {sceneWaters} from '../src/physics/scene-waters.ts';
 import {heightOnSolid} from '../src/physics/solids.ts';
@@ -36,9 +36,14 @@ const word = createWelcomeDocument('salon'); word.objects = word.objects.slice(1
 const seatedWord = seatObjectsForFloor(word,'town'); dry(seatedWord);
 for(let i=1;i<word.objects.length;i++) assert(Math.abs((seatedWord.objects[i]!.position[0]-seatedWord.objects[0]!.position[0])-(word.objects[i]!.position[0]-word.objects[0]!.position[0]))<1e-9, 'a word keeps its horizontal spacing when it fits');
 const welcome = validateScene(createWelcomeDocument()), fresh = createJellyApp(new MockJellyRuntime(welcome),welcome);
+const daytimeWelcome = structuredClone(welcome); daytimeWelcome.light.hour = 13;
+assert(isWelcomeDocument(daytimeWelcome), 'changing only the hour keeps the welcome layout intact');
+delete daytimeWelcome.light.hour;
+assert(isWelcomeDocument(daytimeWelcome), 'an older welcome without an hour keeps its authored layout');
 for(const floor of ['candy','salon','town','candy','town'] as const) {
   assert((await fresh.dispatch({type:'setFloor',floor})).ok, 'intact welcome changes decor');
   const expected = createWelcomeDocument(floor);
+  assert(fresh.getState().document.light.hour === 23, 'changing decor keeps the chosen night hour');
   assert(fresh.getState().document.objects.every((o,i)=>JSON.stringify(o.position)===JSON.stringify(expected.objects[i]!.position)), 'intact welcome adopts the selected layout'); dry(fresh.getState().document as SceneDocument);
 }
 await fresh.dispatch({type:'select',ids:[fresh.getState().document.objects[1]!.id]});

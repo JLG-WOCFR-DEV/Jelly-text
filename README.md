@@ -118,6 +118,15 @@ portly wait "$job_id"
 `--previews` rend aussi quatre vues de contrôle (face, profil, dessus, trois quarts). Le serveur MCP « blender » (mcp-for-blender, télémétrie désactivée) est déclaré pour Claude Code et Codex : ouvre Blender, puis clique **Start MCP Server**. L’extension BlenderKit est installée ; seuls ses actifs CC0 peuvent entrer dans le dépôt. Les captures et la validation sont conservées dans [docs/verification/salon-2026-10-02](docs/verification/salon-2026-10-02).
 
 
+Le premier lot du pack **ville_bonbons_codex_DA_v2** ajoute la fontaine au nounours jaune, son support blanc et ses quatre filets d’eau, quatre lampadaires sucettes et une guirlande de cinq papillotes. La guirlande longe la place pour dégager la fontaine. La nuit conserve les accents rose et turquoise choisis pour l’application ; le nounours reste jaune. Le personnage jouable par défaut reste le petit fantôme.
+
+Ces ajouts ont leur modèle éditable dans `assets/town/town-da-v2.blend` et leur export léger dans `src/assets/town-details.glb`. Les dimensions communes sont dans `src/physics/town-art.ts`, copiées dans `assets/town/da-layout.json`. `scripts/build-town-art.py` reconstruit sa collection possédée `CB_GENERATED`, conserve les ajouts manuels et rafraîchit sa copie du décor d’origine. Le modèle et les atlas cuits existants restent séparés. Le rendu retire seulement les triangles des anciens éléments remplacés, en conservant les UV de l’atlas. Le nounours utilise une transmission PBR et une faible lueur simulant la diffusion interne.
+
+```sh
+job_id="$(portly temp 'node --experimental-strip-types scripts/export-town-art.mjs && /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python scripts/build-town-art.py && /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python scripts/verify-town-art-blend.py' --path "$PWD" --timeout 30m)"
+portly wait "$job_id"
+```
+
 La **Mini-ville** est entièrement procédurale. Les dimensions partagées restent dans `src/physics/town-layout.ts`, en unités de plan ; `TOWN_SCALE` (1,8) agrandit la ville jouable (physique, eaux et groupe graphique), sans toucher au modèle ni à sa lumière cuite ; `export-town-layout.mjs` écrit leur copie JSON pour Blender. Le kit de maisons, les bâtiments signatures et les petits objets sont respectivement dans `candy_kit.py`, `town_signatures.py` et `town_props.py`. Depuis la racine du worktree :
 
 ```sh

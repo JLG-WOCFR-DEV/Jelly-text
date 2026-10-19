@@ -3,6 +3,7 @@ import { solidFromPosition, type SolidBody } from "./solids.ts";
 import { hasCandy, hasSalon, hasTown, salonShiftZ } from "../app/floor.ts";
 import { bridgeDeckTop, CANDY } from "./candy-layout.ts";
 import { TOWN, TOWN_SCALE, townBanks, townDeckTop } from "./town-layout.ts";
+import { TOWN_ART } from "./town-art.ts";
 
 type BridgeSpec = { hx: number; hz: number; thickness: number; railLift: number };
 /** An arched licorice deck along x (four ramps, open underneath) and its two rails. */
@@ -126,20 +127,30 @@ export function townPlanSolids(): SolidBody[] {
       ornament("town:tea-surface",b.x,b.z,ridge+c.teaBottom,c.teaRadius,c.teaHeight);
     }
   }
-  // The fountain: a ring of rim stones, a pedestal and the statue of the ghost.
+  // The fountain: a ring of rim stones, white pedestal and the yellow gummy bear.
   // Overlapping stones: a closed ring, so the hop probe always meets the rim, wherever one walks in.
   const rimRadius = fountain.radius - fountain.rimThickness / 2, stones = Math.ceil(2 * Math.PI * rimRadius / (fountain.rimThickness * 1.2));
   for (let i = 0; i < stones; i++) {
     const a = i / stones * Math.PI * 2;
     solids.push({ id: `town:fountain-rim-${i}`, kind: "post", px: fountain.x + Math.cos(a) * rimRadius, py: top + fountain.rim / 2, pz: fountain.z + Math.sin(a) * rimRadius, hx: fountain.rimThickness * .9, hy: fountain.rim / 2, hz: fountain.rimThickness * .9, surface: furniture });
   }
-  const pedestalTop = top + fountain.pedestal.height, statue = .072 * fountain.statueScale;
-  solids.push({ id: "town:fountain-pedestal", kind: "post", px: fountain.x, py: top + fountain.pedestal.height / 2, pz: fountain.z, hx: fountain.pedestal.radius, hy: fountain.pedestal.height / 2, hz: fountain.pedestal.radius, surface: furniture });
-  solids.push({ id: "town:fountain-statue", kind: "post", px: fountain.x, py: pedestalTop + statue / 2, pz: fountain.z, hx: .03 * fountain.statueScale, hy: statue / 2, hz: .03 * fountain.statueScale, surface: furniture });
+  const art = TOWN_ART.fountain, pedestalTop = top + art.pedestalHeight, statue = art.bearHeight;
+  solids.push({ id: "town:fountain-pedestal", kind: "post", px: fountain.x, py: top + art.pedestalHeight / 2, pz: fountain.z, hx: art.columnRadius, hy: art.pedestalHeight / 2, hz: art.columnRadius, surface: furniture });
+  solids.push({ id: "town:fountain-foot", kind: "post", px: fountain.x, py: top + .004, pz: fountain.z, hx: art.footRadius, hy: .004, hz: art.footRadius, surface: furniture });
+  solids.push({ id: "town:fountain-plate", kind: "post", px: fountain.x, py: pedestalTop - art.plateThickness / 2, pz: fountain.z, hx: art.plateRadius, hy: art.plateThickness / 2, hz: art.plateRadius, surface: furniture });
+  solids.push({ id: "town:fountain-statue", kind: "post", px: fountain.x, py: pedestalTop + statue / 2, pz: fountain.z, hx: art.bearHalfWidth, hy: statue / 2, hz: .029, surface: furniture });
   trees.forEach(([x, z], i) => solids.push({ id: `town:trunk-${i}`, kind: "post", px: x, py: top + tree.trunkHeight / 2, pz: z, hx: tree.trunkBottom, hy: tree.trunkHeight / 2, hz: tree.trunkBottom, surface: furniture }));
   gumdrops.forEach(([x, z], i) => solids.push({ id: `town:gumdrop-${i}`, kind: "post", px: x, py: top + gumdrop.height / 2, pz: z, hx: gumdrop.radius * .9, hy: gumdrop.height / 2, hz: gumdrop.radius * .9, surface: furniture }));
   benches.forEach(([x, z, turned], i) => solids.push({ id: `town:bench-${i}`, kind: "block", px: x, py: top + bench.seat / 2, pz: z, hx: (turned ? bench.d : bench.w) / 2, hy: bench.seat / 2, hz: (turned ? bench.w : bench.d) / 2, surface: furniture }));
-  posts.forEach(([x, z], i) => solids.push({ id: `town:post-${i}`, kind: "post", px: x, py: top + .025, pz: z, hx: .008, hy: .025, hz: .008, surface: furniture }));
+  posts.forEach(([x, z], i) => {
+    const h = TOWN_ART.garland.postIndices.includes(i) ? TOWN_ART.garland.height : .05;
+    solids.push({ id: `town:post-${i}`, kind: "post", px: x, py: top + h / 2, pz: z, hx: .008, hy: h / 2, hz: .008, surface: furniture });
+  });
+  TOWN_ART.garland.posts.forEach(([x,z],i)=>{
+    if (posts.some(p=>p[0]===x&&p[1]===z)) return;
+    const h=TOWN_ART.garland.height;
+    solids.push({id:`town:garland-post-${i}`,kind:"post",px:x!,py:top+h/2,pz:z!,hx:.008,hy:h/2,hz:.008,surface:furniture});
+  });
   fences.forEach((f, i) => {
     const left = f.gateX - f.gap / 2, right = f.gateX + f.gap / 2;
     const spans = [[f.x0, f.z0, f.x1, f.z0], [f.x0, f.z0, f.x0, f.z1], [f.x1, f.z0, f.x1, f.z1], [f.x0, f.z1, left, f.z1], [right, f.z1, f.x1, f.z1]] as const;
@@ -148,7 +159,7 @@ export function townPlanSolids(): SolidBody[] {
   lamps.forEach((l, i) => {
     solids.push({ id: `town:lamp-${i}-foot`, kind: "post", px: l.x, py: top + l.footHeight / 2, pz: l.z, hx: l.footRadius, hy: l.footHeight / 2, hz: l.footRadius, surface: furniture });
     solids.push({ id: `town:lamp-${i}-pole`, kind: "post", px: l.x, py: top + (l.height + l.footHeight) / 2, pz: l.z, hx: l.radius, hy: (l.height - l.footHeight) / 2, hz: l.radius, surface: furniture });
-    solids.push({ id: `town:lamp-${i}-globe`, kind: "post", px: l.x, py: top + l.height + l.globe, pz: l.z, hx: l.globe, hy: l.globe, hz: l.globe, surface: furniture });
+    solids.push({ id: `town:lamp-${i}-globe`, kind: "block", px: l.x, py: top + l.height + l.globe, pz: l.z, hx: TOWN_ART.lollipop.radius, hy: TOWN_ART.lollipop.radius, hz: TOWN_ART.lollipop.depth / 2, surface: furniture });
   });
   return solids;
 }
