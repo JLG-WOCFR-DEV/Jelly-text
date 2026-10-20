@@ -2,7 +2,7 @@ import { BLOB_RADIUS, LETTER } from "../constants.ts";
 import type { BodySample } from "../sdf/field.ts";
 import { glyphAdvance } from "../sdf/glyphs.ts";
 import { MASCOT_DROP, unyawWorldXZ } from "../sdf/mascot-profile.ts";
-import { mascotRestPoint } from "../sdf/mascot-shapes.ts";
+import { mascotRestPoint, mascotShapeBounds } from "../sdf/mascot-shapes.ts";
 import { MAX_SURFACE_DENTS, type SurfaceDent } from "./dents.ts";
 import type { SolidBody } from "./solids.ts";
 
@@ -28,20 +28,42 @@ export function bodyFootprint(sample:BodySample,nx:number,nz:number):number {
   const size=(sample.geometry?.size??1)*Math.max(.04,sample.scale*(1-sample.slurp*.88));
   const [lx,lz]=unyawWorldXZ(nx,nz,sample.yaw??0);
   if(sample.mascot && sample.mascotShape && sample.mascotShape!=="drop"){const point=mascotRestPoint(lx,0,lz,sample.mascotShape);return Math.hypot(point[0],point[2])*size/Math.sqrt(Math.max(.42,sample.squash));}
+  const [rx,rz]=ellipseRadii(sample);
+  return Math.hypot(rx*lx,rz*lz)*size/Math.sqrt(Math.max(.42,sample.squash));
+}
+
+function ellipseRadii(sample:BodySample):[number,number] {
   const rx=sample.char==="blob"?BLOB_RADIUS*(sample.mascot?MASCOT_DROP.rx:1):LETTER.height*(glyphAdvance(sample.char)/2+.08);
   const rz=sample.char==="blob"?rx:LETTER.thick*.5*(sample.geometry?.thickness??1)+LETTER.round*(sample.geometry?.roundness??1);
-  return Math.hypot(rx*lx,rz*lz)*size/Math.sqrt(Math.max(.42,sample.squash));
+  return [rx,rz];
+}
+
+/** Widest `bodyFootprint` in any direction. A shaped mascot's footprint is a
+ * 24-step bisection; the town has some 240 solids, four substeps per frame. A
+ * solid beyond this reach cannot overlap, so it never pays for the search. */
+export function maxBodyFootprint(sample:BodySample):number {
+  const size=(sample.geometry?.size??1)*Math.max(.04,sample.scale*(1-sample.slurp*.88));
+  let rest:number;
+  if(sample.mascot && sample.mascotShape && sample.mascotShape!=="drop"){
+    // The bisection stays inside the shape's conservative box (letter units).
+    const {min,max}=mascotShapeBounds(sample.mascotShape);
+    rest=Math.hypot(Math.max(-min[0],max[0]),Math.max(-min[2],max[2]))*LETTER.height;
+  }else rest=Math.max(...ellipseRadii(sample));
+  // A thousandth over, so rounding never makes the bound tighter than the footprint.
+  return rest*1.001*size/Math.sqrt(Math.max(.42,sample.squash));
 }
 
 export function updateSolidContacts(body:ContactBody,solids:readonly SolidBody[],dt:number,instant=false):void {
   if(!solids.length&&!body.dents.length)return;
   const targets=new Map<string,SurfaceDent>();
+  let sample=body.toSample(),reach=maxBodyFootprint(sample);
   for(const solid of solids){
-    const sample=body.toSample();
     const top=solid.py+solid.hy,bottom=solid.py-solid.hy;
     // Ramps retain their walkable slope; tops retain their support solver.
     if(solid.kind==="ramp"||sample.py>top+.002||sample.py+sample.radius<bottom)continue;
-    const contact=solidSide(solid,sample.px,sample.pz),extent=bodyFootprint(sample,contact.nx,contact.nz);
+    const contact=solidSide(solid,sample.px,sample.pz);
+    if(reach-contact.distance<=.0001)continue;
+    const extent=bodyFootprint(sample,contact.nx,contact.nz);
     const overlap=extent-contact.distance;
     if(overlap<=.0001)continue;
     const sy=Math.max(.42,sample.squash),sxz=Math.sqrt(sy);
@@ -55,6 +77,7 @@ export function updateSolidContacts(body:ContactBody,solids:readonly SolidBody[]
       body.px+=contact.nx*push;body.pz+=contact.nz*push;
       const into=body.vx*contact.nx+body.vz*contact.nz;
       if(into<0){body.vx-=contact.nx*into*.85;body.vz-=contact.nz*into*.85;}
+      sample=body.toSample();
     }
     const [nx,nz]=unyawWorldXZ(contact.nx,contact.nz,sample.yaw??0);
     targets.set(solid.id,{point:[-nx*extent*sxz,0,-nz*extent*sxz],normal:[nx,0,nz],radius,depth:Math.min(maxDepth,overlap*sxz*1.06)});
