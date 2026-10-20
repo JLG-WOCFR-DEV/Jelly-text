@@ -17,7 +17,7 @@ const floatUniform = () => uniform(0);
  * The mini-town: the Blender model (src/assets/town.glb, loaded on first use) lit by its baked
  * lightmap (sky occlusion and coloured bounces from Cycles, on the second UV set), its rose river
  * flowing along the S, the fountain's still water and droplets, and the DA v2 candy additions.
- * Animations run on the simulation clock; reduced motion freezes them.
+ * Animations run on the simulation clock; reduced motion keeps only gentle firefly drift.
  */
 export class TownLand {
   readonly group = new THREE.Group();
@@ -196,8 +196,9 @@ export class TownLand {
 
   /** `light` points from the scene towards the key light. */
   update(simTime: number, reduced: boolean, _light: THREE.Vector3): void {
-    if (reduced || !this.group.visible) return;
+    if (!this.group.visible) return;
     this.atmosphere.update(simTime, reduced);
+    if (reduced) return;
     this.flowTime.value = simTime;
     this.placeDroplets(simTime);
   }

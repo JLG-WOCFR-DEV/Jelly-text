@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Jelly Text · mouvement des lucioles GPU</title>
+<pre id="report" role="status">Validation du déplacement des lucioles dans les pixels rendus…</pre>
+<script type="module">
+  import * as THREE from "three/webgpu";
+  import { TownLand } from "../src/graphics/town-land.ts";
+  import { daylight } from "../src/graphics/daylight.ts";
+  const report = document.querySelector("#report");
+  const renderer = new THREE.WebGPURenderer({ antialias: false });
+  const night = new TownLand("unused.glb"), scene = new THREE.Scene();
+  const group = night.group.getObjectByName("town-night-atmosphere"), light = new THREE.Vector3(1, 1, 1);
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const width = 1024, height = 768;
+  const target = new THREE.RenderTarget(width, height, { type: THREE.UnsignedByteType, depthBuffer: false });
+  const camera = new THREE.OrthographicCamera(-.72, .72, .54, -.54, .01, 5);
+  camera.position.set(0, 2, 0); camera.up.set(0, 0, -1); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+  const motes = night.group.getObjectByName("town-firefly-cores");
+  const matrix = new THREE.Matrix4(), point = new THREE.Vector3();
+  const centers = () => Array.from({ length: 45 }, (_, i) => {
+    motes.getMatrixAt(i, matrix); return new THREE.Vector3().setFromMatrixPosition(matrix);
+  });
+  async function pixels(time, reduced = reducedMotion) {
+    night.update(time, reduced, light);
+    for (const name of ["town-light-halos", "town-chimney-embers", "town-firefly-halos"]) group.getObjectByName(name).visible = false;
+    renderer.setRenderTarget(target); renderer.render(scene, camera);
+    const data = await renderer.readRenderTargetPixelsAsync(target, 0, 0, width, height);
+    renderer.setRenderTarget(null); renderer.render(scene, camera);
+    return data;
+  }
+  function hits(data, positions, flipY) {
+    return positions.filter(p => {
+      point.copy(p).project(camera);
+      const x = Math.round((point.x + 1) * width / 2), y = Math.round((flipY ? 1 - point.y : 1 + point.y) * height / 2);
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const offset = ((y + dy) * width + x + dx) * 4;
+        if (data[offset] + data[offset + 1] + data[offset + 2] > 80) return true;
+      }
+      return false;
+    }).length;
+  }
+  try {
+    await renderer.init(); renderer.setSize(width, height); renderer.setClearColor(0x000000, 0);
+    document.body.append(renderer.domElement); night.group.visible = true; night.setDaylight(daylight(23)); scene.add(group);
+    const initial = centers(), before = await pixels(0);
+    const flipY = hits(before, initial, true) >= hits(before, initial, false);
+    const initialHits = hits(before, initial, flipY);
+    const after = await pixels(8), moved = centers(), movedHits = hits(after, moved, flipY);
+    const paused = await pixels(8), reduced = await pixels(12, true), gentleMoved = centers();
+    const pausedHits = hits(paused, moved, flipY), reducedHits = hits(reduced, gentleMoved, flipY);
+    const gentleTravel = Math.max(...gentleMoved.map((p, i) => p.distanceTo(moved[i])));
+    const normal = await pixels(20, false), normalHits = hits(normal, centers(), flipY);
+    const distances = moved.map((p, i) => p.distanceTo(initial[i]));
+    const oldHitsAtNewPositions = hits(before, moved, flipY);
+    const result = { initialHits, movedHits, oldHitsAtNewPositions, pausedHits, reducedHits, normalHits, fireflies: 45, minTravel: Math.min(...distances), maxTravel: Math.max(...distances), gentleTravel, reducedMotion };
+    const passed = initialHits >= 40 && movedHits >= 40 && oldHitsAtNewPositions < 20 && pausedHits >= 40 && reducedHits >= 40 && normalHits >= 40 && gentleTravel > .01;
+    report.textContent = `${passed ? "PASS" : "FAIL"}\n${JSON.stringify(result, null, 2)}`;
+  } catch (error) {
+    report.textContent = `FAIL: ${error.stack ?? error.message}`;
+  } finally {
+    night.dispose(); target.dispose(); renderer.dispose();
+  }
+</script>
+</html>

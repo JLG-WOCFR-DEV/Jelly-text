@@ -120,6 +120,8 @@ portly wait "$job_id"
 
 Le premier lot du pack **ville_bonbons_codex_DA_v2** ajoute la fontaine au nounours jaune, son support blanc et ses quatre filets d’eau, quatre lampadaires sucettes et une guirlande de cinq papillotes. La guirlande longe la place pour dégager la fontaine. La nuit conserve les accents rose et turquoise choisis pour l’application ; le nounours reste jaune. Le personnage jouable par défaut reste le petit fantôme.
 
+Les lucioles se promènent en cinq grappes sur l’horloge de simulation. Avec « réduire les animations », les grappes glissent plus lentement, sans oscillation verticale, pulsation lumineuse ni étincelles de cheminée ; la pause arrête aussi cette promenade. La page locale `scripts/verify-town-night-gpu.html` vérifie leur déplacement dans les pixels rendus, en modes normal et réduit, en complément du contrôle CPU `verify-town-eco.ts`.
+
 Ces ajouts ont leur modèle éditable dans `assets/town/town-da-v2.blend` et leur export léger dans `src/assets/town-details.glb`. Les dimensions communes sont dans `src/physics/town-art.ts`, copiées dans `assets/town/da-layout.json`. `scripts/build-town-art.py` reconstruit sa collection possédée `CB_GENERATED`, conserve les ajouts manuels et rafraîchit sa copie du décor d’origine. Le modèle et les atlas cuits existants restent séparés. Le rendu retire seulement les triangles des anciens éléments remplacés, en conservant les UV de l’atlas. Le nounours utilise une transmission PBR et une faible lueur simulant la diffusion interne.
 
 ```sh

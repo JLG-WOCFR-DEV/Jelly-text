@@ -47,6 +47,7 @@ export class TownNight {
   private readonly tint = new THREE.Color();
   private night = 0;
   private eco = false;
+  private reduced = false;
   private time = 0;
   private disposed = false;
 
@@ -80,31 +81,34 @@ export class TownNight {
   }
 
   private place(time: number): void {
+    const glowTime = this.reduced ? 0 : time;
     SOURCES.forEach((s, i) => {
       const lamp = i < TOWN.lamps.length;
       const chimney = i >= TOWN.lamps.length && i < TOWN.lamps.length + CHIMNEYS.length;
-      const breath = chimney ? .9 + .06 * Math.sin(time * 2.1 + i) + .04 * Math.sin(time * 3.7 + i * 2) : 1;
+      const breath = chimney ? .9 + .06 * Math.sin(glowTime * 2.1 + i) + .04 * Math.sin(glowTime * 3.7 + i * 2) : 1;
       this.at(this.sources, i, s.x, s.y, s.z, s.radius, s.tint, (lamp ? 1.6 : 1.3) * breath);
     });
-    CHIMNEYS.forEach((c, i) => this.at(this.hearths, i, c.x, c.y - .003, c.z, .005, TOWN_NIGHT_PALETTE.ember, 2.1 + .2 * Math.sin(time * 2.1 + i)));
+    CHIMNEYS.forEach((c, i) => this.at(this.hearths, i, c.x, c.y - .003, c.z, .005, TOWN_NIGHT_PALETTE.ember, 2.1 + .2 * Math.sin(glowTime * 2.1 + i)));
     let index = 0;
     const count = this.eco ? ECO_PER_SWARM : PER_SWARM;
     SWARMS.forEach((s, swarm) => {
-      const drift = time * (.12 + swarm * .013) + swarm * 2.4;
+      // Tiny, slow moving points remain readable with reduced motion: the group glides
+      // across the scenery, without local flutter, vertical bobbing or light pulses.
+      const drift = time * (this.reduced ? .65 : 1) * (.12 + swarm * .013) + swarm * 2.4;
       const cx = s.x + Math.sin(drift) * s.rx, cz = s.z + Math.cos(drift * .83) * s.rz;
       for (let fly = 0; fly < count; fly++, index++) {
-        const seed = swarm * 11.7 + fly * 2.39996, orbit = time * (.38 + fly * .017) + seed;
+        const seed = swarm * 11.7 + fly * 2.39996, orbit = (this.reduced ? 0 : time) * (.38 + fly * .017) + seed;
         const spread = .012 + (fly % 4) * .008;
         const x = cx + Math.cos(orbit) * spread, z = cz + Math.sin(orbit * .91) * spread;
-        const y = s.y + Math.sin(drift * .7) * .022 + Math.sin(orbit * 1.13) * .017 + (fly % 3) * .009;
+        const y = s.y + (this.reduced ? 0 : Math.sin(drift * .7) * .022 + Math.sin(orbit * 1.13) * .017) + (fly % 3) * .009;
         // Slow, overlapping breathing: a cluster never blinks as one flashing light.
-        const pulse = .55 + .45 * (.5 + .5 * Math.sin(time * (1.05 + fly * .027) + seed));
+        const pulse = this.reduced ? .8 : .55 + .45 * (.5 + .5 * Math.sin(time * (1.05 + fly * .027) + seed));
         const tint = (fly + swarm) % 4 === 0 ? TOWN_NIGHT_PALETTE.pink : TOWN_NIGHT_PALETTE.turquoise;
         this.at(this.motes, index, x, y, z, .0016 * (.8 + pulse * .2), tint, 2.4 * pulse);
         this.at(this.halos, index, x, y, z, .0085, tint, 1.6 * pulse);
       }
     });
-    if (!this.eco) CHIMNEYS.forEach((c, chimney) => {
+    if (!this.eco && !this.reduced) CHIMNEYS.forEach((c, chimney) => {
       for (let spark = 0; spark < 2; spark++, index++) {
         const phase = (time * .18 + spark * .5 + chimney * .137) % 1;
         const x = c.x + Math.sin(time * .6 + chimney) * phase * .012, y = c.y + .006 + phase * .041;
@@ -135,8 +139,8 @@ export class TownNight {
   }
 
   update(simTime: number, reduced: boolean): void {
-    if (reduced || !this.group.visible || this.disposed || this.time === simTime) return;
-    this.time = simTime; this.place(simTime);
+    if (!this.group.visible || this.disposed || (this.time === simTime && this.reduced === reduced)) return;
+    this.time = simTime; this.reduced = reduced; this.place(simTime);
   }
 
   state(): { swarms: number; fireflies: number; chimneys: number } {
