@@ -1,0 +1,222 @@
+{
+ "correctif-1": {
+  "base": "http://127.0.0.1:5291/",
+  "browser": "155.0.8059.82",
+  "failure": null,
+  "performance": [
+   {
+    "mascots": 1,
+    "quality": "auto",
+    "windows": [
+     {
+      "p95": 18.2,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "14.863"
+     },
+     {
+      "p95": 18.4,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "17.965"
+     },
+     {
+      "p95": 18.5,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "21.086"
+     }
+    ]
+   },
+   {
+    "mascots": 4,
+    "quality": "auto",
+    "windows": [
+     {
+      "p95": 18.3,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "14.861"
+     },
+     {
+      "p95": 18.4,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "17.963"
+     },
+     {
+      "p95": 18.3,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "21.068"
+     }
+    ]
+   }
+  ]
+ },
+ "correctif-2": {
+  "base": "http://127.0.0.1:5291/",
+  "browser": "155.0.8059.82",
+  "failure": null,
+  "performance": [
+   {
+    "mascots": 1,
+    "quality": "auto",
+    "windows": [
+     {
+      "p95": 18.6,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "14.862"
+     },
+     {
+      "p95": 18.5,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "17.965"
+     },
+     {
+      "p95": 18.2,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "21.066"
+     }
+    ]
+   },
+   {
+    "mascots": 4,
+    "quality": "auto",
+    "windows": [
+     {
+      "p95": 18.4,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "14.878"
+     },
+     {
+      "p95": 18.1,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "17.980"
+     },
+     {
+      "p95": 18.5,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "21.099"
+     }
+    ]
+   }
+  ]
+ },
+ "correctif-3": {
+  "base": "http://127.0.0.1:5291/",
+  "browser": "155.0.8059.82",
+  "failure": null,
+  "performance": [
+   {
+    "mascots": 1,
+    "quality": "auto",
+    "windows": [
+     {
+      "p95": 18.3,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "14.845"
+     },
+     {
+      "p95": 18.4,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "17.948"
+     },
+     {
+      "p95": 18.1,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "21.067"
+     }
+    ]
+   },
+   {
+    "mascots": 4,
+    "quality": "auto",
+    "windows": [
+     {
+      "p95": 18.3,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "14.862"
+     },
+     {
+      "p95": 18.4,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "17.965"
+     },
+     {
+      "p95": 18.4,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "21.067"
+     }
+    ]
+   }
+  ]
+ },
+ "temoin-sans-correctif": {
+  "base": "http://127.0.0.1:5273/",
+  "browser": "155.0.8059.82",
+  "failure": "Error: 4 mascots: two windows over the 20 ms budget (18.4, 33.4, 33.5 ms)",
+  "performance": [
+   {
+    "mascots": 1,
+    "quality": "auto",
+    "windows": [
+     {
+      "p95": 18.3,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "14.879"
+     },
+     {
+      "p95": 18.2,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "17.997"
+     },
+     {
+      "p95": 18.2,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "21.101"
+     }
+    ]
+   },
+   {
+    "mascots": 4,
+    "quality": "auto",
+    "windows": [
+     {
+      "p95": 33.4,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "15.428"
+     },
+     {
+      "p95": 33.5,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "18.614"
+     },
+     {
+      "p95": 18.4,
+      "median": 16.7,
+      "frameSamples": 180,
+      "simulationTime": "21.817"
+     }
+    ]
+   }
+  ]
+ }
+}
