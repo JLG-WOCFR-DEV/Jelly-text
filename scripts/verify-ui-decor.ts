@@ -32,6 +32,15 @@ assert(app.getState().document.light.hour === 23 && button('decor-hour-night').g
 assert(spoken.at(-1)?.includes('23 h, la nuit'), 'the accepted moment is spoken');
 await key(button('decor-hour-night'), 'Enter');
 assert(!ui.isOpen() && document.activeElement === trigger, 'Enter chooses and returns focus');
+const hourTrigger = document.createElement('button'); document.body.append(hourTrigger);
+ui.open(trigger); ui.open(hourTrigger, 'hour');
+assert(ui.panel.getAttribute('aria-label') === 'Heure de la journée' && (ui.panel.querySelector('.decor-places') as HTMLElement).hidden, 'the hour shortcut hides places and names its panel');
+assert(document.activeElement === button('decor-hour-night'), 'the hour shortcut focuses the chosen moment');
+assert(ui.isOpen(hourTrigger) && !ui.isOpen(trigger) && trigger.getAttribute('aria-expanded') === 'false', 'switching triggers clears the old expanded state');
+window.dispatchEvent(new MiniEvent('keydown', {key: 'Escape'}) as unknown as KeyboardEvent);
+assert(!ui.isOpen() && document.activeElement === hourTrigger, 'Escape returns focus to the clock shortcut');
+ui.open(trigger);
+assert(!(ui.panel.querySelector('.decor-places') as HTMLElement).hidden && ui.panel.getAttribute('aria-label') === 'Décor', 'the decor shortcut restores the complete panel');
 ui.open(trigger); await key(button('decor-town'), ' ');
 assert(!ui.isOpen() && document.activeElement === trigger, 'Space chooses and returns focus');
 

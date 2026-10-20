@@ -7,6 +7,7 @@ import { mascotPortrait, paintMascotPortrait } from "./mascot-portrait.ts";
 import { floorWithBasin, hasBasin, hasSalon } from "../app/floor.ts";
 import { mountMenu } from "./menu.ts";
 import { mountDecorPopover } from "./decor-popover.ts";
+import { formatHour } from "../graphics/daylight.ts";
 
 export type ToolbarOptions = {
   run: (command: AppCommand) => Promise<CommandResult>;
@@ -68,9 +69,11 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   bounce.dataset.testid = "tool-bounce"; explore.dataset.testid = "tool-explore"; home.dataset.testid = "tool-explore-return";
   // Where and when: the decor and the time of day, one tap away from playing.
   const decorPanel = mountDecorPopover(app, { run, onError, announce: options.announce, busy: () => options.extraBusy?.() === true, onOpen: () => { closeAdd(false); more.close(false); options.onAddOpen?.(); void run({ type: "openPanel", panel: null }); } });
-  const decor = createIconButton("Décor et heure de la journée", "decor", () => { if (!decorPanel.close(true)) decorPanel.open(decor); }, onError);
+  const decor = createIconButton("Décor et heure de la journée", "decor", () => { if (decorPanel.isOpen(decor)) decorPanel.close(true); else decorPanel.open(decor); }, onError);
   decor.dataset.testid = "tool-decor"; decor.setAttribute("aria-controls", "jelly-decor"); decor.setAttribute("aria-expanded", "false");
-  tools.append(move, explore, decor, bounce, home);
+  const time = createIconButton("Changer l’heure", "clock", () => { if (decorPanel.isOpen(time)) decorPanel.close(true); else decorPanel.open(time, "hour"); }, onError);
+  time.dataset.testid = "tool-hour"; time.setAttribute("aria-controls", "jelly-decor"); time.setAttribute("aria-expanded", "false");
+  tools.append(move, explore, decor, time, bounce, home);
   const view = group("Vue et lecture");
   const frame = createIconButton("Tout cadrer", "frame", () => run({ type: "frameAll" }), onError);
   const pause = createIconButton("Pause", "pause", () => run({ type: "setPaused", paused: !app.getState().simulation.paused }), onError);
@@ -95,6 +98,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
       ...(window.innerWidth <= 360 ? [{ id: "redo", label: "Rétablir", disabled: redo.disabled, onSelect: () => redo.click() }] : []),
       { id: "bounce", label: "Rebondir", hint: typeof matchMedia === "function" && matchMedia("(any-pointer: coarse)").matches ? undefined : "Espace", disabled: bounce.disabled, onSelect: () => bounce.click() },
       { id: "decor", label: "Décor et heure", onSelect: () => decorPanel.open(more.trigger) },
+      { id: "hour", label: "Changer l’heure", disabled: time.disabled, onSelect: () => decorPanel.open(more.trigger, "hour") },
       { id: "frame", label: "Tout cadrer", disabled: frame.disabled, onSelect: () => frame.click() },
       ...(mode === "explore" ? [{ id: "home", label: "Revenir au départ", disabled: home.disabled, onSelect: () => home.click() }] : []),
       { id: "help", label: "Aide", onSelect: () => element.querySelector<HTMLButtonElement>('[data-testid="open-help"]')?.click() },
@@ -264,6 +268,8 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
     bounce.disabled = busy || !capabilities.commands.includes("moveObjects") || mode === "explore";
     explore.disabled = busy || !capabilities.commands.includes("moveObjects");
     home.disabled = busy || mode !== "explore";
+    time.disabled = busy || !capabilities.commands.includes("setLight");
+    setControlName(time, `Changer l’heure · ${formatHour(state.document.light.hour ?? 15)}`);
     home.hidden = mode !== "explore";
     // The legacy stretch-only mode still lives behind the API; it reads as touching.
     move.setAttribute("aria-pressed", String(mode !== "explore"));

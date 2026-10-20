@@ -19,6 +19,13 @@ assert(toolbar.capture.closest('[hidden]'), "there is no permanent typing field 
 assert(button("undo").disabled && button("redo").disabled, "history actions start disabled");
 assert(button("tool-move").getAttribute("aria-pressed") === "true", "move is the explicit default tool");
 assert(button("tool-explore") && button("tool-bounce"), "explore and bounce are present in the toolbar");
+assert(button("tool-hour").dataset.icon === "clock", "the hour has its own clock icon in the toolbar");
+button("tool-hour").click(); await flush();
+assert(toolbar.decorPanel.getAttribute("aria-label") === "Heure de la journée" && button("tool-hour").getAttribute("aria-expanded") === "true", "the clock opens the hour controls directly");
+button("decor-hour-noon").click(); await flush();
+assert(app.getState().document.light.hour === 13 && app.getState().document.floor === "salon", "the clock changes the hour without replacing the decor");
+assert(document.activeElement === button("tool-hour") && button("tool-hour").getAttribute("aria-label")?.includes("13 h"), "choosing an hour restores focus and updates the clock's accessible name");
+await app.dispatch({ type: "undo" }); await flush();
 button("open-add").click(); await flush();
 button("add-basin").click(); await flush();
 assert(app.getState().document.floor === "salon-pool" && panel.hidden, "Add basin installs the water in the living room and closes creation");
@@ -87,7 +94,10 @@ assert(panel.hidden && document.activeElement === button("open-add"), "Escape cl
 await app.dispatch({ type: "openPanel", panel: null }); await flush();
 button("tool-more").click(); await flush();
 const items = () => [...document.querySelectorAll('[role="menuitem"]')].map(node => (node as HTMLElement).dataset.item);
-assert(items().join() === "bounce,decor,frame,help,settings", `the Plus menu holds the secondary actions, the decor among them: ${items().join()}`);
+assert(items().join() === "bounce,decor,hour,frame,help,settings", `the Plus menu holds the secondary actions, including the hour: ${items().join()}`);
+(document.querySelector('[data-item="hour"]') as HTMLButtonElement).click(); await flush();
+assert(toolbar.decorPanel.getAttribute("aria-label") === "Heure de la journée" && toolbar.isDecorOpen(), "Plus → Changer l’heure opens the same hour controls");
+toolbar.closeDecor(); button("tool-more").click(); await flush();
 (document.querySelector('[data-item="settings"]') as HTMLButtonElement).click(); await flush();
 assert(app.getState().presentation.panel !== null, "Plus → Réglages opens the settings like the toolbar button");
 await app.dispatch({ type: "openPanel", panel: null }); await flush();

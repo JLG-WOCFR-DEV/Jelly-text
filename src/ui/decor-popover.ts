@@ -2,7 +2,7 @@ import type { AppCommand, AppState, CommandResult, FloorKind, JellyApp, Transact
 import { admitObjectTransaction } from "../gestures.ts";
 import { hasBasin } from "../app/floor.ts";
 import { DAY_MOMENTS, formatHour } from "../graphics/daylight.ts";
-import { bindSceneIsolation, createButton, createIconButton, el } from "./controls.ts";
+import { bindSceneIsolation, createButton, createIconButton, el, setControlName } from "./controls.ts";
 import { createParameterSlider } from "./slider.ts";
 
 export type DecorPopoverOptions = {
@@ -15,9 +15,9 @@ export type DecorPopoverOptions = {
 
 export type DecorPopoverHandle = {
   panel: HTMLElement;
-  open(trigger: HTMLElement): void;
+  open(trigger: HTMLElement, section?: "decor" | "hour"): void;
   close(focus?: boolean): boolean;
-  isOpen(): boolean;
+  isOpen(trigger?: HTMLElement): boolean;
   render(state: Readonly<AppState>): void;
   dispose(): void;
 };
@@ -67,7 +67,8 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
 
   const head = el("div", "add-head");
   const closeButton = createIconButton("Fermer le décor", "close", () => { close(true); }, onError);
-  head.append(el("h2", undefined, "Décor"), closeButton);
+  const title = el("h2", undefined, "Décor");
+  head.append(title, closeButton);
 
   const places = el("div", "decor-places");
   places.setAttribute("role", "radiogroup"); places.setAttribute("aria-label", "Lieu");
@@ -138,10 +139,11 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
   });
   hour.element.dataset.testid = "decor-hour";
 
-  panel.append(head, el("p", "add-section-label", "Lieu"), places, el("p", "add-section-label", "Heure"), moments, hour.element,
+  const placeLabel = el("p", "add-section-label", "Lieu");
+  panel.append(head, placeLabel, places, el("p", "add-section-label", "Heure"), moments, hour.element,
     el("p", "control-hint", "La nuit, la Mini-ville s’illumine de rose et de turquoise, et des grappes de lucioles se promènent près des arbres et de l’eau."));
 
-  const isOpen = () => !panel.hidden;
+  const isOpen = (from?: HTMLElement) => !panel.hidden && (!from || trigger === from);
   function positionPanel(): void {
     if (!isOpen() || !trigger) return;
     home ??= panel.parentElement;
@@ -153,13 +155,20 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
     const bar = panel.offsetParent?.getBoundingClientRect(), box = trigger.getBoundingClientRect();
     panel.style.left = bar && !mobile ? `${Math.max(0, Math.min(box.left - bar.left - 16, bar.width - panel.offsetWidth))}px` : "";
   }
-  function open(from: HTMLElement): void {
+  function open(from: HTMLElement, section: "decor" | "hour" = "decor"): void {
+    if (isOpen()) close(false);
     trigger = from;
+    const hourOnly = section === "hour";
+    placeLabel.hidden = places.hidden = places.inert = hourOnly;
+    title.textContent = hourOnly ? "Heure de la journée" : "Décor";
+    panel.setAttribute("aria-label", title.textContent);
+    setControlName(closeButton, hourOnly ? "Fermer l’heure" : "Fermer le décor");
     panel.hidden = panel.inert = false;
     from.setAttribute("aria-expanded", "true");
     positionPanel();
     options.onOpen?.();
-    (placeButtons.find(button => button.getAttribute("aria-checked") === "true") ?? placeButtons[0])?.focus({ preventScroll: true });
+    const buttons = hourOnly ? momentButtons : placeButtons;
+    (buttons.find(button => button.getAttribute("aria-checked") === "true") ?? buttons[0])?.focus({ preventScroll: true });
     window.dispatchEvent(new Event("resize"));
   }
   function close(focus = false): boolean {
