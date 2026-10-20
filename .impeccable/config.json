@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "bounce-easing",
+        "value": "cubic-bezier(.3, 1.4, .5, 1)",
+        "files": [
+          "src/style.css"
+        ],
+        "createdAt": "2026-10-20T08:04:06.854Z",
+        "reason": "Codex: mouvement de gelée intentionnel des popovers, nommé jello-in et documenté par le commentaire Jello depuis le commit 77062e0a ; effet cohérent avec Jelly Text."
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "cubic-bezier(.34, 1.8, .5, 1)",
+        "files": [
+          "src/style.css"
+        ],
+        "createdAt": "2026-10-20T08:04:06.899Z",
+        "reason": "Codex: déformation et retour élastique intentionnels des boutons en gelée, explicitement documentés dans le commentaire Jello depuis le commit 77062e0a."
+      }
+    ]
+  }
+}
