@@ -159,7 +159,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const readingPoint=new THREE.Vector3();
   let cueTime=0,cueDt=0,lastMemorySave=-5;
   let evening=isEvening(new Date());
-  const liveCompanion=()=>!operation&&!playing&&!recording;
+  let videoCapturing=false;
+  const liveCompanion=()=>!operation&&!playing&&!recording&&!videoCapturing;
   const saveCompanions=()=>{
     if(!liveCompanion())return;
     const now=Date.now();evening=isEvening(new Date(now));
@@ -234,7 +235,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const activityTarget=()=>{
     if(!inVillage()||!liveCompanion()||paused||input.mode!=="explore"||villageUi?.isOpen())return null;
     const player=explorer.mascotBody();if(!player)return null;const s=villageSnapshot,hour=villageHour(liveDocument.light.hour,s.realTime,true,new Date())??15;
-    if(fishing)return {verb:fishingPhase(fishing,simTime,s.lessReflex)==="bite"?"Ferrer":"Pêcher",label:fishingPhase(fishing,simTime,s.lessReflex)==="bite"?"Plouf ! E pour ferrer":"Le bouchon attend…",x:fishing.x,z:fishing.z,run:()=>{let ok=false;village.change(s=>{ok=reelIn(s,fishing!,simTime);});ui?.announce(ok?`${itemName(fishing!.item)} pêché !`:"La prise est repartie. Tu peux réessayer.");fishing=null;}};
+    if(fishing)return {verb:fishingPhase(fishing,simTime,s.lessReflex)==="bite"?"Ferrer":"Pêcher",label:fishingPhase(fishing,simTime,s.lessReflex)==="bite"?"Plouf ! E pour ferrer":"Le bouchon attend…",x:fishing.x,z:fishing.z,run:()=>{let ok=false;village.change(s=>{ok=reelIn(s,fishing!,simTime);});ui?.announce(ok?`Prise réussie : ${itemName(fishing!.item)} !`:"La prise est repartie. Tu peux réessayer.");fishing=null;}};
     const tree=TOWN.trees.map((t,i)=>({i,x:t[0]*TOWN_SCALE,z:t[1]*TOWN_SCALE})).find(t=>!s.daily[`tree:${t.i}`]&&Math.hypot(player.px-t.x,player.pz-t.z)<.12);
     if(tree)return {verb:"Secouer",label:"Secouer l’arbre",...tree,run:()=>{let count=0;village.change(s=>{count=shakeTree(s,tree.i);});if(!reducedQuery.matches)town.shakeCanopy(tree.i,simTime);ui?.announce(`${count} boule${count>1?"s":""} de barbe à papa tombée${count>1?"s":""}.`);}};
     if(countItem(s,"net")){const fly=town.fireflies().find(f=>Math.hypot(f.x-player.px,f.z-player.pz)<.14);if(fly)return {verb:"Attraper",label:"Attraper une luciole",...fly,run:()=>{let ok=false;village.change(s=>{ok=catchFirefly(s,fly.id,hour);});ui?.announce(ok?"Luciole de sucre attrapée.":"Tes poches sont pleines.");}};}
@@ -255,7 +256,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const poseFurnishing=async()=>{
     if(!furnishing)return;const current=furnishing,p=placement(liveDocument,current.id,current.x,current.z);if(p.reason){ui?.announce(p.reason);return;}
     const result=await app.dispatch({type:"addBlob",decorItem:current.id,position:p.position});
-    if(result.ok){stopFurnishing();villageUi?.close();ui?.announce(`${itemName(decorBase(current.id))} installé. Tu peux annuler la pose.`);}else ui?.announce(result.message);
+    if(result.ok){stopFurnishing();villageUi?.close();ui?.announce(`Objet installé : ${itemName(decorBase(current.id))}. Tu peux annuler la pose.`);}else ui?.announce(result.message);
   };
   const startFurnishing=async(id:DecorBaseId)=>{
     if(!liveCompanion()||!inVillage()||!countItem(villageSnapshot,id))return;const player=explorer.mascotBody();villageUi?.close();await finishExplore();
@@ -266,7 +267,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   };
   const rangeFurnishing=async(id:string)=>{villageUi?.close();await finishExplore();await app.dispatch({type:"select",ids:[id]});const result=await app.dispatch({type:"deleteSelection"});ui?.announce(result.ok?"Objet rangé. Si les poches sont pleines, il attend dans le courrier.":result.message);};
   const openWorkshop=()=>{
-    const s=villageSnapshot;villageUi?.show("Atelier de la halle","Choisis une recette connue. Les ingrédients manquants restent indiqués.",s.recipes.filter(id=>RECIPES[id]).map(id=>({label:`Fabriquer · ${itemName(id)} — ${Object.entries(RECIPES[id]!).map(([item,n])=>`${itemName(item)} ${countItem(s,item)}/${n}`).join(", ")}`,disabled:Object.entries(RECIPES[id]!).some(([item,n])=>countItem(s,item)<n),run:()=>{let ok=false;village.change(s=>{ok=craft(s,id);});ui?.announce(ok?`${itemName(id)} fabriqué.`:"Libère une case dans tes poches avant de fabriquer.");openWorkshop();}})));
+    const s=villageSnapshot;villageUi?.show("Atelier de la halle","Choisis une recette connue. Les ingrédients manquants restent indiqués.",s.recipes.filter(id=>RECIPES[id]).map(id=>({label:`Fabriquer · ${itemName(id)} — ${Object.entries(RECIPES[id]!).map(([item,n])=>`${itemName(item)} ${countItem(s,item)}/${n}`).join(", ")}`,disabled:Object.entries(RECIPES[id]!).some(([item,n])=>countItem(s,item)<n),run:()=>{let ok=false;village.change(s=>{ok=craft(s,id);});ui?.announce(ok?`Fabrication terminée : ${itemName(id)}.`:"Libère une case dans tes poches avant de fabriquer.");openWorkshop();}})));
   };
   const openCounter=()=>{
     const s=villageSnapshot;
@@ -293,7 +294,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(body&&player){body.control={x:0,z:0,jump:false,running:false};body.yaw=Math.atan2(player.px-body.px,player.pz-body.pz);moods.stimulate(body.id,{type:"tickle"});}
     if(!text)village.change(s=>{text=nextLine(s,id,{hour:villageHour(liveDocument.light.hour,s.realTime,true,new Date())??15,recent:recentlyFound,event:eventLabel(s.day)||undefined,chimera:!!host.hybrid?.grafts().length,wet:player?!!host.hybrid?.world.wading(player):false});});
     const s=villageSnapshot,request=dailyRequests(s.day).find(r=>r.resident===id);
-    const choices=[{label:"Discuter",run:()=>{village.change(s=>talk(s,id));speak(id);}}, {label:"Offrir…",run:()=>villageUi?.show(`Offrir à ${resident.name}`,"Choisis une trouvaille dans tes poches.",villageSnapshot.pockets.map(p=>({label:`${itemName(p.item)} · ${p.quantity}`,run:()=>{let result={ok:false,request:false};village.change(s=>{result=offer(s,id,p.item);});const line=result.ok?result.request?"Merci ! Ta demande est terminée. Voici des pépites et une recette.":"Merci pour cette petite attention !":"Il en manque encore un peu pour ma demande.";ui?.announce(line);speak(id,line);}})))}];
+    const choices=[{label:"Discuter",run:()=>{village.change(s=>talk(s,id));speak(id);}}, {label:"Offrir…",run:()=>villageUi?.show(`Offrir à ${resident.name}`,"Choisis une trouvaille dans tes poches.",villageSnapshot.pockets.map(p=>({label:`${itemName(p.item)} · ${p.quantity}`,run:()=>{let result={ok:false,request:false};village.change(s=>{result=offer(s,id,p.item);});const line=result.ok?result.request?"Merci, tu as tout trouvé ! Voici des pépites et une recette.":"Merci pour cette petite attention !":"Il en manque encore un peu pour ma demande.";ui?.announce(line);speak(id,line);}})))}];
     if(request&&!s.requests[id])choices.push({label:`Accepter : ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}`,run:()=>{village.change(s=>{acceptRequest(s,id);});speak(id,"Prends ton temps. Je serai dans le village.");}});
     choices.push({label:"Au revoir",run:()=>{villageUi?.close();}});
     const progress=request&&s.requests[id]===1?`\nDemande : ${countItem(s,request.item)} / ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}.`:"";
@@ -325,7 +326,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const target=pickupTarget();if(!target){const resident=residentTarget();if(resident)speak(resident.object.villager!);else if(mailboxTarget())readVillageMail();else {const business=businessTarget();if(business)business.run();else activityTarget()?.run();}return;}
     let accepted=false;village.change(s=>{accepted=collect(s,target);});
     const body=explorer.mascotBody();
-    if(accepted){recentlyFound=itemName(target.item).toLocaleLowerCase("fr");ui?.announce(`${itemName(target.item)} ramassé (${countItem(villageSnapshot,target.item)}).`);if(body)ring(body.id,"tap");}
+    if(accepted){recentlyFound=itemName(target.item).toLocaleLowerCase("fr");ui?.announce(`Objet ramassé : ${itemName(target.item)} (${countItem(villageSnapshot,target.item)}).`);if(body)ring(body.id,"tap");}
     else{ui?.announce("Tes poches sont pleines.");if(body)ring(body.id,"purr");}
   };
   const dropVillageItem=(item:string)=>{
@@ -333,7 +334,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const body=explorer.mascotBody();if(!body||!dryPoint(liveDocument,body.px,body.pz)){ui?.announce("Reviens sur la terre ferme pour poser ta trouvaille.");return;}
     const next=takeItem(villageSnapshot.pockets,item);if(!next)return;
     village.change(s=>{s.pockets=next;});loosePickups.push({id:`drop-${++dropSequence}`,item:item as ItemId,x:body.px,z:body.pz});
-    ui?.announce(`${itemName(item)} posé au sol.`);
+    ui?.announce(`Au sol : ${itemName(item)}.`);
   };
   let projectedDocument:Readonly<SceneDocument>|null=null,villageSuspended=false;
   let villageDriver:VillageDriver|null=null,navStamp="",navDocument:Readonly<SceneDocument>|null=null;
@@ -773,6 +774,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   ui=mountChrome(chromeRoot,app,{
     onVillageAction: villageAction,
     onVideoReady:companion.videoReady,
+    onVideoRecordingChange:active=>{videoCapturing=active;realLightStamp="";if(active)for(const o of liveDocument.objects.filter(o=>o.villager)){const b=host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(o.id));if(b){b.control={x:0,z:0,running:false,jump:false};b.vx=0;b.vz=0;}}},
     videoCanvas:()=>renderer.domElement,
     onSceneTextInput:signal=>{if(liveCompanion()&&companionEnabled("reading"))reader.input(signal,cueTime);},
     onModeChange:explorer.changeMode,

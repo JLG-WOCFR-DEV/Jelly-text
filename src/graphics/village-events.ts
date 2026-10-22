@@ -17,5 +17,5 @@ export class VillageEvents {
   for(let i=0;i<96;i++){const x=((i*37%97)/97-.5)*2.4,z=((i*59%101)/101-.5)*1.65,y=TOWN.base.top*K+.08+(1-(time*.3+i*.137)%1)*.6;this.matrix.makeRotationZ(.25).setPosition(x,y,z);this.rain.setMatrixAt(i,this.matrix);}
   this.rain.instanceMatrix.needsUpdate=true;this.umbrellas.count=Math.min(3,people.length);people.slice(0,3).forEach((p,i)=>{this.matrix.makeTranslation(p.x,p.y+.09,p.z);this.umbrellas.setMatrixAt(i,this.matrix);});this.umbrellas.instanceMatrix.needsUpdate=true;
  }
- dispose(){this.group.traverse(n=>{if(n instanceof THREE.Mesh){n.geometry.dispose();(n.material as THREE.Material).dispose();}});this.group.removeFromParent();}
+ dispose(){this.group.traverse(n=>{if(n instanceof THREE.Mesh){if(n instanceof THREE.InstancedMesh)n.dispose();n.geometry.dispose();(n.material as THREE.Material).dispose();}});this.group.removeFromParent();}
 }

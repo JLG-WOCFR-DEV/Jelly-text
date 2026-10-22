@@ -17,5 +17,5 @@ export class VillagePickups {
       selected.slice(0,128).forEach((p,i)=>{this.matrix.makeTranslation(p.x,TOWN.base.top*TOWN_SCALE+.015+(reduced?0:Math.sin(time*2+i)*.003),p.z);mesh.setMatrixAt(i,this.matrix);});mesh.instanceMatrix.needsUpdate=true;
     }
   }
-  dispose():void{for(const mesh of this.shapes.values()){mesh.geometry.dispose();(mesh.material as THREE.Material).dispose();}this.group.clear();}
+  dispose():void{for(const mesh of this.shapes.values()){mesh.dispose();mesh.geometry.dispose();(mesh.material as THREE.Material).dispose();}this.group.clear();}
 }

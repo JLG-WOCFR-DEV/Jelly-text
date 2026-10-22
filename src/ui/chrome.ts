@@ -47,6 +47,7 @@ export type ChromeOptions = {
   /** The rendered scene, for Export → Vidéo. */
   videoCanvas?: () => HTMLCanvasElement | null;
   onVideoReady?: () => void;
+  onVideoRecordingChange?: (active:boolean) => void;
   /** Reload after the developer switch; injected by tests. */
   reload?: () => void;
   onSceneTextInput?: (signal: SceneTextSignal) => void;
@@ -311,7 +312,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   cleanups.push(() => exportImageUi.dispose());
   const videoPill = el("div");
   const videoUi = deferredPanel(app, state => state.presentation.panel === "export", async () => {
-    const panel = (await import("./video-panel.ts")).mountVideoPanel({canvas:options.videoCanvas??(()=>null),run,onShare:share,onReady:options.onVideoReady,onError:reportError});
+    const panel = (await import("./video-panel.ts")).mountVideoPanel({canvas:options.videoCanvas??(()=>null),run,onShare:share,onReady:options.onVideoReady,onRecordingChange:options.onVideoRecordingChange,onError:reportError});
     videoPill.append(panel.pill); return panel;
   }, reportError);
   exportPanel.append(videoUi.element);

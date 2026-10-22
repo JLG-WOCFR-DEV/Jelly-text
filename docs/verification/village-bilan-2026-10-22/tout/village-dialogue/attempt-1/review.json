@@ -1,0 +1,27 @@
+{
+  "base": "http://127.0.0.1:5286/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-guimauve"
+    },
+    {
+      "name": "02-demande"
+    },
+    {
+      "name": "03-recompense"
+    },
+    {
+      "name": "04-lettre-du-lendemain"
+    }
+  ],
+  "day": "2026-10-03",
+  "cadence": {
+    "frames": 114,
+    "seconds": 2.0039000000059604,
+    "fps": 56.88906632050548,
+    "p50ms": 16.700000000000728,
+    "p95ms": 32.80000000000109
+  },
+  "elapsedSeconds": 17.794
+}

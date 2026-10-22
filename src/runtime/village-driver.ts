@@ -17,7 +17,8 @@ export class VillageDriver {
   step(doc:Readonly<SceneDocument>,bodyOf:(id:string)=>JellyBody|null,seconds:number,time:number,day:string,live:boolean,controlled:number|null,held:number|null,stopped:ReadonlySet<string>=new Set()):void{
     for(const object of doc.objects){
       if(!object.villager)continue;const body=bodyOf(object.id);if(!body)continue;
-      if(body.id===controlled||body.id===held||object.graftedTo)continue;
+      if(body.id===controlled)continue;
+      if(body.id===held||object.graftedTo){body.control={x:0,z:0,jump:false,running:false};continue;}
       if(!live||stopped.has(object.id)){body.control={x:0,z:0,jump:false,running:false};continue;}
       let j=this.journeys.get(object.id);
       if(!j){j={route:[],goal:-1,pause:1,check:0,last:{x:body.px,z:body.pz},stuck:0,failures:0};this.journeys.set(object.id,j);}

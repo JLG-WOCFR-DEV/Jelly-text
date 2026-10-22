@@ -30,4 +30,11 @@ for(let i=0;i<Math.round(60/PHYS.step);i++){
 for(const id of active)assert((distance.get(`villager-${id}`)??0)>.05,`${id}: not stuck through sixty simulated seconds`);
 assert(world.bodies.length===4,"player and three residents in real physics");
 assert(driver.recoveries===0,"no repeated blockage requiring a teleport during sixty seconds");
+const resident=doc.objects.find(o=>o.villager&&ids.has(o.id))!,actor=bodyOf(resident.id)!;
+const patrol=()=>{actor.control={x:.45,z:.2,jump:true,running:true};};
+patrol();driver.step(doc,bodyOf,PHYS.step,61,"2026-10-22",true,ids.get("initial-blob")!,actor.id);assert(actor.control?.x===0&&!actor.control.jump,"a held resident clears its previous walking intent");
+patrol();driver.step(doc,bodyOf,PHYS.step,61,"2026-10-22",true,actor.id,null);assert(actor.control?.x===.45&&actor.control.jump,"the embodied resident keeps the player's intent");
+const grafted=structuredClone(doc);grafted.objects.find(o=>o.id===resident.id)!.graftedTo={host:"initial-blob",seat:[0,.08,0,0]};patrol();driver.step(grafted,bodyOf,PHYS.step,61,"2026-10-22",true,ids.get("initial-blob")!,null);assert(actor.control?.x===0&&!actor.control.jump,"a saved graft never retains a patrol motor");
+patrol();driver.step(doc,bodyOf,PHYS.step,61,"2026-10-22",true,ids.get("initial-blob")!,null,new Set([resident.id]));assert(actor.control?.x===0,"runtime graft/dialogue admission stops the motor");
+patrol();driver.step(doc,bodyOf,PHYS.step,61,"2026-10-22",false,ids.get("initial-blob")!,null);assert(actor.control?.x===0,"outside live mode clears the patrol motor");
 console.log(JSON.stringify({kind:"village-navigation",assertions,simulatedSeconds:60,maxWet,recoveries:driver.recoveries,distance:Object.fromEntries(distance)}));

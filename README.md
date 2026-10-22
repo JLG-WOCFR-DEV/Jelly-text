@@ -4,10 +4,10 @@ Playground WebGPU de caractères en gelée. TypeScript, Vite et Three.js r185, s
 
 ## Lancer et vérifier
 
-Depuis la racine du worktree, utiliser Portly conformément à `AGENTS.md`. Commencer par `portly status` et réutiliser le serveur sain sur **http://127.0.0.1:5284/**. S’il faut une nouvelle session temporaire :
+Depuis la racine du worktree, utiliser Portly conformément à `AGENTS.md`. Commencer par `portly status` et réutiliser le serveur sain sur **http://127.0.0.1:5286/**. S’il faut une nouvelle session temporaire :
 
 ```sh
-portly temp 'npm run dev -- --port 5284 --strictPort' --name jelly-codex-016 --path "$PWD" --port 5284 --timeout 900m
+portly temp 'npm run dev -- --port 5286 --strictPort' --name jelly-codex-017 --path "$PWD" --port 5286 --timeout 1440m
 ```
 
 Prévisualisation du build compilé sur un autre port ; arrêter cette session après la recette :
@@ -34,11 +34,23 @@ portly wait "$job_id"
 La vérification des pixels des atlas demande `python3` avec Pillow ; la cuisson demande Blender. Rejouer les neuf parcours dans Chrome installé visible (ensembles `salon`, `ville` ou `tout`) :
 
 ```sh
-job_id="$(portly temp 'node scripts/run-recettes.mjs http://127.0.0.1:5284/ --set tout --retry-failed' --path "$PWD" --timeout 30m)"
+job_id="$(portly temp 'node scripts/run-recettes.mjs http://127.0.0.1:5286/ --set tout --retry-failed' --path "$PWD" --timeout 30m)"
 portly wait "$job_id"
 ```
 
 Les sorties vont par défaut dans un dossier unique sous `/tmp/jelly-recettes/`, avec captures, journaux et `results.json`. Passer `--out <dossier>` pour conserver explicitement une recette. Le [bilan des finitions](docs/verification/finitions-bilan-2026-10-18/README.md) réunit les commits, les mesures et les limites.
+
+## Jouer au village
+
+Le premier lancement ouvre le village bonbon : incarne le fantôme bleu, ramasse des trouvailles, parle aux voisins, vends à la pâtisserie et achète à la boulangerie. La halle permet de fabriquer meubles et outils. Canne face à la rivière, filet près des lucioles nocturnes et pelle sur un éclat choisissent leur action selon le contexte. Le marché du dimanche et les lettres annoncent la vie du village.
+
+**E ou Entrée** pendant Incarner : Action. **I** : Poches. Au doigt, le bouton Action indique le geste. Depuis un meuble des poches, Installer ouvre la grille : flèches ou boutons, **R** pour tourner, **Entrée** pour poser, **Échap** pour annuler. Ranger rend le meuble ; annuler/refaire conserve les quantités. Les seize meubles ont des enveloppes de collision simples ; l'arche n'a pas d'ouverture physique.
+
+Les pépites, poches, amitiés, recettes et courrier restent dans ce navigateur, sous `jelly-village-v1`. La journée change à **5 h locale**. **Heure réelle**, dans Décor, suit l'heure locale en direct ; l'heure enregistrée dans la composition sert aux exports. Village règle l'ambiance et **Moins de réflexes**, qui élargit la fenêtre de pêche. Les boules tombées des arbres survivent au rechargement ; les objets volontairement jetés restent dans la session.
+
+Le brouillon, les fichiers et le **lien de partage** emportent les meubles installés et les habitants. La progression privée du propriétaire n'est pas transférée. Enregistrement, relecture et export suspendent les actions du village ; la vidéo conserve les habitants présents à l'arrêt.
+
+Le téléphone simulé et le parcours continu au clavier sont vérifiés. **Limites mesurées :** le budget de 20 ms à trois habitants reste dépassé la nuit (p95 33,3 ms en Équilibrée). Les essais de jour varient de 18,7 à 31,8 ms ; Auto peut réduire la présence à deux. Les entrées/sorties animées par les portes et les portraits des ressources restent à compléter. État et preuves : [bilan du village](docs/verification/village-bilan-2026-10-22/README.md).
 
 ## Utilisation
 
@@ -138,7 +150,7 @@ job_id="$(portly temp '/Applications/Blender.app/Contents/MacOS/Blender --backgr
 portly wait "$job_id"
 job_id="$(portly temp '/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python scripts/bake-decor.py -- --decor town --samples 128 --size 2048 --with-night --cpu' --path "$PWD" --timeout 30m)"
 portly wait "$job_id"
-job_id="$(portly temp 'node scripts/review-ville.mjs http://127.0.0.1:5284/' --path "$PWD" --timeout 30m)"
+job_id="$(portly temp 'node scripts/review-ville.mjs http://127.0.0.1:5286/' --path "$PWD" --timeout 30m)"
 portly wait "$job_id"
 ```
 

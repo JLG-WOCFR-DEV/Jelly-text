@@ -11,6 +11,7 @@ export function mountVideoPanel(options: {
   run: (command: AppCommand) => Promise<CommandResult>;
   onShare: (blob: Blob, filename: string, trigger: HTMLElement) => void;
   onReady?: () => void;
+  onRecordingChange?: (active:boolean) => void;
   onError?: (error: unknown) => void;
   ports?: VideoPorts;
 }) {
@@ -49,7 +50,7 @@ export function mountVideoPanel(options: {
     options.onReady?.();
     status.textContent = `Vidéo prête · ${(blob.size / 1_000_000).toFixed(1).replace(".", ",")} Mo`;
   };
-  const clear = () => { if (ticker !== null) clearInterval(ticker); ticker = null; recording = null; paint(); };
+  const clear = () => { if (ticker !== null) clearInterval(ticker); ticker = null; recording = null; options.onRecordingChange?.(false);paint(); };
 
   async function begin(): Promise<void> {
     if (recording || busy) return;
@@ -59,6 +60,7 @@ export function mountVideoPanel(options: {
       let current: VideoRecording | null = null;
       current = startVideoRecording(canvas, { videoBitsPerSecond: document.documentElement.dataset.glass === "lite" ? 3_000_000 : undefined, onAutoStop: blob => { save(blob, current!.type); clear(); } }, options.ports);
       recording = current;
+      options.onRecordingChange?.(true);
     } catch (error) { status.textContent = error instanceof Error ? error.message : String(error); return; }
     status.textContent = "Enregistrement en cours…";
     ticker = setInterval(paint, 200);

@@ -196,12 +196,12 @@ Dragée partage la forme du joueur, mais pas sa couleur : le joueur reste le fan
 | Lot | État | Commit | Recette |
 | --- | --- | --- | --- |
 | V0 — Fondations | Livré : sauvegarde, horloge et accueil, Chrome et CPU verts | 5a77274 | [V0](../docs/verification/village-V0-2026-10-22/README.md) |
-| V1 — Action, ramassage, poches | Tranche livrée, CPU et Chrome verts. Bloqué : promenade continue à qualifier ; portraits à compléter | 65986f0 | [V1](../docs/verification/village-V1-2026-10-22/README.md) |
+| V1 — Action, ramassage, poches | Tranche livrée, marche continue validée en V8. Bloqué : portraits des ressources à compléter | 65986f0 | [V1](../docs/verification/village-V1-2026-10-22/README.md) |
 | V2 — Habitants | Tranche livrée : navigation et CPU verts. Bloqué : qualification Auto à 3, entrées et sorties animées | 0a9ab92 | [V2](../docs/verification/village-V2-2026-10-22/README.md) |
-| V3 — Parler, offrir, se lier | Tranche livrée, CPU et Chrome verts. Bloqué : approche de la boîte ; deux contextes à raccorder | 099b3d0 | [V3](../docs/verification/village-V3-2026-10-22/README.md) |
+| V3 — Parler, offrir, se lier | Tranche livrée, contextes raccordés en V7. Bloqué : approche physique de la boîte à qualifier | 099b3d0 | [V3](../docs/verification/village-V3-2026-10-22/README.md) |
 | V4 — Pépites et boutique | Livré, CPU et Chrome verts, solde conservé au rechargement | fbafd2d | [V4](../docs/verification/village-V4-2026-10-22/README.md) |
-| V5 — Atelier et Aménager | Tranche livrée : seize modèles, CPU et Chrome verts, pose et lien vérifiés. Bloqué : portraits boutique/collection et promenade continue | b082c18 | [V5](../docs/verification/village-V5-2026-10-22/README.md) |
-| V6 — Activités | Tranche livrée : cinq activités Chrome et CPU verts. Bloqué : persistance des boules tombées au rechargement | 3b978f4 | [V6](../docs/verification/village-V6-2026-10-22/README.md) |
-| V7 — Vie du village | Tranche livrée : CPU vert et captures Chrome. Bloqué : fête p95 32,6 ms, budget 20 ms non atteint | d8dc313 | [V7](../docs/verification/village-V7-2026-10-22/README.md) |
-| V8 — Téléphone, accessibilité, performance | Téléphone, clavier et CPU verts. Bloqué : Auto tombe à deux ; à trois, p95 jour 31,8 ms / nuit 33,3 ms | ce commit | [V8](../docs/verification/village-V8-2026-10-22/README.md) |
-| V9 — Bilan et démo | À faire | | |
+| V5 — Atelier et Aménager | Livré : seize modèles, atelier, pose devant la fontaine, saut, historique et partage ; portraits complétés en V8 | b082c18 | [V5](../docs/verification/village-V5-2026-10-22/README.md) |
+| V6 — Activités | Livré : cinq activités Chrome et CPU verts ; boules persistantes depuis V8 | 3b978f4 | [V6](../docs/verification/village-V6-2026-10-22/README.md) |
+| V7 — Vie du village | Tranche livrée : CPU vert et captures Chrome. Bloqué : budget de fête de 20 ms non atteint (31,4 à 32,6 ms) | d8dc313 | [V7](../docs/verification/village-V7-2026-10-22/README.md) |
+| V8 — Téléphone, accessibilité, performance | Téléphone, clavier et CPU verts. Bloqué : Auto peut tomber à deux ; à trois, p95 jour 18,7–31,8 ms / nuit 33,3 ms | f511379 | [V8](../docs/verification/village-V8-2026-10-22/README.md) |
+| V9 — Bilan et démo | Bilan, vidéo décodée et contrôle final vert. Bloqué : tout à 18/21, trois qualifications de performance rouges | ce commit | [Bilan](../docs/verification/village-bilan-2026-10-22/README.md) |

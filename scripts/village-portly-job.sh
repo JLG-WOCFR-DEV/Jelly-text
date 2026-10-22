@@ -4,9 +4,9 @@ set -u
 command_text="$1"
 job_name="$2"
 task_path=/Volumes/Dev/Code/Jelly-text-codex-017
-mkdir -p "$task_path/output/portly"
-status_file="$task_path/output/portly/$job_name-status.json"
-wait_file="$task_path/output/portly/$job_name-wait.log"
+mkdir -p "$task_path/artifacts/village-portly"
+status_file="$task_path/artifacts/village-portly/$job_name-status.json"
+wait_file="$task_path/artifacts/village-portly/$job_name-wait.log"
 job_id=""
 for attempt in {1..10}; do
   if [ -z "$job_id" ]; then

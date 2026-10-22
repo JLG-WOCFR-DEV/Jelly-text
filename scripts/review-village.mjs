@@ -14,7 +14,9 @@ await review('village',async({browser,base,out,report,shot})=>{
  assert(await page.getByTestId('village-real-time').isChecked(),'real-time default');
  assert(await page.getByTestId('slider-hour').inputValue()==='23','authored light stays at 23');
  await shot(page,'02-heure-reelle');await page.keyboard.press('Escape');
- await page.evaluate(()=>{const value=JSON.parse(localStorage.getItem('jelly-village-v1'));value.nuggets=123;localStorage.setItem('jelly-village-v1',JSON.stringify(value));});
+ // Seed before application boot: pagehide legitimately flushes the live owner's state.
+ await page.addInitScript(()=>{if(sessionStorage.getItem('village-currency-seeded'))return;const value=JSON.parse(localStorage.getItem('jelly-village-v1'));value.nuggets=123;localStorage.setItem('jelly-village-v1',JSON.stringify(value));sessionStorage.setItem('village-currency-seeded','1');});
+ await page.reload();await ready(page);assert((await page.getByTestId('village-nuggets').textContent()).includes('123'),'seeded currency visible before reload');
  await page.reload();await ready(page);assert((await page.getByTestId('village-nuggets').textContent()).includes('123'),'currency survives reload');
  await page.clock.setSystemTime(new Date('2026-10-23T05:01:00+02:00'));
  await page.waitForFunction(()=>document.querySelector('[data-testid="village-banner"]')?.dataset.day==='2026-10-23');
