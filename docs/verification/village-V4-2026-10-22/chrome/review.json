@@ -1,0 +1,11 @@
+{
+  "base": "http://127.0.0.1:5286/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-confirmer-la-vente"
+    }
+  ],
+  "failure": "Error: ten sugar crystals pay for bench",
+  "elapsedSeconds": 3.345
+}

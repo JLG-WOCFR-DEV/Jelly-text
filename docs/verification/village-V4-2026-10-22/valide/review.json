@@ -1,0 +1,81 @@
+{
+  "base": "http://127.0.0.1:5286/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-confirmer-la-vente"
+    },
+    {
+      "name": "02-boutique"
+    },
+    {
+      "name": "03-banc-apres-rechargement",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "villageHour": "10",
+        "villagePickups": "0",
+        "villageOutside": "3",
+        "simulatedBodies": "9",
+        "villagers": "[{\"id\":\"guimauve\",\"x\":-1.0296924697504422,\"y\":0.1523541894068631,\"z\":-0.08169668326196154},{\"id\":\"praline\",\"x\":0.608735693539207,\"y\":0.14712168488782434,\"z\":0.7193242601483517},{\"id\":\"berlingot\",\"x\":1.023606971523514,\"y\":0.1448733676754812,\"z\":0.5140820914570543}]",
+        "nightPointLights": "0",
+        "nightLampPools": "0",
+        "candyBaked": "0",
+        "candyNightMap": "0",
+        "candyNightGlobes": "0",
+        "mesher": "gpu",
+        "bodyCount": "13",
+        "grabbing": "0",
+        "bricks": "145",
+        "dirtyBricks": "145",
+        "simulationTime": "1.150",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "10",
+        "mouth": "0.22",
+        "eyes": "0.32",
+        "mascot": "-0.205,0.153,-0.639,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "joy joy joy joy",
+        "bubbles": "63",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "1",
+        "eaten": "0",
+        "welcome": "hello hello hello hello",
+        "reading": "",
+        "quality": "balanced",
+        "caustic": "512",
+        "allocated": "78727712",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "107",
+        "textures": "41",
+        "transaction": "",
+        "bodyEvent": "impact:2"
+      }
+    }
+  ],
+  "balance": 0,
+  "cadence": {
+    "frames": 121,
+    "seconds": 2.0008999999999997,
+    "fps": 60.472787245739426,
+    "p50ms": 16.699999999999818,
+    "p95ms": 18.5
+  },
+  "elapsedSeconds": 9.372
+}

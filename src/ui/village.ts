@@ -54,6 +54,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   };
   window.addEventListener("keydown",keys,true);
   const isolate = bindSceneIsolation(element);
+  let previousNuggets=store.snapshot.nuggets;
   return {element,
     render(doc: Readonly<SceneDocument>, live: boolean) {
       element.hidden = !live || doc.floor !== "town" || !doc.objects.some(o => o.villager);
@@ -61,6 +62,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
       const s = store.snapshot, now = new Date();
       date.textContent = new Intl.DateTimeFormat("fr-FR", {weekday: "long", day: "numeric", month: "long"}).format(new Date(`${s.day}T12:00:00`)) + (s.realTime ? ` · ${new Intl.DateTimeFormat("fr-FR", {hour: "2-digit", minute: "2-digit"}).format(now)}` : "");
       nuggets.textContent = `${s.nuggets} pépites`;
+      if(s.nuggets!==previousNuggets){if(!matchMedia("(prefers-reduced-motion: reduce)").matches)nuggets.animate?.([{transform:"scale(1)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:180});previousNuggets=s.nuggets;}
       element.dataset.day = s.day;
     },
     target(label:string|null,x=0,y=0){prompt.hidden=!label;prompt.textContent=label;prompt.style.left=`${x}px`;prompt.style.top=`${y}px`;},
