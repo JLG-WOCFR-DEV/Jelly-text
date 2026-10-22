@@ -5,6 +5,7 @@ export const VILLAGE_KEY = "jelly-village-v1";
 export type Pocket = { item: string; quantity: number };
 export type VillageState = {
   version: 1; day: string; nuggets: number; pockets: Pocket[]; collection: Record<string, string>;
+  pending: Pocket[];
   friendship: Record<VillagerId, number>; requests: Record<string, number>; recipes: string[];
   mail: {day: string; text: string; read: boolean}[]; realTime: boolean;
   collected: string[]; daily: Record<string, number>; lessReflex: boolean;
@@ -14,7 +15,7 @@ const validDay = (value: unknown): value is string => typeof value === "string" 
 const id = (value: unknown): value is string => typeof value === "string" && /^[a-z0-9:_-]{1,100}$/.test(value);
 const integer = (value: unknown, max: number): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= max;
 export function initialVillage(now: Date): VillageState {
-  return {version: 1, day: dayKey(now), nuggets: 0, pockets: [], collection: {}, friendship: Object.fromEntries(VILLAGERS.map(v => [v.id, 0])) as Record<VillagerId, number>,
+  return {version: 1, day: dayKey(now), nuggets: 0, pockets: [], pending: [], collection: {}, friendship: Object.fromEntries(VILLAGERS.map(v => [v.id, 0])) as Record<VillagerId, number>,
     requests: {}, recipes: ["bench"], mail: [], realTime: true, collected: [], daily: {}, lessReflex: false};
 }
 export function validateVillage(raw: unknown, now: Date): VillageState {
@@ -22,12 +23,13 @@ export function validateVillage(raw: unknown, now: Date): VillageState {
   const v = raw as VillageState;
   if (v.version !== 1 || !validDay(v.day) || !integer(v.nuggets, 9999999) || typeof v.realTime !== "boolean") throw new Error("Sauvegarde du village invalide.");
   if (!Array.isArray(v.pockets) || v.pockets.length > 20 || !v.pockets.every(p => p && id(p.item) && integer(p.quantity, 10) && p.quantity > 0)) throw new Error("Poches invalides.");
+  if (!Array.isArray(v.pending??[]) || (v.pending??[]).length>200 || !(v.pending??[]).every(p=>p&&id(p.item)&&integer(p.quantity,10)&&p.quantity>0))throw new Error("Cadeaux en attente invalides.");
   const counts = (o: unknown, max: number): boolean => !!o && typeof o === "object" && !Array.isArray(o) && Object.entries(o).length <= 2000 && Object.entries(o).every(([k, n]) => id(k) && integer(n, max));
   if (!counts(v.friendship, 5) || !VILLAGERS.every(r => integer(v.friendship[r.id], 5)) || !counts(v.requests, 1000) || !counts(v.daily ?? {}, 9999999)) throw new Error("Progression invalide.");
   if (!v.collection || typeof v.collection !== "object" || Array.isArray(v.collection) || !Object.entries(v.collection).every(([k, d]) => id(k) && validDay(d))) throw new Error("Collection invalide.");
   if (![v.recipes, v.collected ?? []].every(a => Array.isArray(a) && a.length <= 2000 && a.every(id))) throw new Error("Liste invalide.");
   if (!Array.isArray(v.mail) || v.mail.length > 60 || !v.mail.every(m => m && validDay(m.day) && typeof m.text === "string" && m.text.length <= 800 && typeof m.read === "boolean")) throw new Error("Courrier invalide.");
-  return structuredClone({version: 1, day: v.day, nuggets: v.nuggets, pockets: v.pockets, collection: v.collection, friendship: v.friendship,
+  return structuredClone({version: 1, day: v.day, nuggets: v.nuggets, pockets: v.pockets, pending:v.pending??[], collection: v.collection, friendship: v.friendship,
     requests: v.requests, recipes: [...new Set(v.recipes)], mail: v.mail, realTime: v.realTime, collected: v.collected ?? [], daily: v.daily ?? {}, lessReflex: v.lessReflex === true});
 }
 /** Browser services inject storage and time. No scene, DOM or renderer enters this owner. */

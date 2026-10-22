@@ -1,0 +1,17 @@
+{
+  "base": "http://127.0.0.1:5286/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-guimauve"
+    },
+    {
+      "name": "02-demande"
+    },
+    {
+      "name": "03-recompense"
+    }
+  ],
+  "failure": "TimeoutError: page.waitForFunction: Timeout 90000ms exceeded.",
+  "elapsedSeconds": 102.369
+}

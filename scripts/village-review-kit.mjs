@@ -1,0 +1,19 @@
+import {ready} from './review-012-helpers.mjs';
+import {createVillageDocument} from '../src/app/scene.ts';
+import {initialVillage} from '../src/village/store.ts';
+import {installVillageDate} from './village-date-clock.mjs';
+export async function freshVillage(browser,base,report,options={}){
+ const date=options.date??new Date('2026-10-22T10:00:00+02:00'),doc=options.doc??createVillageDocument();doc.quality='balanced';
+ const save=options.save??initialVillage(date),page=await browser.newPage({viewport:options.viewport??{width:1280,height:860}});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));
+ await installVillageDate(page,date);await page.addInitScript(({doc,save})=>{if(sessionStorage.getItem('village-recipe-seeded'))return;localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));localStorage.setItem('jelly-village-v1',JSON.stringify(save));sessionStorage.setItem('village-recipe-seeded','1');},{doc,save});
+ await page.goto(base);await ready(page);return page;
+}
+export async function moveVillagePlayer(page,x,z){
+ if(await page.getByTestId('village-panel').isVisible())await page.keyboard.press('Escape');
+ if((await page.locator('canvas[data-engine]').getAttribute('data-tool'))==='explore')await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>!document.querySelector('canvas[data-engine]').dataset.transaction);
+ await page.getByTestId('open-studio').click();await page.getByTestId('object-initial-blob').click();
+ await page.getByTestId('position-x').fill((x*100).toFixed(1));await page.getByTestId('position-y').fill('22');await page.getByTestId('position-z').fill((z*100).toFixed(1));await page.getByTestId('apply-position').click();
+ await page.waitForFunction(p=>{const [x,,z]=document.querySelector('canvas[data-engine]').dataset.mascot.split(',').map(Number);return Math.hypot(x-p.x,z-p.z)<.01;},{x,z});
+ await page.keyboard.press('Escape');await page.getByTestId('tool-explore').click();await page.waitForTimeout(250);
+}

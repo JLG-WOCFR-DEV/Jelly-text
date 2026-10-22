@@ -91,6 +91,8 @@ export function createVillageDocument(): SceneDocument {
       mascotShape: resident.shape, flavor: resident.flavor,
       position: [(gate?.gateX ?? house.x) * TOWN_SCALE, TOWN.base.top * TOWN_SCALE + .045, (house.z + house.d / 2 + .036) * TOWN_SCALE]});
   }
+  const hall=TOWN.buildings.find(b=>b.id==="hall")!;
+  doc.objects.push({...clone(doc.objects[0]!),id:"village-mailbox",mascot:undefined,mascotShape:undefined,companionId:undefined,prop:"post",geometry:{...doc.objects[0]!.geometry,size:.55},position:[(hall.x-.12)*TOWN_SCALE,TOWN.base.top*TOWN_SCALE+.033,(hall.z+hall.d/2+.08)*TOWN_SCALE]});
   return doc;
 }
 

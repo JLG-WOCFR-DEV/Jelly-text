@@ -36,6 +36,9 @@ import {dailyPickups, collect, countItem, itemName, takeItem, dryPoint, ITEMS, t
 import {VillagePickups} from "./graphics/village-pickups.ts";
 import {outsideResidents} from "./village/schedule.ts";
 import {VillageDriver,villageAuthoringPositions} from "./runtime/village-driver.ts";
+import {VILLAGERS,type VillagerId} from "./village/residents.ts";
+import {nextLine,talk,acceptRequest,offer,dailyRequests,dailyMail} from "./village/lines.ts";
+import {claimReward} from "./village/rewards.ts";
 import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
 import { PlayInput } from "./input.ts";
 import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
@@ -210,6 +213,33 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const village = villageStore(); village.flush();
   let villageUi: ReturnType<typeof mountVillage> | null = null;
   let pickupStamp="",pickupCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0;
+  let conversationId:string|null=null;
+  const residentTarget=()=>{
+    if(!inVillage()||!liveCompanion()||paused||input.mode!=="explore"||villageUi?.isOpen())return null;
+    const player=explorer.mascotBody();if(!player)return null;
+    return liveDocument.objects.filter(o=>o.villager&&host.physicalId(o.id)!==player.id).map(o=>({object:o,body:host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(o.id))})).filter(p=>p.body&&Math.hypot(p.body.px-player.px,p.body.pz-player.pz)<=.14).sort((a,b)=>Math.hypot(a.body!.px-player.px,a.body!.pz-player.pz)-Math.hypot(b.body!.px-player.px,b.body!.pz-player.pz))[0]??null;
+  };
+  const speak=(id:VillagerId,text?:string)=>{
+    const resident=VILLAGERS.find(v=>v.id===id)!;conversationId=liveDocument.objects.find(o=>o.villager===id)?.id??null;
+    const physical=conversationId?host.physicalId(conversationId):null,body=host.hybrid?.world.bodies.find(b=>b.id===physical),player=explorer.mascotBody();
+    if(body&&player){body.control={x:0,z:0,jump:false,running:false};body.yaw=Math.atan2(player.px-body.px,player.pz-body.pz);moods.stimulate(body.id,{type:"tickle"});}
+    if(!text)village.change(s=>{text=nextLine(s,id,{hour:villageHour(liveDocument.light.hour,s.realTime,true,new Date())??15,chimera:!!host.hybrid?.grafts().length,wet:player?!!host.hybrid?.world.wading(player):false});});
+    const s=village.snapshot,request=dailyRequests(s.day).find(r=>r.resident===id);
+    const choices=[{label:"Discuter",run:()=>{village.change(s=>talk(s,id));speak(id);}}, {label:"Offrir…",run:()=>villageUi?.show(`Offrir à ${resident.name}`,"Choisis une trouvaille dans tes poches.",village.snapshot.pockets.map(p=>({label:`${itemName(p.item)} · ${p.quantity}`,run:()=>{let result={ok:false,request:false};village.change(s=>{result=offer(s,id,p.item);});const line=result.ok?result.request?"Merci ! Ta demande est terminée. Voici des pépites et une recette.":"Merci pour cette petite attention !":"Il en manque encore un peu pour ma demande.";ui?.announce(line);speak(id,line);}})))}];
+    if(request&&!s.requests[id])choices.push({label:`Accepter : ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}`,run:()=>{village.change(s=>{acceptRequest(s,id);});speak(id,"Prends ton temps. Je serai dans le village.");}});
+    choices.push({label:"Au revoir",run:()=>{villageUi?.close();}});
+    const progress=request&&s.requests[id]===1?`\nDemande : ${countItem(s,request.item)} / ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}.`:"";
+    villageUi?.show(`${resident.name} · ${"♥".repeat(s.friendship[id])}${"♡".repeat(5-s.friendship[id])}`,text!+progress,choices);ui?.announce(`${resident.name} : ${text}`);
+  };
+  const readVillageMail=()=>{
+    village.change(s=>{dailyMail(s);s.mail.forEach(m=>{m.read=true;});});
+    villageUi?.show("Courrier du village",village.snapshot.mail.map(m=>`${m.day}\n${m.text}`).join("\n\n"),[...village.snapshot.pending.map((p,i)=>({label:`Récupérer ${itemName(p.item)} × ${p.quantity}`,run:()=>{let ok=false;village.change(s=>{ok=claimReward(s,i);});ui?.announce(ok?"Ton cadeau est dans tes poches.":"Libère une case dans tes poches pour ce cadeau.");readVillageMail();}})),{label:"Fermer la lettre",run:()=>{villageUi?.close();}}]);
+  };
+  const mailboxTarget=()=>{
+    if(!inVillage()||!liveCompanion()||paused||input.mode!=="explore"||villageUi?.isOpen())return null;
+    const player=explorer.mascotBody(),box=liveDocument.objects.find(o=>o.id==="village-mailbox");
+    return player&&box&&Math.hypot(player.px-box.position[0],player.pz-box.position[2])<.13?box:null;
+  };
   const inVillage=()=>liveDocument.floor==="town"&&liveDocument.objects.some(o=>o.villager);
   const groundPickups=():Pickup[]=>{
     const s=village.snapshot,stamp=JSON.stringify([s.day,liveDocument.objects.filter(o=>o.prop)]);
@@ -222,7 +252,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     return groundPickups().filter(p=>Math.hypot(p.x-body.px,p.z-body.pz)<=.06).sort((a,b)=>Math.hypot(a.x-body.px,a.z-body.pz)-Math.hypot(b.x-body.px,b.z-body.pz))[0]??null;
   };
   const villageAction=()=>{
-    const target=pickupTarget();if(!target)return;
+    const target=pickupTarget();if(!target){const resident=residentTarget();if(resident)speak(resident.object.villager!);else if(mailboxTarget())readVillageMail();return;}
     let accepted=false;village.change(s=>{accepted=collect(s,target);});
     const body=explorer.mascotBody();
     if(accepted){ui?.announce(`${itemName(target.item)} ramassé (${countItem(village.snapshot,target.item)}).`);if(body)ring(body.id,"tap");}
@@ -259,6 +289,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(!villageDriver||stamp!==navStamp){villageDriver=new VillageDriver(liveDocument);navStamp=stamp;}
     const bodyOf=(id:string)=>host.hybrid!.world.bodies.find(b=>host.objectId(b.id)===id)??null;
     const grafted=new Set(host.hybrid.grafts().flatMap(g=>[g.id,g.host]));
+    if(conversationId)grafted.add(conversationId);
     villageDriver.step(liveDocument,bodyOf,seconds,simTime,village.snapshot.day,liveCompanion()&&!villageUi?.isOpen(),input.mode==="explore"?explorer.mascotBody()?.id??null:null,input.grab?.bodyId??null,grafted);
     if(liveCompanion())for(const o of liveDocument.objects.filter(o=>o.villager)){
       const b=bodyOf(o.id);if(!b)continue;
@@ -333,6 +364,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const reduced=reducedQuery.matches;
     const inVillage=liveDocument.floor==="town"&&liveDocument.objects.some(o=>o.villager);
     if (inVillage&&liveCompanion()) village.rollover();
+    if(inVillage&&liveCompanion()&&!village.snapshot.mail.some(m=>m.day===village.snapshot.day))village.change(dailyMail);
     villageUi?.render(liveDocument,liveCompanion());
 
     const hour=villageHour(liveDocument.light.hour,inVillage&&village.snapshot.realTime,liveCompanion(),new Date());
@@ -346,8 +378,10 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     renderer.domElement.dataset.villageOutside=String(residents.length);
     renderer.domElement.dataset.simulatedBodies=String(host.hybrid?.world.bodies.length??0);
     renderer.domElement.dataset.villagers=JSON.stringify(residents.map(o=>{const b=host.hybrid!.world.bodies.find(b=>b.id===host.physicalId(o.id))!;return {id:o.villager,x:b.px,y:b.py,z:b.pz};}));
-    const target=pickupTarget();ui?.setVillageAction(inVillage?target?"Ramasser":"Action":null);
-    if(target){const screen=new THREE.Vector3(target.x,TOWN.base.top*TOWN_SCALE+.05,target.z).project(camera),box=renderer.domElement.getBoundingClientRect();villageUi?.target(`Ramasser · ${itemName(target.item)}`,box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.target(null);
+    const target=pickupTarget(),resident=target?null:residentTarget();ui?.setVillageAction(inVillage?target?"Ramasser":resident?"Parler":mailboxTarget()?"Lire":"Action":null);
+    const talking=conversationId?host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(conversationId!)):null;
+    if(talking){const screen=new THREE.Vector3(talking.px,talking.py+.07,talking.pz).project(camera),box=renderer.domElement.getBoundingClientRect();villageUi?.anchor(box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.anchor();
+    if(target||resident){const p=target?{x:target.x,y:TOWN.base.top*TOWN_SCALE+.05,z:target.z}:{x:resident!.body!.px,y:resident!.body!.py+.07,z:resident!.body!.pz};const screen=new THREE.Vector3(p.x,p.y,p.z).project(camera),box=renderer.domElement.getBoundingClientRect();villageUi?.target(target?`Ramasser · ${itemName(target.item)}`:`Parler · ${VILLAGERS.find(v=>v.id===resident!.object.villager)!.name}`,box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.target(null);
     if(host.hybrid&&host.hybrid.world.onBodyEvent!==onBodyEvent)host.hybrid.world.onBodyEvent=onBodyEvent;
     const raw=host.samples();
     if(liveCompanion()){
@@ -668,7 +702,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       finally{if(!disposed)await app.dispatch({type:"openPanel",panel:"measurements"});}
     },
   });
-  villageUi = mountVillage(chromeRoot, village, {drop:dropVillageItem,action:villageAction});
+  villageUi = mountVillage(chromeRoot, village, {drop:dropVillageItem,action:villageAction,mail:readVillageMail,onClose:()=>{conversationId=null;}});
   input.setFieldSource(()=>host.samples(),()=>host.tethers(),()=>props.solids(liveDocument));
   const dispatch=(command:AppCommand)=>{void app.dispatch(command).then(result=>{if(!result.ok)ui?.setProgress(result.message);});};
   const queueMove=(command:AppCommand)=>{

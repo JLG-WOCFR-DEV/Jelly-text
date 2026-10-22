@@ -4,7 +4,10 @@
 .village-panel {position:fixed;right:16px;top:160px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;z-index:40;pointer-events:auto;background:#faf7f0f5;color:#2a2218;border:1px solid #fff9;border-radius:14px;padding:20px;box-shadow:0 3px 8px #30201418,0 20px 60px #30201426;font:13px/1.4 ui-sans-serif,system-ui,sans-serif;}
 .village-panel[hidden],.village-target[hidden]{display:none;}
 .village-panel h2 {font-size:17px;margin:0 0 14px;}
-.village-panel .chrome-button {min-height:44px;min-width:44px;}
+.village-dialogue {font-size:16px;line-height:1.55;margin:18px 0;white-space:pre-line;}
+.village-panel > .chrome-button {display:block;width:100%;margin-top:8px;text-align:left;}
+.village-panel .chrome-button {min-height:44px;min-width:44px;white-space:normal;}
+.village-panel.village-anchored {right:auto;left:var(--village-x);top:var(--village-y);}
 .village-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;}
 .village-item {display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid #67574622;min-width:0;}
 .village-portrait {background:#e6eccc;border-radius:50%;width:36px;height:36px;display:grid;place-items:center;color:#33452c;font-size:17px;}

@@ -60,6 +60,10 @@ export class PropMeshes {
           metalness: 0,
         });
         mesh = new THREE.Mesh(geometry, material);
+        if(solid.id==="village-mailbox"){
+          const box=new THREE.Mesh(new THREE.BoxGeometry(2.2,.38,1.4),new THREE.MeshStandardNodeMaterial({color:"#d68d95",roughness:.7}));box.position.y=.27;mesh.add(box);
+          const slot=new THREE.Mesh(new THREE.BoxGeometry(1.3,.035,.025),new THREE.MeshStandardNodeMaterial({color:"#49312f"}));slot.position.set(0,.3,.71);mesh.add(slot);
+        }
         mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = `prop-${solid.id}`;
         this.group.add(mesh); this.meshes.set(solid.id, mesh);
       }
@@ -79,6 +83,7 @@ export class PropMeshes {
       this.group.remove(mesh);
       if (mesh.geometry !== this.rampShape) mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();
+      mesh.children.forEach(child=>{if(child instanceof THREE.Mesh){child.geometry.dispose();(child.material as THREE.Material).dispose();}});
     }
     this.meshes.clear();
     this.rampShape.dispose();

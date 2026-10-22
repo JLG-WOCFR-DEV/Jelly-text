@@ -4,19 +4,26 @@ import type { SceneDocument } from "../app/types.ts";
 import {ITEMS, itemName} from "../village/items.ts";
 import "./village.css";
 
-export type VillageUiPorts = {drop?: (item: string) => void; action?: () => void};
+export type VillageChoice = {label:string;run:()=>void|Promise<unknown>;disabled?:boolean};
+export type VillageUiPorts = {drop?: (item: string) => void; action?: () => void; mail?:()=>void; onClose?:()=>void};
 export function mountVillage(root: HTMLElement, store: VillageStore, ports: VillageUiPorts = {}) {
   const element = el("aside", "village-banner"); element.dataset.jellyUi = "true"; element.dataset.testid = "village-banner";
   const date = el("span"), nuggets = el("span"); nuggets.dataset.testid = "village-nuggets";
   const pockets = createButton("Poches", () => open("pockets")); pockets.dataset.testid="village-pockets";
   const book = createButton("Bonbonthèque", () => open("collection"));book.dataset.testid="village-collection";
-  element.append(date, nuggets, pockets, book); root.append(element);
+  const mail=createButton("Courrier",()=>ports.mail?.());mail.dataset.testid="village-mail";
+  element.append(date, nuggets, pockets, book, mail); root.append(element);
   const panel=el("section","village-panel"); panel.dataset.jellyUi="true";panel.dataset.testid="village-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Poches");panel.hidden=true;root.append(panel);
   const prompt=el("div","village-target");prompt.dataset.testid="village-target";prompt.hidden=true;root.append(prompt);
-  let tab:"pockets"|"collection"="pockets",returnFocus:HTMLElement|null=null;
+  let tab:"pockets"|"collection"|"custom"="pockets",returnFocus:HTMLElement|null=null;
+  let custom:{title:string;text:string;choices:VillageChoice[]}={title:"",text:"",choices:[]};
   function paint(){
     if(panel.hidden)return;const s=store.snapshot;
     const close=createButton("Fermer",()=>shut());close.dataset.testid="village-close";
+    if(tab==="custom"){
+      panel.replaceChildren(el("h2",undefined,custom.title),close,el("p","village-dialogue",custom.text));
+      custom.choices.forEach((choice,i)=>{const b=createButton(choice.label,choice.run);b.dataset.testid=`village-choice-${i}`;b.disabled=!!choice.disabled;panel.append(b);});return;
+    }
     const title=el("h2",undefined,tab==="pockets"?`Poches · ${s.pockets.length} / 20`:`Bonbonthèque · ${Object.keys(s.collection).length} / ${ITEMS.length}`);
     panel.replaceChildren(title,close);
     const list=el("div","village-grid");
@@ -30,12 +37,13 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     }else for(const [id,name,description] of ITEMS){const row=el("article","village-item");row.append(el("strong",undefined,s.collection[id]?name:"À découvrir"),el("p",undefined,s.collection[id]?description:""));if(s.collection[id])row.append(el("small",undefined,`Trouvé le ${s.collection[id]}`));list.append(row);}
     panel.append(list);
   }
-  function open(which:typeof tab){returnFocus=document.activeElement as HTMLElement;tab=which;panel.hidden=false;panel.setAttribute("aria-label",which==="pockets"?"Poches":"Bonbonthèque");paint();panel.querySelector<HTMLButtonElement>("button")?.focus();}
-  function shut(){panel.hidden=true;returnFocus?.focus({preventScroll:true});}
+  function open(which:typeof tab){if(panel.hidden)returnFocus=document.activeElement as HTMLElement;tab=which;panel.hidden=false;panel.setAttribute("aria-label",which==="custom"?custom.title:which==="pockets"?"Poches":"Bonbonthèque");paint();panel.querySelector<HTMLButtonElement>("button")?.focus();}
+  function shut(){panel.hidden=true;ports.onClose?.();returnFocus?.focus({preventScroll:true});}
   const stopPanel=bindSceneIsolation(panel),unsubscribe=store.subscribe(paint);
   const keys=(e:KeyboardEvent)=>{
     if(element.hidden||e.ctrlKey||e.metaKey||e.altKey)return;
     if(!panel.hidden){
+      if(["ArrowDown","ArrowUp","Home","End"].includes(e.key)){const buttons=[...panel.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];const i=buttons.indexOf(document.activeElement as HTMLButtonElement);const next=e.key==="Home"?0:e.key==="End"?buttons.length-1:(i+(e.key==="ArrowUp"?-1:1)+buttons.length)%buttons.length;e.preventDefault();e.stopImmediatePropagation();buttons[next]?.focus();}
       if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();shut();}
       if(e.key==="Tab"){const buttons=[...panel.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];const n=buttons.indexOf(document.activeElement as HTMLButtonElement);e.preventDefault();buttons[(n+(e.shiftKey?-1:1)+buttons.length)%buttons.length]?.focus();}
       return;
@@ -57,6 +65,8 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     },
     target(label:string|null,x=0,y=0){prompt.hidden=!label;prompt.textContent=label;prompt.style.left=`${x}px`;prompt.style.top=`${y}px`;},
     isOpen:()=>!panel.hidden,
+    show(title:string,text:string,choices:VillageChoice[]){custom={title,text,choices};open("custom");},
+    anchor(x?:number,y?:number){panel.classList.toggle("village-anchored",x!==undefined&&window.innerWidth>800);if(x!==undefined&&y!==undefined){panel.style.setProperty("--village-x",`${Math.max(16,Math.min(window.innerWidth-panel.offsetWidth-16,x-panel.offsetWidth/2))}px`);panel.style.setProperty("--village-y",`${Math.max(16,Math.min(window.innerHeight-panel.offsetHeight-16,y-panel.offsetHeight-16))}px`);}},
     close(){if(panel.hidden)return false;shut();return true;},
     dispose() {unsubscribe();window.removeEventListener("keydown",keys,true);stopPanel();isolate();element.remove();panel.remove();prompt.remove();store.flush();},
   };

@@ -42,11 +42,11 @@ export type ItemId = typeof ITEMS[number][0];
 export const itemName = (id: string): string => ITEMS.find(item => item[0] === id)?.[1] ?? id;
 export const countItem = (s: Pick<VillageState,"pockets">, id: string): number => s.pockets.filter(p => p.item === id).reduce((n,p) => n+p.quantity,0);
 /** All or nothing: a full bag never destroys the pickup or the recipe ingredients. */
-export function putItem(pockets: readonly Pocket[], item: string, quantity = 1): Pocket[] | null {
-  if(!Number.isInteger(quantity)||quantity<1||quantity>200)return null;
+export function putItem(pockets: readonly Pocket[], item: string, quantity = 1, capacity=20): Pocket[] | null {
+  if(!Number.isInteger(quantity)||quantity<1||quantity>200||!Number.isInteger(capacity)||capacity<1||capacity>200)return null;
   const next = structuredClone(pockets) as Pocket[]; let left=quantity;
   for(const p of next)if(p.item===item){const take=Math.min(10-p.quantity,left);p.quantity+=take;left-=take;}
-  while(left&&next.length<20){const take=Math.min(10,left);next.push({item,quantity:take});left-=take;}
+  while(left&&next.length<capacity){const take=Math.min(10,left);next.push({item,quantity:take});left-=take;}
   return left ? null : next;
 }
 export function takeItem(pockets: readonly Pocket[], item: string, quantity=1): Pocket[] | null {
