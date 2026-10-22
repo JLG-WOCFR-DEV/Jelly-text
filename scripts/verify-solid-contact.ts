@@ -8,6 +8,8 @@ import { MascotSurfaces } from "../src/graphics/mascot-surface.ts";
 import { BODY_FLOATS, SCENE_FLOATS, packGpuScene } from "../src/sdf/gpu-field.ts";
 import { sceneForUI } from "../src/ui/fixtures.ts";
 import { localAnchor, worldAnchor } from "../src/sdf/topology.ts";
+import { bodyFootprint, maxBodyFootprint } from "../src/physics/solid-contact.ts";
+import { MASCOT_SHAPES } from "../src/sdf/mascot-shapes.ts";
 
 let assertions=0;
 function assert(value:unknown,message:string):asserts value{assertions++;if(!value)throw new Error(message);}
@@ -85,4 +87,18 @@ const post=solidFromPosition("round","post",[0,.06,0]);
 assert(heightOnSolid(post,.017,.017)===null,"post support is circular rather than its bounding square");
 assert(raycastSolid(.017,.06,-.017,0,1,0,[post],1)===null,"the empty square corners are not selectable");
 assert(raycastSolid(0,.06,.2,0,0,-1,[post],1)?.id==="round","the curved post remains selectable");
+// The contact pass skips solids beyond the widest footprint; that reach must never undercut the real one.
+{
+  const world=new JellyWorld();
+  for(const shape of [...MASCOT_SHAPES.map(s=>s.id),undefined])for(const char of ["blob","W"]){
+    if(char!=="blob"&&shape)continue;
+    const body=world.spawnBlob("blueberry",true);body.char=char;body.mascot=char==="blob";if(shape)body.mascotShape=shape;
+    for(const [squash,scale,slurp,yaw] of [[1,1,0,0],[.42,.6,0,1.1],[1.4,1.3,.5,-2.7]] as const){
+      Object.assign(body,{squash,scale,slurp,yaw});const sample=body.toSample(),reach=maxBodyFootprint(sample);let widest=0;
+      for(let d=0;d<96;d++){const t=d/96*Math.PI*2;widest=Math.max(widest,bodyFootprint(sample,Math.cos(t),Math.sin(t)));}
+      assert(widest<=reach&&reach<widest*2,`${shape??char} contact reach bounds its footprint (${widest.toFixed(5)} ≤ ${reach.toFixed(5)})`);
+    }
+    world.removeBodies([body.id]);
+  }
+}
 console.log(`verify-solid-contact: ${assertions} assertions passed (skin/SDF max error ${maxSdf}, solid penetration ${solidPenetration})`);
