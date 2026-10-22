@@ -1,0 +1,816 @@
+{
+  "base": "http://127.0.0.1:5286/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "10h-1",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "villageHour": "10",
+        "villagePickups": "16",
+        "villageOutside": "2",
+        "simulatedBodies": "8",
+        "villagers": "[{\"id\":\"guimauve\",\"x\":-0.10403812409609962,\"y\":0.1523599992974599,\"z\":-0.2169218170191756},{\"id\":\"praline\",\"x\":0.5114790423922531,\"y\":0.14712824974060063,\"z\":0.2974623669261027}]",
+        "nightPointLights": "0",
+        "nightLampPools": "0",
+        "candyBaked": "0",
+        "candyNightMap": "0",
+        "candyNightGlobes": "0",
+        "mesher": "gpu",
+        "bodyCount": "12",
+        "grabbing": "0",
+        "bricks": "146",
+        "dirtyBricks": "121",
+        "simulationTime": "19.022",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "8",
+        "mouth": "0.08",
+        "eyes": "1.00",
+        "mascot": "-0.041,0.153,-0.051,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "rest rest walk",
+        "bubbles": "24",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "1",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "256",
+        "allocated": "78201128",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "108",
+        "textures": "41",
+        "transaction": "",
+        "bodyEvent": "impact:10",
+        "p95": "20.0",
+        "median": "16.0",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "10h-18",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "villageHour": "10",
+        "villagePickups": "16",
+        "villageOutside": "2",
+        "simulatedBodies": "8",
+        "villagers": "[{\"id\":\"guimauve\",\"x\":-0.35957072862630846,\"y\":0.15235999929745994,\"z\":-0.12065202125909437},{\"id\":\"praline\",\"x\":0.24342633384058368,\"y\":0.1471282497406006,\"z\":-0.4930706732023508}]",
+        "nightPointLights": "0",
+        "nightLampPools": "0",
+        "candyBaked": "0",
+        "candyNightMap": "0",
+        "candyNightGlobes": "0",
+        "mesher": "gpu",
+        "bodyCount": "12",
+        "grabbing": "0",
+        "bricks": "144",
+        "dirtyBricks": "122",
+        "simulationTime": "189.485",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "8",
+        "mouth": "0.04",
+        "eyes": "0.18",
+        "mascot": "-0.036,0.153,-0.048,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "drowsy walk walk",
+        "bubbles": "23",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "1",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "256",
+        "allocated": "78201128",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "108",
+        "textures": "41",
+        "transaction": "",
+        "bodyEvent": "impact:8",
+        "p95": "18.0",
+        "median": "16.0",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "23h-1",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "villageHour": "23",
+        "villagePickups": "16",
+        "villageOutside": "0",
+        "simulatedBodies": "6",
+        "villagers": "[]",
+        "nightPointLights": "1",
+        "nightLampPools": "4",
+        "candyBaked": "0",
+        "candyNightMap": "0",
+        "candyNightGlobes": "0",
+        "mesher": "gpu",
+        "bodyCount": "12",
+        "grabbing": "0",
+        "bricks": "105",
+        "dirtyBricks": "80",
+        "simulationTime": "207.546",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.04",
+        "eyes": "0.18",
+        "mascot": "-0.036,0.153,-0.048,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "drowsy",
+        "bubbles": "16",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "107",
+        "textures": "42",
+        "transaction": "",
+        "bodyEvent": "impact:8",
+        "p95": "17.0",
+        "median": "16.0",
+        "frameSamples": "180"
+      }
+    },
+    {
+      "name": "23h-18",
+      "state": {
+        "engine": "hybrid",
+        "testid": "jelly-canvas",
+        "gesture": "rest",
+        "tool": "move",
+        "villageHour": "23",
+        "villagePickups": "16",
+        "villageOutside": "0",
+        "simulatedBodies": "6",
+        "villagers": "[]",
+        "nightPointLights": "1",
+        "nightLampPools": "4",
+        "candyBaked": "0",
+        "candyNightMap": "0",
+        "candyNightGlobes": "0",
+        "mesher": "gpu",
+        "bodyCount": "12",
+        "grabbing": "0",
+        "bricks": "105",
+        "dirtyBricks": "80",
+        "simulationTime": "377.866",
+        "paused": "0",
+        "floor": "town",
+        "floating": "0",
+        "waveMode": "off",
+        "wavePhase": "0",
+        "waveAmplitude": "0",
+        "waterEnergy": "0",
+        "decorMeshes": "0",
+        "contactShadows": "6",
+        "mouth": "0.04",
+        "eyes": "0.18",
+        "mascot": "-0.036,0.153,-0.048,0.000",
+        "solidContacts": "0",
+        "contactDepth": "0.00000",
+        "grounded": "1",
+        "climbing": "0",
+        "running": "0",
+        "taps": "0",
+        "face": "drowsy",
+        "bubbles": "16",
+        "freeBubbles": "0",
+        "bubblePops": "0",
+        "inclusions": "0",
+        "eaten": "0",
+        "welcome": "",
+        "reading": "",
+        "quality": "auto",
+        "caustic": "512",
+        "allocated": "77937836",
+        "tethers": "0",
+        "grafts": "0",
+        "geometries": "107",
+        "textures": "42",
+        "transaction": "",
+        "bodyEvent": "impact:8",
+        "p95": "18.0",
+        "median": "16.0",
+        "frameSamples": "180"
+      }
+    }
+  ],
+  "load": [
+    {
+      "hour": 10,
+      "start": "{ 26.44 29.19 33.70 }",
+      "end": "{ 29.41 26.32 31.47 }"
+    },
+    {
+      "hour": 23,
+      "start": "{ 31.87 26.95 31.63 }",
+      "end": "{ 41.48 31.85 32.67 }"
+    }
+  ],
+  "presence": [
+    {
+      "hour": 10,
+      "seconds": 10,
+      "outside": "2",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.10403812409609962,
+          "y": 0.1523599992974599,
+          "z": -0.2169218170191756
+        },
+        {
+          "id": "praline",
+          "x": 0.5114790423922531,
+          "y": 0.14712824974060063,
+          "z": 0.2974623669261027
+        }
+      ],
+      "p95": "20.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 20,
+      "outside": "2",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.10850274569890872,
+          "y": 0.1523599992974599,
+          "z": -0.21173859702897205
+        },
+        {
+          "id": "praline",
+          "x": 0.8001325635305201,
+          "y": 0.1471302188330606,
+          "z": 0.13964055247378157
+        }
+      ],
+      "p95": "64.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 30,
+      "outside": "2",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.49116722849250055,
+          "y": 0.1523599992974599,
+          "z": -0.0662903567643128
+        },
+        {
+          "id": "praline",
+          "x": 1.1629070210449508,
+          "y": 0.14712824974060063,
+          "z": -0.34208215534535963
+        }
+      ],
+      "p95": "18.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 40,
+      "outside": "2",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.631118506110078,
+          "y": 0.15235999984070012,
+          "z": -0.19356175831098935
+        },
+        {
+          "id": "praline",
+          "x": 0.7392167665417029,
+          "y": 0.18185822405010657,
+          "z": -0.5176512276484646
+        }
+      ],
+      "p95": "17.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 50,
+      "outside": "2",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.6311147847344004,
+          "y": 0.15235999913554887,
+          "z": -0.193562739443806
+        },
+        {
+          "id": "praline",
+          "x": 0.41351555808905693,
+          "y": 0.16507300562975438,
+          "z": -0.5178806251441601
+        }
+      ],
+      "p95": "17.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 60,
+      "outside": "2",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.3073173423172481,
+          "y": 0.15235999929745994,
+          "z": -0.17125479288148732
+        },
+        {
+          "id": "praline",
+          "x": 0.48674359416799623,
+          "y": 0.18182768928164283,
+          "z": -0.5318181614601436
+        }
+      ],
+      "p95": "17.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 70,
+      "outside": "3",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": 0.24552565442178975,
+          "y": 0.15235999929745994,
+          "z": -0.4934695090640048
+        },
+        {
+          "id": "praline",
+          "x": 0.9021312572080095,
+          "y": 0.14714042872476946,
+          "z": -0.5299859196621393
+        },
+        {
+          "id": "berlingot",
+          "x": 1.0053119998189146,
+          "y": 0.14487999999999987,
+          "z": 0.5085935999456738
+        }
+      ],
+      "p95": "17.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 80,
+      "outside": "3",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": 0.4901490675840688,
+          "y": 0.18799182283086813,
+          "z": -0.5289765356961644
+        },
+        {
+          "id": "praline",
+          "x": 0.8858431498423087,
+          "y": 0.1471282497406006,
+          "z": -0.5300050584158438
+        },
+        {
+          "id": "berlingot",
+          "x": 1.0053119997632087,
+          "y": 0.14488,
+          "z": 0.5085935999289621
+        }
+      ],
+      "p95": "17.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 90,
+      "outside": "3",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.10243379823432877,
+          "y": 0.1523599992974599,
+          "z": -0.21311065411412766
+        },
+        {
+          "id": "praline",
+          "x": 1.1692421633034369,
+          "y": 0.1471282497406006,
+          "z": -0.04979672220075205
+        },
+        {
+          "id": "berlingot",
+          "x": 0.609561884670603,
+          "y": 0.14488,
+          "z": 0.7501355826594437
+        }
+      ],
+      "p95": "17.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 100,
+      "outside": "3",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.7252721896051353,
+          "y": 0.1523599992974599,
+          "z": -0.009949228454050782
+        },
+        {
+          "id": "praline",
+          "x": 0.7975705483999985,
+          "y": 0.1471282497406006,
+          "z": 0.19349651583732472
+        },
+        {
+          "id": "berlingot",
+          "x": 0.5079222278052558,
+          "y": 0.14488004942319746,
+          "z": 0.7418304391872056
+        }
+      ],
+      "p95": "17.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 110,
+      "outside": "3",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -1.0272362744032257,
+          "y": 0.1523599992974599,
+          "z": -0.08742497324674414
+        },
+        {
+          "id": "praline",
+          "x": 0.3157077764845116,
+          "y": 0.14712824974060063,
+          "z": 0.35399449914544595
+        },
+        {
+          "id": "berlingot",
+          "x": 0.5024816507486046,
+          "y": 0.287561057645503,
+          "z": 0.7440217867547687
+        }
+      ],
+      "p95": "17.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 120,
+      "outside": "3",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.5365962603605625,
+          "y": 0.1523599992974599,
+          "z": -0.01148622238892235
+        },
+        {
+          "id": "praline",
+          "x": 0.7974965193338699,
+          "y": 0.14712824974060063,
+          "z": 0.19208283906319962
+        },
+        {
+          "id": "berlingot",
+          "x": 0.5086306385055411,
+          "y": 0.14453742672714037,
+          "z": 0.7442409461769527
+        }
+      ],
+      "p95": "17.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 130,
+      "outside": "3",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.10859859704576959,
+          "y": 0.1523599992974599,
+          "z": -0.2240787164506039
+        },
+        {
+          "id": "praline",
+          "x": 1.1357751526112914,
+          "y": 0.14712824974060063,
+          "z": -0.03364041782725351
+        },
+        {
+          "id": "berlingot",
+          "x": 0.5079228860038277,
+          "y": 0.14487883939750776,
+          "z": 0.7418309306672095
+        }
+      ],
+      "p95": "17.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 140,
+      "outside": "2",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.11046958584922079,
+          "y": 0.1523599992974599,
+          "z": -0.20528184311198552
+        },
+        {
+          "id": "praline",
+          "x": 0.8528221411126341,
+          "y": 0.14712824974060063,
+          "z": -0.5397386226704348
+        }
+      ],
+      "p95": "32.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 150,
+      "outside": "2",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.4375444396832098,
+          "y": 0.1523599992974599,
+          "z": -0.049342679762323066
+        },
+        {
+          "id": "praline",
+          "x": 0.7192985290361734,
+          "y": 0.32017636053647985,
+          "z": -0.5135776611130854
+        }
+      ],
+      "p95": "17.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 160,
+      "outside": "2",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.6270047190056397,
+          "y": 0.1523600573993294,
+          "z": -0.19348539524134897
+        },
+        {
+          "id": "praline",
+          "x": 0.39569758331742455,
+          "y": 0.16095297036736653,
+          "z": -0.5166458385439293
+        }
+      ],
+      "p95": "17.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 170,
+      "outside": "2",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.624335145021933,
+          "y": 0.1523600020570816,
+          "z": -0.1933371910057402
+        },
+        {
+          "id": "praline",
+          "x": -0.207685824353773,
+          "y": 0.1471282497406006,
+          "z": -0.13404509799239656
+        }
+      ],
+      "p95": "27.0"
+    },
+    {
+      "hour": 10,
+      "seconds": 180,
+      "outside": "2",
+      "villagers": [
+        {
+          "id": "guimauve",
+          "x": -0.35957072862630846,
+          "y": 0.15235999929745994,
+          "z": -0.12065202125909437
+        },
+        {
+          "id": "praline",
+          "x": 0.24342633384058368,
+          "y": 0.1471282497406006,
+          "z": -0.4930706732023508
+        }
+      ],
+      "p95": "18.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 10,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 20,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 30,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 40,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 50,
+      "outside": "0",
+      "villagers": [],
+      "p95": "18.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 60,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 70,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 80,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 90,
+      "outside": "0",
+      "villagers": [],
+      "p95": "18.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 100,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 110,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 120,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 130,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 140,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 150,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 160,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 170,
+      "outside": "0",
+      "villagers": [],
+      "p95": "17.0"
+    },
+    {
+      "hour": 23,
+      "seconds": 180,
+      "outside": "0",
+      "villagers": [],
+      "p95": "18.0"
+    }
+  ],
+  "performance": [
+    {
+      "hour": 10,
+      "frames": 10963,
+      "median": 16,
+      "p95": 18
+    },
+    {
+      "hour": 23,
+      "frames": 11258,
+      "median": 16,
+      "p95": 17
+    }
+  ],
+  "failure": "Error: the three-resident performance qualification never falls back to two",
+  "elapsedSeconds": 381.726
+}

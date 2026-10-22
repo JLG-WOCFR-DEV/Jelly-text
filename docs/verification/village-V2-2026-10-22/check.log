@@ -1,0 +1,80 @@
+
+> jelly-text@0.1.0 check
+> npm run test && npm run test:floor && npm run test:shapes && npm run test:basin && npm run build && node scripts/verify-dist.mjs
+
+
+> jelly-text@0.1.0 test
+> node --experimental-strip-types scripts/verify-village-schedule.ts && node --experimental-strip-types scripts/verify-village-nav.ts && node --experimental-strip-types scripts/verify-village-items.ts && node --experimental-strip-types scripts/verify-village-store.ts && node --experimental-strip-types scripts/verify-glass-lite.ts && node --experimental-strip-types scripts/verify-share-link.ts && node --experimental-strip-types scripts/verify-share-sheet.ts && node --experimental-strip-types scripts/verify-announcer.ts && node --experimental-strip-types scripts/verify-sdf.ts && node --experimental-strip-types scripts/verify-glyphs.ts && node --experimental-strip-types scripts/verify-topology.ts && node --experimental-strip-types scripts/verify-bricks.ts && node --experimental-strip-types scripts/verify-physics.ts && node --experimental-strip-types scripts/verify-gel-touch.ts && node --experimental-strip-types scripts/verify-input.ts && node --experimental-strip-types scripts/verify-gestures.ts && node --experimental-strip-types scripts/verify-explore.ts && node --experimental-strip-types scripts/verify-mascot-control.ts && node --experimental-strip-types scripts/verify-app.ts && node --experimental-strip-types scripts/verify-floor-seating.ts && node --experimental-strip-types scripts/verify-mascot.ts && node --experimental-strip-types scripts/verify-expression.ts && node --experimental-strip-types scripts/verify-bubbles.ts && node --experimental-strip-types scripts/verify-inclusions.ts && node --experimental-strip-types scripts/verify-services.ts && node --experimental-strip-types scripts/verify-lab.ts && node --experimental-strip-types scripts/verify-capture.ts && node --experimental-strip-types scripts/verify-ui-state.ts && node --experimental-strip-types scripts/verify-ui-shell.ts && node --experimental-strip-types scripts/verify-ui-toolbar.ts && node --experimental-strip-types scripts/verify-ui-decor.ts && node --experimental-strip-types scripts/verify-ui-material.ts && node --experimental-strip-types scripts/verify-ui-recipes.ts && node --experimental-strip-types scripts/verify-ui-color.ts && node --experimental-strip-types scripts/verify-ui-light.ts && node --experimental-strip-types scripts/verify-ui-engine.ts && node --experimental-strip-types scripts/verify-ui-compare.ts && node --experimental-strip-types scripts/verify-ui-scenes.ts && node --experimental-strip-types scripts/verify-ui-a11y.ts && node --experimental-strip-types scripts/verify-ui-help.ts && node --experimental-strip-types scripts/verify-ui-text.ts && node --experimental-strip-types scripts/verify-ui-selection.ts && node --experimental-strip-types scripts/verify-ui-save.ts && node --experimental-strip-types scripts/verify-ui-library.ts && node --experimental-strip-types scripts/verify-ui-export.ts && node --experimental-strip-types scripts/verify-ui-animation.ts && node --experimental-strip-types scripts/verify-ui-expression.ts && node --experimental-strip-types scripts/verify-engine.ts && node --experimental-strip-types scripts/verify-gpu-lifecycle.ts && node --experimental-strip-types scripts/verify-deferred.ts && node --experimental-strip-types scripts/verify-replay-commands.ts && node --experimental-strip-types scripts/verify-authoring.ts && node --experimental-strip-types scripts/verify-ui-mascot.ts && node --experimental-strip-types scripts/verify-ui-explore-pad.ts && node --experimental-strip-types scripts/verify-salon.mjs && node --experimental-strip-types scripts/verify-contact-shadows.ts && node --experimental-strip-types scripts/verify-solid-contact.ts && node --experimental-strip-types scripts/verify-companions.ts && node --experimental-strip-types scripts/verify-reading.ts && node --experimental-strip-types scripts/verify-runtime.ts && node --experimental-strip-types scripts/verify-companion-session.ts && node --experimental-strip-types scripts/verify-mobile-measurements.ts && node --experimental-strip-types scripts/verify-salon-furniture.ts && node --experimental-strip-types scripts/verify-ui-mascot-selection.ts && node --experimental-strip-types scripts/verify-dev-mode.ts && node --experimental-strip-types scripts/verify-coach.ts && node --experimental-strip-types scripts/verify-challenges.ts && node --experimental-strip-types scripts/verify-chimera.ts && node --experimental-strip-types scripts/verify-chimera-document.ts && node --experimental-strip-types scripts/verify-video.ts && node --experimental-strip-types scripts/verify-candy.ts && node --experimental-strip-types scripts/verify-candy-lighting.ts && node scripts/verify-candy-bake.mjs && node --experimental-strip-types scripts/export-candy-layout.mjs --check && node --experimental-strip-types scripts/verify-town.ts && node --experimental-strip-types scripts/export-town-layout.mjs --check && node --experimental-strip-types scripts/verify-town-bake.mjs && node --experimental-strip-types scripts/verify-town-eco.ts && node --experimental-strip-types scripts/verify-daylight.ts && node --experimental-strip-types scripts/export-town-art.mjs --check && node --experimental-strip-types scripts/verify-town-art.ts && node scripts/verify-town-art-asset.mjs
+
+verify-village-schedule: 1488 assertions passed
+{"kind":"village-navigation","assertions":2867,"simulatedSeconds":60,"maxWet":0,"distance":{"villager-guimauve":1.543120509925475,"villager-praline":0.48974080507132606,"villager-berlingot":0.3175118668982184}}
+verify-village-items: 26 assertions passed
+verify-village-store: 19 assertions passed
+verify-glass-lite: 6 assertions passed
+{"kind":"share-link","assertions":14,"characters":1092,"encodeMs":30.104041999999993,"decodeMs":30.44270800000004,"requests":0}
+verify-share-sheet: 10 assertions passed
+verify-announcer: 8 assertions passed
+verify-sdf: ok
+verify-glyphs: continuity at all rounding settings, open counters, ellipse error 0.00292, GPU budget 1280/2048 passed
+verify-topology: ok
+verify-bricks: ok (stable resolution, old/new dirty regions, deletion, capacity rejection, deformation bounds)
+verify-bricks: compact allocation occupancy and slot reuse passed
+verify-physics: ok (repeat input, rest, surface contact, local fusion, runtime rupture, cooldown, modes, checkpoint, XPBD, bounce, crouch, swallow)
+verify-gel-touch: ok
+(node:39406) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+verify-input: ok (editor ownership, IME, repeats, deletion, selection, pointer identity, cancellation, dispose)
+verify-gestures: ok (admission=130 camera=2 end=131)
+verify-explore: 68 assertions passed
+verify-mascot-control: 42 assertions passed
+App contracts: 149 assertions passed.
+verify-floor-seating: 183 assertions passed
+verify-mascot: serialization, history, duplication, queued movement, replay, surface attachment, expressions and removal passed
+mascot budgets {"coarseBricks":120,"fineBricks":"over 384-brick budget","skinBytes":227196,"skinTriangleVertices":18048}
+verify-mascot: parametric skin, normals, stable update and disposal passed
+verify-mascot: isolated/contact routing and thirty real grab/release cycles passed [ [32m'grab'[39m, [32m'lift'[39m, [32m'fall'[39m, [32m'impact'[39m, [32m'joy'[39m ]
+verify-mascot: face invalidation, blink, gaze, cage and differential projection passed {
+  blinkDelta: [33m0.006698582321405411[39m,
+  reducedDelta: [33m0.006689548492431641[39m
+}
+verify-mascot: resting breath and idle glances passed { breath: [33m0.036[39m, glances: [33m12[39m }
+verify-mascot: mood worn by the material passed { happyTint: [33m1.207[39m, sleepySag: [33m0.026[39m }
+verify-mascot: swallowed letters passed
+verify-expression: board, priority, independence, blink, pause, rewind, walk look and mouth clamp passed
+verify-expression: boop, cuddle and tickle passed
+verify-bubbles: rest stability, interior, quality, two mascots, eight-mascot leak cycle and disposal passed
+verify-inclusions: ok
+verify-services: metrics, fixtures, render quality, comparison, recording, replay and frame export passed
+verify-lab: deterministic 6604 particles, conservative MLS weights, exact scatter/gather oracle, numeric budgets and domain validation passed; GPU shader/runtime qualification is separate
+verify-capture: ok (ZIP parser, CRC, local/central offsets, names, manifest, capacity, abort race, capture dimensions and cleanup)
+UI state: 26 assertions passed.
+[jelly-ui] reportOcclusion absent. Codex : passer à mountChrome un callback (rects CSS viewport : x, y, width, height, id) pour cadrer autour des surfaces visibles. Le shell ne déplace pas la caméra.
+UI shell: 47 assertions passed.
+UI toolbar: 42 assertions passed.
+verify-ui-decor: 36 assertions passed
+UI material: 22 assertions passed.
+verify-ui-recipes: 56 assertions passed
+verify-ui-color: 13 assertions passed
+verify-ui-light: 40 assertions passed
+verify-ui-engine: 50 assertions passed
+verify-ui-compare: 29 assertions passed
+verify-ui-scenes: 96 assertions passed
+UI a11y: 48 assertions passed.
+verify-ui-help: 49 assertions passed
+verify-ui-text: 33 assertions passed
+verify-ui-selection: 39 assertions passed
+verify-ui-save: 39 assertions passed
+verify-ui-library: 62 assertions passed
+verify-ui-export: 41 assertions passed
+verify-ui-animation: 42 assertions passed
+verify-ui-expression: 62 assertions passed
+verify-engine: ok (real hybrid checkpoints, gesture commit/undo/redo, release momentum, bounce undo, slider history, reset, ID restoration and rollback)
+verify-gpu-lifecycle: 20 alternating real engine cycles with real Three r185 RenderObjects, Bindings and shadow-first disposal; native handles, uniforms, shared groups, material listeners, strong registries and indirect attributes released exactly once; unrelated passes preserved (device doubled, no GPU timing claim)
+verify-gpu-lifecycle: refinement passes, stable idle, empty transition and capacity rollback passed
+verify-gpu-lifecycle: fifty basin cycles reuse free-bubble resources; shared ownership and disposal passed (CPU resource events)
+verify-deferred: 13 assertions passed
+Replay document commands: 37 assertions passed.
+verify-authoring: 56 assertions passed
+verify-ui-mascot: 27 assertions passed
+(node:41981) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)

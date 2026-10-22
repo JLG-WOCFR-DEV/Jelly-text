@@ -1,0 +1,53 @@
+Thu Oct 22 20:45:39 CEST 2026
+12 running · 38 problems · 61 completed · 123 stopped
+
+● Flame Lab Volume/dev                                                                                                           :5199
+● Jelly Text/dev                                                                                                                 :5273
+● Water2D/dev                                                                                                                    :4186
+● Open World Editor/dev                                                                                                          :3011
+● Temporary//Users/legoussejerome/.local/bin/codex exec -C /Volumes/Dev/Code/Water2D-wt/p16-render                               no port
+● Temporary//Users/legoussejerome/.local/bin/codex exec -C /Volumes/Dev/Code/Water2D-wt/p16-challenges                           no port
+● Temporary/npx vite --port 4198                                                                                                 no port
+● Temporary/npx vite --port 4197                                                                                                 no port
+✕ Temporary/C14 check                                                                                                            no port  failed — Exited with code 1
+● Temporary/jelly-codex-017                                                                                                      :5286
+● Temporary//Users/legoussejerome/.local/bin/codex exec -C /Volumes/Dev/Code/Jelly-text-codex-017                                no port
+✕ Temporary/C2b server E2E                                                                                                       no port  failed — Exited with code 1
+✕ Temporary/mkdir -p output/p16a/fields-state &&                                                                                 no port  failed — Exited with code 1
+✕ Temporary/C14 measured acceptance retry                                                                                        no port  failed — Exited with code 1
+✕ Temporary/C2b local section E2E isolated artifacts                                                                             no port  failed — Exited with code 1
+✕ Temporary/C14 measured acceptance final 1                                                                                      no port  failed — Exited with code 1
+✕ Temporary/node scripts/challenge-campaign.mjs --modes rest,natural 2                                                           no port  failed — Timed out after 30m
+✕ Temporary/node scripts/challenge-campaign.mjs --modes minimal,full 2                                                           no port  failed — Timed out after 30m
+✕ Temporary/node scripts/challenge-campaign.mjs --counts 32768 2                                                                 no port  failed — Timed out after 30m
+✕ Temporary/python3 output/p16a/edge.py output/p16a/edge-floor-color/ondes-faraday-default-tick240.png                           no port  failed — Exited with code 1
+✕ Temporary/C0 focused Studio tests                                                                                              no port  failed — Exited with code 1
+✕ Temporary/python3 output/p16a/pace-quiet.py                                                                                    no port  failed — Timed out after 30m
+✕ Temporary/node scripts/review-village-items.mjs http://127.0.0.1:5286/ docs/verification/village-V1-2026-10-22/chrome          no port  failed — Exited with code 1
+✕ Temporary/node scripts/review-village-items.mjs http://127.0.0.1:5286/ docs/verification/village-V1-2026-10-22/chrome-reprise  no port  failed — Exited with code 1
+✕ Temporary/node output/p16a/retry.mjs node scripts/liquid-image-check.mjs 4                                                     no port  failed — Exited with code 1
+✕ Temporary/node scripts/review-village-items.mjs http://127.0.0.1:5286/ docs/verification/village-V1-2026-10-22/chrome-final    no port  failed — Exited with code 1
+✕ Temporary/node output/p16a/retry.mjs node output/p16a/paired.mjs 11                                                            no port  failed — Exited with code 1
+✕ Temporary/C2b final check                                                                                                      no port  failed — Exited with code 1
+✕ Temporary/node scripts/review-village-items.mjs http://127.0.0.1:5286/ docs/verification/village-V1-2026-10-22/chrome-jet      no port  failed — Exited with code 1
+✕ Temporary/python3 output/p16a/setup-thin.py && node                                                                            no port  failed — Exited with code 1
+✕ Temporary/node --experimental-strip-types scripts/verify-village-nav.ts >                                                      no port  failed — Exited with code 1
+✕ Temporary/node scripts/review-village-residents.mjs http://127.0.0.1:5286/ docs/verification/village-V2-2026-10-22/chrome      no port  failed — Exited with code 1
+✕ Temporary/node scripts/challenge-campaign.mjs --modes rest,natural 3                                                           no port  failed — Exited with code 1
+✕ Temporary/node scripts/challenge-campaign.mjs --modes minimal,full 3                                                           no port  failed — Exited with code 1
+✕ Temporary/node scripts/challenge-campaign.mjs --counts 32768 3                                                                 no port  failed — Exited with code 1
+● Temporary/node output/p16a/cost.mjs --reference /output/p16a/fields-state 2                                                    no port
+✕ Temporary/C2b isolated server E2E replay                                                                                       no port  failed — Exited with code 1
+✕ Temporary/c9 typography browser delivery                                                                                       no port  failed — Exited with code 1
+✕ Temporary/npm run check > 8                                                                                                    no port  failed — Exited with code 1
+✕ Temporary/node scripts/challenge-campaign.mjs --counts 32768 4                                                                 no port  failed — Exited with code 1
+✕ Temporary/C2b investigate server undo                                                                                          no port  failed — Exited with code 1
+✕ Temporary/python3 output/p16a/setup-smoke.py && node                                                                           no port  failed — Exited with code 1
+✕ Temporary/v10 brochure                                                                                                         no port  failed — Exited with code 1
+✕ Temporary/node --experimental-strip-types scripts/verify-village-nav.ts > 3                                                    no port  failed — Exited with code 1
+✕ Temporary/C2b base 8dbbae9e undo characterization                                                                              no port  failed — Exited with code 1
+✕ Temporary/node scripts/challenge-campaign.mjs --counts 65536                                                                   no port  failed — Exited with code 1
+✕ Temporary/C12b API preflight tests                                                                                             no port  failed — Exited with code 1
+✕ Temporary/C2b base undo with workspace dependencies                                                                            no port  failed — Exited with code 1
+✕ Temporary/C12b full check                                                                                                      no port  failed — Exited with code 1
+● Temporary/C12b server E2E retry                                                                                                no port

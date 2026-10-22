@@ -1,0 +1,41 @@
+import {NavGrid,type Point} from "../village/navgrid.ts";
+import {hash} from "../village/clock.ts";
+import type {SceneDocument} from "../app/types.ts";
+import type {JellyBody} from "../physics/world.ts";
+import {TOWN,TOWN_SCALE as K} from "../physics/town-layout.ts";
+type Journey={route:Point[];goal:number;pause:number;check:number;last:Point;stuck:number;failures:number};
+/** Patrols never replace a resident's authored doorstep when another character finishes playing. */
+export function villageAuthoringPositions<T extends {id:string}>(doc:Readonly<SceneDocument>,positions:readonly T[],controlled:string|null=null):T[]{
+  return positions.filter(p=>p.id===controlled||!doc.objects.find(o=>o.id===p.id)?.villager);
+}
+/** Only commands the existing mascot motor. Physics and surface ownership stay in the engines. */
+export class VillageDriver {
+  recoveries=0;
+  readonly nav:NavGrid;
+  private journeys=new Map<string,Journey>();
+  constructor(doc:Readonly<SceneDocument>){this.nav=new NavGrid(doc);}
+  step(doc:Readonly<SceneDocument>,bodyOf:(id:string)=>JellyBody|null,seconds:number,time:number,day:string,live:boolean,controlled:number|null,held:number|null,stopped:ReadonlySet<string>=new Set()):void{
+    for(const object of doc.objects){
+      if(!object.villager)continue;const body=bodyOf(object.id);if(!body)continue;
+      if(body.id===controlled||body.id===held||object.graftedTo)continue;
+      if(!live||stopped.has(object.id)){body.control={x:0,z:0,jump:false,running:false};continue;}
+      let j=this.journeys.get(object.id);
+      if(!j){j={route:[],goal:-1,pause:1,check:0,last:{x:body.px,z:body.pz},stuck:0,failures:0};this.journeys.set(object.id,j);}
+      j.pause=Math.max(0,j.pause-seconds);
+      if(j.pause>0){body.control={x:0,z:0,jump:false,running:false};continue;}
+      const destination=(hash(`${day}:${object.id}`)+Math.floor(time/30))%4;
+      if(j.goal!==destination||!j.route.length){
+        const goals=[{x:(TOWN.plaza.x+.15)*K,z:(TOWN.plaza.z+.12)*K},{x:-.36*K,z:-.32*K},{x:.49*K,z:-.30*K},{x:object.position[0],z:object.position[2]}];
+        j.route=this.nav.path({x:body.px,z:body.pz},goals[destination]!);j.goal=destination;
+      }
+      while(j.route.length&&Math.hypot(j.route[0]!.x-body.px,j.route[0]!.z-body.pz)<.008)j.route.shift();
+      const target=j.route[0];
+      if(!target){j.pause=3;body.control={x:0,z:0,jump:false,running:false};continue;}
+      const dx=target.x-body.px,dz=target.z-body.pz,n=Math.hypot(dx,dz);
+      body.control={x:dx/n*.45,z:dz/n*.45,jump:false,running:false};body.asleep=false;
+      j.check+=seconds;
+      if(j.check>=.5){const moving=Math.hypot(body.px-j.last.x,body.pz-j.last.z)>=.004;j.stuck=moving?0:j.stuck+j.check;if(moving)j.failures=0;j.check=0;j.last={x:body.px,z:body.pz};}
+      if(j.stuck>2){j.stuck=0;j.route=[];j.failures++;body.control.jump=true;if(j.failures>=3){const safe=this.nav.nearest({x:body.px,z:body.pz});body.px=safe.x;body.pz=safe.z;body.py=TOWN.base.top*K+.045;body.vx=body.vy=body.vz=0;j.failures=0;this.recoveries++;}}
+    }
+  }
+}

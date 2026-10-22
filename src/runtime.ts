@@ -34,6 +34,8 @@ import { villageStore } from "./services/village.ts";
 import { mountVillage } from "./ui/village.ts";
 import {dailyPickups, collect, countItem, itemName, takeItem, dryPoint, ITEMS, type Pickup, type ItemId} from "./village/items.ts";
 import {VillagePickups} from "./graphics/village-pickups.ts";
+import {outsideResidents} from "./village/schedule.ts";
+import {VillageDriver,villageAuthoringPositions} from "./runtime/village-driver.ts";
 import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
 import { PlayInput } from "./input.ts";
 import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
@@ -233,8 +235,38 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     village.change(s=>{s.pockets=next;});loosePickups.push({id:`drop-${++dropSequence}`,item:item as ItemId,x:body.px,z:body.pz});
     ui?.announce(`${itemName(item)} posé au sol.`);
   };
-  // Until the driver admits residents outside, all six stay at home, unsimulated.
-  const villageProjection = (doc: Readonly<SceneDocument>): Readonly<SceneDocument> => doc.floor === "town" ? {...doc, objects: doc.objects.filter(o => !o.villager)} : doc;
+  let projectedDocument:Readonly<SceneDocument>|null=null,villageSuspended=false;
+  let villageDriver:VillageDriver|null=null,navStamp="";
+  const lastVillageWalk=new Map<number,number>();
+  const villageProjection = (doc: Readonly<SceneDocument>): Readonly<SceneDocument> => {
+    if(doc.floor!=="town"||!doc.objects.some(o=>o.villager))return doc;
+    const s=village.snapshot,eco=resolvedQuality(doc.quality,quality.getSettings())==="eco";
+    const hour=villageHour(doc.light.hour,s.realTime,liveCompanion(),new Date())??15;
+    const wanted=liveCompanion()&&!villageSuspended?outsideResidents(s.day,hour,eco):[];
+    const controlled=input.mode==="explore"?explorer.objectId():null;
+    const residents=doc.objects.filter(o=>o.villager),first=residents.find(o=>o.id===controlled);
+    const admitted=new Set([...(first?[first]:[]),...residents.filter(o=>o.id!==controlled&&wanted.includes(o.villager!))].slice(0,eco?2:3).map(o=>o.id));
+    return {...doc,objects:doc.objects.filter(o=>!o.villager||admitted.has(o.id))};
+  };
+  const syncVillagePresence=()=>{
+    if(!host.hybrid||!inVillage()||!liveCompanion())return;
+    const next=villageProjection(liveDocument),actual=host.hybrid.world.bodies.map(b=>host.objectId(b.id)).sort().join(),wanted=next.objects.filter(o=>!o.prop).map(o=>o.id).sort().join();
+    if(actual!==wanted){host.hybrid.applyDocument(next,projectedDocument??next);projectedDocument=next;}
+  };
+  const driveVillage=(seconds:number)=>{
+    if(!host.hybrid||!inVillage())return;
+    const stamp=JSON.stringify(liveDocument.objects.filter(o=>o.prop||o.char!=="blob"));
+    if(!villageDriver||stamp!==navStamp){villageDriver=new VillageDriver(liveDocument);navStamp=stamp;}
+    const bodyOf=(id:string)=>host.hybrid!.world.bodies.find(b=>host.objectId(b.id)===id)??null;
+    const grafted=new Set(host.hybrid.grafts().flatMap(g=>[g.id,g.host]));
+    villageDriver.step(liveDocument,bodyOf,seconds,simTime,village.snapshot.day,liveCompanion()&&!villageUi?.isOpen(),input.mode==="explore"?explorer.mascotBody()?.id??null:null,input.grab?.bodyId??null,grafted);
+    if(liveCompanion())for(const o of liveDocument.objects.filter(o=>o.villager)){
+      const b=bodyOf(o.id);if(!b)continue;
+      if(b.control&&Math.hypot(b.control.x,b.control.z)>.1&&simTime-(lastVillageWalk.get(b.id)??-10)>10){moods.stimulate(b.id,{type:"poke"});lastVillageWalk.set(b.id,simTime);}
+      const player=explorer.mascotBody(),key=`hello:${o.villager}`;
+      if(player&&player.id!==b.id&&Math.hypot(player.px-b.px,player.pz-b.pz)<.22&&!village.snapshot.daily[key]){welcomes.set(b.id,{kind:welcomes.get(b.id)?.kind??"hello",start:cueTime});village.change(s=>{s.daily[key]=1;});}
+    }
+  };
   let realLightStamp = "";
   let operation:AbortController|null=null,recording:GestureRecorder<SceneDocument>|null=null,clip:RecordedClip<SceneDocument>|null=null;
   let recordingTimeline=new RecordingTimeline();
@@ -248,7 +280,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     app:()=>app,ui:()=>ui,document:()=>liveDocument,reduced:()=>reducedQuery.matches,
     recording:()=>!!recording,record:intent=>record(intent),
     entered:()=>{companion.entered();paused=false;simulationError=null;app.reportSimulation({paused:false,status:"running",error:null});}});
-  const chimera=createChimeraSync({host,app:()=>app,live:liveCompanion,exploring:()=>input.mode==="explore",gesturing:()=>!!gesture,progress:text=>ui?.setProgress(text)});
+  const chimera=createChimeraSync({host:{get hybrid(){const h=host.hybrid;return h?{positions:()=>villageAuthoringPositions(liveDocument,h.positions(),explorer.objectId()??grabObject),grafts:()=>h.grafts()}:null;}},app:()=>app,live:liveCompanion,exploring:()=>input.mode==="explore",gesturing:()=>!!gesture,progress:text=>ui?.setProgress(text)});
   const companion=createCompanionSession({host,ui:()=>ui,document:()=>liveDocument,live:liveCompanion,
     playing:()=>playing,operating:()=>!!operation,exploring:()=>input.mode==="explore",reduced:()=>reducedQuery.matches,
     mascotBody:explorer.mascotBody,transaction:()=>app.getState().presentation.transaction?.id??"",
@@ -295,7 +327,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }
     caustics.invalidate();
   };
-  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await ensureDecor(doc.floor);await host.prepare(villageProjection(doc));simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();companion.resetWaterSound();moodTime=0;replay.reset();applyPresentation(doc);caustics.updateBounds(host.bounds());canvasDiagnostics.reset();};
+  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await ensureDecor(doc.floor);const projected=villageProjection(doc);await host.prepare(projected);projectedDocument=projected;simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();companion.resetWaterSound();moodTime=0;replay.reset();applyPresentation(doc);caustics.updateBounds(host.bounds());canvasDiagnostics.reset();};
   const beginGpuFrame=(timestamp:number):void=>{measuredTimestamp=timestamp;beginDiagnosticGpuFrame(host,measuredTimestamp,collector,benchmarkGpuListener);};
   const render=(cpu:StageDurations={}):void=>{
     const reduced=reducedQuery.matches;
@@ -310,6 +342,10 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     villagePickups.group.visible=inVillage&&liveCompanion();
     const pickups=inVillage&&liveCompanion()?groundPickups():[];villagePickups.update(pickups,simTime,reduced);
     renderer.domElement.dataset.villagePickups=String(pickups.length);
+    const residents=liveDocument.objects.filter(o=>o.villager&&host.physicalId(o.id)!==null);
+    renderer.domElement.dataset.villageOutside=String(residents.length);
+    renderer.domElement.dataset.simulatedBodies=String(host.hybrid?.world.bodies.length??0);
+    renderer.domElement.dataset.villagers=JSON.stringify(residents.map(o=>{const b=host.hybrid!.world.bodies.find(b=>b.id===host.physicalId(o.id))!;return {id:o.villager,x:b.px,y:b.py,z:b.pz};}));
     const target=pickupTarget();ui?.setVillageAction(inVillage?target?"Ramasser":"Action":null);
     if(target){const screen=new THREE.Vector3(target.x,TOWN.base.top*TOWN_SCALE+.05,target.z).project(camera),box=renderer.domElement.getBoundingClientRect();villageUi?.target(`Ramasser · ${itemName(target.item)}`,box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.target(null);
     if(host.hybrid&&host.hybrid.world.onBodyEvent!==onBodyEvent)host.hybrid.world.onBodyEvent=onBodyEvent;
@@ -455,7 +491,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         await ensureDecor(next.floor);
         // A fresh welcome layout must not carry transient letter contacts from the previous decor.
         if(command.type==="setFloor"&&isWelcomeDocument(next))await host.prepare(villageProjection(next));
-        else await host.apply(command,villageProjection(next),villageProjection(previous));
+        else {const projected=villageProjection(next);await host.apply(command,projected,projectedDocument??villageProjection(previous));projectedDocument=projected;}
         if(["addText","addBlob","applyText"].includes(command.type)){
           host.refresh();
           await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
@@ -509,7 +545,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         if(command.type==="exportImage")return success(await runExclusive("Export de l’image…",async signal=>{const {capturePng,exportDimensions}=await import("./graphics/capture.ts");const {width,height}=exportDimensions(command.size,command.ratio);return {blob:await capturePng(renderer,camera,()=>render(),width,height,signal),filename:`jelly-${command.size}.png`};},true));
         if(command.type==="startRecording"){
           if(recording||playing)return fail("Arrête la lecture ou l’enregistrement en cours.");
-          manual=true;try{await prepare(liveDocument);}finally{manual=false;last=performance.now();}recording=new GestureRecorder(structuredClone(liveDocument));recordingTimeline=new RecordingTimeline();explorer.resetRecording();paused=false;ui?.setProgress("Enregistrement · 0 s");return success();
+          villageSuspended=true;manual=true;try{await prepare(liveDocument);}finally{villageSuspended=false;manual=false;last=performance.now();}recording=new GestureRecorder(structuredClone(liveDocument));recordingTimeline=new RecordingTimeline();explorer.resetRecording();paused=false;ui?.setProgress("Enregistrement · 0 s");return success();
         }
         if(command.type==="stopRecording"){
           if(!recording)return fail("Aucun enregistrement en cours.");explorer.flushRecordedWalk();clip=recording.finish(recordingTimeline.elapsedMs);recording=null;ui?.setProgress("");return success({clip});
@@ -781,11 +817,12 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       // the engine already discards excess real time.
       const stalled=dt>.5&&!bootHitch;
       if(collectDiagnostics)beginGpuFrame(now);
+      syncVillagePresence();
       if(playing&&replay.hasTransport()&&clip){liveTouch=null;clearStroke();if(await replay.advanceTransport(dt,clip)){playing=false;paused=true;}}
       else if(!paused&&!stalled)measureCPU(cpu,"physics",()=>{
         const grab=input.mode==="explore"?null:input.grab;
         liveTouch=currentTouch();
-        if(host.hybrid)simulation=host.hybrid.stepInteractive(dt,grab,input.mode==="explore"?explorer.applyIntent:undefined,liveTouch);
+        if(host.hybrid)simulation=host.hybrid.stepInteractive(dt,grab,seconds=>{driveVillage(seconds);if(input.mode==="explore"){if(villageUi?.isOpen()){exploreKeys.clear();const b=explorer.mascotBody();if(b)b.control={x:0,z:0,jump:false,running:false};}else explorer.applyIntent();}},liveTouch);
         else {liveTouch=null;clearStroke();host.step(dt,grab);}
         const acceptedDt=simulation?.acceptedSeconds??dt;
         simTime+=acceptedDt;if(recording)recordingTimeline.advance(acceptedDt);
