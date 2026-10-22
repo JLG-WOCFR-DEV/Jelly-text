@@ -4,6 +4,7 @@ import { hasBasin } from "../app/floor.ts";
 import { DAY_MOMENTS, formatHour } from "../graphics/daylight.ts";
 import { bindSceneIsolation, createButton, createIconButton, el, setControlName } from "./controls.ts";
 import { createParameterSlider } from "./slider.ts";
+import { villageStore } from "../services/village.ts";
 
 export type DecorPopoverOptions = {
   run: (command: AppCommand) => Promise<CommandResult>;
@@ -140,7 +141,11 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
   hour.element.dataset.testid = "decor-hour";
 
   const placeLabel = el("p", "add-section-label", "Lieu");
+  const realLabel = el("label", "control-field"), real = el("input"); real.type = "checkbox"; real.dataset.testid = "village-real-time";
+  realLabel.append(real, el("span", undefined, "Heure réelle"));
+  real.addEventListener("change", () => villageStore().change(s => {s.realTime = real.checked;}));
   panel.append(head, placeLabel, places, el("p", "add-section-label", "Heure"), moments, hour.element,
+    realLabel,
     el("p", "control-hint", "La nuit, la Mini-ville s’illumine de rose et de turquoise, et des grappes de lucioles se promènent près des arbres et de l’eau."));
 
   const isOpen = (from?: HTMLElement) => !panel.hidden && (!from || trigger === from);
@@ -192,6 +197,8 @@ export function mountDecorPopover(app: JellyApp, options: DecorPopoverOptions): 
       button.disabled = !floorOn || (hasBasin(value) && state.document.engine !== "hybrid");
     }
     const chosen = state.document.light.hour;
+    realLabel.hidden = state.document.floor !== "town" || !state.document.objects.some(o => o.villager);
+    if (!realLabel.hidden) real.checked = villageStore().snapshot.realTime;
     for (const [i, button] of momentButtons.entries()) {
       const current = chosen !== undefined && Math.abs(chosen - DAY_MOMENTS[i]!.hour) < .01;
       button.setAttribute("aria-checked", String(current)); button.classList.toggle("is-current", current);

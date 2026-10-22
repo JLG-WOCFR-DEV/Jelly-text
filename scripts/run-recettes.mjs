@@ -6,13 +6,14 @@ import {recipeOutput} from './recipe-output.mjs';
 
 const sets = {
   salon: ['ergonomie', 'play-first', 'salon-basin', 'chimere', 'duo-chimera', 'video-chimera'],
+  village: ['village'],
   ville: ['ville', 'town-challenges', 'riviere'],
 };
 const args = process.argv.slice(2), base = new URL(args.shift() ?? 'http://127.0.0.1:5284/');
 const setIndex = args.indexOf('--set'), set = setIndex < 0 ? 'tout' : args[setIndex + 1];
 const outIndex = args.indexOf('--out');
 const out = outIndex < 0 ? recipeOutput('') : resolve(args[outIndex + 1]);
-const subjects = set === 'tout' ? [...sets.salon, ...sets.ville] : sets[set];
+const subjects = set === 'tout' ? [...sets.salon, ...sets.ville, ...sets.village] : sets[set];
 if (!subjects) throw new Error(`Ensemble inconnu : ${set}`);
 await mkdir(out, {recursive: true});
 const report = {base: base.href, set, out, started: new Date().toISOString(), results: []};

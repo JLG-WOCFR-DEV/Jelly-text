@@ -7,6 +7,7 @@ import { MAX_EATEN, type EatenLetter, type Graft, type GraftSeat, type GeometryP
 import { DEFAULT_MASCOT_SHAPE, MASCOT_SHAPES, isMascotShape } from "../sdf/mascot-shapes.ts";
 import { TOWN, TOWN_SCALE } from "../physics/town-layout.ts";
 import { CANDY } from "../physics/candy-layout.ts";
+import { VILLAGERS, isVillagerId } from "../village/residents.ts";
 
 export const MAX_SCENE_OBJECTS = 128;
 export const MAX_TEXT_LENGTH = 4096;
@@ -77,6 +78,20 @@ export function parseText(raw: unknown): { text: string; unsupported: string[] }
     else text += normalized;
   }
   return { text, unsupported: [...new Set(unsupported)] };
+}
+
+/** Authored residents remain in the composition; runtime presence is a separate projection. */
+export function createVillageDocument(): SceneDocument {
+  const doc = createWelcomeDocument(); doc.name = "Mon village bonbon"; doc.fusionMode = "off";
+  doc.objects[0]!.flavor = "blueberry";
+  for (const resident of VILLAGERS) {
+    const house = TOWN.buildings.find(b => b.id === resident.house)!;
+    const gate = TOWN.fences.find(f => f.house === resident.house);
+    doc.objects.push({...clone(doc.objects[0]!), id: `villager-${resident.id}`, companionId: `village-${resident.id}`, villager: resident.id,
+      mascotShape: resident.shape, flavor: resident.flavor,
+      position: [(gate?.gateX ?? house.x) * TOWN_SCALE, TOWN.base.top * TOWN_SCALE + .045, (house.z + house.d / 2 + .036) * TOWN_SCALE]});
+  }
+  return doc;
 }
 
 export function allocateObjectId(document: SceneDocument): string {
@@ -167,6 +182,7 @@ export function validateScene(input: unknown): SceneDocument {
     }) : undefined;
     if (object.prop !== undefined && (object.prop !== "block" && object.prop !== "ramp" && object.prop !== "post" || char !== "blob" || object.mascot)) throw new Error("Un obstacle doit être un bloc, une rampe ou un poteau distincts de la gelée.");
     if (object.companionId !== undefined && (!object.mascot || typeof object.companionId !== "string" || !/^[a-zA-Z0-9_-]{1,96}$/.test(object.companionId))) throw new Error("Identité de mascotte invalide.");
+    if (object.villager !== undefined && (!object.mascot || !isVillagerId(object.villager))) throw new Error("Habitant invalide.");
     // Legacy scenes acquire an identity once, then carry it through edits and
     // save/load. No random generator or wall clock enters command replays.
     const companionId = object.mascot ? object.companionId ?? legacyCompanionId(raw, id) : undefined;
@@ -175,6 +191,7 @@ export function validateScene(input: unknown): SceneDocument {
     return { id, char, flavor: choice(object.flavor, FLAVOR_ORDER, "Couleur"), recipeId: choice(object.recipeId, recipeIds, "Recette"),
       ...(object.mascot ? { mascot: true as const } : {}),
       ...(companionId ? { companionId } : {}),
+      ...(isVillagerId(object.villager) ? {villager: object.villager} : {}),
       ...(object.mascotShape !== undefined ? { mascotShape: choice(object.mascotShape, MASCOT_SHAPES.map(shape => shape.id), "Forme de mascotte") } : {}),
       ...(eaten?.length ? { eaten } : {}),
       ...(object.prop === "block" || object.prop === "ramp" || object.prop === "post" ? { prop: object.prop } : {}),

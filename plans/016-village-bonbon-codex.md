@@ -195,7 +195,7 @@ Dragée partage la forme du joueur, mais pas sa couleur : le joueur reste le fan
 
 | Lot | État | Commit | Recette |
 | --- | --- | --- | --- |
-| V0 — Fondations | À faire | | |
+| V0 — Fondations | Livré : sauvegarde, horloge et accueil, Chrome et CPU verts | ce commit | [V0](../docs/verification/village-V0-2026-10-22/README.md) |
 | V1 — Action, ramassage, poches | À faire | | |
 | V2 — Habitants | À faire | | |
 | V3 — Parler, offrir, se lier | À faire | | |

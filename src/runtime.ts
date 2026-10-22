@@ -28,6 +28,10 @@ import { createComposite } from "./graphics/composite.ts";
 import { CausticField } from "./graphics/caustics.ts";
 import { SceneLighting } from "./graphics/lighting.ts";
 import { daylight } from "./graphics/daylight.ts";
+import { createVillageDocument } from "./app/scene.ts";
+import { villageHour } from "./village/clock.ts";
+import { villageStore } from "./services/village.ts";
+import { mountVillage } from "./ui/village.ts";
 import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
 import { PlayInput } from "./input.ts";
 import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
@@ -35,7 +39,7 @@ import { bounceTargetIds, movedPosition, restingHeight } from "./object-gestures
 import { sceneSolids } from "./physics/scene-solids.ts";
 import { vibrateExplore } from "./ui/explore-pad.ts";
 import { mountChrome } from "./ui/chrome.ts";
-import { createWelcomeDocument, createJellyApp, captureRecordedCommand, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
+import { createJellyApp, captureRecordedCommand, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
 import { glassMode } from "./services/glass-mode.ts";
 import { AdaptiveQualityController, resolvedQuality } from "./services/quality.ts";
 import { DiagnosticsCollector, diagnosticsEnabled, measureCPU, type FrameMeasurement, type StageDurations } from "./diagnostics/metrics.ts";
@@ -75,7 +79,7 @@ const success=(data?:unknown):CommandResult=>({ok:true,data});
 const fail=(message:string):CommandResult=>({ok:false,code:"recoverable-error",message});
 
 type Checkpoint={engine:EngineCheckpoint;paused:boolean;time:number;moods:ReturnType<MoodTracker["snapshot"]>};
-export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onStage:(message:string)=>void,onFatal:(error:Error,document?:SceneDocument)=>void,initialDocument:SceneDocument=createWelcomeDocument()):Promise<()=>void>{
+export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onStage:(message:string)=>void,onFatal:(error:Error,document?:SceneDocument)=>void,initialDocument:SceneDocument=createVillageDocument()):Promise<()=>void>{
   let running=true,disposed=false,paused=false,simTime=0,manual=false,hidden=document.hidden;
   let simulationError:string|null=null;
   let fatalHandler=(error:Error)=>onFatal(error);
@@ -198,6 +202,11 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     return surfaceTouch({bodies,hover,press:held?{bodyId:held.id,x:held.x,y:held.y,z:held.z}:null,right,up,reduced:reducedQuery.matches,imprint:true,stroke});
   };
   let liveDocument:Readonly<SceneDocument>=initialDocument;
+  const village = villageStore(); village.flush();
+  let villageUi: ReturnType<typeof mountVillage> | null = null;
+  // Until the driver admits residents outside, all six stay at home, unsimulated.
+  const villageProjection = (doc: Readonly<SceneDocument>): Readonly<SceneDocument> => doc.floor === "town" ? {...doc, objects: doc.objects.filter(o => !o.villager)} : doc;
+  let realLightStamp = "";
   let operation:AbortController|null=null,recording:GestureRecorder<SceneDocument>|null=null,clip:RecordedClip<SceneDocument>|null=null;
   let recordingTimeline=new RecordingTimeline();
   let playing=false,framePending=false;
@@ -257,10 +266,18 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }
     caustics.invalidate();
   };
-  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await ensureDecor(doc.floor);await host.prepare(doc);simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();companion.resetWaterSound();moodTime=0;replay.reset();applyPresentation(doc);caustics.updateBounds(host.bounds());canvasDiagnostics.reset();};
+  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await ensureDecor(doc.floor);await host.prepare(villageProjection(doc));simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();companion.resetWaterSound();moodTime=0;replay.reset();applyPresentation(doc);caustics.updateBounds(host.bounds());canvasDiagnostics.reset();};
   const beginGpuFrame=(timestamp:number):void=>{measuredTimestamp=timestamp;beginDiagnosticGpuFrame(host,measuredTimestamp,collector,benchmarkGpuListener);};
   const render=(cpu:StageDurations={}):void=>{
     const reduced=reducedQuery.matches;
+    const inVillage=liveDocument.floor==="town"&&liveDocument.objects.some(o=>o.villager);
+    if (inVillage&&liveCompanion()) village.rollover();
+    villageUi?.render(liveDocument,liveCompanion());
+
+    const hour=villageHour(liveDocument.light.hour,inVillage&&village.snapshot.realTime,liveCompanion(),new Date());
+    const lightStamp=JSON.stringify([liveDocument.light,hour]);
+    if(lightStamp!==realLightStamp){realLightStamp=lightStamp;const light={...liveDocument.light,hour};lighting.apply(light);const day=daylight(hour);env.setDaylight(day);town.setDaylight(day);candy.setDaylight(day);}
+    renderer.domElement.dataset.villageHour=String(hour??"");
     if(host.hybrid&&host.hybrid.world.onBodyEvent!==onBodyEvent)host.hybrid.world.onBodyEvent=onBodyEvent;
     const raw=host.samples();
     if(liveCompanion()){
@@ -403,8 +420,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       try{
         await ensureDecor(next.floor);
         // A fresh welcome layout must not carry transient letter contacts from the previous decor.
-        if(command.type==="setFloor"&&isWelcomeDocument(next))await host.prepare(next);
-        else await host.apply(command,next,previous);
+        if(command.type==="setFloor"&&isWelcomeDocument(next))await host.prepare(villageProjection(next));
+        else await host.apply(command,villageProjection(next),villageProjection(previous));
         if(["addText","addBlob","applyText"].includes(command.type)){
           host.refresh();
           await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
@@ -580,6 +597,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       finally{if(!disposed)await app.dispatch({type:"openPanel",panel:"measurements"});}
     },
   });
+  villageUi = mountVillage(chromeRoot, village);
   input.setFieldSource(()=>host.samples(),()=>host.tethers(),()=>props.solids(liveDocument));
   const dispatch=(command:AppCommand)=>{void app.dispatch(command).then(result=>{if(!result.ok)ui?.setProgress(result.message);});};
   const queueMove=(command:AppCommand)=>{
@@ -699,11 +717,14 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const onCameraEnd=()=>{if(!manual&&!playing&&input.mode!=="explore"&&!input.ownsPointer()&&!gesture&&!app.getState().presentation.transaction)dispatch({type:"setCamera",position:camera.position.toArray(),target:input.controls.target.toArray()});};input.controls.addEventListener("end",onCameraEnd);
   const onVisibility=()=>{hidden=document.hidden;last=performance.now();quality.resetMeasurements();if(hidden){saveCompanions();exploreKeys.clear();input.escape();}};document.addEventListener("visibilitychange",onVisibility);
   window.addEventListener("pagehide",saveCompanions);
+  const saveVillage=()=>village.flush();window.addEventListener("pagehide",saveVillage);
   const onReduced=()=>{if(input.mode!=="explore")input.controls.enableDamping=!reducedQuery.matches;};reducedQuery.addEventListener("change",onReduced);
   function documentHidden(){return document.hidden;}
   const stop=()=>{
     if(disposed)return;
     saveCompanions();window.removeEventListener("pagehide",saveCompanions);
+    window.removeEventListener("pagehide",saveVillage);
+    villageUi?.dispose();
     disposed=true;running=false;operation?.abort();renderer.setAnimationLoop(null);document.removeEventListener("visibilitychange",onVisibility);reducedQuery.removeEventListener("change",onReduced);
     unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();candy.dispose();town.dispose();basin.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
   };

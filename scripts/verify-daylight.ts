@@ -1,6 +1,7 @@
 import { daylight, formatHour, DAY_MOMENTS } from "../src/graphics/daylight.ts";
 import { createMockApp, createWelcomeDocument, decodeScene, encodeScene } from "../src/app/index.ts";
 import { TOWN, TOWN_SCALE } from "../src/physics/town-layout.ts";
+import {villageHour} from "../src/village/clock.ts";
 
 let assertions = 0;
 function assert(ok: unknown, message: string): void { assertions++; if (!ok) throw new Error(message); }
@@ -47,4 +48,8 @@ for (const object of welcome.objects.slice(1)) {
   assert(r > f.radius && r < TOWN.plaza.radius, `${object.char} stands on the square around the fountain`);
 }
 assert(createWelcomeDocument("salon").floor === "salon", "?decor=salon opens the living room");
+const saved = encodeScene(welcome);
+assert(villageHour(welcome.light.hour, true, true, new Date(2026,9,22,10,32)) === 10 + 32/60, "village clock follows the local minute");
+assert(villageHour(welcome.light.hour, true, false, new Date(2026,9,22,10)) === 23, "recordings and exports use document time");
+assert(encodeScene(welcome) === saved, "real time never writes light.hour");
 console.log(`verify-daylight: ${assertions} assertions passed`);

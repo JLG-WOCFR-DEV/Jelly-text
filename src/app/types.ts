@@ -1,4 +1,5 @@
 import type { FlavorName } from "../flavors.ts";
+import type { VillagerId } from "../village/residents.ts";
 import type { MascotShape } from "../sdf/mascot-shapes.ts";
 export type { MascotShape } from "../sdf/mascot-shapes.ts";
 
@@ -42,6 +43,7 @@ export interface SceneObject {
   mascot?: true;
   /** Stable, deterministic identity; private visit history lives outside the scene. */
   companionId?: string;
+  villager?: VillagerId;
   mascotShape?: MascotShape;
   /** Mascot only: letters it has swallowed, oldest first, shown inside the gel. */
   eaten?: readonly EatenLetter[];
