@@ -16,7 +16,7 @@ const id = (value: unknown): value is string => typeof value === "string" && /^[
 const integer = (value: unknown, max: number): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= max;
 export function initialVillage(now: Date): VillageState {
   return {version: 1, day: dayKey(now), nuggets: 0, pockets: [], pending: [], collection: {}, friendship: Object.fromEntries(VILLAGERS.map(v => [v.id, 0])) as Record<VillagerId, number>,
-    requests: {}, recipes: ["bench"], mail: [], realTime: true, collected: [], daily: {}, lessReflex: false};
+    requests: {}, recipes: ["bench","rod","net","shovel"], mail: [], realTime: true, collected: [], daily: {}, lessReflex: false};
 }
 export function validateVillage(raw: unknown, now: Date): VillageState {
   if (!raw || typeof raw !== "object") return initialVillage(now);
@@ -30,7 +30,7 @@ export function validateVillage(raw: unknown, now: Date): VillageState {
   if (![v.recipes, v.collected ?? []].every(a => Array.isArray(a) && a.length <= 2000 && a.every(id))) throw new Error("Liste invalide.");
   if (!Array.isArray(v.mail) || v.mail.length > 60 || !v.mail.every(m => m && validDay(m.day) && typeof m.text === "string" && m.text.length <= 800 && typeof m.read === "boolean")) throw new Error("Courrier invalide.");
   return structuredClone({version: 1, day: v.day, nuggets: v.nuggets, pockets: v.pockets, pending:v.pending??[], collection: v.collection, friendship: v.friendship,
-    requests: v.requests, recipes: [...new Set(v.recipes)], mail: v.mail, realTime: v.realTime, collected: v.collected ?? [], daily: v.daily ?? {}, lessReflex: v.lessReflex === true});
+    requests: v.requests, recipes: [...new Set([...v.recipes,"rod","net","shovel"])], mail: v.mail, realTime: v.realTime, collected: v.collected ?? [], daily: v.daily ?? {}, lessReflex: v.lessReflex === true});
 }
 /** Browser services inject storage and time. No scene, DOM or renderer enters this owner. */
 export class VillageStore {

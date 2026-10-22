@@ -14,7 +14,10 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   const pockets = createButton("Poches", () => open("pockets")); pockets.dataset.testid="village-pockets";
   const book = createButton("Bonbonthèque", () => open("collection"));book.dataset.testid="village-collection";
   const mail=createButton("Courrier",()=>ports.mail?.());mail.dataset.testid="village-mail";
+  const reflex=el("input");reflex.type="checkbox";reflex.checked=store.snapshot.lessReflex;reflex.dataset.testid="village-less-reflex";reflex.addEventListener("change",()=>store.change(s=>{s.lessReflex=reflex.checked;}));
+  const reflexLabel=el("label","village-reflex");reflexLabel.append(reflex,document.createTextNode("Moins de réflexes"));
   element.append(date, nuggets, pockets, book, mail); root.append(element);
+  element.append(reflexLabel);
   const panel=el("section","village-panel"); panel.dataset.jellyUi="true";panel.dataset.testid="village-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Poches");panel.hidden=true;root.append(panel);
   const prompt=el("div","village-target");prompt.dataset.testid="village-target";prompt.hidden=true;root.append(prompt);
   let tab:"pockets"|"collection"|"custom"="pockets",returnFocus:HTMLElement|null=null;

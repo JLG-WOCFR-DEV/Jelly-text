@@ -48,6 +48,17 @@ export class TownLand {
   private eco = false;
   private readonly statueLight = new THREE.PointLight("#ffd66c", 0, 1.1, 2);
   private day: Daylight = daylight(undefined);
+  private shakeStart=-10;
+  private shaken:{attribute:THREE.BufferAttribute;base:Float32Array;indices:number[];dx:number;dz:number}[]=[];
+  shakeCanopy(index:number,time:number){
+    const tree=TOWN.trees[index];if(!tree||!this.decor)return;this.restoreCanopy();this.shakeStart=time;
+    this.decor.group.updateWorldMatrix(true,true);
+    this.decor.group.traverse(n=>{if(!(n instanceof THREE.Mesh)||![n.material].flat().some(m=>m.name==="Cotton candy"))return;const a=n.geometry.getAttribute("position") as THREE.BufferAttribute,base=new Float32Array(a.array),indices:number[]=[];
+      for(let i=0;i<a.count;i++){const p=n.localToWorld(new THREE.Vector3(a.getX(i),a.getY(i),a.getZ(i)));if(Math.hypot(p.x-tree[0]*TOWN_SCALE,p.z-tree[1]*TOWN_SCALE)<.12*TOWN_SCALE)indices.push(i);}
+      const origin=n.worldToLocal(new THREE.Vector3()),delta=n.worldToLocal(new THREE.Vector3(.004,0,.002)).sub(origin);if(indices.length)this.shaken.push({attribute:a,base,indices,dx:delta.x,dz:delta.z});
+    });
+  }
+  private restoreCanopy(){for(const s of this.shaken){for(const i of s.indices)s.attribute.setXYZ(i,s.base[i*3]!,s.base[i*3+1]!,s.base[i*3+2]!);s.attribute.needsUpdate=true;}this.shaken=[];}
 
   constructor(url: string, baked: { lightmap?: string; nightLightmap?: string; details?: string; probes?: () => Promise<ProbeData> } = {}, onLoaded: () => void = () => {}) {
     this.url = url; this.lightmapUrl = baked.lightmap ?? null; this.loadProbes = baked.probes ?? null; this.onLoaded = onLoaded;
@@ -193,11 +204,14 @@ export class TownLand {
   }
 
   isLoaded(): boolean { return !!this.decor; }
+  setCaughtFireflies(ids:readonly string[]){this.atmosphere.setCaught(ids);}
+  fireflies(){return this.group.visible?this.atmosphere.targets().map(f=>({...f,x:f.x*TOWN_SCALE,y:f.y*TOWN_SCALE,z:f.z*TOWN_SCALE})):[];}
 
   /** `light` points from the scene towards the key light. */
   update(simTime: number, reduced: boolean, _light: THREE.Vector3): void {
     if (!this.group.visible) return;
     this.atmosphere.update(simTime, reduced);
+    if(this.shaken.length){const age=simTime-this.shakeStart;if(reduced||age>1)this.restoreCanopy();else for(const s of this.shaken){const w=Math.sin(age*30)*Math.exp(-age*5);for(const i of s.indices)s.attribute.setXYZ(i,s.base[i*3]!+s.dx*w,s.base[i*3+1]!,s.base[i*3+2]!+s.dz*w);s.attribute.needsUpdate=true;}}
     if (reduced) return;
     this.flowTime.value = simTime;
     this.placeDroplets(simTime);
