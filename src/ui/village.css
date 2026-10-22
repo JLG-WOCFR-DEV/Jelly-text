@@ -12,7 +12,9 @@
 .village-item {display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid #67574622;min-width:0;}
 .village-portrait {background:#e6eccc;border-radius:50%;width:36px;height:36px;display:grid;place-items:center;color:#33452c;font-size:17px;}
 .village-preview {width:72px;height:72px;object-fit:contain;}
+.village-panel > button:has(.village-preview) {display:flex;align-items:center;gap:12px;}
 .village-reflex {display:flex;align-items:center;gap:6px;min-height:44px;}
 .village-target {position:fixed;transform:translate(-50%,-100%);pointer-events:none;z-index:4;background:#faf7f0ed;border-radius:7px;padding:6px 10px;font:12px/1.4 system-ui;color:#2a2218;}
 @media(max-width:800px){.village-panel {top:auto;bottom:12px;right:12px;width:calc(100vw - 24px);box-sizing:border-box;max-height:calc(100dvh - 160px);} .village-banner {gap:2px 10px;} }
 @media(max-width:800px) { .village-banner { top: 94px; left: 12px; max-width: calc(100vw - 24px); } }
+@media(max-width:800px) { .village-banner {top:88px;padding:2px 8px;gap:0 8px;font-size:11px;} .village-banner [data-testid=village-collection],.village-banner [data-testid=village-mail]{display:none;} .village-banner > span:first-child{max-width:160px;} .village-panel{max-height:calc(100dvh - 148px);padding:16px;} .village-grid{gap:8px;} .village-item .chrome-button{white-space:normal;} }

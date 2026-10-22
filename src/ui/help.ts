@@ -5,6 +5,7 @@ export const HELP_STORAGE_KEY = "jelly-text-help-dismissed";
 export type HelpItem = { title: string; text: string; id?: string };
 
 export const HELP_ITEMS: readonly HelpItem[] = [
+  {title:"Jouer au village",text:"E ou Entrée pendant Incarner : ramasser, parler ou utiliser un outil. I : poches. Au doigt, Action affiche le geste possible. Dans Aménager : flèches, R pour tourner, Entrée pour poser, Échap pour annuler. Village règle le son et Moins de réflexes. La journée change à 5 h locale ; les pépites et l’amitié restent dans ce navigateur. Le lien partage les meubles installés."},
   { title: "Décor et heure", text: "Décor choisit le lieu et le moment : Matin, Midi, Soir ou Nuit. Le curseur règle l’heure finement ; elle est enregistrée dans la composition. La nuit, la statue de la Mini-ville s’allume." },
   { title: "Saisir", text: "Ajouter → Texte, puis valide ton mot." },
   { title: "Sélectionner", text: "Clique une forme, Maj-clic pour en ajouter." },

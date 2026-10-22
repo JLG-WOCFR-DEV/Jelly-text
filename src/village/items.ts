@@ -82,3 +82,10 @@ export function collect(s: VillageState, pickup: Pickup): boolean {
   const pockets=putItem(s.pockets,pickup.item);if(!pockets)return false;
   s.pockets=pockets;s.collected.push(pickup.id);s.collection[pickup.item]??=s.day;return true;
 }
+/** Daily tree flags reconstruct fallen cotton without storing any scene position. */
+export function fallenCotton(day:string,doc:Readonly<SceneDocument>,daily:Readonly<Record<string,number>>):Pickup[]{
+ const result:Pickup[]=[];
+ TOWN.trees.forEach((tree,index)=>{if(!daily[`tree:${index}`])return;const count=1+hash(`${day}:tree:${index}`)%3;
+  for(let n=0;n<count;n++)for(let attempt=0;attempt<64;attempt++){const angle=attempt*Math.PI/8,radius=.065+Math.floor(attempt/16)*.025+n*.012,x=tree[0]*K+Math.cos(angle)*radius,z=tree[1]*K+Math.sin(angle)*radius;if(dryPoint(doc,x,z)){result.push({id:`cotton-${index}-${n}`,item:"cotton",x,z});break;}}
+ });return result;
+}

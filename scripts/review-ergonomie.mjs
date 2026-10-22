@@ -89,5 +89,6 @@ try{
  await coach.reload();await coach.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});await coach.waitForTimeout(800);
  assert((await coach.evaluate(()=>localStorage.getItem('jelly-coach-v1')))?.includes('play-keys'),'a shown hint is not shown again');
  await coach.close();
+ await (await import('./village-ergonomie.mjs')).reviewVillageErgonomie({browser,base,report,shot});
  assert(!report.errors.length,'no browser error');
 }catch(e){report.failure=String(e);throw e;}finally{await writeFile(join(out,'review.json'),JSON.stringify(report,null,2));await browser.close();}
