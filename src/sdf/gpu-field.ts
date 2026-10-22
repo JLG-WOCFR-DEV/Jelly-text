@@ -1,10 +1,10 @@
-import { BLOB_RADIUS, LETTER, SMOOTH } from "../constants.ts";
+import { BLOB_RADIUS, LETTER, MESH, SMOOTH } from "../constants.ts";
 import { getGlyph } from "./glyphs.ts";
 import { FLAVOR_OPTICS, type BodySample, type Tether } from "./field.ts";
 import { mascotGelColor, mascotOpticalDiameter } from "./mascot-optics.ts";
 import { MASCOT_DROP } from "./mascot-profile.ts";
 import { mascotShapeCode, MASCOT_VARIANTS_WGSL } from "./mascot-shapes.ts";
-import { MAX_BRICKS, type Brick } from "./bricks.ts";
+import { BRICK_CELLS, MAX_BRICKS, bodyBounds, type Brick } from "./bricks.ts";
 import { MAX_SURFACE_DENTS } from "../physics/dents.ts";
 
 export const GPU_MAX_BODIES=32, GPU_MAX_LINKS=64, GPU_MAX_STROKES=2048;
@@ -13,10 +13,15 @@ export const LINK_OFFSET=GPU_MAX_BODIES*BODY_FLOATS;
 export const STROKE_OFFSET=LINK_OFFSET+GPU_MAX_LINKS*LINK_FLOATS;
 export const BRICK_OFFSET=STROKE_OFFSET+GPU_MAX_STROKES*8;
 export const DIRTY_OFFSET=BRICK_OFFSET+MAX_BRICKS*4;
-export const SCENE_FLOATS=DIRTY_OFFSET+MAX_BRICKS;
+export const MASK_OFFSET=DIRTY_OFFSET+MAX_BRICKS;
+export const SCENE_FLOATS=MASK_OFFSET+MAX_BRICKS;
+/** A brick only evaluates the bodies that can reach it. Beyond the sample halo (2 cells), the widest blend
+ * and the inward optical chord of `writeVertex` (6 cm), a body adds exactly nothing: the polynomial
+ * smooth-min returns the nearer distance unchanged and keeps its colour weight at 1. */
+export const BRICK_REACH=MESH.cell*2+SMOOTH.kMax+.06;
 
 /** Reused staging memory; positions/attributes never travel back from the GPU. */
-export function packGpuScene(out:Float32Array,bodies:readonly BodySample[],links:readonly Tether[],active:readonly Brick[],dirty:readonly Brick[]):void {
+export function packGpuScene(out:Float32Array,bodies:readonly BodySample[],links:readonly Tether[],active:readonly Brick[],dirty:readonly Brick[],cell:number=MESH.cell):void {
   if(bodies.length>GPU_MAX_BODIES||links.length>GPU_MAX_LINKS) throw new Error("Trop d’objets ou de ponts pour le budget de surface.");
   if(bodies.some(b=>(b.dents?.length??0)>MAX_SURFACE_DENTS))throw new Error("Budget d’empreintes de contact dépassé.");
   let stroke=0;
@@ -50,6 +55,17 @@ export function packGpuScene(out:Float32Array,bodies:readonly BodySample[],links
   out.fill(0,BRICK_OFFSET,DIRTY_OFFSET);
   active.forEach(b=>out.set([...b.origin,1],BRICK_OFFSET+b.slot*4));
   dirty.forEach((b,i)=>{out[DIRTY_OFFSET+i]=b.slot;});
+  // One bit per body (GPU_MAX_BODIES = 32): which bodies each active brick evaluates.
+  const masks=new Uint32Array(out.buffer,out.byteOffset+MASK_OFFSET*4,MAX_BRICKS);masks.fill(0);
+  const boxes=bodies.map(bodyBounds),size=cell*BRICK_CELLS;
+  for(const brick of active){
+    let mask=0;
+    boxes.forEach((box,i)=>{
+      const near=[0,1,2].every(k=>box.max[k]!+BRICK_REACH>=brick.origin[k]! && box.min[k]!-BRICK_REACH<=brick.origin[k]!+size);
+      if(near)mask|=1<<i;
+    });
+    masks[brick.slot]=mask>>>0;
+  }
 }
 
 export const FIELD_WGSL=/* wgsl */`
@@ -57,7 +73,7 @@ struct Dent { point:vec4f, normal:vec4f };
 struct Body { position:vec4f, shape:vec4f, color:vec4f, atten:vec4f, grabPoint:vec4f, grab:vec4f, cage:vec4f, extra:vec4f, offsets:array<vec4f,8>, dents:array<Dent,${MAX_SURFACE_DENTS}> };
 struct Link { a:vec4f, b:vec4f, colorA:vec4f, attenA:vec4f, colorB:vec4f, attenB:vec4f };
 struct Stroke { ends:vec4f, info:vec4f };
-struct SceneData { bodies:array<Body,${GPU_MAX_BODIES}>, links:array<Link,${GPU_MAX_LINKS}>, strokes:array<Stroke,${GPU_MAX_STROKES}>, bricks:array<vec4f,${MAX_BRICKS}>, dirty:array<f32,${MAX_BRICKS}> };
+struct SceneData { bodies:array<Body,${GPU_MAX_BODIES}>, links:array<Link,${GPU_MAX_LINKS}>, strokes:array<Stroke,${GPU_MAX_STROKES}>, bricks:array<vec4f,${MAX_BRICKS}>, dirty:array<f32,${MAX_BRICKS}>, masks:array<u32,${MAX_BRICKS}> };
 struct Params { bodies:u32, links:u32, dirty:u32, revision:u32, cell:f32, refine:u32, unused:vec2u };
 @group(0) @binding(0) var<storage,read> scene:SceneData;
 @group(0) @binding(8) var<uniform> params:Params;
@@ -147,10 +163,19 @@ fn distanceField(p:vec3f)->f32 {
   for(var i=0u;i<params.links;i++){d=blendDistance(d,linkDistance(p,i).x,scene.links[i].b.w).x;}
   return d;
 }
+// Same union, restricted to the bodies of one brick (scene.masks): identical where the brick is meshed.
+fn distanceFieldIn(p:vec3f,mask:u32)->f32 {
+  var d=1000.0;
+  for(var i=0u;i<params.bodies;i++){if(((mask>>i)&1u)==0u){continue;}let b=scene.bodies[i];d=blendDistance(d,bodyDistance(p,i),b.shape.z).x;}
+  for(var i=0u;i<params.links;i++){d=blendDistance(d,linkDistance(p,i).x,scene.links[i].b.w).x;}
+  return d;
+}
 struct Optics { color:vec3f, atten:vec3f, mascot:f32, diameter:f32 };
-fn opticalField(p:vec3f)->Optics {
+fn opticalField(p:vec3f)->Optics {return opticalFieldIn(p,0xffffffffu);}
+fn opticalFieldIn(p:vec3f,mask:u32)->Optics {
   var d=1000.0;var c=vec3f(1.0);var a=vec3f(1.0);var mascot=0.0;var diameter=0.0;
   for(var i=0u;i<params.bodies;i++) {
+    if(((mask>>i)&1u)==0u){continue;}
     let b=scene.bodies[i];let v=blendDistance(d,bodyDistance(p,i),b.shape.z);d=v.x;c=mix(b.color.xyz,c,v.y);a=mix(b.atten.xyz,a,v.y);
     mascot=mix(select(0.0,1.0,b.shape.w>1.5),mascot,v.y);diameter=mix(b.extra.w,diameter,v.y);
   }

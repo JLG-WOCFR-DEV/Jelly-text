@@ -85,7 +85,7 @@ export class GpuMesher {
     this.metrics.bricks=plan.active.length;this.metrics.dirtyBricks=plan.dirty.length;
     if(!modeChanged&&plan.dirty.length===0&&plan.removed.length===0)return false;
     this.metrics.revision++;
-    packGpuScene(this.staging,bodies,links,plan.active,plan.dirty);
+    packGpuScene(this.staging,bodies,links,plan.active,plan.dirty,planner.cell);
     device.queue.writeBuffer(this.sceneBuffer,0,this.staging);
     const param=new ArrayBuffer(48),u=new Uint32Array(param),f=new Float32Array(param);
     u.set([bodies.length,links.length,plan.dirty.length,this.metrics.revision]);f[4]=this.planner.cell;u[5]=refine?1:0;
@@ -174,7 +174,7 @@ fn fieldGradient(slot:u32,p:vec3f)->vec3f {
   if(id.x>=FIELD_SIZE){return;}let slot=u32(scene.dirty[id.y]);
   let cell=vec3u(id.x%SIDE,(id.x/SIDE)%SIDE,id.x/(SIDE*SIDE));
   let p=scene.bricks[slot].xyz+(vec3f(cell)-vec3f(1.0))*params.cell;
-  field[slot*FIELD_SIZE+id.x]=distanceField(p);
+  field[slot*FIELD_SIZE+id.x]=distanceFieldIn(p,scene.masks[slot]);
 }
 // Count before allocating: empty bricks consume no vertex range. All bricks
 // share one subdivision factor, including capacity fallback, so no T-junctions.
@@ -197,17 +197,18 @@ fn fieldGradient(slot:u32,p:vec3f)->vec3f {
     atomicStore(&draws[s].count,0u);first+=available;
   }
 }
-fn exactGradient(p:vec3f)->vec3f {
+fn exactGradient(p:vec3f,mask:u32)->vec3f {
   let e=params.cell*0.03;
-  let g=vec3f(distanceField(p+vec3f(e,0,0))-distanceField(p-vec3f(e,0,0)),
-    distanceField(p+vec3f(0,e,0))-distanceField(p-vec3f(0,e,0)),
-    distanceField(p+vec3f(0,0,e))-distanceField(p-vec3f(0,0,e)));
+  let g=vec3f(distanceFieldIn(p+vec3f(e,0,0),mask)-distanceFieldIn(p-vec3f(e,0,0),mask),
+    distanceFieldIn(p+vec3f(0,e,0),mask)-distanceFieldIn(p-vec3f(0,e,0),mask),
+    distanceFieldIn(p+vec3f(0,0,e),mask)-distanceFieldIn(p-vec3f(0,0,e),mask));
   return g/max(length(g),0.00000001);
 }
 fn writeVertex(slot:u32,index:u32,p:vec3f,n:vec3f,optics:Optics){
   // Bounded normal-ray chord. A floor on optical depth stops sparkle on thin S strokes.
   var depth=0.008;var q=p-n*depth;
-  if(optics.mascot<0.999){for(var i=0u;i<10u;i++){let d=distanceField(q);if(d>0.0&&i>0u){break;}let step=clamp(-d,0.001,0.008);depth+=step;q-=n*step;}}
+  let mask=scene.masks[slot];
+  if(optics.mascot<0.999){for(var i=0u;i<10u;i++){let d=distanceFieldIn(q,mask);if(d>0.0&&i>0u){break;}let step=clamp(-d,0.001,0.008);depth+=step;q-=n*step;}}
   let dst=draws[slot].first+index;
   positions[dst]=vec4f(p,1.0);normals[dst]=vec4f(n,clamp(depth,0.008,0.06));
   colors[dst]=vec4f(optics.color,-optics.mascot);attens[dst]=vec4f(optics.atten,clamp(depth,0.008,0.06)*(1.0-optics.mascot)+optics.diameter);
@@ -220,6 +221,7 @@ fn writeVertex(slot:u32,index:u32,p:vec3f,n:vec3f,optics:Optics){
   for(var i=0u;i<8u;i++){values[i]=at(slot,base+CORNERS[i]);if(values[i]<0.0){cube|=1u<<i;}}
   if(cube==0u||cube==255u){return;}
   let origin=scene.bricks[slot].xyz+(vec3f(base)-vec3f(1.0))*params.cell;
+  let mask=scene.masks[slot];
   for(var t=0u;t<15u;t+=3u){if(table[cube*16u+t]<0){break;}
     let factor=draws[slot].padding.y;
     let start=atomicAdd(&draws[slot].count,3u*factor);
@@ -231,7 +233,7 @@ fn writeVertex(slot:u32,index:u32,p:vec3f,n:vec3f,optics:Optics){
       let pa=origin+vec3f(CORNERS[a])*params.cell;
       let pb=origin+vec3f(CORNERS[b])*params.cell;
       var p=mix(pa,pb,u);
-      var optics=opticalField(p);
+      var optics=opticalFieldIn(p,mask);
       var n=fieldGradient(slot,p);
       if(optics.mascot>0.001){
         // Refine on the shared grid edge, not along a normal: neighbours must
@@ -240,28 +242,28 @@ fn writeVertex(slot:u32,index:u32,p:vec3f,n:vec3f,optics:Optics){
         for(var it=0u;it<4u;it++){
           if(abs(db-da)<0.00000001){break;}
           let f=clamp(lo-da*(hi-lo)/(db-da),lo,hi);
-          p=mix(pa,pb,f);let d=distanceField(p);
+          p=mix(pa,pb,f);let d=distanceFieldIn(p,mask);
           if((d<0.0)==(da<0.0)){lo=f;da=d;}else{hi=f;db=d;}
         }
-        optics=opticalField(p);
-        n=normalize(mix(n,exactGradient(p),smoothstep(0.0,0.1,optics.mascot)));
+        optics=opticalFieldIn(p,mask);
+        n=normalize(mix(n,exactGradient(p,mask),smoothstep(0.0,0.1,optics.mascot)));
       }
       points[v]=p;normalsAt[v]=n;opticsAt[v]=optics;
     }
     if(factor==1u){for(var v=0u;v<3u;v++){writeVertex(slot,start+v,points[v],normalsAt[v],opticsAt[v]);}continue;}
     for(var e=0u;e<3u;e++){
       var p=(points[e]+points[(e+1u)%3u])*0.5;
-      let weight=smoothstep(0.0,0.1,opticalField(p).mascot);
+      let weight=smoothstep(0.0,0.1,opticalFieldIn(p,mask).mascot);
       if(weight>0.0){
         // Same endpoints give the same midpoint in both incident triangles.
         // Bounded Newton projection rounds the silhouette without changing topology.
         for(var it=0u;it<2u;it++){
-          let n=exactGradient(p);
-          p-=n*clamp(distanceField(p),-params.cell*0.25,params.cell*0.25)*weight;
+          let n=exactGradient(p,mask);
+          p-=n*clamp(distanceFieldIn(p,mask),-params.cell*0.25,params.cell*0.25)*weight;
         }
       }
-      points[3u+e]=p;opticsAt[3u+e]=opticalField(p);
-      normalsAt[3u+e]=normalize(mix(fieldGradient(slot,p),exactGradient(p),weight));
+      points[3u+e]=p;opticsAt[3u+e]=opticalFieldIn(p,mask);
+      normalsAt[3u+e]=normalize(mix(fieldGradient(slot,p),exactGradient(p,mask),weight));
     }
     let corners=array<u32,12>(0u,3u,5u,3u,1u,4u,5u,4u,2u,3u,4u,5u);
     for(var v=0u;v<12u;v++){let j=corners[v];writeVertex(slot,start+v,points[j],normalsAt[j],opticsAt[j]);}
