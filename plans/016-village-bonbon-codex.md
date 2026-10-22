@@ -201,7 +201,7 @@ Dragée partage la forme du joueur, mais pas sa couleur : le joueur reste le fan
 | V3 — Parler, offrir, se lier | Tranche livrée, CPU et Chrome verts. Bloqué : approche de la boîte ; deux contextes à raccorder | 099b3d0 | [V3](../docs/verification/village-V3-2026-10-22/README.md) |
 | V4 — Pépites et boutique | Livré, CPU et Chrome verts, solde conservé au rechargement | fbafd2d | [V4](../docs/verification/village-V4-2026-10-22/README.md) |
 | V5 — Atelier et Aménager | Tranche livrée : seize modèles, CPU et Chrome verts, pose et lien vérifiés. Bloqué : portraits boutique/collection et promenade continue | b082c18 | [V5](../docs/verification/village-V5-2026-10-22/README.md) |
-| V6 — Activités | Tranche livrée : cinq activités Chrome et CPU verts. Bloqué : persistance des boules tombées au rechargement | ce commit | [V6](../docs/verification/village-V6-2026-10-22/README.md) |
-| V7 — Vie du village | À faire | | |
+| V6 — Activités | Tranche livrée : cinq activités Chrome et CPU verts. Bloqué : persistance des boules tombées au rechargement | 3b978f4 | [V6](../docs/verification/village-V6-2026-10-22/README.md) |
+| V7 — Vie du village | Tranche livrée : CPU vert et captures Chrome. Bloqué : fête p95 32,6 ms, budget 20 ms non atteint | ce commit | [V7](../docs/verification/village-V7-2026-10-22/README.md) |
 | V8 — Téléphone, accessibilité, performance | À faire | | |
 | V9 — Bilan et démo | À faire | | |

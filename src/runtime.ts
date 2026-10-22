@@ -46,6 +46,9 @@ import {FurnishingLedger} from "./village/furnishing.ts";
 import {shakeTree,castLine,fishingPhase,reelIn,catchFirefly,digTreasure,type Fishing} from "./village/activities.ts";
 import {VillageActivities} from "./graphics/village-activities.ts";
 import {sceneWaters} from "./physics/scene-waters.ts";
+import {dayEvents,eventLabel,rainEnabled} from "./village/events.ts";
+import {VillageEvents} from "./graphics/village-events.ts";
+import {VillageAmbience} from "./services/village-ambience.ts";
 import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
 import { PlayInput } from "./input.ts";
 import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
@@ -117,6 +120,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const keyLight=new THREE.Vector3();
   const villagePickups=new VillagePickups();scene.add(villagePickups.group);
   const villageActivities=new VillageActivities();scene.add(villageActivities.group);
+  const villageEvents=new VillageEvents();scene.add(villageEvents.group);const villageAmbience=new VillageAmbience();
   scene.add(table.mesh,salon.group,contactShadows.mesh,basin.group,candy.group,town.group);
   const material=createJellyMaterial(),composite=createComposite(renderer,scene,camera);
   const mascotFaces=new MascotFaces();scene.add(mascotFaces.group);
@@ -222,6 +226,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let villageUi: ReturnType<typeof mountVillage> | null = null;
   let pickupStamp="",pickupCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0;
   let conversationId:string|null=null;
+  let recentlyFound:string|undefined;
   let fishing:(Fishing&{x:number;y:number;z:number;fx:number;fz:number})|null=null,fishCue="";
   const activityTarget=()=>{
     if(!inVillage()||!liveCompanion()||paused||input.mode!=="explore"||villageUi?.isOpen())return null;
@@ -283,7 +288,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const resident=VILLAGERS.find(v=>v.id===id)!;conversationId=liveDocument.objects.find(o=>o.villager===id)?.id??null;
     const physical=conversationId?host.physicalId(conversationId):null,body=host.hybrid?.world.bodies.find(b=>b.id===physical),player=explorer.mascotBody();
     if(body&&player){body.control={x:0,z:0,jump:false,running:false};body.yaw=Math.atan2(player.px-body.px,player.pz-body.pz);moods.stimulate(body.id,{type:"tickle"});}
-    if(!text)village.change(s=>{text=nextLine(s,id,{hour:villageHour(liveDocument.light.hour,s.realTime,true,new Date())??15,chimera:!!host.hybrid?.grafts().length,wet:player?!!host.hybrid?.world.wading(player):false});});
+    if(!text)village.change(s=>{text=nextLine(s,id,{hour:villageHour(liveDocument.light.hour,s.realTime,true,new Date())??15,recent:recentlyFound,event:eventLabel(s.day)||undefined,chimera:!!host.hybrid?.grafts().length,wet:player?!!host.hybrid?.world.wading(player):false});});
     const s=village.snapshot,request=dailyRequests(s.day).find(r=>r.resident===id);
     const choices=[{label:"Discuter",run:()=>{village.change(s=>talk(s,id));speak(id);}}, {label:"Offrir…",run:()=>villageUi?.show(`Offrir à ${resident.name}`,"Choisis une trouvaille dans tes poches.",village.snapshot.pockets.map(p=>({label:`${itemName(p.item)} · ${p.quantity}`,run:()=>{let result={ok:false,request:false};village.change(s=>{result=offer(s,id,p.item);});const line=result.ok?result.request?"Merci ! Ta demande est terminée. Voici des pépites et une recette.":"Merci pour cette petite attention !":"Il en manque encore un peu pour ma demande.";ui?.announce(line);speak(id,line);}})))}];
     if(request&&!s.requests[id])choices.push({label:`Accepter : ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}`,run:()=>{village.change(s=>{acceptRequest(s,id);});speak(id,"Prends ton temps. Je serai dans le village.");}});
@@ -315,7 +320,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const target=pickupTarget();if(!target){const resident=residentTarget();if(resident)speak(resident.object.villager!);else if(mailboxTarget())readVillageMail();else {const business=businessTarget();if(business)business.run();else activityTarget()?.run();}return;}
     let accepted=false;village.change(s=>{accepted=collect(s,target);});
     const body=explorer.mascotBody();
-    if(accepted){ui?.announce(`${itemName(target.item)} ramassé (${countItem(village.snapshot,target.item)}).`);if(body)ring(body.id,"tap");}
+    if(accepted){recentlyFound=itemName(target.item).toLocaleLowerCase("fr");ui?.announce(`${itemName(target.item)} ramassé (${countItem(village.snapshot,target.item)}).`);if(body)ring(body.id,"tap");}
     else{ui?.announce("Tes poches sont pleines.");if(body)ring(body.id,"purr");}
   };
   const dropVillageItem=(item:string)=>{
@@ -431,6 +436,13 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const lightStamp=JSON.stringify([liveDocument.light,hour]);
     if(lightStamp!==realLightStamp){realLightStamp=lightStamp;const light={...liveDocument.light,hour};lighting.apply(light);const day=daylight(hour);env.setDaylight(day);town.setDaylight(day);candy.setDaylight(day);}
     const villageState=village.snapshot;
+    const events=dayEvents(villageState.day),ecoVillage=resolvedQuality(liveDocument.quality,quality.getSettings())==="eco";
+    town.setFestival(inVillage&&liveCompanion()&&events.festival);
+    villageEvents.group.visible=inVillage&&liveCompanion();
+    villageEvents.update(villageState.day,simTime,ecoVillage,reduced,host.hybrid?.world.bodies.filter(b=>liveDocument.objects.some(o=>o.villager&&host.physicalId(o.id)===b.id)).map(b=>({x:b.px,y:b.py,z:b.pz}))??[]);
+    villageAmbience.update(simTime,hour??15,villageState.ambience??(reduced?0:.05),inVillage&&liveCompanion()&&!paused&&!hidden,cue=>voice.play(cue));
+    renderer.domElement.dataset.villageEvent=eventLabel(villageState.day);
+    renderer.domElement.dataset.villageRain=String(inVillage&&liveCompanion()&&rainEnabled(villageState.day,ecoVillage,reduced));
     town.setCaughtFireflies(inVillage&&liveCompanion()?Object.keys(villageState.daily).filter(k=>k.startsWith("fly:")).map(k=>k.slice(4)):[]);
     if(fishing&&(!liveCompanion()||!inVillage||input.mode!=="explore"))fishing=null;
     const phase=fishing?fishingPhase(fishing,simTime,villageState.lessReflex):"";
@@ -908,7 +920,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(disposed)return;
     saveCompanions();window.removeEventListener("pagehide",saveCompanions);
     window.removeEventListener("pagehide",saveVillage);
-    villageUi?.dispose();villagePickups.dispose();villageActivities.dispose();
+    villageUi?.dispose();villagePickups.dispose();villageActivities.dispose();villageEvents.dispose();
     disposed=true;running=false;operation?.abort();renderer.setAnimationLoop(null);document.removeEventListener("visibilitychange",onVisibility);reducedQuery.removeEventListener("change",onReduced);
     unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();candy.dispose();town.dispose();basin.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
   };

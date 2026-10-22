@@ -51,6 +51,9 @@ export class TownNight {
   private time = 0;
   private disposed = false;
   private caught=new Set<string>();
+  private festival=false;
+  setFestival(active:boolean){if(this.festival===active)return;this.festival=active;this.place(this.time);}
+  private perSwarm(){return this.eco?ECO_PER_SWARM:PER_SWARM*(this.festival?2:1);}
   private flies:{id:string;x:number;y:number;z:number}[]=[];
   setCaught(ids:readonly string[]){if([...this.caught].join()===ids.join())return;this.caught=new Set(ids);this.place(this.time);}
   targets(){return this.group.visible?this.flies:[];}
@@ -64,7 +67,7 @@ export class TownNight {
     this.coreMaterial.opacityNode = float(.95).mul(this.strength);
     this.sources = this.instances(SOURCES.length, this.haloMaterial, "town-light-halos");
     this.hearths = this.instances(CHIMNEYS.length, this.coreMaterial, "town-chimney-embers");
-    const capacity = SWARMS.length * PER_SWARM + CHIMNEYS.length * 2;
+    const capacity = SWARMS.length * PER_SWARM * 2 + CHIMNEYS.length * 2;
     this.motes = this.instances(capacity, this.coreMaterial, "town-firefly-cores");
     this.halos = this.instances(capacity, this.haloMaterial, "town-firefly-halos");
     this.place(0);
@@ -95,7 +98,7 @@ export class TownNight {
     CHIMNEYS.forEach((c, i) => this.at(this.hearths, i, c.x, c.y - .003, c.z, .005, TOWN_NIGHT_PALETTE.ember, 2.1 + .2 * Math.sin(glowTime * 2.1 + i)));
     let index = 0;
     this.flies=[];
-    const count = this.eco ? ECO_PER_SWARM : PER_SWARM;
+    const count = this.perSwarm();
     SWARMS.forEach((s, swarm) => {
       // Tiny, slow moving points remain readable with reduced motion: the group glides
       // across the scenery, without local flutter, vertical bobbing or light pulses.
@@ -151,7 +154,7 @@ export class TownNight {
 
   state(): { swarms: number; fireflies: number; chimneys: number } {
     const visible = this.group.visible;
-    return { swarms: visible ? SWARMS.length : 0, fireflies: visible ? SWARMS.length * (this.eco ? ECO_PER_SWARM : PER_SWARM) : 0,
+    return { swarms: visible ? SWARMS.length : 0, fireflies: visible ? this.flies.length : 0,
       chimneys: visible && !this.eco ? CHIMNEYS.length : 0 };
   }
 

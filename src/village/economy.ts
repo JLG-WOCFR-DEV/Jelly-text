@@ -1,4 +1,6 @@
 import {hash} from "./clock.ts";
+import {dayEvents} from "./events.ts";
+import {DECOR_IDS} from "./catalogue.ts";
 import {putItem,takeItem} from "./items.ts";
 import type {VillageState} from "./store.ts";
 export const PRICES:Readonly<Record<string,number>>={sugar:8,berlingot:15,dragee:12,feather:90,cotton:14,marshmallow:25,"soft-caramel":30,"lost-lollipop":35,"licorice-boot":120,firefly:25,treasure:100};
@@ -6,16 +8,17 @@ export const BUY_PRICES:Readonly<Record<string,number>>={bench:80,lamp:160,fence
 export const itemOfDay=(day:string):string=>Object.keys(PRICES)[hash(`${day}:special`)%Object.keys(PRICES).length]!;
 export const sellPrice=(day:string,item:string):number=>Math.round((PRICES[item]??0)*(item===itemOfDay(day)?1.2:1));
 export type ShopItem={id:string;price:number;recipe?:true};
-export function shopStock(day:string,extra=0):ShopItem[]{
+export function shopStock(day:string,extra=dayEvents(day).market?2:0):ShopItem[]{
   const others=Object.keys(BUY_PRICES).filter(id=>id!=="bench").sort((a,b)=>hash(`${day}:${a}`)-hash(`${day}:${b}`));
-  return ["bench",...others.slice(0,3+extra)].map(id=>({id,price:BUY_PRICES[id]!})).concat([{id:"recipe-flower",price:70,recipe:true} as ShopItem]);
+  const recipe=DECOR_IDS[hash(`${day}:recipe`)%15]!;
+  return ["bench",...others.slice(0,3+extra)].map(id=>({id,price:BUY_PRICES[id]!})).concat([{id:`recipe-${recipe}`,price:70,recipe:true} as ShopItem]);
 }
 export function sell(s:VillageState,slot:number):number{
   const stack=s.pockets[slot];if(!stack)return 0;
   const amount=sellPrice(s.day,stack.item)*stack.quantity;if(!amount)return 0;
   s.pockets.splice(slot,1);s.nuggets+=amount;return amount;
 }
-export function buy(s:VillageState,id:string,extra=0):boolean{
+export function buy(s:VillageState,id:string,extra=dayEvents(s.day).market?2:0):boolean{
   const item=shopStock(s.day,extra).find(p=>p.id===id);if(!item||s.nuggets<item.price||s.daily[`bought:${id}`])return false;
   if(item.recipe){const recipe=id.replace("recipe-","");if(s.recipes.includes(recipe))return false;s.recipes.push(recipe);}
   else{const bag=putItem(s.pockets,id);if(!bag)return false;s.pockets=bag;s.collection[id]??=s.day;}

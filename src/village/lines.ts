@@ -3,6 +3,9 @@ import {VILLAGERS,type VillagerId} from "./residents.ts";
 import {countItem,takeItem,type ItemId} from "./items.ts";
 import {grantReward} from "./rewards.ts";
 import type {VillageState} from "./store.ts";
+import {eventLabel} from "./events.ts";
+import {DECOR_IDS} from "./catalogue.ts";
+import {itemName} from "./items.ts";
 const BASE:Record<VillagerId,readonly string[]>={
   guimauve:["Tu as bien dormi ?","La place est plus douce quand tu es là.","Je garde un nuage pour toi.","La barbe à papa a poussé cette nuit.","Prends le temps de regarder la rivière."],
   reglisse:["Hum. Te voilà.","J’ai rangé mes berlingots. Enfin, presque.","Ce banc pourrait être plus près du goûter.","Je surveille le pont. Quelqu’un doit le faire.","Ne dis pas aux autres que je t’attendais."],
@@ -42,5 +45,7 @@ export function offer(s:VillageState,id:VillagerId,item:string):{ok:boolean;requ
 }
 export function dailyMail(s:VillageState):void{
   if(s.mail.some(m=>m.day===s.day))return;
-  s.mail.push({day:s.day,text:`Une nouvelle journée commence ! ${hash(s.day)%2?"Guimauve t’attend pour une promenade.":"Réglisse cherche des berlingots près de la rivière."}`,read:false});s.mail=s.mail.slice(-60);
+  const recipe=hash(s.day)%5===0?DECOR_IDS[hash(`${s.day}:mail-recipe`)%15]:undefined;
+  if(recipe&&!s.recipes.includes(recipe))s.recipes.push(recipe);
+  s.mail.push({day:s.day,text:`Une nouvelle journée commence ! ${hash(s.day)%2?"Guimauve t’attend pour une promenade.":"Réglisse cherche des berlingots près de la rivière."} ${eventLabel(s.day)}${recipe?`\nVoici la recette : ${itemName(recipe)}.`:""}`,read:false});s.mail=s.mail.slice(-60);
 }

@@ -18,6 +18,9 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   const reflexLabel=el("label","village-reflex");reflexLabel.append(reflex,document.createTextNode("Moins de réflexes"));
   element.append(date, nuggets, pockets, book, mail); root.append(element);
   element.append(reflexLabel);
+  const volume=el("select");volume.setAttribute("aria-label","Volume de l’ambiance");volume.dataset.testid="village-volume";
+  for(const [value,label] of [["0","Muet"],["0.05","Doux"],["0.12","Présent"]]){const option=el("option",undefined,label);option.value=value!;volume.append(option);}
+  volume.value=String(store.snapshot.ambience??(matchMedia("(prefers-reduced-motion: reduce)").matches?0:.05));volume.addEventListener("change",()=>store.change(s=>{s.ambience=Number(volume.value);}));const volumeLabel=el("label","village-reflex");volumeLabel.append(document.createTextNode("Ambiance "),volume);element.append(volumeLabel);
   const panel=el("section","village-panel"); panel.dataset.jellyUi="true";panel.dataset.testid="village-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Poches");panel.hidden=true;root.append(panel);
   const prompt=el("div","village-target");prompt.dataset.testid="village-target";prompt.hidden=true;root.append(prompt);
   let tab:"pockets"|"collection"|"custom"="pockets",returnFocus:HTMLElement|null=null;

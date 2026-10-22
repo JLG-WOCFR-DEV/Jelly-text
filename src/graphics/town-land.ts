@@ -205,6 +205,7 @@ export class TownLand {
 
   isLoaded(): boolean { return !!this.decor; }
   setCaughtFireflies(ids:readonly string[]){this.atmosphere.setCaught(ids);}
+  setFestival(active:boolean){this.atmosphere.setFestival(active);}
   fireflies(){return this.group.visible?this.atmosphere.targets().map(f=>({...f,x:f.x*TOWN_SCALE,y:f.y*TOWN_SCALE,z:f.z*TOWN_SCALE})):[];}
 
   /** `light` points from the scene towards the key light. */

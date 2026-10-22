@@ -6,6 +6,7 @@ export type Pocket = { item: string; quantity: number };
 export type VillageState = {
   version: 1; day: string; nuggets: number; pockets: Pocket[]; collection: Record<string, string>;
   pending: Pocket[];
+  ambience?:number;
   friendship: Record<VillagerId, number>; requests: Record<string, number>; recipes: string[];
   mail: {day: string; text: string; read: boolean}[]; realTime: boolean;
   collected: string[]; daily: Record<string, number>; lessReflex: boolean;
@@ -21,6 +22,7 @@ export function initialVillage(now: Date): VillageState {
 export function validateVillage(raw: unknown, now: Date): VillageState {
   if (!raw || typeof raw !== "object") return initialVillage(now);
   const v = raw as VillageState;
+  if(v.ambience!==undefined&&(!Number.isFinite(v.ambience)||v.ambience<0||v.ambience>.25))throw new Error("Volume invalide.");
   if (v.version !== 1 || !validDay(v.day) || !integer(v.nuggets, 9999999) || typeof v.realTime !== "boolean") throw new Error("Sauvegarde du village invalide.");
   if (!Array.isArray(v.pockets) || v.pockets.length > 20 || !v.pockets.every(p => p && id(p.item) && integer(p.quantity, 10) && p.quantity > 0)) throw new Error("Poches invalides.");
   if (!Array.isArray(v.pending??[]) || (v.pending??[]).length>200 || !(v.pending??[]).every(p=>p&&id(p.item)&&integer(p.quantity,10)&&p.quantity>0))throw new Error("Cadeaux en attente invalides.");
@@ -29,7 +31,7 @@ export function validateVillage(raw: unknown, now: Date): VillageState {
   if (!v.collection || typeof v.collection !== "object" || Array.isArray(v.collection) || !Object.entries(v.collection).every(([k, d]) => id(k) && validDay(d))) throw new Error("Collection invalide.");
   if (![v.recipes, v.collected ?? []].every(a => Array.isArray(a) && a.length <= 2000 && a.every(id))) throw new Error("Liste invalide.");
   if (!Array.isArray(v.mail) || v.mail.length > 60 || !v.mail.every(m => m && validDay(m.day) && typeof m.text === "string" && m.text.length <= 800 && typeof m.read === "boolean")) throw new Error("Courrier invalide.");
-  return structuredClone({version: 1, day: v.day, nuggets: v.nuggets, pockets: v.pockets, pending:v.pending??[], collection: v.collection, friendship: v.friendship,
+  return structuredClone({version: 1, day: v.day, nuggets: v.nuggets, ambience:v.ambience, pockets: v.pockets, pending:v.pending??[], collection: v.collection, friendship: v.friendship,
     requests: v.requests, recipes: [...new Set([...v.recipes,"rod","net","shovel"])], mail: v.mail, realTime: v.realTime, collected: v.collected ?? [], daily: v.daily ?? {}, lessReflex: v.lessReflex === true});
 }
 /** Browser services inject storage and time. No scene, DOM or renderer enters this owner. */
