@@ -6,7 +6,7 @@ import {recipeOutput} from './recipe-output.mjs';
 
 const sets = {
   salon: ['ergonomie', 'play-first', 'salon-basin', 'chimere', 'duo-chimera', 'video-chimera'],
-  village: ['village'],
+  village: ['village', 'village-items'],
   ville: ['ville', 'town-challenges', 'riviere'],
 };
 const args = process.argv.slice(2), base = new URL(args.shift() ?? 'http://127.0.0.1:5284/');

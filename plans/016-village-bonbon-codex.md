@@ -195,8 +195,8 @@ Dragée partage la forme du joueur, mais pas sa couleur : le joueur reste le fan
 
 | Lot | État | Commit | Recette |
 | --- | --- | --- | --- |
-| V0 — Fondations | Livré : sauvegarde, horloge et accueil, Chrome et CPU verts | ce commit | [V0](../docs/verification/village-V0-2026-10-22/README.md) |
-| V1 — Action, ramassage, poches | À faire | | |
+| V0 — Fondations | Livré : sauvegarde, horloge et accueil, Chrome et CPU verts | 5a77274 | [V0](../docs/verification/village-V0-2026-10-22/README.md) |
+| V1 — Action, ramassage, poches | Tranche livrée, CPU et Chrome verts. Bloqué : promenade continue à qualifier ; portraits à compléter | ce commit | [V1](../docs/verification/village-V1-2026-10-22/README.md) |
 | V2 — Habitants | À faire | | |
 | V3 — Parler, offrir, se lier | À faire | | |
 | V4 — Pépites et boutique | À faire | | |

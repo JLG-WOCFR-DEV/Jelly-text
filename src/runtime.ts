@@ -32,6 +32,8 @@ import { createVillageDocument } from "./app/scene.ts";
 import { villageHour } from "./village/clock.ts";
 import { villageStore } from "./services/village.ts";
 import { mountVillage } from "./ui/village.ts";
+import {dailyPickups, collect, countItem, itemName, takeItem, dryPoint, ITEMS, type Pickup, type ItemId} from "./village/items.ts";
+import {VillagePickups} from "./graphics/village-pickups.ts";
 import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
 import { PlayInput } from "./input.ts";
 import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
@@ -101,6 +103,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const candy=new CandyLand(candyUrl,()=>lighting.invalidateShadow(),{day:candyLightmapUrl,night:candyNightLightmapUrl});
   const town=new TownLand(townUrl,{lightmap:townLightmapUrl,nightLightmap:townNightLightmapUrl,details:townDetailsUrl,probes:()=>import("./assets/town-probes.json").then(m=>m.default)},()=>lighting.invalidateShadow());
   const keyLight=new THREE.Vector3();
+  const villagePickups=new VillagePickups();scene.add(villagePickups.group);
   scene.add(table.mesh,salon.group,contactShadows.mesh,basin.group,candy.group,town.group);
   const material=createJellyMaterial(),composite=createComposite(renderer,scene,camera);
   const mascotFaces=new MascotFaces();scene.add(mascotFaces.group);
@@ -204,6 +207,32 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let liveDocument:Readonly<SceneDocument>=initialDocument;
   const village = villageStore(); village.flush();
   let villageUi: ReturnType<typeof mountVillage> | null = null;
+  let pickupStamp="",pickupCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0;
+  const inVillage=()=>liveDocument.floor==="town"&&liveDocument.objects.some(o=>o.villager);
+  const groundPickups=():Pickup[]=>{
+    const s=village.snapshot,stamp=JSON.stringify([s.day,liveDocument.objects.filter(o=>o.prop)]);
+    if(stamp!==pickupStamp){pickupStamp=stamp;pickupCache=dailyPickups(s.day,liveDocument);loosePickups=[];}
+    return [...pickupCache,...loosePickups].filter(p=>!s.collected.includes(p.id));
+  };
+  const pickupTarget=():Pickup|null=>{
+    if(!inVillage()||!liveCompanion()||paused||input.mode!=="explore"||villageUi?.isOpen())return null;
+    const body=explorer.mascotBody();if(!body)return null;
+    return groundPickups().filter(p=>Math.hypot(p.x-body.px,p.z-body.pz)<=.06).sort((a,b)=>Math.hypot(a.x-body.px,a.z-body.pz)-Math.hypot(b.x-body.px,b.z-body.pz))[0]??null;
+  };
+  const villageAction=()=>{
+    const target=pickupTarget();if(!target)return;
+    let accepted=false;village.change(s=>{accepted=collect(s,target);});
+    const body=explorer.mascotBody();
+    if(accepted){ui?.announce(`${itemName(target.item)} ramassé (${countItem(village.snapshot,target.item)}).`);if(body)ring(body.id,"tap");}
+    else{ui?.announce("Tes poches sont pleines.");if(body)ring(body.id,"purr");}
+  };
+  const dropVillageItem=(item:string)=>{
+    if(!inVillage()||!liveCompanion()||!ITEMS.some(i=>i[0]===item))return;
+    const body=explorer.mascotBody();if(!body||!dryPoint(liveDocument,body.px,body.pz)){ui?.announce("Reviens sur la terre ferme pour poser ta trouvaille.");return;}
+    const next=takeItem(village.snapshot.pockets,item);if(!next)return;
+    village.change(s=>{s.pockets=next;});loosePickups.push({id:`drop-${++dropSequence}`,item:item as ItemId,x:body.px,z:body.pz});
+    ui?.announce(`${itemName(item)} posé au sol.`);
+  };
   // Until the driver admits residents outside, all six stay at home, unsimulated.
   const villageProjection = (doc: Readonly<SceneDocument>): Readonly<SceneDocument> => doc.floor === "town" ? {...doc, objects: doc.objects.filter(o => !o.villager)} : doc;
   let realLightStamp = "";
@@ -278,6 +307,11 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const lightStamp=JSON.stringify([liveDocument.light,hour]);
     if(lightStamp!==realLightStamp){realLightStamp=lightStamp;const light={...liveDocument.light,hour};lighting.apply(light);const day=daylight(hour);env.setDaylight(day);town.setDaylight(day);candy.setDaylight(day);}
     renderer.domElement.dataset.villageHour=String(hour??"");
+    villagePickups.group.visible=inVillage&&liveCompanion();
+    const pickups=inVillage&&liveCompanion()?groundPickups():[];villagePickups.update(pickups,simTime,reduced);
+    renderer.domElement.dataset.villagePickups=String(pickups.length);
+    const target=pickupTarget();ui?.setVillageAction(inVillage?target?"Ramasser":"Action":null);
+    if(target){const screen=new THREE.Vector3(target.x,TOWN.base.top*TOWN_SCALE+.05,target.z).project(camera),box=renderer.domElement.getBoundingClientRect();villageUi?.target(`Ramasser · ${itemName(target.item)}`,box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.target(null);
     if(host.hybrid&&host.hybrid.world.onBodyEvent!==onBodyEvent)host.hybrid.world.onBodyEvent=onBodyEvent;
     const raw=host.samples();
     if(liveCompanion()){
@@ -573,6 +607,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }catch(error){ui?.setProgress(facadeErrorText(error));}
   };
   ui=mountChrome(chromeRoot,app,{
+    onVillageAction: villageAction,
     onVideoReady:companion.videoReady,
     videoCanvas:()=>renderer.domElement,
     onSceneTextInput:signal=>{if(liveCompanion()&&companionEnabled("reading"))reader.input(signal,cueTime);},
@@ -597,7 +632,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       finally{if(!disposed)await app.dispatch({type:"openPanel",panel:"measurements"});}
     },
   });
-  villageUi = mountVillage(chromeRoot, village);
+  villageUi = mountVillage(chromeRoot, village, {drop:dropVillageItem,action:villageAction});
   input.setFieldSource(()=>host.samples(),()=>host.tethers(),()=>props.solids(liveDocument));
   const dispatch=(command:AppCommand)=>{void app.dispatch(command).then(result=>{if(!result.ok)ui?.setProgress(result.message);});};
   const queueMove=(command:AppCommand)=>{
@@ -613,6 +648,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   input.setMode("move");
   input.slurp=()=>dispatch({type:"deleteSelection"});input.undo=()=>dispatch({type:"undo"});input.redo=()=>dispatch({type:"redo"});
   input.onEscape=()=>{
+    if(villageUi?.close())return;
     if(ui?.closeHelp())return;
     if(ui?.closeDecor())return;
     if(input.mode==="explore"){explorer.leave();ui?.setToolMode("move");input.setMode("move");return;}
@@ -724,7 +760,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(disposed)return;
     saveCompanions();window.removeEventListener("pagehide",saveCompanions);
     window.removeEventListener("pagehide",saveVillage);
-    villageUi?.dispose();
+    villageUi?.dispose();villagePickups.dispose();
     disposed=true;running=false;operation?.abort();renderer.setAnimationLoop(null);document.removeEventListener("visibilitychange",onVisibility);reducedQuery.removeEventListener("change",onReduced);
     unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();candy.dispose();town.dispose();basin.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
   };

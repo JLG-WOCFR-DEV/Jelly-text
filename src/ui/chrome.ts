@@ -55,6 +55,7 @@ export type ChromeOptions = {
   onExploreReturn?: () => void;
   onStick?: (x: number, y: number) => void;
   onExploreControl?: (action: ExploreControl, pressed: boolean) => void;
+  onVillageAction?: () => void;
   onGpuCheck?: () => Promise<unknown>;
   onDiagnosticExport?: () => unknown;
   onMobileMeasure?: MobileMeasurementsOptions["run"];
@@ -178,6 +179,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   mascotUi.element.append(challengesUi.element);
   let padMode: InteractionMode = "move";
   const explorePad = mountExplorePad({
+    onAction: options.onVillageAction,
     onControl: options.onExploreControl,
     onStick: options.onStick,
     onLeave: () => { toolbarUi.setMode("move"); mascotUi.setMode("move"); padMode = "move"; options.onModeChange?.("move"); render(app.getState()); },
@@ -613,6 +615,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
       shell.dispose();
     },
     announce(text: string) { if (!disposed) announcer.say(text); },
+    setVillageAction(label:string|null){explorePad.setAction(label);},
     setDiagnostics(report: string) {
       if (disposed) return;
       diagnosticText.textContent = report;

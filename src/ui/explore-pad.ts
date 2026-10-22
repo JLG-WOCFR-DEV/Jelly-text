@@ -12,6 +12,7 @@ export function mountExplorePad(options: {
   onControl?: (action: ExploreControl, pressed: boolean) => void;
   onStick?: (x: number, y: number) => void;
   onLeave: () => void;
+  onAction?: () => void;
 }) {
   const element = el("section", "explore-pad");
   element.dataset.testid = "explore-pad";
@@ -38,6 +39,7 @@ export function mountExplorePad(options: {
   stick.append(thumb);
   controls.append(directions, stick);
   const actions = el("div", "explore-pad-actions");
+  const actionButton=createButton("Action",()=>options.onAction?.());actionButton.dataset.testid="village-action";actionButton.hidden=true;actions.append(actionButton);
   controls.append(actions);
   const nodes = new Map<ExploreControl, HTMLButtonElement>();
   const owners = new Map<ExploreControl, Set<string>>();
@@ -160,6 +162,7 @@ export function mountExplorePad(options: {
   window.addEventListener("blur", clear); document.addEventListener("visibilitychange", visibility);
   return {
     element,
+    setAction(label:string|null){actionButton.hidden=label===null;actionButton.textContent=label??"Action";actionButton.disabled=!enabled;},
     render(active: boolean, available: boolean) {
       if (disposed) return;
       const next = active && available && !!options.onControl;
