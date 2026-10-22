@@ -40,6 +40,9 @@ import {VILLAGERS,type VillagerId} from "./village/residents.ts";
 import {nextLine,talk,acceptRequest,offer,dailyRequests,dailyMail} from "./village/lines.ts";
 import {shopStock,sellPrice,sell,buy,itemOfDay} from "./village/economy.ts";
 import {claimReward} from "./village/rewards.ts";
+import {RECIPES,craft,decorBase,decorId,decorTurn,type DecorBaseId,type DecorItemId} from "./village/catalogue.ts";
+import {placement,PLACEMENT_STEP} from "./village/placement.ts";
+import {FurnishingLedger} from "./village/furnishing.ts";
 import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
 import { PlayInput } from "./input.ts";
 import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
@@ -215,6 +218,31 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let villageUi: ReturnType<typeof mountVillage> | null = null;
   let pickupStamp="",pickupCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0;
   let conversationId:string|null=null;
+  const furnishingLedger=new FurnishingLedger(initialDocument);
+  let furnishing:{id:DecorItemId;x:number;z:number}|null=null;
+  const stopFurnishing=()=>{furnishing=null;props.preview(null);input.controls.enabled=true;};
+  const finishExplore=async()=>{if(input.mode==="explore"){explorer.leave();ui?.setToolMode("move");input.setMode("move");}for(let n=0;n<60;n++){await app.whenIdle();if(!app.getState().presentation.transaction)return;await new Promise<void>(r=>requestAnimationFrame(()=>r()));}throw Error("Termine le geste avant d’aménager.");};
+  const paintFurnishing=()=>{
+    if(!furnishing)return;const p=placement(liveDocument,furnishing.id,furnishing.x,furnishing.z);props.preview(furnishing.id,p.position,!p.reason);
+    const shift=(x:number,z:number)=>{if(furnishing){furnishing.x+=x*PLACEMENT_STEP;furnishing.z+=z*PLACEMENT_STEP;paintFurnishing();}};
+    villageUi?.show("Aménager",`${itemName(decorBase(furnishing.id))} · quart de tour ${decorTurn(furnishing.id)+1}\n${p.reason??"Cet endroit est libre."}\nFlèches : grille de 5 cm · R : tourner · Entrée : poser · Échap : annuler`,[{label:"Vers le fond",run:()=>shift(0,-1)},{label:"Vers la gauche",run:()=>shift(-1,0)},{label:"Vers la droite",run:()=>shift(1,0)},{label:"Vers le devant",run:()=>shift(0,1)},{label:"Tourner",run:()=>{if(furnishing){furnishing.id=decorId(decorBase(furnishing.id),decorTurn(furnishing.id)+1);paintFurnishing();}}},{label:"Poser ici",disabled:!!p.reason,run:poseFurnishing},{label:"Annuler la pose",run:()=>{stopFurnishing();villageUi?.close();}}]);
+  };
+  const poseFurnishing=async()=>{
+    if(!furnishing)return;const current=furnishing,p=placement(liveDocument,current.id,current.x,current.z);if(p.reason){ui?.announce(p.reason);return;}
+    const result=await app.dispatch({type:"addBlob",decorItem:current.id,position:p.position});
+    if(result.ok){stopFurnishing();villageUi?.close();ui?.announce(`${itemName(decorBase(current.id))} installé. Tu peux annuler la pose.`);}else ui?.announce(result.message);
+  };
+  const startFurnishing=async(id:DecorBaseId)=>{
+    if(!liveCompanion()||!inVillage()||!countItem(village.snapshot,id))return;const player=explorer.mascotBody();villageUi?.close();await finishExplore();
+    let best={x:player?.px??0,z:(player?.pz??0)+.12};
+    // Search in stable distance order around the player's proposed position.
+    const candidates=[];for(let x=-1.2;x<=1.2;x+=PLACEMENT_STEP)for(let z=-.8;z<=.8;z+=PLACEMENT_STEP)if(!placement(liveDocument,id,x,z).reason)candidates.push({x,z,d:Math.hypot(x-best.x,z-best.z)});
+    candidates.sort((a,b)=>a.d-b.d);best=candidates[0]??best;furnishing={id,...best};input.controls.enabled=false;paintFurnishing();
+  };
+  const rangeFurnishing=async(id:string)=>{villageUi?.close();await finishExplore();await app.dispatch({type:"select",ids:[id]});const result=await app.dispatch({type:"deleteSelection"});ui?.announce(result.ok?"Objet rangé. Si les poches sont pleines, il attend dans le courrier.":result.message);};
+  const openWorkshop=()=>{
+    const s=village.snapshot;villageUi?.show("Atelier de la halle","Choisis une recette connue. Les ingrédients manquants restent indiqués.",s.recipes.filter(id=>RECIPES[id]).map(id=>({label:`Fabriquer · ${itemName(id)} — ${Object.entries(RECIPES[id]!).map(([item,n])=>`${itemName(item)} ${countItem(s,item)}/${n}`).join(", ")}`,disabled:Object.entries(RECIPES[id]!).some(([item,n])=>countItem(s,item)<n),run:()=>{let ok=false;village.change(s=>{ok=craft(s,id);});ui?.announce(ok?`${itemName(id)} fabriqué.`:"Libère une case dans tes poches avant de fabriquer.");openWorkshop();}})));
+  };
   const openCounter=()=>{
     const s=village.snapshot;
     villageUi?.show("Comptoir de la pâtisserie",`Aujourd’hui : ${itemName(itemOfDay(s.day))}, +20 %. Choisis une pile à vendre.`,s.pockets.map((p,i)=>({p,i})).filter(({p})=>sellPrice(s.day,p.item)>0).map(({p,i})=>({label:`${itemName(p.item)} × ${p.quantity} · ${sellPrice(s.day,p.item)*p.quantity} pépites`,run:()=>villageUi?.show("Vendre cette pile ?",`${p.quantity} ${itemName(p.item).toLocaleLowerCase("fr")} contre ${sellPrice(s.day,p.item)*p.quantity} pépites.`,[{label:"Confirmer la vente",run:()=>{let earned=0;village.change(s=>{if(s.pockets[i]?.item===p.item&&s.pockets[i]?.quantity===p.quantity)earned=sell(s,i);});ui?.announce(`${earned} pépites reçues.`);openCounter();}},{label:"Garder mes trouvailles",run:openCounter}])})));
@@ -227,7 +255,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const businessTarget=()=>{
     if(!inVillage()||!liveCompanion()||paused||input.mode!=="explore"||villageUi?.isOpen())return null;
     const player=explorer.mascotBody();if(!player)return null;
-    return [{id:"patisserie",verb:"Vendre",run:openCounter},{id:"bakery",verb:"Acheter",run:openShop}].map(b=>{const building=TOWN.buildings.find(t=>t.id===b.id)!;return {...b,x:(building.x+building.w*.3)*TOWN_SCALE,z:(building.z+building.d/2+.04)*TOWN_SCALE};}).find(b=>Math.hypot(b.x-player.px,b.z-player.pz)<.17)??null;
+    return [{id:"patisserie",verb:"Vendre",run:openCounter},{id:"bakery",verb:"Acheter",run:openShop},{id:"hall",verb:"Fabriquer",run:openWorkshop}].map(b=>{const building=TOWN.buildings.find(t=>t.id===b.id)!;return {...b,x:(building.x+building.w*.3)*TOWN_SCALE,z:(building.z+building.d/2+.04)*TOWN_SCALE};}).find(b=>Math.hypot(b.x-player.px,b.z-player.pz)<.17)??null;
   };
   const residentTarget=()=>{
     if(!inVillage()||!liveCompanion()||paused||input.mode!=="explore"||villageUi?.isOpen())return null;
@@ -530,11 +558,13 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const adapter:JellyRuntimeAdapter={
     getCapabilities:capabilities,captureCheckpoint:currentCheckpoint,
     restoreCheckpoint:async(c,d)=>{
+      const furniture=liveCompanion()?furnishingLedger.plan(d,village.snapshot):null;
       if(recording){explorer.flushRecordedWalk();clip=recording.finish(recordingTimeline.elapsedMs);recording=null;ui?.setProgress("Enregistrement conservé et arrêté avant la restauration de l’historique.");}
-      const before=manual;manual=true;try{await restore(c as Checkpoint,d);}finally{manual=before;last=performance.now();}
+      const before=manual;manual=true;try{await restore(c as Checkpoint,d);if(furniture){furniture.commit();village.change(s=>{s.pockets=furniture.state.pockets;s.pending=furniture.state.pending;s.collection=furniture.state.collection;});}}finally{manual=before;last=performance.now();}
     },
     applyDocument:async(command,next,previous)=>{
       if(manual)return {ok:false,code:"busy",message:"Une mesure ou une capture est en cours."};
+      const adoptFurniture=command.type==="loadScene"||command.type==="reset",furniture=liveCompanion()&&!adoptFurniture?furnishingLedger.plan(next,village.snapshot,command.type==="addBlob"&&!!command.decorItem):null;
       const recordedCommand=recording?captureRecordedCommand(command,{document:previous,selection:app.getState().presentation.selection,nextDocument:next}):null;
       if(["loadScene","reset","setEngine","deleteSelection"].includes(command.type))saveCompanions();
       manual=true;
@@ -582,6 +612,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       if(command.type==="reset"){simTime=0;simulationError=null;}
       if(command.type==="applyRecipe"&&next.engine==="volumetric")simulationError=null;
       if(recordedCommand)record(recordedCommand);
+      if(adoptFurniture)furnishingLedger.adopt(next);else if(furniture){furniture.commit();village.change(s=>{s.pockets=furniture.state.pockets;s.pending=furniture.state.pending;s.collection=furniture.state.collection;});}
     },
     perform:async command=>{
       try{
@@ -719,7 +750,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       finally{if(!disposed)await app.dispatch({type:"openPanel",panel:"measurements"});}
     },
   });
-  villageUi = mountVillage(chromeRoot, village, {drop:dropVillageItem,action:villageAction,mail:readVillageMail,onClose:()=>{conversationId=null;}});
+  villageUi = mountVillage(chromeRoot, village, {drop:dropVillageItem,action:villageAction,mail:readVillageMail,onClose:()=>{conversationId=null;stopFurnishing();},install:id=>{void startFurnishing(id);},installed:()=>liveDocument.objects.filter(o=>o.decorItem).map(o=>({id:o.id,name:itemName(decorBase(o.decorItem!))})),range:id=>{void rangeFurnishing(id);},key:e=>{if(!furnishing)return false;if(e.key==="Escape"){stopFurnishing();villageUi?.close();return true;}if(e.key.toLowerCase()==="r"){furnishing.id=decorId(decorBase(furnishing.id),decorTurn(furnishing.id)+1);paintFurnishing();return true;}if(e.key==="Enter"){void poseFurnishing();return true;}const shift:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};const v=shift[e.key];if(v){furnishing.x+=v[0]*PLACEMENT_STEP;furnishing.z+=v[1]*PLACEMENT_STEP;paintFurnishing();return true;}return false;}});
   input.setFieldSource(()=>host.samples(),()=>host.tethers(),()=>props.solids(liveDocument));
   const dispatch=(command:AppCommand)=>{void app.dispatch(command).then(result=>{if(!result.ok)ui?.setProgress(result.message);});};
   const queueMove=(command:AppCommand)=>{
@@ -744,6 +775,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   input.onBounce=()=>{void bounceSelection();};
   // A direction key outside Incarner takes control of the selected (or first) mascot at once.
   input.onExploreKey=()=>{
+    if(furnishing||villageUi?.isOpen())return false;
     if(manual||playing||operation||recording||!host.hybrid||input.ownsPointer()||gesture||app.getState().presentation.transaction)return false;
     if(!exploreMascotId(liveDocument.objects,app.getState().presentation.selection))return false;
     if(paused&&!simulationError)unpauseSim();
@@ -762,12 +794,14 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   input.onDecorationTap=()=>{if(!manual&&!playing&&!operation)dispatch({type:"setWaveMachine",mode:nextWaveMode(liveDocument.waveMachine?.mode??"off",reducedQuery.matches)});};
   input.onTap=id=>{if(input.mode!=="explore")companion.poke(id);};
   input.onSelect=(id,additive,objectId)=>{
+    if(furnishing)return;
     const selected=objectId??(id===null||id<0?null:host.objectId(id));
     if(selected&&input.mode!=="explore")companion.cue({type:"select",mascot:!!liveDocument.objects.find(object=>object.id===selected)?.mascot});
     const current=app.getState().presentation.selection;
     dispatch({type:"select",ids:selected?additive?(current.includes(selected)?current.filter(x=>x!==selected):[...current,selected]):[selected]:[]});
   };
   input.onGrabBegin=(id,x,y,z,precise)=>{
+    if(furnishing)return false;
     if(manual||playing||input.mode==="explore")return false;
     const generation=input.admissionGeneration();
     const solidId=input.pickedSolidId;

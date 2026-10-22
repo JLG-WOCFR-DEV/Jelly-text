@@ -1,0 +1,14 @@
+{
+  "base": "http://127.0.0.1:5286/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-banc-fabrique"
+    },
+    {
+      "name": "02-fantome-tourne"
+    }
+  ],
+  "failure": "Error: installed quarter turn serialized",
+  "elapsedSeconds": 4.63
+}

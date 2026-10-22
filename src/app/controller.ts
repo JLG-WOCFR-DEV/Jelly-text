@@ -1,4 +1,5 @@
 import { LIGHT_PRESETS, PARAMETERS } from "./registry.ts";
+import {isDecorItem,decorSpec} from "../village/catalogue.ts";
 import { isMascotShape } from "../sdf/mascot-shapes.ts";
 import {isWelcomeDocument, seatObjectsForFloor} from "./floor-seating.ts";
 import {createWelcomeDocument} from "./scene.ts";
@@ -310,12 +311,14 @@ export class JellyAppController implements JellyApp {
         break;
       }
       case "addBlob": {
+        if(command.decorItem!==undefined&&(!isDecorItem(command.decorItem)||command.mascot||!command.position||command.position.length!==3||command.position.some(n=>!Number.isFinite(n)||Math.abs(n)>10)))return failure("invalid-value","Pose décorative invalide.");
         if (command.mascot !== undefined && typeof command.mascot !== "boolean") return failure("invalid-value", "Type de mascotte invalide.");
         if (command.prop !== undefined && command.prop !== "block" && command.prop !== "ramp" && command.prop !== "post") return failure("invalid-value", "Obstacle invalide.");
         if (command.mascot && command.prop) return failure("invalid-value", "Une mascotte n’est pas un obstacle.");
         if (command.mascotShape !== undefined && (!command.mascot || !isMascotShape(command.mascotShape))) return failure("invalid-value", "Forme de mascotte invalide.");
         const id = allocateObjectId(next);
         next.objects.push({ id, char: "blob", ...(command.mascot ? { mascot: true as const } : {}), ...(command.mascotShape ? { mascotShape: command.mascotShape } : {}), ...(command.prop ? { prop: command.prop } : {}), flavor: next.defaults.flavor, recipeId: next.defaults.recipeId, position: [next.cursorX, command.prop === "post" ? .06 : command.prop === "ramp" ? 0.03 : command.prop ? 0.04 : 0.18, 0], geometry: clone(next.defaults.geometry), parameters: clone(next.defaults.parameters) });
+        if(command.decorItem){const o=next.objects.at(-1)!,spec=decorSpec(command.decorItem);o.prop=spec.prop;o.decorItem=command.decorItem;o.geometry.size=spec.size;o.position=clone(command.position!);}
         next.cursorX += command.prop ? 0.12 : 0.09; resultData = { ids: [id] }; break;
       }
       case "setMascotShape": {
@@ -468,7 +471,7 @@ export class JellyAppController implements JellyApp {
     try {
       const applied = command.type === "renameScene" ? undefined : await this.adapter.applyDocument(command, freeze(clone(next)), freeze(clone(this.document)));
       if (applied && !applied.ok) { await this.adapter.restoreCheckpoint(before.checkpoint, freeze(clone(before.document))); return applied; }
-      if (autoFrameCommands.has(command.type) || command.type === "setFloor" && !this.welcomeIntact && (hasSalon(next.floor) || hasBasin(next.floor) || hasCandy(next.floor) || hasTown(next.floor))) {
+      if (autoFrameCommands.has(command.type) && !(command.type==="addBlob"&&command.decorItem) || command.type === "setFloor" && !this.welcomeIntact && (hasSalon(next.floor) || hasBasin(next.floor) || hasCandy(next.floor) || hasTown(next.floor))) {
         const framed = await this.adapter.perform({ type: "frameAll" });
         const camera = framed.ok && framed.data && typeof framed.data === "object" ? (framed.data as { camera?: SceneDocument["camera"] }).camera : undefined;
         if (camera) next.camera = camera;

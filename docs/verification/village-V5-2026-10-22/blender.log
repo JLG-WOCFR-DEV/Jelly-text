@@ -1,0 +1,491 @@
+00:02.128  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/bench.png'
+00:02.589  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/lamp.png'
+00:02.999  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/fence.png'
+00:03.413  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/flower.png'
+00:03.679  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/parasol.png'
+00:04.048  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/sign.png'
+00:04.453  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/jar.png'
+00:04.878  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/arch.png'
+00:05.525  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/fountain.png'
+00:06.090  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/bridge.png'
+00:06.658  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/stool.png'
+00:07.355  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/hut.png'
+00:07.738  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/bear.png'
+00:08.088  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/garland.png'
+00:08.587  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/rug.png'
+00:08.992  render           | Saved: '/Volumes/Dev/Code/Jelly-text-codex-017/src/assets/village-previews/photo.png'
+Info: Saved as "village-items.blend"
+INFO Draco is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_draco_bridge.dylib
+INFO MeshOptimizer is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_meshopt_bridge.dylib
+21:51:20 | INFO: Starting glTF 2.0 export
+21:51:20 | INFO: Extracting primitive: Berlingot pillar
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Berlingot pillar.001
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Candy arch
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Caramel body
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Caramel head
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Ear
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Ear.001
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Eye
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Eye.001
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Muzzle
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Paw
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Paw.001
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Chocolate foot
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Chocolate foot.001
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Chocolate foot.002
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Chocolate foot.003
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Marshmallow seat
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Pink cushion
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Biscuit plank
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Biscuit plank.001
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Biscuit plank.002
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Biscuit plank.003
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Biscuit plank.004
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Biscuit plank.005
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Biscuit plank.006
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Icing handrail
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Icing handrail.001
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Cylinder.001
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Cylinder.002
+21:51:20 | INFO: Primitives created: 1
+21:51:20 | INFO: Extracting primitive: Cylinder.003
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Licorice rail
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Licorice rail.001
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Candy petal
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Candy petal.001
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Candy petal.002
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Candy petal.003
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Candy petal.004
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cylinder.004
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Sugar heart
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Caramel pearl
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cylinder.009
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cylinder.011
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cylinder.010
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cylinder.014
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cylinder.015
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Licorice cord
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Wrapped candy
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Wrapped candy.001
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Wrapped candy.002
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Wrapped candy.003
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Wrapped candy.004
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Chocolate door
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Gingerbread walls
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Icing ridge
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Roof biscuit
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Roof biscuit.001
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Dragee
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Dragee.001
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Dragee.002
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Dragee.003
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Dragee.004
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cylinder.008
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cylinder.007
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cylinder
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Icing spiral
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Lollipop
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cylinder.005
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Wafer canopy
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Wafer rib
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Wafer rib.001
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Wafer rib.002
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Wafer rib.003
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Wafer rib.004
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Wafer rib.005
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Wafer rib.006
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Wafer rib.007
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Chocolate frame
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Frame foot
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Friend portrait
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Ivory portrait
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cotton tuft
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cotton tuft.001
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cotton tuft.002
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cotton tuft.003
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cotton tuft.004
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cotton tuft.005
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cotton tuft.006
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Chocolate sign
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cylinder.006
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Icing arrow
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cylinder.013
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Cylinder.012
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Extracting primitive: Macaron shell
+21:51:21 | INFO: Primitives created: 1
+21:51:21 | INFO: Draco encoder: Encoding mesh Berlingot pillar.
+21:51:21 | INFO: Draco encoder: Encoding mesh Berlingot pillar.001.
+21:51:21 | INFO: Draco encoder: Encoding mesh Candy arch.
+21:51:21 | INFO: Draco encoder: Encoding mesh Caramel body.
+21:51:21 | INFO: Draco encoder: Encoding mesh Caramel head.
+21:51:21 | INFO: Draco encoder: Encoding mesh Ear.
+21:51:21 | INFO: Draco encoder: Encoding mesh Ear.001.
+21:51:21 | INFO: Draco encoder: Encoding mesh Eye.
+21:51:21 | INFO: Draco encoder: Encoding mesh Eye.001.
+21:51:21 | INFO: Draco encoder: Encoding mesh Muzzle.
+21:51:21 | INFO: Draco encoder: Encoding mesh Paw.
+21:51:21 | INFO: Draco encoder: Encoding mesh Paw.001.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate foot.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate foot.001.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate foot.002.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate foot.003.
+21:51:21 | INFO: Draco encoder: Encoding mesh Marshmallow seat.
+21:51:21 | INFO: Draco encoder: Encoding mesh Pink cushion.
+21:51:21 | INFO: Draco encoder: Encoding mesh Biscuit plank.
+21:51:21 | INFO: Draco encoder: Encoding mesh Biscuit plank.001.
+21:51:21 | INFO: Draco encoder: Encoding mesh Biscuit plank.002.
+21:51:21 | INFO: Draco encoder: Encoding mesh Biscuit plank.003.
+21:51:21 | INFO: Draco encoder: Encoding mesh Biscuit plank.004.
+21:51:21 | INFO: Draco encoder: Encoding mesh Biscuit plank.005.
+21:51:21 | INFO: Draco encoder: Encoding mesh Biscuit plank.006.
+21:51:21 | INFO: Draco encoder: Encoding mesh Icing handrail.
+21:51:21 | INFO: Draco encoder: Encoding mesh Icing handrail.001.
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 01:35:57)
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 617, compression ratio: 4.16
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 617, compression ratio: 4.16
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 103 vertices, 456 indices, raw size: 4208, encoded size: 951, compression ratio: 4.42
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 973, compression ratio: 4.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 973, compression ratio: 4.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 973, compression ratio: 4.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 973, compression ratio: 4.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 621, compression ratio: 4.14
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 621, compression ratio: 4.14
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 621, compression ratio: 4.14
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 621, compression ratio: 4.14
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 614, compression ratio: 4.18
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 600, compression ratio: 4.28
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 608, compression ratio: 4.22
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 608, compression ratio: 4.22
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 608, compression ratio: 4.22
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 608, compression ratio: 4.22
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 608, compression ratio: 4.22
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 608, compression ratio: 4.22
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 608, compression ratio: 4.22
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 33 vertices, 96 indices, raw size: 1248, encoded size: 442, compression ratio: 2.82
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 33 vertices, 96 indices, raw si21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate stem.001.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate stem.002.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate stem.003.
+21:51:21 | INFO: Draco encoder: Encoding mesh Licorice rail.
+21:51:21 | INFO: Draco encoder: Encoding mesh Licorice rail.001.
+21:51:21 | INFO: Draco encoder: Encoding mesh Candy petal.
+21:51:21 | INFO: Draco encoder: Encoding mesh Candy petal.001.
+21:51:21 | INFO: Draco encoder: Encoding mesh Candy petal.002.
+21:51:21 | INFO: Draco encoder: Encoding mesh Candy petal.003.
+21:51:21 | INFO: Draco encoder: Encoding mesh Candy petal.004.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate stem.004.
+21:51:21 | INFO: Draco encoder: Encoding mesh Sugar heart.
+21:51:21 | INFO: Draco encoder: Encoding mesh Caramel pearl.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate basin.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate stem.007.
+21:51:21 | INFO: Draco encoder: Encoding mesh Pink syrup.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate stem.008.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate stem.009.
+21:51:21 | INFO: Draco encoder: Encoding mesh Licorice cord.
+21:51:21 | INFO: Draco encoder: Encoding mesh Wrapped candy.
+21:51:21 | INFO: Draco encoder: Encoding mesh Wrapped candy.001.
+21:51:21 | INFO: Draco encoder: Encoding mesh Wrapped candy.002.
+21:51:21 | INFO: Draco encoder: Encoding mesh Wrapped candy.003.
+21:51:21 | INFO: Draco encoder: Encoding mesh Wrapped candy.004.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate door.
+21:51:21 | INFO: Draco encoder: Encoding mesh Gingerbread walls.
+21:51:21 | INFO: Draco encoder: Encoding mesh Icing ridge.
+ze: 1248, encoded size: 442, compression ratio: 2.82
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 164 vertices, 756 indices, raw size: 6760, encoded size: 1546, compression ratio: 4.37
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 164 vertices, 756 indices, raw size: 6760, encoded size: 1546, compression ratio: 4.37
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 164 vertices, 756 indices, raw size: 6760, encoded size: 1546, compression ratio: 4.37
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 519, compression ratio: 4.95
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 519, compression ratio: 4.95
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 973, compression ratio: 4.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 973, compression ratio: 4.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 973, compression ratio: 4.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 164 vertices, 756 indices, raw size: 6760, encoded size: 1586, compression ratio: 4.26
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 324 vertices, 1524 indices, raw size: 13416, encoded size: 2762, compression ratio: 4.86
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 164 vertices, 756 indices, raw size: 6760, encoded size: 1546, compression ratio: 4.37
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 324 vertices, 1524 indices, raw size: 13416, encoded size: 2743, compression ratio: 4.89
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 164 vertices, 756 indices, raw size: 6760, encoded size: 1532, compression ratio: 4.41
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 164 vertices, 756 indices, raw size: 6760, encoded size: 1532, compression ratio: 4.41
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 33 vertices, 96 indices, raw size: 1248, encoded size: 426, compression ratio: 2.93
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 973, compression ratio: 4.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 973, compression ratio: 4.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 90 vertices, 168 indices, raw size: 2496, encoded size: 571, compression ratio: 4.37
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 605, compression ratio: 4.24
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 33 vertices, 96 in21:51:21 | INFO: Draco encoder: Encoding mesh Roof biscuit.
+21:51:21 | INFO: Draco encoder: Encoding mesh Roof biscuit.001.
+21:51:21 | INFO: Draco encoder: Encoding mesh Dragee.
+21:51:21 | INFO: Draco encoder: Encoding mesh Dragee.001.
+21:51:21 | INFO: Draco encoder: Encoding mesh Dragee.002.
+21:51:21 | INFO: Draco encoder: Encoding mesh Dragee.003.
+21:51:21 | INFO: Draco encoder: Encoding mesh Dragee.004.
+21:51:21 | INFO: Draco encoder: Encoding mesh Pink lid.
+21:51:21 | INFO: Draco encoder: Encoding mesh Sugar jar.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate stem.
+21:51:21 | INFO: Draco encoder: Encoding mesh Icing spiral.
+21:51:21 | INFO: Draco encoder: Encoding mesh Lollipop.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate stem.005.
+21:51:21 | INFO: Draco encoder: Encoding mesh Wafer canopy.
+21:51:21 | INFO: Draco encoder: Encoding mesh Wafer rib.
+21:51:21 | INFO: Draco encoder: Encoding mesh Wafer rib.001.
+21:51:21 | INFO: Draco encoder: Encoding mesh Wafer rib.002.
+21:51:21 | INFO: Draco encoder: Encoding mesh Wafer rib.003.
+21:51:21 | INFO: Draco encoder: Encoding mesh Wafer rib.004.
+21:51:21 | INFO: Draco encoder: Encoding mesh Wafer rib.005.
+21:51:21 | INFO: Draco encoder: Encoding mesh Wafer rib.006.
+21:51:21 | INFO: Draco encoder: Encoding mesh Wafer rib.007.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate frame.
+21:51:21 | INFO: Draco encoder: Encoding mesh Frame foot.
+21:51:21 | INFO: Draco encoder: Encoding mesh Friend portrait.
+21:51:21 | INFO: Draco encoder: Encoding mesh Ivory portrait.
+21:51:21 | INFO: Draco encoder: Encoding mesh Cotton tuft.
+dices, raw size: 1248, encoded size: 441, compression ratio: 2.83
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 604, compression ratio: 4.25
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 604, compression ratio: 4.25
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 973, compression ratio: 4.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 973, compression ratio: 4.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 244 vertices, 1140 indices, raw size: 10088, encoded size: 2246, compression ratio: 4.49
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 244 vertices, 1140 indices, raw size: 10088, encoded size: 2230, compression ratio: 4.52
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 164 vertices, 756 indices, raw size: 6760, encoded size: 1518, compression ratio: 4.45
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 236 vertices, 1140 indices, raw size: 9832, encoded size: 1976, compression ratio: 4.98
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 164 vertices, 756 indices, raw size: 6760, encoded size: 1520, compression ratio: 4.45
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 26 vertices, 60 indices, raw size: 952, encoded size: 356, compression ratio: 2.67
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 26 vertices, 60 indices, raw size: 952, encoded size: 348, compression ratio: 2.74
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 26 vertices, 60 indices, raw size: 952, encoded size: 358, compression ratio: 2.66
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 26 vertices, 60 indices, raw size: 952, encoded size: 353, compression ratio: 2.70
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 26 vertices, 60 indices, raw size: 952, encoded size: 353, compression ratio: 2.70
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 26 vertices, 60 indices, raw size: 952, encoded size: 348, compression ratio: 2.74
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 26 vertices, 60 indices, raw size: 952, encoded size: 359, compression ratio: 2.65
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 26 vertices, 60 indices, raw size: 952, encoded size: 352, compression ratio: 2.70
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 601, compression ratio: 4.27
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 619, compression ratio: 4.15
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 603, compression ratio: 4.26
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw 21:51:21 | INFO: Draco encoder: Encoding mesh Cotton tuft.001.
+21:51:21 | INFO: Draco encoder: Encoding mesh Cotton tuft.002.
+21:51:21 | INFO: Draco encoder: Encoding mesh Cotton tuft.003.
+21:51:21 | INFO: Draco encoder: Encoding mesh Cotton tuft.004.
+21:51:21 | INFO: Draco encoder: Encoding mesh Cotton tuft.005.
+21:51:21 | INFO: Draco encoder: Encoding mesh Cotton tuft.006.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate sign.
+21:51:21 | INFO: Draco encoder: Encoding mesh Chocolate stem.006.
+21:51:21 | INFO: Draco encoder: Encoding mesh Icing arrow.
+21:51:21 | INFO: Draco encoder: Encoding mesh Cream filling.
+21:51:21 | INFO: Draco encoder: Encoding mesh Macaron foot.
+21:51:21 | INFO: Draco encoder: Encoding mesh Macaron shell.
+21:51:21 | INFO: Finished glTF 2.0 export in 0.18012404441833496 s
+
+{"items": 16, "glbBytes": 149696, "previewBytes": 551591}
+size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 973, compression ratio: 4.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 973, compression ratio: 4.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 973, compression ratio: 4.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 80 vertices, 324 indices, raw size: 2568, encoded size: 623, compression ratio: 4.12
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 164 vertices, 756 indices, raw size: 6760, encoded size: 1536, compression ratio: 4.40
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 33 vertices, 96 indices, raw size: 1248, encoded size: 432, compression ratio: 2.89
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 244 vertices, 1140 indices, raw size: 10088, encoded size: 2240, compression ratio: 4.50
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 244 vertices, 1140 indices, raw size: 10088, encoded size: 2245, compression ratio: 4.49
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 114 vertices, 672 indices, raw size: 4080, encoded size: 937, compression ratio: 4.35
+
+Blender quit

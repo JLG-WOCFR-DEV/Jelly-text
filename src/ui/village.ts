@@ -2,10 +2,12 @@ import { el, createButton, bindSceneIsolation } from "./controls.ts";
 import type { VillageStore } from "../village/store.ts";
 import type { SceneDocument } from "../app/types.ts";
 import {ITEMS, itemName} from "../village/items.ts";
+import {DECOR_IDS,type DecorBaseId} from "../village/catalogue.ts";
 import "./village.css";
 
 export type VillageChoice = {label:string;run:()=>void|Promise<unknown>;disabled?:boolean};
-export type VillageUiPorts = {drop?: (item: string) => void; action?: () => void; mail?:()=>void; onClose?:()=>void};
+export type VillageUiPorts = {drop?: (item: string) => void; action?: () => void; mail?:()=>void; onClose?:()=>void;install?:(item:DecorBaseId)=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;key?:(e:KeyboardEvent)=>boolean};
+const previews=import.meta.glob<string>("../assets/village-previews/*.png",{eager:true,query:"?url",import:"default"});
 export function mountVillage(root: HTMLElement, store: VillageStore, ports: VillageUiPorts = {}) {
   const element = el("aside", "village-banner"); element.dataset.jellyUi = "true"; element.dataset.testid = "village-banner";
   const date = el("span"), nuggets = el("span"); nuggets.dataset.testid = "village-nuggets";
@@ -31,17 +33,21 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
       if(!s.pockets.length)list.append(el("p",undefined,"Tes poches attendent leurs premières trouvailles."));
       s.pockets.forEach((p,i)=>{
         const row=el("article","village-item");row.dataset.item=p.item;
-        row.append(el("span","village-portrait",itemName(p.item).slice(0,1)),el("strong",undefined,itemName(p.item)),el("span",undefined,`× ${p.quantity}`));
+        const preview=previews[`../assets/village-previews/${p.item}.png`],portrait=preview?el("img","village-preview"):el("span","village-portrait",itemName(p.item).slice(0,1));if(portrait instanceof HTMLImageElement){portrait.src=preview!;portrait.alt="";}
+        row.append(portrait,el("strong",undefined,itemName(p.item)),el("span",undefined,`× ${p.quantity}`));
+        if(DECOR_IDS.includes(p.item as DecorBaseId)){const install=createButton("Installer",()=>ports.install?.(p.item as DecorBaseId));install.dataset.testid=`village-install-${p.item}`;row.append(install);}
         const drop=createButton("Jeter",()=>ports.drop?.(p.item));drop.setAttribute("aria-label",`Jeter un ${itemName(p.item).toLocaleLowerCase("fr")}`);drop.dataset.testid=`village-drop-${i}`;row.append(drop);list.append(row);
       });
     }else for(const [id,name,description] of ITEMS){const row=el("article","village-item");row.append(el("strong",undefined,s.collection[id]?name:"À découvrir"),el("p",undefined,s.collection[id]?description:""));if(s.collection[id])row.append(el("small",undefined,`Trouvé le ${s.collection[id]}`));list.append(row);}
     panel.append(list);
+    if(tab==="pockets")for(const installed of ports.installed?.()??[])panel.append(createButton(`Ranger · ${installed.name}`,()=>ports.range?.(installed.id)));
   }
   function open(which:typeof tab){if(panel.hidden)returnFocus=document.activeElement as HTMLElement;tab=which;panel.hidden=false;panel.setAttribute("aria-label",which==="custom"?custom.title:which==="pockets"?"Poches":"Bonbonthèque");paint();panel.querySelector<HTMLButtonElement>("button")?.focus();}
   function shut(){panel.hidden=true;ports.onClose?.();returnFocus?.focus({preventScroll:true});}
   const stopPanel=bindSceneIsolation(panel),unsubscribe=store.subscribe(paint);
   const keys=(e:KeyboardEvent)=>{
     if(element.hidden||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(ports.key?.(e)){e.preventDefault();e.stopImmediatePropagation();return;}
     if(!panel.hidden){
       if(["ArrowDown","ArrowUp","Home","End"].includes(e.key)){const buttons=[...panel.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];const i=buttons.indexOf(document.activeElement as HTMLButtonElement);const next=e.key==="Home"?0:e.key==="End"?buttons.length-1:(i+(e.key==="ArrowUp"?-1:1)+buttons.length)%buttons.length;e.preventDefault();e.stopImmediatePropagation();buttons[next]?.focus();}
       if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();shut();}

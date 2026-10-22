@@ -1,6 +1,9 @@
 import * as THREE from "three/webgpu";
 import type { SceneDocument } from "../app/types.ts";
-import { solidFromPosition, type SolidBody } from "../physics/solids.ts";
+import { solidFromPosition, solidExtents, type SolidBody } from "../physics/solids.ts";
+import {loadSalon,type SalonDecor} from "./salon.ts";
+import {decorBase,decorTurn,decorSpec,type DecorItemId} from "../village/catalogue.ts";
+import villageItemsUrl from "../assets/village-items.glb?url";
 
 const PROP_COLOR: Record<string, string> = {
   blueberry: "#C5C9C0",
@@ -32,6 +35,27 @@ export class PropMeshes {
   readonly group = new THREE.Group();
   private readonly meshes = new Map<string, THREE.Mesh>();
   private readonly rampShape = rampGeometry();
+  private library:SalonDecor|null=null;
+  private loading:Promise<void>|null=null;
+  private disposed=false;
+  private ghost:THREE.Mesh|null=null;
+  private ghostId:DecorItemId|null=null;
+  private ensure(){this.loading??=loadSalon(villageItemsUrl).then(library=>{if(this.disposed)library.dispose();else this.library=library;}).catch(()=>{this.loading=null;});}
+  private model(mesh:THREE.Mesh,id:DecorItemId,ghost=false){
+    if(!this.library||mesh.children.some(c=>c.userData.villageModel))return;
+    const source=this.library.group.getObjectByName(`village_${decorBase(id)}`);if(!source)return;
+    const model=source.clone(true);model.visible=true;model.matrixAutoUpdate=true;model.position.set(0,0,0);model.updateMatrix();model.updateMatrixWorld(true);
+    const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+    model.scale.set(1/size.x,1/size.y,1/size.z);model.position.set(-center.x/size.x,-.5-box.min.y/size.y,-center.z/size.z);model.updateMatrix();model.userData.villageModel=true;
+    model.traverse(n=>{if(n instanceof THREE.Mesh){n.userData.villageShared=true;if(ghost){n.material=(mesh.material as THREE.Material).clone();n.userData.villageGhost=true;}}});
+    (mesh.material as THREE.Material).visible=false;mesh.add(model);
+  }
+  private release(mesh:THREE.Mesh){mesh.traverse(n=>{if(!(n instanceof THREE.Mesh)||n===mesh)return;if(!n.userData.villageShared)n.geometry.dispose();if(!n.userData.villageShared||n.userData.villageGhost)(n.material as THREE.Material).dispose();});if(mesh.geometry!==this.rampShape)mesh.geometry.dispose();(mesh.material as THREE.Material).dispose();}
+  preview(id:DecorItemId|null,position?:readonly number[],valid=true){
+    if(!id){if(this.ghost){this.release(this.ghost);this.ghost.removeFromParent();this.ghost=null;}this.ghostId=null;return;}
+    this.ensure();if(this.ghostId!==id){this.preview(null);this.ghostId=id;this.ghost=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicNodeMaterial({color:valid?"#6e9868":"#bb5863",transparent:true,opacity:.45,depthWrite:false}));this.group.add(this.ghost);}
+    const mesh=this.ghost!,spec=decorSpec(id),extent=solidExtents(spec.prop,spec.size);this.model(mesh,id,true);mesh.position.fromArray(position!);mesh.rotation.y=decorTurn(id)*Math.PI/2;mesh.scale.set(2*extent.hx,2*extent.hy,2*extent.hz);mesh.traverse(n=>{if(n instanceof THREE.Mesh){const mat=n.material as THREE.MeshBasicNodeMaterial;mat.color.set(valid?"#6e9868":"#bb5863");}});
+  }
   constructor() {
     this.group.name = "jelly-props";
   }
@@ -45,8 +69,7 @@ export class PropMeshes {
     const live = new Set(solids.map(solid => solid.id));
     for (const [id, mesh] of this.meshes) if (!live.has(id)) {
       this.group.remove(mesh);
-      if (mesh.geometry !== this.rampShape) mesh.geometry.dispose();
-      (mesh.material as THREE.Material).dispose();
+      this.release(mesh);
       this.meshes.delete(id);
     }
     for (const solid of solids) {
@@ -69,6 +92,8 @@ export class PropMeshes {
       }
       mesh.position.set(solid.px, solid.py, solid.pz);
       mesh.rotation.set(0, 0, 0);
+      const decor=document.objects.find(o=>o.id===solid.id)?.decorItem;
+      if(decor){this.ensure();this.model(mesh,decor);mesh.rotation.y=decorTurn(decor)*Math.PI/2;}
       mesh.scale.set(
         solid.kind === "ramp" ? solid.hx : solid.hx * 2,
         solid.kind === "ramp" ? solid.hy : solid.hy * 2,
@@ -79,13 +104,13 @@ export class PropMeshes {
   }
 
   dispose(): void {
+    this.disposed=true;this.preview(null);
     for (const mesh of this.meshes.values()) {
       this.group.remove(mesh);
-      if (mesh.geometry !== this.rampShape) mesh.geometry.dispose();
-      (mesh.material as THREE.Material).dispose();
-      mesh.children.forEach(child=>{if(child instanceof THREE.Mesh){child.geometry.dispose();(child.material as THREE.Material).dispose();}});
+      this.release(mesh);
     }
     this.meshes.clear();
     this.rampShape.dispose();
+    this.library?.dispose();
   }
 }

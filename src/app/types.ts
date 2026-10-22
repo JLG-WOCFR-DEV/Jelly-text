@@ -1,5 +1,6 @@
 import type { FlavorName } from "../flavors.ts";
 import type { VillagerId } from "../village/residents.ts";
+import type { DecorItemId } from "../village/catalogue.ts";
 import type { MascotShape } from "../sdf/mascot-shapes.ts";
 export type { MascotShape } from "../sdf/mascot-shapes.ts";
 
@@ -48,6 +49,7 @@ export interface SceneObject {
   /** Mascot only: letters it has swallowed, oldest first, shown inside the gel. */
   eaten?: readonly EatenLetter[];
   prop?: PropKind;
+  decorItem?: DecorItemId;
   /** Chimera: this letter or drop is part of a mascot, seated in its yaw frame (x, y, z metres, yaw radians). */
   graftedTo?: Graft;
   flavor: FlavorName;
@@ -136,7 +138,7 @@ export interface RecipeDefinition {
 export type AppCommand =
   | { type: "addText"; text: string }
   | { type: "applyText"; text: string }
-  | { type: "addBlob"; mascot?: boolean; mascotShape?: MascotShape; prop?: PropKind }
+  | { type: "addBlob"; mascot?: boolean; mascotShape?: MascotShape; prop?: PropKind; decorItem?: DecorItemId; position?: Vec3 }
   | { type: "setMascotShape"; shape: MascotShape }
   | { type: "select"; ids: readonly ObjectId[] }
   | { type: "deleteSelection" }

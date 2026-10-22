@@ -8,6 +8,7 @@ import { DEFAULT_MASCOT_SHAPE, MASCOT_SHAPES, isMascotShape } from "../sdf/masco
 import { TOWN, TOWN_SCALE } from "../physics/town-layout.ts";
 import { CANDY } from "../physics/candy-layout.ts";
 import { VILLAGERS, isVillagerId } from "../village/residents.ts";
+import {isDecorItem,decorSpec} from "../village/catalogue.ts";
 
 export const MAX_SCENE_OBJECTS = 128;
 export const MAX_TEXT_LENGTH = 4096;
@@ -185,6 +186,7 @@ export function validateScene(input: unknown): SceneDocument {
     if (object.prop !== undefined && (object.prop !== "block" && object.prop !== "ramp" && object.prop !== "post" || char !== "blob" || object.mascot)) throw new Error("Un obstacle doit être un bloc, une rampe ou un poteau distincts de la gelée.");
     if (object.companionId !== undefined && (!object.mascot || typeof object.companionId !== "string" || !/^[a-zA-Z0-9_-]{1,96}$/.test(object.companionId))) throw new Error("Identité de mascotte invalide.");
     if (object.villager !== undefined && (!object.mascot || !isVillagerId(object.villager))) throw new Error("Habitant invalide.");
+    if(object.decorItem!==undefined&&(!isDecorItem(object.decorItem)||!object.prop||decorSpec(object.decorItem).prop!==object.prop))throw new Error("Objet décoratif invalide.");
     // Legacy scenes acquire an identity once, then carry it through edits and
     // save/load. No random generator or wall clock enters command replays.
     const companionId = object.mascot ? object.companionId ?? legacyCompanionId(raw, id) : undefined;
@@ -194,6 +196,7 @@ export function validateScene(input: unknown): SceneDocument {
       ...(object.mascot ? { mascot: true as const } : {}),
       ...(companionId ? { companionId } : {}),
       ...(isVillagerId(object.villager) ? {villager: object.villager} : {}),
+      ...(isDecorItem(object.decorItem)?{decorItem:object.decorItem}:{}),
       ...(object.mascotShape !== undefined ? { mascotShape: choice(object.mascotShape, MASCOT_SHAPES.map(shape => shape.id), "Forme de mascotte") } : {}),
       ...(eaten?.length ? { eaten } : {}),
       ...(object.prop === "block" || object.prop === "ramp" || object.prop === "post" ? { prop: object.prop } : {}),
