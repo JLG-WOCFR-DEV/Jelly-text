@@ -197,11 +197,11 @@ Dragée partage la forme du joueur, mais pas sa couleur : le joueur reste le fan
 | --- | --- | --- | --- |
 | V0 — Fondations | Livré : sauvegarde, horloge et accueil, Chrome et CPU verts | 5a77274 | [V0](../docs/verification/village-V0-2026-10-22/README.md) |
 | V1 — Action, ramassage, poches | Tranche livrée, marche continue validée en V8. Bloqué : portraits des ressources à compléter | 65986f0 | [V1](../docs/verification/village-V1-2026-10-22/README.md) |
-| V2 — Habitants | Tranche livrée : navigation et CPU verts. Bloqué : qualification Auto à 3, entrées et sorties animées | 0a9ab92 | [V2](../docs/verification/village-V2-2026-10-22/README.md) |
+| V2 — Habitants | Tranche livrée : navigation et CPU verts. Qualification à 3 habitants levée par Claude (`dc6125c`, masque de corps par brique : 18,3 ms en Auto). Reste : entrées et sorties animées | 0a9ab92 | [V2](../docs/verification/village-V2-2026-10-22/README.md) |
 | V3 — Parler, offrir, se lier | Tranche livrée, contextes raccordés en V7. Bloqué : approche physique de la boîte à qualifier | 099b3d0 | [V3](../docs/verification/village-V3-2026-10-22/README.md) |
 | V4 — Pépites et boutique | Livré, CPU et Chrome verts, solde conservé au rechargement | fbafd2d | [V4](../docs/verification/village-V4-2026-10-22/README.md) |
 | V5 — Atelier et Aménager | Livré : seize modèles, atelier, pose devant la fontaine, saut, historique et partage ; portraits complétés en V8 | b082c18 | [V5](../docs/verification/village-V5-2026-10-22/README.md) |
 | V6 — Activités | Livré : cinq activités Chrome et CPU verts ; boules persistantes depuis V8 | 3b978f4 | [V6](../docs/verification/village-V6-2026-10-22/README.md) |
-| V7 — Vie du village | Tranche livrée : CPU vert et captures Chrome. Bloqué : budget de fête de 20 ms non atteint (31,4 à 32,6 ms) | d8dc313 | [V7](../docs/verification/village-V7-2026-10-22/README.md) |
-| V8 — Téléphone, accessibilité, performance | Téléphone, clavier et CPU verts. Bloqué : Auto peut tomber à deux ; à trois, p95 jour 18,7–31,8 ms / nuit 33,3 ms | f511379 | [V8](../docs/verification/village-V8-2026-10-22/README.md) |
-| V9 — Bilan et démo | Bilan, vidéo décodée et contrôle final vert. Bloqué : tout à 18/21, trois qualifications de performance rouges | ce commit | [Bilan](../docs/verification/village-bilan-2026-10-22/README.md) |
+| V7 — Vie du village | Livré : CPU vert et captures Chrome ; le budget de fête est tenu depuis `dc6125c` (`review-village-events` vert) | d8dc313 | [V7](../docs/verification/village-V7-2026-10-22/README.md) |
+| V8 — Téléphone, accessibilité, performance | Livré : téléphone, clavier et CPU verts. Depuis `dc6125c`, trois habitants dehors, p95 de 18,2 à 18,4 ms en Auto, Équilibrée et Éco, de jour comme de nuit | f511379 | [V8](../docs/verification/village-V8-2026-10-22/README.md) |
+| V9 — Bilan et démo | Bilan, vidéo décodée et contrôle final vert. `run-recettes --set tout` à **21/21** après `dc6125c` (Claude, 22 octobre) | ce commit | [Bilan](../docs/verification/village-bilan-2026-10-22/README.md) |
