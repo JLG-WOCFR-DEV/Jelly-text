@@ -34,6 +34,9 @@ import { villageStore } from "./services/village.ts";
 import { mountVillage } from "./ui/village.ts";
 import {dailyPickups, fallenCotton, collect, countItem, itemName, takeItem, dryPoint, ITEMS, type Pickup, type ItemId} from "./village/items.ts";
 import {VillagePickups} from "./graphics/village-pickups.ts";
+import {PralineLeaves} from "./graphics/praline-leaf.ts";
+import {PRALINE_LEAVES,observeLeaf,gatherLeaf,pralineWalkAvailable,herbariumComplete,herbariumHint,leafComment,serveHerbariumTea,receiveHerbariumGift,type PralineLeafId,type TeaFlavor} from "./village/herbarium.ts";
+import {HerbariumPlacement,HERBARIUM_TEA,type HerbariumLeaf} from "./village/herbarium-placement.ts";
 import {outsideResidents} from "./village/schedule.ts";
 import {VillageDriver,villageAuthoringPositions} from "./runtime/village-driver.ts";
 import {VILLAGERS,type VillagerId} from "./village/residents.ts";
@@ -120,6 +123,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const town=new TownLand(townUrl,{lightmap:townLightmapUrl,nightLightmap:townNightLightmapUrl,details:townDetailsUrl,probes:()=>import("./assets/town-probes.json").then(m=>m.default)},()=>{lighting.invalidateShadow();villageQualityWarmUntil=performance.now()+3000;});
   const keyLight=new THREE.Vector3();
   const villagePickups=new VillagePickups();scene.add(villagePickups.group);
+  const pralineLeaves=new PralineLeaves();scene.add(pralineLeaves.group);
   const villageActivities=new VillageActivities();scene.add(villageActivities.group);
   const villageEvents=new VillageEvents();scene.add(villageEvents.group);const villageAmbience=new VillageAmbience();
   scene.add(table.mesh,salon.group,contactShadows.mesh,basin.group,candy.group,town.group);
@@ -231,6 +235,55 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let pickupDocument:Readonly<SceneDocument>|null=null;
   let conversationId:string|null=null;
   let recentlyFound:string|undefined;
+  const herbariumPlacement=new HerbariumPlacement();
+  let herbariumDocument:Readonly<SceneDocument>|null=null,herbariumStamp="",herbariumCache:HerbariumLeaf[]=[];
+  const herbariumGround=():HerbariumLeaf[]=>{
+    if(!pralineWalkAvailable(villageSnapshot))return [];
+    if(herbariumDocument!==liveDocument){herbariumDocument=liveDocument;const stamp=JSON.stringify(liveDocument.objects.filter(o=>o.prop));if(stamp!==herbariumStamp){herbariumStamp=stamp;herbariumCache=herbariumPlacement.resolve(liveDocument);}}
+    return herbariumCache;
+  };
+  const openHerbariumLeaf=(id:PralineLeafId,message="")=>{
+    if(!liveCompanion()||!inVillage()||!pralineWalkAvailable(villageSnapshot))return;
+    const leaf=PRALINE_LEAVES.find(l=>l.id===id)!;
+    if(!villageSnapshot.herbarium.observations[id]){village.change(s=>{observeLeaf(s,id);});village.flush();ui?.announce(`${leaf.name} observée. Une nervure est ajoutée au carnet.`);}
+    villageUi?.show(leaf.name,`${leaf.detail}\n${leafComment(villageSnapshot.day,id)}\n${message||"Cette observation reste dans ton carnet, même si tu laisses la feuille ici."}`,[
+      {label:villageSnapshot.herbarium.gathered.includes(id)?"Spécimen déjà ramassé":"Ramasser ce spécimen (facultatif)",testid:"herbarium-gather",disabled:villageSnapshot.herbarium.gathered.includes(id),run:()=>{let ok=false;village.change(s=>{ok=gatherLeaf(s,id);});village.flush();const line=ok?"La feuille de biscuit est dans tes poches.":"Tes poches sont pleines. L'observation est déjà conservée dans le carnet.";ui?.announce(line);openHerbariumLeaf(id,line);}},
+      {label:"Comparer dans le carnet",testid:"herbarium-open-notebook",run:()=>villageUi?.notebook()},
+      {label:"Continuer la promenade",run:()=>{villageUi?.close();}},
+    ],id);
+  };
+  const openHerbariumTea=(message="")=>{
+    if(!liveCompanion()||!inVillage()||!pralineWalkAvailable(villageSnapshot))return;
+    const h=villageSnapshot.herbarium,complete=herbariumComplete(h);
+    const text=complete?`${message||"Les nervures réunies dessinent la tasse de notre enseigne. Bienvenue pour un goûter de découverte !"}\n${h.tea?`Ton premier goûter, le ${h.tea.day}, était au ${h.tea.flavor==="cocoa"?"cacao":"parfum de noisette"}.`:"Choisis ton parfum. Le goûter est offert, et ne prend aucune place dans tes poches."}${h.souvenir?"\nTon cachet de feuille garde le souvenir de cette promenade.":""}`:
+      `Le salon de thé sent le praliné. Trois feuilles de biscuit cachent notre signe.\n${herbariumHint(villageSnapshot)}`;
+    const flavors=complete?([{id:"hazelnut",name:"à la noisette"},{id:"cocoa",name:"au cacao"}] as const).map(f=>({label:`${h.tea?"Reprendre":"Prendre"} un goûter ${f.name}`,testid:`herbarium-tea-${f.id}`,run:()=>{
+      village.change(s=>{serveHerbariumTea(s,f.id as TeaFlavor);});village.flush();const line=`Tu savoures un goûter ${f.name}. Une petite pause après les découvertes.`;ui?.announce(line);openHerbariumTea(line);
+    }})):[];
+    villageUi?.show("Le goûter de praliné",text,[...flavors,
+      ...(h.tea&&!h.souvenir?[{label:"Recevoir le cachet de feuille",testid:"herbarium-receive-gift",item:"leafstamp",run:()=>{
+        try{village.change(s=>{receiveHerbariumGift(s);});village.flush();const line=villageSnapshot.pending.some(p=>p.item==="leafstamp")?"Ton cachet de feuille t'attend dans le courrier. Libère une case pour le récupérer.":"Ton cachet de feuille est dans tes poches. Tu peux l'installer dans le village.";ui?.announce(line);openHerbariumTea(line);}catch(error){openHerbariumTea(error instanceof Error?error.message:"Le cadeau reste disponible ici.");}
+      }}]:[]),
+      {label:"Ouvrir le carnet",run:()=>villageUi?.notebook()},
+      {label:"Continuer la promenade",run:()=>{villageUi?.close();}},
+    ]);
+  };
+  const herbariumTarget=()=>{
+    if(!inVillage()||!liveCompanion()||paused||fishing||input.mode!=="explore"||villageUi?.isOpen()||!pralineWalkAvailable(villageSnapshot))return null;
+    const player=explorer.mascotBody();if(!player)return null;
+    const tea=Math.hypot(player.px-HERBARIUM_TEA.x,player.pz-HERBARIUM_TEA.z)<.14;
+    const leaf=herbariumGround().filter(p=>Math.hypot(player.px-p.x,player.pz-p.z)<.09).sort((a,b)=>Math.hypot(player.px-a.x,player.pz-a.z)-Math.hypot(player.px-b.x,player.pz-b.z))[0];
+    const candidate=tea&&herbariumComplete(villageSnapshot.herbarium)?{...HERBARIUM_TEA,verb:"Goûter",label:"Le goûter de praliné · salon de thé",run:()=>openHerbariumTea()}:
+      leaf?{...leaf,verb:"Observer",label:`Observer · ${PRALINE_LEAVES.find(l=>l.id===leaf.id)!.name}`,run:()=>openHerbariumLeaf(leaf.id)}:null;
+    if(!candidate)return null;
+    const resident=residentTarget(),mailbox=mailboxTarget(),business=businessTarget(),activity=activityTarget();
+    const prior=resident?{x:resident.body!.px,z:resident.body!.pz}:mailbox?{x:mailbox.position[0],z:mailbox.position[2]}:business??activity;
+    // A nearby discovery must not cover a closer villager, tool or counter.
+    if(prior&&Math.hypot(player.px-prior.x,player.pz-prior.z)+.003<Math.hypot(player.px-candidate.x,player.pz-candidate.z))return null;
+    // The river is beside the tea room: facing water with a rod still means fishing.
+    if(candidate.verb==="Goûter"&&activity?.verb==="Pêcher")return null;
+    return candidate;
+  };
   let fishing:(Fishing&{x:number;y:number;z:number;fx:number;fz:number})|null=null,fishCue="";
   const activityTarget=()=>{
     if(!inVillage()||!liveCompanion()||paused||input.mode!=="explore"||villageUi?.isOpen())return null;
@@ -296,6 +349,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const s=villageSnapshot,request=dailyRequests(s.day).find(r=>r.resident===id);
     const choices=[{label:"Discuter",run:()=>{village.change(s=>talk(s,id));speak(id);}}, {label:"Offrir…",run:()=>villageUi?.show(`Offrir à ${resident.name}`,"Choisis une trouvaille dans tes poches.",villageSnapshot.pockets.map(p=>({label:`${itemName(p.item)} · ${p.quantity}`,run:()=>{let result={ok:false,request:false};village.change(s=>{result=offer(s,id,p.item);});const line=result.ok?result.request?"Merci, tu as tout trouvé ! Voici des pépites et une recette.":"Merci pour cette petite attention !":"Il en manque encore un peu pour ma demande.";ui?.announce(line);speak(id,line);}})))}];
     if(request&&!s.requests[id])choices.push({label:`Accepter : ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}`,run:()=>{village.change(s=>{acceptRequest(s,id);});speak(id,"Prends ton temps. Je serai dans le village.");}});
+    if(id==="dragee"&&pralineWalkAvailable(s))choices.push({label:"Un indice pour l'herbier",run:()=>speak(id,herbariumHint(villageSnapshot))});
     choices.push({label:"Au revoir",run:()=>{villageUi?.close();}});
     const progress=request&&s.requests[id]===1?`\nDemande : ${countItem(s,request.item)} / ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}.`:"";
     villageUi?.show(`${resident.name} · ${"♥".repeat(s.friendship[id])}${"♡".repeat(5-s.friendship[id])}`,text!+progress,choices);ui?.announce(`${resident.name} : ${text}`);
@@ -323,7 +377,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     return groundPickups().filter(p=>Math.hypot(p.x-body.px,p.z-body.pz)<=.06).sort((a,b)=>Math.hypot(a.x-body.px,a.z-body.pz)-Math.hypot(b.x-body.px,b.z-body.pz))[0]??null;
   };
   const villageAction=()=>{
-    const target=pickupTarget();if(!target){const resident=residentTarget();if(resident)speak(resident.object.villager!);else if(mailboxTarget())readVillageMail();else {const business=businessTarget();if(business)business.run();else activityTarget()?.run();}return;}
+    const target=pickupTarget();if(!target){const herb=herbariumTarget();if(herb){herb.run();return;}const resident=residentTarget();if(resident)speak(resident.object.villager!);else if(mailboxTarget())readVillageMail();else {const business=businessTarget();if(business)business.run();else activityTarget()?.run();}return;}
     let accepted=false;village.change(s=>{accepted=collect(s,target);});
     const body=explorer.mascotBody();
     if(accepted){recentlyFound=itemName(target.item).toLocaleLowerCase("fr");ui?.announce(`Objet ramassé : ${itemName(target.item)} (${countItem(villageSnapshot,target.item)}).`);if(body)ring(body.id,"tap");}
@@ -464,14 +518,17 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     villagePickups.group.visible=inVillage&&liveCompanion();
     const pickups=inVillage&&liveCompanion()?groundPickups():[];villagePickups.update(pickups,simTime,reduced);
     renderer.domElement.dataset.villagePickups=String(pickups.length);
+    pralineLeaves.group.visible=inVillage&&liveCompanion();
+    const leaves=inVillage&&liveCompanion()?herbariumGround():[];pralineLeaves.update(leaves,villageState.day);
+    renderer.domElement.dataset.herbariumLeaves=JSON.stringify(leaves);
     const residents=liveDocument.objects.filter(o=>o.villager&&host.physicalId(o.id)!==null);
     renderer.domElement.dataset.villageOutside=String(residents.length);
     renderer.domElement.dataset.simulatedBodies=String(host.hybrid?.world.bodies.length??0);
     renderer.domElement.dataset.villagers=JSON.stringify(residents.map(o=>{const b=host.hybrid!.world.bodies.find(b=>b.id===host.physicalId(o.id))!;return {id:o.villager,x:b.px,y:b.py,z:b.pz};}));
-    const target=pickupTarget(),resident=target?null:residentTarget(),business=target||resident?null:businessTarget(),activity=target||resident||business?null:activityTarget();
-    const aim=target?{x:target.x,y:TOWN.base.top*TOWN_SCALE+.05,z:target.z,label:`Ramasser · ${itemName(target.item)}`,verb:"Ramasser"}:resident?{x:resident.body!.px,y:resident.body!.py+.07,z:resident.body!.pz,label:`Parler · ${VILLAGERS.find(v=>v.id===resident.object.villager)!.name}`,verb:"Parler"}:business?{x:business.x,y:TOWN.base.top*TOWN_SCALE+.08,z:business.z,label:business.verb,verb:business.verb}:activity?{x:activity.x,y:TOWN.base.top*TOWN_SCALE+.07,z:activity.z,label:activity.label,verb:activity.verb}:null;
+    const target=pickupTarget(),herb=target?null:herbariumTarget(),resident=target||herb?null:residentTarget(),business=target||herb||resident?null:businessTarget(),activity=target||herb||resident||business?null:activityTarget();
+    const aim=target?{x:target.x,y:TOWN.base.top*TOWN_SCALE+.05,z:target.z,label:`Ramasser · ${itemName(target.item)}`,verb:"Ramasser"}:herb?{...herb,y:TOWN.base.top*TOWN_SCALE+.05}:resident?{x:resident.body!.px,y:resident.body!.py+.07,z:resident.body!.pz,label:`Parler · ${VILLAGERS.find(v=>v.id===resident.object.villager)!.name}`,verb:"Parler"}:business?{x:business.x,y:TOWN.base.top*TOWN_SCALE+.08,z:business.z,label:business.verb,verb:business.verb}:activity?{x:activity.x,y:TOWN.base.top*TOWN_SCALE+.07,z:activity.z,label:activity.label,verb:activity.verb}:null;
     ui?.setVillageAction(inVillage?aim?.verb??(mailboxTarget()?"Lire":"Action"):null);
-    const talking=conversationId?host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(conversationId!)):null;
+    const talking=conversationId&&!villageUi?.isNotebook()?host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(conversationId!)):null;
     if(talking){const screen=new THREE.Vector3(talking.px,talking.py+.07,talking.pz).project(camera),box=renderer.domElement.getBoundingClientRect();villageUi?.anchor(box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.anchor();
     if(aim){const screen=new THREE.Vector3(aim.x,aim.y,aim.z).project(camera),box=renderer.domElement.getBoundingClientRect();villageUi?.target(aim.label,box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.target(null);
     if(host.hybrid&&host.hybrid.world.onBodyEvent!==onBodyEvent)host.hybrid.world.onBodyEvent=onBodyEvent;
@@ -929,7 +986,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(disposed)return;
     saveCompanions();window.removeEventListener("pagehide",saveCompanions);
     window.removeEventListener("pagehide",saveVillage);
-    stopVillageSnapshot();villageUi?.dispose();villagePickups.dispose();villageActivities.dispose();villageEvents.dispose();
+    stopVillageSnapshot();villageUi?.dispose();villagePickups.dispose();pralineLeaves.dispose();villageActivities.dispose();villageEvents.dispose();
     disposed=true;running=false;operation?.abort();renderer.setAnimationLoop(null);document.removeEventListener("visibilitychange",onVisibility);reducedQuery.removeEventListener("change",onReduced);
     unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();candy.dispose();town.dispose();basin.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
   };

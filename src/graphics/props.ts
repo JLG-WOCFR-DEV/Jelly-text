@@ -4,6 +4,7 @@ import { solidFromPosition, solidExtents, type SolidBody } from "../physics/soli
 import {loadSalon,type SalonDecor} from "./salon.ts";
 import {decorBase,decorTurn,decorSpec,type DecorItemId} from "../village/catalogue.ts";
 import villageItemsUrl from "../assets/village-items.glb?url";
+import {pralineLeafModel} from "./praline-leaf.ts";
 
 const PROP_COLOR: Record<string, string> = {
   blueberry: "#C5C9C0",
@@ -42,6 +43,16 @@ export class PropMeshes {
   private ghostId:DecorItemId|null=null;
   private ensure(){this.loading??=loadSalon(villageItemsUrl).then(library=>{if(this.disposed)library.dispose();else this.library=library;}).catch(()=>{this.loading=null;});}
   private model(mesh:THREE.Mesh,id:DecorItemId,ghost=false){
+    if(decorBase(id)==="leafstamp"){
+      if(mesh.children.some(c=>c.userData.villageModel))return;
+      const model=new THREE.Group();model.userData.villageModel=true;
+      const material=new THREE.MeshStandardNodeMaterial({color:"#c88a49",roughness:.75});
+      const foot=new THREE.Mesh(new THREE.CylinderGeometry(.45,.49,.18,20),material);foot.position.y=-.38;model.add(foot);
+      const handle=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,.7,16),material);handle.position.y=.02;model.add(handle);
+      const leaf=pralineLeafModel("tree");leaf.rotation.x=-Math.PI/2;leaf.scale.setScalar(.72);leaf.position.y=.39;model.add(leaf);
+      if(ghost){model.traverse(n=>{if(n instanceof THREE.Mesh){const old=n.material as THREE.Material;if(old!==material)old.dispose();n.material=(mesh.material as THREE.Material).clone();}});material.dispose();}
+      (mesh.material as THREE.Material).visible=false;mesh.add(model);return;
+    }
     if(!this.library||mesh.children.some(c=>c.userData.villageModel))return;
     const source=this.library.group.getObjectByName(`village_${decorBase(id)}`);if(!source)return;
     const model=source.clone(true);model.visible=true;model.matrixAutoUpdate=true;model.position.set(0,0,0);model.updateMatrix();model.updateMatrixWorld(true);
@@ -50,7 +61,7 @@ export class PropMeshes {
     model.traverse(n=>{if(n instanceof THREE.Mesh){n.userData.villageShared=true;if(ghost){n.material=(mesh.material as THREE.Material).clone();n.userData.villageGhost=true;}}});
     (mesh.material as THREE.Material).visible=false;mesh.add(model);
   }
-  private release(mesh:THREE.Mesh){mesh.traverse(n=>{if(!(n instanceof THREE.Mesh)||n===mesh)return;if(!n.userData.villageShared)n.geometry.dispose();if(!n.userData.villageShared||n.userData.villageGhost)(n.material as THREE.Material).dispose();});if(mesh.geometry!==this.rampShape)mesh.geometry.dispose();(mesh.material as THREE.Material).dispose();}
+  private release(mesh:THREE.Mesh){const materials=new Set<THREE.Material>();mesh.traverse(n=>{if(!(n instanceof THREE.Mesh||n instanceof THREE.LineSegments)||n===mesh)return;if(!n.userData.villageShared)n.geometry.dispose();if(!n.userData.villageShared||n.userData.villageGhost)materials.add(n.material as THREE.Material);});for(const material of materials)material.dispose();if(mesh.geometry!==this.rampShape)mesh.geometry.dispose();(mesh.material as THREE.Material).dispose();}
   preview(id:DecorItemId|null,position?:readonly number[],valid=true){
     if(!id){if(this.ghost){this.release(this.ghost);this.ghost.removeFromParent();this.ghost=null;}this.ghostId=null;return;}
     this.ensure();if(this.ghostId!==id){this.preview(null);this.ghostId=id;this.ghost=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicNodeMaterial({color:valid?"#6e9868":"#bb5863",transparent:true,opacity:.45,depthWrite:false}));this.group.add(this.ghost);}

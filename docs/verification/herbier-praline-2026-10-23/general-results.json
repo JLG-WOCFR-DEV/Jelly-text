@@ -1,0 +1,383 @@
+{
+  "base": "http://127.0.0.1:5275/",
+  "set": "tout",
+  "out": "/private/tmp/jelly-herbarium-20261023/tout",
+  "started": "2026-10-23T17:15:14.803Z",
+  "results": [
+    {
+      "subject": "ergonomie",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 88.271,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/ergonomie/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 88.271,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/ergonomie/attempt-1"
+    },
+    {
+      "subject": "play-first",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 18.206,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/play-first/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 18.206,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/play-first/attempt-1"
+    },
+    {
+      "subject": "salon-basin",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 29.604,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/salon-basin/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 29.604,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/salon-basin/attempt-1"
+    },
+    {
+      "subject": "chimere",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 26.952,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/chimere/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 26.952,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/chimere/attempt-1"
+    },
+    {
+      "subject": "duo-chimera",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 16.689,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/duo-chimera/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 16.689,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/duo-chimera/attempt-1"
+    },
+    {
+      "subject": "video-chimera",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 21.893,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/video-chimera/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 21.893,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/video-chimera/attempt-1"
+    },
+    {
+      "subject": "ville",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 142.374,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/ville/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 142.374,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/ville/attempt-1"
+    },
+    {
+      "subject": "town-challenges",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 59.203,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/town-challenges/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 59.203,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/town-challenges/attempt-1"
+    },
+    {
+      "subject": "riviere",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 25.927,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/riviere/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 25.927,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/riviere/attempt-1"
+    },
+    {
+      "subject": "village",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 20.266,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 20.266,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village/attempt-1"
+    },
+    {
+      "subject": "village-items",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 34.482,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-items/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 34.482,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-items/attempt-1"
+    },
+    {
+      "subject": "village-herbarium",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 103.255,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-herbarium/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 103.255,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-herbarium/attempt-1"
+    },
+    {
+      "subject": "village-residents",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 390.375,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-residents/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 390.375,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-residents/attempt-1"
+    },
+    {
+      "subject": "village-dialogue",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 35.957,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-dialogue/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 35.957,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-dialogue/attempt-1"
+    },
+    {
+      "subject": "village-economy",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 23.915,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-economy/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 23.915,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-economy/attempt-1"
+    },
+    {
+      "subject": "village-furnishing",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 44.665,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-furnishing/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 44.665,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-furnishing/attempt-1"
+    },
+    {
+      "subject": "village-activities",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 1,
+          "seconds": 108.872,
+          "lastError": "locator.waitFor: Timeout 90000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('village-target').filter({ hasText: 'Pêcher' }) to be visible\u001b[22m\n    at \u001b[90m/Volumes/Dev/Code/Jelly-text/\u001b[39mscripts/review-village-activities.mjs:15:118\n    at async review \u001b[90m(/Volumes/Dev/Code/Jelly-text/\u001b[39mscripts/review-012-helpers.mjs:13:6\u001b[90m)\u001b[39m\n    at async \u001b[90mfile:///Volumes/Dev/Code/Jelly-text/\u001b[39mscripts/review-village-activities.mjs:9:1 {\n  log: [\n    \u001b[32m\"  - waiting for getByTestId('village-target').filter({ hasText: 'Pêcher' }) to be visible\"\u001b[39m\n  ],\n  name: \u001b[32m'TimeoutError'\u001b[39m\n}\nNode.js v26.12.1",
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-activities/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 1,
+      "seconds": 108.872,
+      "lastError": "locator.waitFor: Timeout 90000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('village-target').filter({ hasText: 'Pêcher' }) to be visible\u001b[22m\n    at \u001b[90m/Volumes/Dev/Code/Jelly-text/\u001b[39mscripts/review-village-activities.mjs:15:118\n    at async review \u001b[90m(/Volumes/Dev/Code/Jelly-text/\u001b[39mscripts/review-012-helpers.mjs:13:6\u001b[90m)\u001b[39m\n    at async \u001b[90mfile:///Volumes/Dev/Code/Jelly-text/\u001b[39mscripts/review-village-activities.mjs:9:1 {\n  log: [\n    \u001b[32m\"  - waiting for getByTestId('village-target').filter({ hasText: 'Pêcher' }) to be visible\"\u001b[39m\n  ],\n  name: \u001b[32m'TimeoutError'\u001b[39m\n}\nNode.js v26.12.1",
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-activities/attempt-1"
+    },
+    {
+      "subject": "village-events",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 57.671,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-events/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 57.671,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-events/attempt-1"
+    },
+    {
+      "subject": "village-ergonomie",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 43.553,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-ergonomie/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 43.553,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-ergonomie/attempt-1"
+    },
+    {
+      "subject": "village-keyboard",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 1,
+          "seconds": 154.338,
+          "lastError": "file:///Volumes/Dev/Code/Jelly-text/scripts/town-review-kit.mjs:91\n    throw new Error(`Keyboard walk did not reach ${target}: ${(await canvasState(page)).mascot}`);\n          ^\nError: Keyboard walk did not reach 0.2722222222222222,0.17222222222222225: -0.089,0.036,0.836,2.100\n    at walkTownTo \u001b[90m(file:///Volumes/Dev/Code/Jelly-text/\u001b[39mscripts/town-review-kit.mjs:91:11\u001b[90m)\u001b[39m\n    at async \u001b[90mfile:///Volumes/Dev/Code/Jelly-text/\u001b[39mscripts/review-village-keyboard.mjs:13:44\n    at async review \u001b[90m(file:///Volumes/Dev/Code/Jelly-text/\u001b[39mscripts/review-012-helpers.mjs:13:6\u001b[90m)\u001b[39m\n    at async \u001b[90mfile:///Volumes/Dev/Code/Jelly-text/\u001b[39mscripts/review-village-keyboard.mjs:8:1\nNode.js v26.12.1",
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-keyboard/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 1,
+      "seconds": 154.338,
+      "lastError": "file:///Volumes/Dev/Code/Jelly-text/scripts/town-review-kit.mjs:91\n    throw new Error(`Keyboard walk did not reach ${target}: ${(await canvasState(page)).mascot}`);\n          ^\nError: Keyboard walk did not reach 0.2722222222222222,0.17222222222222225: -0.089,0.036,0.836,2.100\n    at walkTownTo \u001b[90m(file:///Volumes/Dev/Code/Jelly-text/\u001b[39mscripts/town-review-kit.mjs:91:11\u001b[90m)\u001b[39m\n    at async \u001b[90mfile:///Volumes/Dev/Code/Jelly-text/\u001b[39mscripts/review-village-keyboard.mjs:13:44\n    at async review \u001b[90m(file:///Volumes/Dev/Code/Jelly-text/\u001b[39mscripts/review-012-helpers.mjs:13:6\u001b[90m)\u001b[39m\n    at async \u001b[90mfile:///Volumes/Dev/Code/Jelly-text/\u001b[39mscripts/review-village-keyboard.mjs:8:1\nNode.js v26.12.1",
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-keyboard/attempt-1"
+    },
+    {
+      "subject": "village-performance",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 278.229,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-performance/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 278.229,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-performance/attempt-1"
+    },
+    {
+      "subject": "village-demo",
+      "attempts": [
+        {
+          "attempt": 1,
+          "code": 0,
+          "seconds": 35.804,
+          "lastError": null,
+          "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-demo/attempt-1"
+        }
+      ],
+      "attempt": 1,
+      "code": 0,
+      "seconds": 35.804,
+      "lastError": null,
+      "artifacts": "/private/tmp/jelly-herbarium-20261023/tout/village-demo/attempt-1"
+    }
+  ],
+  "finished": "2026-10-23T17:44:35.503Z"
+}

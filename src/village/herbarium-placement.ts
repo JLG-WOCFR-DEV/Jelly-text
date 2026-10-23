@@ -1,0 +1,50 @@
+import type {SceneDocument} from "../app/types.ts";
+import {TOWN,TOWN_SCALE as K} from "../physics/town-layout.ts";
+import {NavGrid,NAV_STEP,type Point} from "./navgrid.ts";
+import {dryPoint} from "./items.ts";
+import type {PralineLeafId} from "./herbarium.ts";
+import {sceneSolids} from "../physics/scene-solids.ts";
+import {heightOnSolid,type SolidBody} from "../physics/solids.ts";
+
+export type HerbariumLeaf = Point & {id:PralineLeafId};
+const teaRoom=TOWN.buildings.find(b=>b.id==="tea")!,bridge=TOWN.bridges[0],tree=TOWN.trees[6];
+const SITES:readonly HerbariumLeaf[]=[
+  {id:"river",x:(bridge.x-.13)*K,z:(bridge.z+.04)*K},
+  {id:"tree",x:(tree[0]-.02)*K,z:(tree[1]+.05)*K},
+  {id:"tea",x:(teaRoom.x-.05)*K,z:(teaRoom.z+teaRoom.d/2+.04)*K},
+];
+export const HERBARIUM_TEA = {x:(teaRoom.x+teaRoom.w*.3)*K,z:(teaRoom.z+teaRoom.d/2+.04)*K};
+function locateLeaves(doc:Readonly<SceneDocument>):{leaves:HerbariumLeaf[];routes:Point[][]} {
+  const nav=new NavGrid(doc,{clearance:.035}),start=nav.nearest({x:TOWN.plaza.x*K,z:(TOWN.plaza.z+.2)*K}),result:HerbariumLeaf[]=[];
+  for(const site of SITES){
+    const center=nav.nearest(site),candidates:Point[]=[];
+    for(let dx=-12;dx<=12;dx++)for(let dz=-12;dz<=12;dz++)candidates.push({x:center.x+dx*NAV_STEP,z:center.z+dz*NAV_STEP});
+    candidates.sort((a,b)=>Math.hypot(a.x-site.x,a.z-site.z)-Math.hypot(b.x-site.x,b.z-site.z));
+    const point=candidates.find(p=>nav.safe(p)&&dryPoint(doc,p.x,p.z,.035)&&result.every(other=>Math.hypot(other.x-p.x,other.z-p.z)>.10)&&nav.path(start,p).length>0);
+    if(point)result.push({id:site.id,...point});
+  }
+  return {leaves:result,routes:result.map(p=>nav.path(start,p))};
+}
+/** Check new solids against the already qualified walking corridors, including body clearance.
+ * Removing a solid cannot invalidate a route. An intersecting addition triggers a full replan. */
+function intersectsRoute(solid:SolidBody,route:readonly Point[]):boolean {
+  const blocked=(p:Point)=>[-.035,0,.035].some(dx=>[-.035,0,.035].some(dz=>{const h=heightOnSolid(solid,p.x+dx,p.z+dz);return h!==null&&h>TOWN.base.top*K+.012;}));
+  if(route.some(blocked))return true;
+  for(let n=1;n<route.length;n++){const a=route[n-1]!,b=route[n]!,steps=Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.01);for(let i=1;i<steps;i++)if(blocked({x:a.x+(b.x-a.x)*i/steps,z:a.z+(b.z-a.z)*i/steps}))return true;}
+  return false;
+}
+export class HerbariumPlacement {
+  private solids:Map<string,string>|null=null;
+  private leaves:HerbariumLeaf[]=[];
+  private routes:Point[][]=[];
+  resolve(doc:Readonly<SceneDocument>):HerbariumLeaf[] {
+    const solids=sceneSolids(doc),signatures=new Map(solids.map(s=>[s.id,JSON.stringify(s)]));
+    const added=solids.filter(s=>this.solids?.get(s.id)!==signatures.get(s.id));
+    if(!this.solids||this.leaves.length!==3||added.some(s=>this.routes.some(route=>intersectsRoute(s,route)))){
+      const next=locateLeaves(doc);this.leaves=next.leaves;this.routes=next.routes;
+    }
+    this.solids=signatures;return this.leaves.map(p=>({...p}));
+  }
+}
+/** Stateless placement for fixtures; the live runtime retains a corridor cache. */
+export const herbariumLeaves=(doc:Readonly<SceneDocument>):HerbariumLeaf[]=>new HerbariumPlacement().resolve(doc);
