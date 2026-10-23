@@ -1,6 +1,6 @@
 # Diagnostics, comparaison et capture
 
-Ces services TypeScript n'importent ni Three.js ni le moteur physique. Ils mesurent les données reçues d'un adaptateur réel ; les adaptateurs simulés existent uniquement dans `scripts/verify-services.ts`. Ils ne constituent pas à eux seuls une qualification des performances du moteur.
+Ces services TypeScript n'importent ni Three.js ni le moteur physique. Ils mesurent les données reçues d'un adaptateur réel ; `scripts/verify-services.ts` et `scripts/verify-comparison.ts` utilisent des adaptateurs contrôlés pour les tests. Ces tests ne constituent pas à eux seuls une qualification des performances du moteur.
 
 ## Instrumentation C00
 
@@ -63,6 +63,21 @@ L'adaptateur `BenchmarkEngine<Scene>` fournit :
 
 La fabrique doit renvoyer un adaptateur sans ressources actives et effectuer les allocations dans `prepare`, afin que le service puisse nettoyer toute préparation incomplète. Les opérations asynchrones doivent honorer le signal ; le service attend leur terminaison avant de disposer, sans lancer un second moteur en concurrence. L'application verrouille le lancement d'une seconde comparaison et restaure ensuite la scène interactive. La fonction retourne `complete`, `cancelled` ou `error`, avec les mesures partielles, même après échec. Un échec de destruction interrompt les moteurs suivants et reste une erreur.
 
+### Orchestration avec Effect 4
+
+`comparison.ts` utilise `effect` 4.0.6 en interne et conserve sa signature `Promise<ComparisonReport<Scene>>`. `Effect.acquireUseRelease` encadre chaque moteur, depuis sa création jusqu'à sa destruction. Les échecs portent un tag et une étape (`prepare`, `measurement`, `dispose`, etc.) ; un échec de destruction est identifié par cette étape plutôt que par le texte de son message. Les causes du travail et de sa destruction sont conservées ensemble. Même une valeur lancée comme `undefined`, `null` ou `0` constitue une erreur.
+
+Le signal public interrompt le programme Effect. Chaque opération native en cours est protégée jusqu'à la résolution de sa Promise : les adaptateurs reçoivent toujours le signal et peuvent terminer rapidement, mais aucune ressource n'est détruite pendant qu'une préparation, une frame, une lecture GPU ou une capture l'utilise. Le nettoyage attend aussi `dispose()` avant de détacher le listener. Un observateur de progression qui échoue ne peut pas court-circuiter ces étapes.
+
+La boucle de frames garde son implémentation `async` : Effect orchestre les phases et la durée de vie du moteur. Le runtime charge ce service par `import()` au lancement d'une comparaison. Mesure du build par rapport à `8428b8d`, avec le même `gzipSync` :
+
+| Module | Avant | Après |
+| --- | ---: | ---: |
+| Entrée principale, brut / gzip | 540 294 / 185 653 octets | 540 294 / 185 653 octets |
+| Comparaison, brut / gzip | 3 218 / 1 590 octets | 30 106 / 10 772 octets |
+
+Le module différé gagne 9 182 octets gzip ; la somme des chunks gagne 9 171 octets gzip, les autres différences provenant des références aux noms de fichiers. Ces valeurs décrivent le poids du code, pas un gain de performance GPU.
+
 Les overrides du protocole sont destinés aux tests ou à une comparaison personnalisée nommée ; leurs valeurs exactes figurent toujours dans le rapport. Les mesures CPU ne sont jamais transformées en mesures GPU. Une capture manquante reste `null`. Les moteurs ne reçoivent jamais des documents déjà mutés par le passage précédent.
 
 ## Enregistrement et capture C10
@@ -90,8 +105,12 @@ Le format est une séquence PNG. Aucun codec vidéo, export transparent ou garan
 ## Vérification
 
 ```sh
-job_id="$(portly temp 'node --experimental-strip-types scripts/verify-services.ts && npm run typecheck' --path /Volumes/Dev/Code/Jelly-text --timeout 30m)"
+job_id="$(portly temp 'npm run test:comparison && npm run typecheck' --path /Volumes/Dev/Code/Jelly-text --timeout 30m)"
 portly wait "$job_id"
 ```
 
 Les tests vérifient médiane/p95, couverture et absence GPU, ring buffer, scène isolée par passage, qualité fixe et hystérésis, alternance, destruction après annulation/préparation/capture, gestes appariés et coalescés, temps simulé exact, frame finale, annulation et nettoyage d'export. Ce sont des tests de service avec adaptateurs contrôlés ; la qualification navigateur et matérielle est distincte.
+
+`scripts/verify-comparison.ts` ajoute 43 assertions : annulation pendant une opération en attente, destruction asynchrone, erreurs d'observateurs et de listeners, priorité des erreurs de destruction et valeurs d'échec falsy. Ce test est aussi inclus dans `npm run check`. La recette `scripts/review-comparison-effect.mjs` contrôle le chargement différé, puis annule une mesure hybride et une mesure volumétrique dans Chrome, avec restauration de la scène entre les deux.
+
+Validation du 23 octobre 2026 : `npm run check` réussi via Portly `tmp_4eddd973`, audit npm sans vulnérabilité, recette Chrome sur le build de production réussie via `tmp_5b435a35` sans erreur JavaScript. Le passage hybride complet a produit 1 799 frames mesurées et sa capture PNG ; les deux annulations ont rendu la scène hybride et ses 77 676 080 octets de buffers applicatifs. Rapports et captures de cette session : `/private/tmp/jelly-effect-20261023/comparison/`.

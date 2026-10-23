@@ -1,3 +1,7 @@
+import * as Cause from "effect/Cause";
+import * as Data from "effect/Data";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import { DiagnosticsCollector } from "../diagnostics/metrics.ts";
 import { checkAbort } from "./abort.ts";
 export { checkAbort } from "./abort.ts";
@@ -81,6 +85,31 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+type ComparisonStage = "create" | "listener" | "prepare" | "measurement" | "drain" | "capture" | "progress" | "dispose";
+class ComparisonFailure extends Data.TaggedError("ComparisonFailure")<{
+  readonly stage: ComparisonStage;
+  readonly cause: unknown;
+}> {}
+
+const syncStep = <A>(stage: ComparisonStage, run: () => A): Effect.Effect<A, ComparisonFailure> =>
+  Effect.try({ try: run, catch: cause => new ComparisonFailure({ stage, cause }) });
+
+/** Engine Promises can outlive an abort. Finish native work before releasing its resources. */
+const asyncStep = <A>(stage: ComparisonStage, run: () => Promise<A>): Effect.Effect<A, ComparisonFailure> =>
+  Effect.uninterruptible(Effect.tryPromise({ try: run, catch: cause => new ComparisonFailure({ stage, cause }) }));
+
+function describeFailure(cause: Cause.Cause<ComparisonFailure>): { message: string; disposalFailed: boolean } {
+  const failures = cause.reasons.filter(Cause.isFailReason).map(reason => reason.error);
+  const disposal = failures.find(failure => failure.stage === "dispose");
+  const primary = failures.find(failure => failure.stage !== "dispose");
+  const message = primary ? errorMessage(primary.cause)
+    : Cause.hasInterruptsOnly(cause) ? "Operation cancelled" : errorMessage(Cause.squash(cause));
+  return {
+    message: disposal ? `Engine disposal failed: ${errorMessage(disposal.cause)}${primary ? `; ${message}` : ""}` : message,
+    disposalFailed: disposal !== undefined,
+  };
+}
+
 /** One engine exists at a time, including during cancellation, failed preparation and screenshots. */
 export async function runComparison<Scene>(options: ComparisonOptions<Scene>): Promise<ComparisonReport<Scene>> {
   const signal = options.signal ?? new AbortController().signal;
@@ -109,10 +138,8 @@ export async function runComparison<Scene>(options: ComparisonOptions<Scene>): P
       ...options.environment, viewport: { ...viewport },
       settings: { ...options.environment.settings, mode, quality, adaptiveQuality: false, warmupMs, measurementMs },
     }, 100_000);
-    let engine: BenchmarkEngine<Scene> | null = null;
     let elapsedMs = 0;
     let capture: ComparisonRun["capture"] = null;
-    let failure: unknown;
     let acceptGpuSamples = true;
     const pendingGpuSamples = new Map<number, BenchmarkGpuSample>();
     const receiveGpuSample = (sample: BenchmarkGpuSample): void => {
@@ -127,71 +154,76 @@ export async function runComparison<Scene>(options: ComparisonOptions<Scene>): P
     const emit = (state: ComparisonProgress["state"], progress = 0): void => options.onProgress?.({
       state, mode, run: runIndex + 1, totalRuns: order.length, progress: Math.min(1, Math.max(0, progress)),
     });
-    try {
-      engine = options.createEngine(mode);
-      engine.setGpuSampleListener?.(receiveGpuSample);
-      emit("preparing");
-      await engine.prepare({ scene: structuredClone(report.scene), mode, run: runIndex + 1,
-        viewport: { ...viewport }, quality: { ...quality }, adaptiveQuality: false, signal });
-      checkAbort(signal);
-      let previous: number | null = null;
-      const consume = async (phase: "preparation" | "steady", durationMs: number): Promise<number> => {
-        let elapsed = 0;
-        let lastProgress = -Infinity;
-        while (elapsed < durationMs) {
-          checkAbort(signal);
-          const frame = await engine!.nextFrame({ phase, elapsedMs: elapsed, signal });
-          checkAbort(signal);
-          if (!Number.isFinite(frame.timestampMs) || !Number.isFinite(frame.frameMs) || frame.frameMs <= 0
-            || (previous !== null && frame.timestampMs <= previous)) throw new Error("Non-monotonic benchmark frame clock");
-          previous = frame.timestampMs;
-          collector.recordFrame({ ...frame, phase });
-          const deferred = pendingGpuSamples.get(frame.timestampMs);
-          if (deferred) {
-            collector.attachGpuSample(deferred.timestampMs, deferred.gpuMs, deferred.gpuFrameMs);
-            pendingGpuSamples.delete(frame.timestampMs);
+    const program = Effect.acquireUseRelease(
+      syncStep("create", () => options.createEngine(mode)),
+      engine => Effect.gen(function* () {
+        yield* syncStep("listener", () => engine.setGpuSampleListener?.(receiveGpuSample));
+        yield* syncStep("progress", () => emit("preparing"));
+        yield* asyncStep("prepare", () => engine.prepare({ scene: structuredClone(report.scene), mode, run: runIndex + 1,
+          viewport: { ...viewport }, quality: { ...quality }, adaptiveQuality: false, signal }));
+        let previous: number | null = null;
+        // Keep the measured frame loop in ordinary async code: no fiber scheduling per frame.
+        const consume = async (phase: "preparation" | "steady", durationMs: number): Promise<number> => {
+          let elapsed = 0;
+          let lastProgress = -Infinity;
+          while (elapsed < durationMs) {
+            checkAbort(signal);
+            const frame = await engine.nextFrame({ phase, elapsedMs: elapsed, signal });
+            checkAbort(signal);
+            if (!Number.isFinite(frame.timestampMs) || !Number.isFinite(frame.frameMs) || frame.frameMs <= 0
+              || (previous !== null && frame.timestampMs <= previous)) throw new Error("Non-monotonic benchmark frame clock");
+            previous = frame.timestampMs;
+            collector.recordFrame({ ...frame, phase });
+            const deferred = pendingGpuSamples.get(frame.timestampMs);
+            if (deferred) {
+              collector.attachGpuSample(deferred.timestampMs, deferred.gpuMs, deferred.gpuFrameMs);
+              pendingGpuSamples.delete(frame.timestampMs);
+            }
+            elapsed += frame.frameMs;
+            if (phase === "steady") elapsedMs = elapsed;
+            if (frame.haltError !== undefined) throw new Error(frame.haltError || "Benchmark stopped after this frame");
+            if (elapsed - lastProgress >= 250 || elapsed >= durationMs) {
+              emit(phase === "steady" ? "measuring" : "warming", elapsed / durationMs);
+              lastProgress = elapsed;
+            }
           }
-          elapsed += frame.frameMs;
-          if (phase === "steady") elapsedMs = elapsed;
-          if (frame.haltError !== undefined) throw new Error(frame.haltError || "Benchmark stopped after this frame");
-          if (elapsed - lastProgress >= 250 || elapsed >= durationMs) {
-            emit(phase === "steady" ? "measuring" : "warming", elapsed / durationMs);
-            lastProgress = elapsed;
-          }
+          return elapsed;
+        };
+        if (warmupMs) yield* asyncStep("measurement", () => consume("preparation", warmupMs));
+        yield* asyncStep("measurement", () => consume("steady", measurementMs));
+        yield* asyncStep("drain", async () => { await engine.flushGpuSamples?.(); });
+        if (engine.capture) {
+          yield* syncStep("progress", () => emit("capturing", 1));
+          const image = yield* asyncStep("capture", () => engine.capture!(signal));
+          yield* syncStep("capture", () => {
+            if (!image.dataURL.startsWith("data:image/png")) throw new Error("Capture is not a PNG image");
+            capture = { ...image, atMs: elapsedMs, targetMs: measurementMs };
+          });
         }
-        return elapsed;
-      };
-      if (warmupMs) await consume("preparation", warmupMs);
-      await consume("steady", measurementMs);
-      await engine.flushGpuSamples?.();
-      checkAbort(signal);
-      if (engine.capture) {
-        emit("capturing", 1);
-        const image = await engine.capture(signal);
-        checkAbort(signal);
-        if (!image.dataURL.startsWith("data:image/png")) throw new Error("Capture is not a PNG image");
-        capture = { ...image, atMs: elapsedMs, targetMs: measurementMs };
-      }
-    } catch (error) { failure = error; }
-    finally {
-      // Progress observers must not prevent resource cleanup.
-      try { emit("disposing", 1); } catch (error) { failure ??= error; }
-      if (engine) {
-        try { await engine.dispose(); }
-        catch (error) { failure = new Error(`Engine disposal failed: ${errorMessage(error)}${failure ? `; ${errorMessage(failure)}` : ""}`); }
-        try { engine.setGpuSampleListener?.(null); }
-        catch (error) { failure ??= error; }
-      }
+      }),
+      (engine, workExit) => Effect.gen(function* () {
+        // Observe every cleanup result so a failed callback cannot skip disposal or detachment.
+        const progress = yield* Effect.exit(syncStep("progress", () => emit("disposing", 1)));
+        const disposal = yield* Effect.exit(asyncStep("dispose", async () => { await engine.dispose(); }));
+        const detach = yield* Effect.exit(syncStep("listener", () => engine.setGpuSampleListener?.(null)));
+        if (Exit.isFailure(disposal)) return yield* Effect.failCause(disposal.cause);
+        if (Exit.isFailure(workExit)) return;
+        if (Exit.isFailure(progress)) return yield* Effect.failCause(progress.cause);
+        if (Exit.isFailure(detach)) return yield* Effect.failCause(detach.cause);
+      }),
+    ).pipe(Effect.ensuring(Effect.sync(() => {
       acceptGpuSamples = false;
       pendingGpuSamples.clear();
-    }
-    const status = failure ? (signal.aborted && !(failure instanceof Error && failure.message.startsWith("Engine disposal failed:"))
+    })));
+    const outcome = await Effect.runPromiseExit(program, { signal });
+    const failure = Exit.isFailure(outcome) ? describeFailure(outcome.cause) : null;
+    const status = failure ? (signal.aborted && !failure.disposalFailed
       ? "cancelled" : "error") : signal.aborted ? "cancelled" : "complete";
     report.runs.push({ mode, repetition: Math.floor(runIndex / 2) + 1, status, elapsedMs,
-      metrics: collector.snapshot(), capture, ...(failure ? { error: errorMessage(failure) } : {}) });
+      metrics: collector.snapshot(), capture, ...(failure ? { error: failure.message } : {}) });
     if (status !== "complete") {
       report.status = status;
-      if (failure) report.error = errorMessage(failure);
+      if (failure) report.error = failure.message;
       break;
     }
   }
