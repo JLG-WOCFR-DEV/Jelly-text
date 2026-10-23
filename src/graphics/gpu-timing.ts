@@ -2,9 +2,6 @@ import type { DiagnosticStage, StageDurations } from "../diagnostics/metrics.ts"
 
 type Encoder = ReturnType<GPUDevice["createCommandEncoder"]>;
 type ComputePass = ReturnType<Encoder["beginComputePass"]>;
-type QuerySet = { destroy(): void };
-type TimestampDevice = GPUDevice & { createQuerySet(descriptor: { type: "timestamp"; count: number; label: string }): QuerySet };
-type TimestampEncoder = Encoder & { resolveQuerySet(querySet: QuerySet, first: number, count: number, destination: GPUBuffer, offset: number): void };
 export interface GpuTimingSample { timestampMs: number; gpuMs: StageDurations }
 const MAX_PAIRS = 16;
 const QUERY_BYTES = MAX_PAIRS * 2 * 8;
@@ -13,7 +10,7 @@ const QUERY_BYTES = MAX_PAIRS * 2 * 8;
 export class GpuStageTimer {
   readonly enabled: boolean;
   lastError: string | null = null;
-  private querySet: QuerySet | null = null;
+  private querySet: GPUQuerySet | null = null;
   private resolveBuffer: GPUBuffer | null = null;
   private readback: GPUBuffer | null = null;
   private onSample: ((sample: GpuTimingSample) => void) | undefined;
@@ -25,12 +22,11 @@ export class GpuStageTimer {
 
   constructor(device: GPUDevice, onSample?: (sample: GpuTimingSample) => void) {
     this.onSample = onSample;
-    const timestampDevice = device as TimestampDevice;
-    const queryResolveUsage = typeof GPUBufferUsage === "undefined" ? undefined : (GPUBufferUsage as unknown as { QUERY_RESOLVE?: number }).QUERY_RESOLVE;
-    this.enabled = device.features.has("timestamp-query") && typeof timestampDevice.createQuerySet === "function" && queryResolveUsage !== undefined;
+    const queryResolveUsage = typeof GPUBufferUsage === "undefined" ? undefined : GPUBufferUsage.QUERY_RESOLVE;
+    this.enabled = device.features.has("timestamp-query") && typeof device.createQuerySet === "function" && queryResolveUsage !== undefined;
     if (!this.enabled) return;
     try {
-      this.querySet = timestampDevice.createQuerySet({ type: "timestamp", count: MAX_PAIRS * 2, label: "jelly diagnostic timestamps" });
+      this.querySet = device.createQuerySet({ type: "timestamp", count: MAX_PAIRS * 2, label: "jelly diagnostic timestamps" });
       this.resolveBuffer = device.createBuffer({ size: QUERY_BYTES, usage: queryResolveUsage! | GPUBufferUsage.COPY_SRC, label: "jelly timestamp resolve" });
       this.readback = device.createBuffer({ size: QUERY_BYTES, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST, label: "jelly timestamp readback" });
     } catch (error) { this.dispose(); throw error; }
@@ -54,8 +50,7 @@ export class GpuStageTimer {
     }
     const index = this.frame.stages.length * 2;
     this.frame.stages.push(stage);
-    const begin = encoder.beginComputePass as (descriptor: unknown) => ComputePass;
-    return begin.call(encoder, { label: `timed ${stage}`, timestampWrites: {
+    return encoder.beginComputePass({ label: `timed ${stage}`, timestampWrites: {
       querySet: this.querySet, beginningOfPassWriteIndex: index, endOfPassWriteIndex: index + 1,
     } });
   }
@@ -65,7 +60,7 @@ export class GpuStageTimer {
     if (!this.frame || !this.querySet || !this.resolveBuffer || !this.readback || this.disposed) return false;
     if (!this.frame.stages.length) { this.frame = null; return false; }
     const count = this.frame.stages.length * 2;
-    (encoder as TimestampEncoder).resolveQuerySet(this.querySet, 0, count, this.resolveBuffer, 0);
+    encoder.resolveQuerySet(this.querySet, 0, count, this.resolveBuffer, 0);
     encoder.copyBufferToBuffer(this.resolveBuffer, 0, this.readback, 0, count * 8);
     this.pending = this.frame;
     this.frame = null;

@@ -146,7 +146,7 @@ export function mountToolbar(app: JellyApp, options: ToolbarOptions): ToolbarHan
   exportAction.classList.add("studio-export");
   exportAction.setAttribute("aria-controls", "jelly-settings");
 
-  const add = createButton("Ajouter", () => setAddOpen(panel.hidden), onError);
+  const add = createButton("Ajouter", () => setAddOpen(Boolean(panel.hidden)), onError);
   add.classList.add("add-trigger"); add.dataset.testid = "open-add";
   add.setAttribute("aria-controls", "jelly-add"); add.setAttribute("aria-expanded", "false");
   const panel = el("section", "add-popover");

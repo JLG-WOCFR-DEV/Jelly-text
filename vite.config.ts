@@ -20,7 +20,7 @@ export default defineConfig(({ command }) => {
   return {
     plugins: [{
       name: "local-draco-defaults",
-      // r185 embeds default decoder URLs even when setDecoderPath overrides them.
+      // Three.js embeds default decoder URLs even when setDecoderPath overrides them.
       // Rewrite those defaults before Vite's asset pass; never edit shared node_modules.
       enforce: "pre",
       transform(code, id) {
@@ -28,7 +28,15 @@ export default defineConfig(({ command }) => {
         return code.replace(/new URL\(\s*['"]\.\.\/libs\/draco\/(?:gltf\/)?(draco_[^'"]+)['"],\s*import\.meta\.url\s*\)\.toString\(\)/g, (_all, name: string) => JSON.stringify(`./draco/${name}`));
       },
     }],
-    build: { rollupOptions: { output: { manualChunks: { three: ["three/webgpu", "three/tsl"] } } } },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [{ name: "three", test: /[\\/]node_modules[\\/]three[\\/]/ }],
+          },
+        },
+      },
+    },
     base: command === "build" ? "./" : "/",
     server: {
       host: "127.0.0.1",

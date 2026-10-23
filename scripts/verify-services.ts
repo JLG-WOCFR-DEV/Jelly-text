@@ -64,7 +64,7 @@ try {
     createBuffer() {
       buffersCreated++;
       const storage = new ArrayBuffer(256);
-      const buffer = { destroy() { buffersDestroyed++; }, async mapAsync() {}, getMappedRange() { return storage; }, unmap() {} };
+      const buffer = { destroy() { buffersDestroyed++; }, async mapAsync() {}, getMappedRange() { return storage; }, unmap() {} } as unknown as GPUBuffer;
       bytes.set(buffer, storage); return buffer;
     },
   } as unknown as GPUDevice;

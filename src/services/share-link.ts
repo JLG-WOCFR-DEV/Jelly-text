@@ -29,9 +29,18 @@ async function transform(bytes: Uint8Array<ArrayBuffer>, compress: boolean): Pro
 }
 
 function base64url(bytes: Uint8Array): string {
+  if (typeof bytes.toBase64 === "function") return bytes.toBase64({ alphabet: "base64url", omitPadding: true });
   let binary = "";
   for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64url(data: string): Uint8Array<ArrayBuffer> {
+  if (typeof Uint8Array.fromBase64 === "function") return Uint8Array.fromBase64(data, { alphabet: "base64url" });
+  const binary = atob(data.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - data.length % 4) % 4));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
 }
 
 /** Scene data never leaves this process; the address is injectable for CPU tests. */
@@ -54,10 +63,7 @@ export async function decodeShareLink(hash: string): Promise<SceneDocument> {
     if (!hash.startsWith("#scene=") || hash.length > SHARE_LINK_LIMIT) throw new Error(UNREADABLE);
     const data = hash.slice(7);
     if (!/^[A-Za-z0-9_-]+$/.test(data) || data.length % 4 === 1) throw new Error(UNREADABLE);
-    const binary = atob(data.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - data.length % 4) % 4));
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    const plain = await transform(bytes, false);
+    const plain = await transform(fromBase64url(data), false);
     return decodeScene(new TextDecoder("utf-8", { fatal: true }).decode(plain));
   } catch { throw new Error(UNREADABLE); }
 }

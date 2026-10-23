@@ -1,6 +1,8 @@
 # Jelly Text
 
-Playground WebGPU de caractères en gelée. TypeScript, Vite et Three.js r185, sans framework UI.
+Playground WebGPU de caractères en gelée. TypeScript 7.1 bêta, Vite 8 et Three.js r186, sans framework UI.
+
+La [mise à jour des dépendances](docs/dependencies.md) détaille les versions, les usages des nouveaux types ES2026/WebGPU et les pistes restantes. TypeScript est fixé à `7.1.0-beta`, la version 7.1 publiée au moment de cette migration.
 
 ## Lancer et vérifier
 

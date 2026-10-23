@@ -16,11 +16,11 @@
     "test:basin": "node --experimental-strip-types scripts/verify-basin.ts && node --experimental-strip-types scripts/verify-water-field.ts && node --experimental-strip-types scripts/verify-wave-machine.ts && node --experimental-strip-types scripts/verify-ui-waves.ts && node --experimental-strip-types scripts/verify-water-play.ts && node --experimental-strip-types scripts/verify-free-bubbles.ts"
   },
   "dependencies": {
-    "three": "0.185.1"
+    "three": "0.186.1"
   },
   "devDependencies": {
-    "@types/three": "^0.185.4",
-    "typescript": "~5.9.2",
-    "vite": "^7.1.5"
+    "@types/three": "^0.186.0",
+    "typescript": "7.1.0-beta",
+    "vite": "^8.3.5"
   }
 }

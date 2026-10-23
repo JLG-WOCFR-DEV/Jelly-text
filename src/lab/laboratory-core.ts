@@ -39,8 +39,7 @@ export interface LabMetrics {
 export interface LabCheckpoint { dispose(): void }
 type LabDocument = Pick<SceneDocument, "objects">;
 type Encoder = ReturnType<GPUDevice["createCommandEncoder"]>;
-type IndirectComputePass = ReturnType<Encoder["beginComputePass"]> & { dispatchWorkgroupsIndirect(buffer: GPUBuffer, offset: number): void };
-type PassSet = { group: unknown; pipelines: GPUComputePipeline[] };
+type PassSet = { group: GPUBindGroup; pipelines: GPUComputePipeline[] };
 type CheckpointState = {
   particles: GPUBuffer;
   stats: GPUBuffer;
@@ -139,7 +138,7 @@ export class MpmLaboratory {
       const velocities = make(nodes * 16, GPUBufferUsage.STORAGE, "mpm grid velocities");
       const transfers = make(seed.count * 64, GPUBufferUsage.STORAGE, "mpm prepared affine transfers");
       const links = make(seed.count * 4, GPUBufferUsage.STORAGE, "mpm particle cell links");
-      const indirectUsage = (GPUBufferUsage as unknown as { INDIRECT: number }).INDIRECT;
+      const indirectUsage = GPUBufferUsage.INDIRECT;
       this.activeDispatchBuffer = make(16, GPUBufferUsage.STORAGE | indirectUsage, "mpm active node dispatch");
       this.rawDensity = make(nodes * 28, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, "mpm optical density accumulators");
       const field = make(nodes * 32, GPUBufferUsage.STORAGE, "mpm reconstructed optical field");
@@ -164,7 +163,7 @@ export class MpmLaboratory {
       device.queue.writeBuffer(table, 0, triTable);
 
       const compile = async (code: string, entries: string[], buffers: { binding: number; buffer: GPUBuffer; readOnly?: boolean }[], label: string): Promise<PassSet> => {
-        const entriesLayout = buffers.map(({ binding, readOnly }) => ({ binding, visibility: GPUShaderStage.COMPUTE, buffer: { type: readOnly ? "read-only-storage" : "storage" } }));
+        const entriesLayout: GPUBindGroupLayoutEntry[] = buffers.map(({ binding, readOnly }) => ({ binding, visibility: GPUShaderStage.COMPUTE, buffer: { type: readOnly ? "read-only-storage" : "storage" } }));
         entriesLayout.push({ binding: 8, visibility: GPUShaderStage.COMPUTE, buffer: { type: "uniform" } });
         const layout = device.createBindGroupLayout({ entries: entriesLayout });
         const group = device.createBindGroup({ layout, entries: [
@@ -221,7 +220,7 @@ export class MpmLaboratory {
     const fixedStep = this.metrics.stepSeconds;
     if (this.accumulator + 1e-10 < fixedStep) return;
     const encoder = this.device.createCommandEncoder();
-    const pass = (this.timer?.beginPass(encoder, "physics") ?? encoder.beginComputePass()) as IndirectComputePass;
+    const pass = this.timer?.beginPass(encoder, "physics") ?? encoder.beginComputePass();
     const particles = Math.ceil(this.metrics.particles / 64), nodes = Math.ceil(this.metrics.gridSize ** 3 / 64);
     pass.setBindGroup(0, this.simulation.group);
     while (this.accumulator + 1e-10 >= fixedStep) {

@@ -26,7 +26,7 @@ export class GpuMesher {
   private paramsBuffer:GPUBuffer|null=null;
   private indirectBuffer:GPUBuffer|null=null;
   private readback:GPUBuffer|null=null;
-  private bindGroup:unknown;
+  private bindGroup:GPUBindGroup|null=null;
   private pipelines:GPUComputePipeline[]=[];
   private reading=false;
   private refined=false;

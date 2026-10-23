@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-// Exercise the exact r185 managers involved in geometry disposal, not a copy of their behavior.
+// Exercise the exact r186 managers involved in geometry disposal, not a copy of their behavior.
 // @ts-expect-error Three does not publish declarations for this private renderer module.
 import Attributes from 'three/src/renderers/common/Attributes.js';
 // @ts-expect-error Three does not publish declarations for this private renderer module.
@@ -34,6 +34,7 @@ class BufferDouble {
 function harness(failAttributeAt=Infinity,compileError=false,maxStorage=8){
   const buffers:BufferDouble[]=[],data=new Map<THREE.BufferAttribute,{buffer:BufferDouble}>();
   const uniforms=new Map<object,BufferDouble>();
+  const registryKeys=new Set<object>();
   let attributeCreates=0;
   const dispatches:{name:string,x:number,y:number}[]=[];let pipelineName="";let clears=0;
   const pass={setPipeline(p:{name:string}){pipelineName=p.name;},setBindGroup(){},dispatchWorkgroups(x:number,y:number){dispatches.push({name:pipelineName,x,y});},dispatchWorkgroupsIndirect(){},end(){}};
@@ -50,6 +51,7 @@ function harness(failAttributeAt=Infinity,compileError=false,maxStorage=8){
     createStorageAttribute(attribute:THREE.BufferAttribute){
       if(data.has(attribute))return;
       if(++attributeCreates===failAttributeAt)throw new Error('injected attribute allocation failure');
+      registryKeys.add(attribute);
       data.set(attribute,{buffer:device.createBuffer({size:attribute.array.byteLength})});
     },
     createIndirectStorageAttribute(attribute:THREE.BufferAttribute){this.createStorageAttribute(attribute);},
@@ -57,7 +59,7 @@ function harness(failAttributeAt=Infinity,compileError=false,maxStorage=8){
     has(attribute:THREE.BufferAttribute){return data.has(attribute);},
     delete(attribute:THREE.BufferAttribute){const found=data.get(attribute)??null;data.delete(attribute);return found;},
     destroyAttribute(attribute:THREE.BufferAttribute){const found=data.get(attribute);assert(found,'backend attribute destroyed twice');found!.buffer.destroy();data.delete(attribute);},
-    createUniformBuffer(binding:{byteLength:number}){uniforms.set(binding,device.createBuffer({size:binding.byteLength}));},
+    createUniformBuffer(binding:{byteLength:number}){registryKeys.add(binding);uniforms.set(binding,device.createBuffer({size:binding.byteLength}));},
     destroyUniformBuffer(binding:object){const buffer=uniforms.get(binding);assert(buffer,'uniform destroyed twice');buffer!.destroy();uniforms.delete(binding);},
     createBindings(){},deleteBindGroupData(){},
   };
@@ -105,7 +107,10 @@ function harness(failAttributeAt=Infinity,compileError=false,maxStorage=8){
     assert(materials.every(material=>((material as unknown as {_listeners?:{dispose?:unknown[]}})._listeners?.dispose?.length??0)===0),`${label}: shared materials retain listeners and render objects`);
     assert(data.size===0,`${label}: backend retains ${data.size} native handles`);
     assert(buffers.every(buffer=>buffer.destroyCalls===1),`${label}: every allocation must be destroyed exactly once`);
-    assert((info as unknown as {memoryMap:Map<unknown,unknown>}).memoryMap.size===0,`${label}: renderer memory registry retains strong references`);
+    const registry=(info as unknown as {memoryMap:WeakMap<object,unknown>}).memoryMap;
+    assert(registry instanceof WeakMap,`${label}: r186 memory accounting uses weak keys`);
+    assert([...registryKeys].every(key=>!registry.has(key)),`${label}: renderer memory registry retains disposed resource entries`);
+    registryKeys.clear();
     assert(objects.createRenderObject===originalFactory,`${label}: factory hook removed after last owner`);
   }
   return{renderer,render,unrelatedPass,clean,dispatches,get clears(){return clears;}};
@@ -131,7 +136,7 @@ for(const kind of ['hybrid','volumetric'] as const){
     engine.dispose();engine.dispose();test.clean(`${kind}/${mode}`);
   }
 }
-console.log('verify-gpu-lifecycle: 20 alternating real engine cycles with real Three r185 RenderObjects, Bindings and shadow-first disposal; native handles, uniforms, shared groups, material listeners, strong registries and indirect attributes released exactly once; unrelated passes preserved (device doubled, no GPU timing claim)');
+console.log('verify-gpu-lifecycle: 20 alternating real engine cycles with real Three r186 RenderObjects, Bindings and shadow-first disposal; native handles, uniforms, shared groups, material listeners, weak registry entries and indirect attributes released exactly once; unrelated passes preserved (device doubled, no GPU timing claim)');
 
 
 // Validate host-side pass selection and transitions using the actual mesher.

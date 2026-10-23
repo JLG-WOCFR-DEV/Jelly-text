@@ -5,7 +5,7 @@ type RenderManager = {createRenderObject(...args: unknown[]): RenderHandle};
 type RenderTracking = {manager: RenderManager; original: RenderManager["createRenderObject"]; hook: RenderManager["createRenderObject"]; owners: Set<ThreeGpuAdapter>};
 const trackedManagers = new WeakMap<RenderManager, RenderTracking>();
 
-/** The only bridge to Three r185 backend internals. Keep version checks and ownership here. */
+/** The only bridge to Three r186 backend internals. Keep version checks and ownership here. */
 export class ThreeGpuAdapter {
   readonly device: GPUDevice;
   private readonly ownedAttributes = new Set<THREE.BufferAttribute>();
@@ -24,7 +24,7 @@ export class ThreeGpuAdapter {
     destroyAttribute(attribute: THREE.BufferAttribute): void;
   };
   constructor(renderer: THREE.WebGPURenderer) {
-    if(THREE.REVISION!=="185") throw new Error(`Adaptateur GPU non qualifié pour Three ${THREE.REVISION}.`);
+    if(THREE.REVISION!=="186") throw new Error(`Adaptateur GPU non qualifié pour Three ${THREE.REVISION}.`);
     this.backend=renderer.backend as unknown as typeof this.backend;
     this.attributes=(renderer as unknown as {_attributes: AttributeManager})._attributes;
     this.objects=(renderer as unknown as {_objects: RenderManager})._objects;
@@ -49,13 +49,13 @@ export class ThreeGpuAdapter {
     if(!buffer) throw new Error("Dessin indirect indisponible.");
     return buffer;
   }
-  /** Call after geometry.dispose(). r185 disposes only attributes of the FIRST render pass
-   * (often shadow position only), and omits indirect. Deleting through Attributes also clears
-   * Info.memoryMap's strong references; destroying a native buffer alone cannot do that. */
+  /** Call after geometry.dispose(). r186 disposes geometry attributes but still omits
+   * indirect attributes. Deleting through Attributes also clears
+   * Info.memoryMap's entries and counters; destroying a native buffer alone cannot do that. */
   dispose(): void {
     if(this.disposed) return;
     this.disposed=true;
-    // Geometry disposal only invalidates RenderObject attributes in r185. Its uniforms and
+    // Geometry disposal only invalidates RenderObject attributes in r186. Its uniforms and
     // listeners survive on shared materials unless each owned render pass is disposed too.
     for(const renderObject of this.renderObjects) renderObject.dispose();
     this.renderObjects.clear();
@@ -77,7 +77,7 @@ export class ThreeGpuAdapter {
     }
     this.ownedAttributes.clear();
   }
-  /** Scoped r185 bridge: observe creation only, never add work to each rendered frame.
+  /** Scoped r186 bridge: observe creation only, never add work to each rendered frame.
    * Unrelated scene passes and shared materials keep their own lifecycle. */
   private trackRendering(): void {
     if(this.tracking) return;

@@ -4,6 +4,8 @@ let assertions = 0, requests = 0;
 const assert = (ok: unknown, message: string) => { assertions++; if (!ok) throw new Error(message); };
 const address = { origin: "https://jelly.test", pathname: "/atelier/" };
 const oldFetch = globalThis.fetch;
+const toBase64 = Object.getOwnPropertyDescriptor(Uint8Array.prototype, "toBase64");
+const fromBase64 = Object.getOwnPropertyDescriptor(Uint8Array, "fromBase64");
 globalThis.fetch = async () => { requests++; throw new Error("Aucun accès réseau autorisé dans le codec."); };
 try {
   const source = createWelcomeDocument(); source.name = "Chimère de Zoé";
@@ -19,6 +21,18 @@ try {
   assert(decoded.objects.find(item => item.id === letter.id)?.graftedTo?.host === host.id, "the graft still points to its host");
   assert(JSON.stringify(scene) === before, "encoding never mutates the composition");
   assert(await encodeShareLink(scene, address) === link, "the same document makes the same link");
+  // Older browsers must produce the exact same links as the ES2026 byte codecs.
+  Object.defineProperty(Uint8Array.prototype, "toBase64", { configurable: true, value: undefined });
+  const fallbackLink = await encodeShareLink(scene, address);
+  assert(fallbackLink === link, "legacy encoding preserves the native base64url format");
+  assert(JSON.stringify(await decodeShareLink(new URL(fallbackLink).hash)) === before, "native decoding accepts a legacy link");
+  Object.defineProperty(Uint8Array, "fromBase64", { configurable: true, value: undefined });
+  assert(JSON.stringify(await decodeShareLink(new URL(link).hash)) === before, "legacy decoding accepts a native link");
+  if (toBase64) Object.defineProperty(Uint8Array.prototype, "toBase64", toBase64);
+  else Reflect.deleteProperty(Uint8Array.prototype, "toBase64");
+  assert(JSON.stringify(await decodeShareLink(new URL(await encodeShareLink(scene, address)).hash)) === before, "native encoding works with legacy decoding");
+  if (fromBase64) Object.defineProperty(Uint8Array, "fromBase64", fromBase64);
+  else Reflect.deleteProperty(Uint8Array, "fromBase64");
   for (const hash of [new URL(link).hash.slice(0,-8), "#scene=a", "#scene=%broken", "#scene=", "#other=abc"]) {
     let message = ""; try { await decodeShareLink(hash); } catch (error) { message = (error as Error).message; }
     assert(message.includes("illisible"), "truncated or malformed hashes fail with a message");
@@ -39,4 +53,10 @@ try {
   assert(largeMessage === SHARE_LINK_TOO_LARGE, "a document too large for a link offers a file export");
   assert(requests === 0, "codec performs no network request");
   console.log(JSON.stringify({kind:"share-link",assertions,characters:link.length,encodeMs,decodeMs,requests}));
-} finally { globalThis.fetch = oldFetch; }
+} finally {
+  globalThis.fetch = oldFetch;
+  if (toBase64) Object.defineProperty(Uint8Array.prototype, "toBase64", toBase64);
+  else Reflect.deleteProperty(Uint8Array.prototype, "toBase64");
+  if (fromBase64) Object.defineProperty(Uint8Array, "fromBase64", fromBase64);
+  else Reflect.deleteProperty(Uint8Array, "fromBase64");
+}
