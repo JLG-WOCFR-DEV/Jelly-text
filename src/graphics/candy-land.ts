@@ -1,5 +1,6 @@
 import * as THREE from "three/webgpu";
-import { color, float, mix, positionWorld, pow, sin, smoothstep, uniform } from "three/tsl";
+import { uniform } from "three/tsl";
+import { riverMaterial } from "./water-material.ts";
 import { CANDY } from "../physics/candy-layout.ts";
 import { loadSalon, type SalonDecor } from "./salon.ts";
 import {daylight,type Daylight} from './daylight.ts';
@@ -39,16 +40,8 @@ export class CandyLand {
     this.group.visible = false;
     const { river, base } = CANDY;
     const geometry = new THREE.PlaneGeometry(river.hx * 2, base.hz * 2, 1, 1).rotateX(-Math.PI / 2);
-    const material = new THREE.MeshPhysicalNodeMaterial({ roughness: .1, clearcoat: .6, clearcoatRoughness: .08, transparent: true, depthWrite: false });
-    // Long ripples travel downstream (+z) at the current's speed, wobbling across the canal.
-    const z = positionWorld.z, x = positionWorld.x;
-    // Two soft wave trains at slight angles: syrupy, never a graphic zigzag.
-    const flow = this.flowTime.mul(river.flow);
-    const a = sin(z.sub(flow).mul(46).add(x.mul(11))), b = sin(z.sub(flow.mul(1.3)).mul(29).sub(x.mul(17)).add(1.7));
-    const ripple = a.add(b).mul(.25).add(.5);
-    const glint = pow(ripple, float(14)).mul(smoothstep(river.hx, river.hx * .5, x.abs()));
-    material.colorNode = mix(color("#e8628c"), color("#ff9cc0"), ripple.mul(.35)).add(glint.mul(.18));
-    material.opacityNode = float(.72).add(glint.mul(.12));
+    const material = riverMaterial(this.flowTime, { speed: river.flow,
+      bounds: [{ x0: -river.hx, x1: river.hx, z0: -base.hz, z1: base.hz }] });
     this.water = new THREE.Mesh(geometry, material);
     this.water.name = "candy-river";
     this.water.position.y = river.level;

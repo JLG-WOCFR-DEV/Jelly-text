@@ -9,7 +9,7 @@ import {dayEvents} from '../src/village/events.ts';
 await review('village-performance',async({browser,base,report,shot})=>{
  report.measures=[];const frost=process.argv.includes('--frost'),festival=Array.from({length:31},(_,i)=>`2026-12-${String(i+1).padStart(2,'0')}`).find(d=>dayEvents(d).festival);
  const dates=frost?[['jour','2026-12-02T10:00:00+01:00'],['nuit',`${festival}T23:00:00+01:00`]]:[['jour','2026-10-22T10:00:00+02:00'],['nuit','2026-10-29T23:00:00+01:00']];report.frost=frost;report.dates=dates;
- for(const quality of (process.argv.includes('--balanced')?['balanced']:['auto','balanced','eco']))for(const [kind,date] of dates){
+ for(const quality of (process.argv.includes('--balanced')?['balanced']:process.argv.includes('--eco')?['eco']:['auto','balanced','eco']))for(const [kind,date] of dates){
   const options={date:new Date(date),quality};
   if(frost){const doc=createVillageDocument(),save=initialVillage(options.date),spec=decorSpec('frostlantern');observeFrost(save,'bakery');observeFrost(save,'tea');matchFrost(save,'bakery','tea');frostRitual(save,'light');receiveFrostGift(save);save.pockets=[];doc.objects.push({...doc.objects[0],id:'frost-performance-lantern',mascot:undefined,mascotShape:undefined,companionId:undefined,prop:spec.prop,decorItem:'frostlantern',geometry:{...doc.defaults.geometry,size:spec.size},position:[-.36,.18,-.18]});options.doc=doc;options.save=save;}
   const page=await freshVillage(browser,base,report,options);await page.waitForTimeout(8000);

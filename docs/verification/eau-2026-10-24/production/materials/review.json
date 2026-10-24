@@ -1,0 +1,433 @@
+{
+  "base": "http://127.0.0.1:5275/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "balanced-river-flowing",
+      "motion": {
+        "pixels": 117866,
+        "meanDelta": 14.656358350442638,
+        "changedFraction": 0.9283847759319905,
+        "luminance": 156.2564191743451,
+        "contrast": 14.813625907891847
+      }
+    },
+    {
+      "name": "balanced-town-river-flowing",
+      "motion": {
+        "pixels": 106109,
+        "meanDelta": 13.791352916969528,
+        "changedFraction": 0.9047394660207899,
+        "luminance": 151.83760190747824,
+        "contrast": 15.775887448012384
+      }
+    },
+    {
+      "name": "balanced-fountain-flowing",
+      "motion": {
+        "pixels": 48730,
+        "meanDelta": 4.7837471783293894,
+        "changedFraction": 0.4629591627334291,
+        "luminance": 148.7317418879235,
+        "contrast": 11.46783926416551
+      }
+    },
+    {
+      "name": "balanced-basin-flowing",
+      "motion": {
+        "pixels": 41461,
+        "meanDelta": 1.084850823665642,
+        "changedFraction": 0.16251416994283785,
+        "luminance": 180.47899449601408,
+        "contrast": 4.81943760347994
+      }
+    },
+    {
+      "name": "eco-river-flowing",
+      "motion": {
+        "pixels": 117866,
+        "meanDelta": 14.781732362739254,
+        "changedFraction": 0.9312778918432797,
+        "luminance": 156.32585427522108,
+        "contrast": 14.850212675078605
+      }
+    },
+    {
+      "name": "eco-town-river-flowing",
+      "motion": {
+        "pixels": 106109,
+        "meanDelta": 13.60160778067889,
+        "changedFraction": 0.901799093385104,
+        "luminance": 151.54483339962437,
+        "contrast": 15.797167167999753
+      }
+    },
+    {
+      "name": "eco-fountain-flowing",
+      "motion": {
+        "pixels": 48730,
+        "meanDelta": 3.1593132225188247,
+        "changedFraction": 0.3832136261030166,
+        "luminance": 148.8225369340989,
+        "contrast": 11.417088671303754
+      }
+    },
+    {
+      "name": "eco-basin-flowing",
+      "motion": {
+        "pixels": 41461,
+        "meanDelta": 1.1688414011561474,
+        "changedFraction": 0.1783362678179494,
+        "luminance": 180.48160297144884,
+        "contrast": 4.817443914491626
+      }
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "river",
+      "quality": "balanced",
+      "motion": {
+        "pixels": 117866,
+        "meanDelta": 14.656358350442638,
+        "changedFraction": 0.9283847759319905,
+        "luminance": 156.2564191743451,
+        "contrast": 14.813625907891847
+      },
+      "paused": {
+        "pixels": 117866,
+        "meanDelta": 0,
+        "changedFraction": 0,
+        "luminance": 153.99133177162295,
+        "contrast": 12.221393587099767
+      },
+      "reduced": {
+        "pixels": 117866,
+        "meanDelta": 0,
+        "changedFraction": 0,
+        "luminance": 153.99133177162295,
+        "contrast": 12.221393587099767
+      },
+      "projection": [
+        [
+          606.1136775542454,
+          320.24730411418943
+        ],
+        [
+          933.7600689949634,
+          399.7100001223709
+        ],
+        [
+          733.8939958608923,
+          679.9252198896127
+        ],
+        [
+          324.489065958869,
+          529.5442171473721
+        ]
+      ]
+    },
+    {
+      "id": "town-river",
+      "quality": "balanced",
+      "motion": {
+        "pixels": 106109,
+        "meanDelta": 13.791352916969528,
+        "changedFraction": 0.9047394660207899,
+        "luminance": 151.83760190747824,
+        "contrast": 15.775887448012384
+      },
+      "paused": {
+        "pixels": 106109,
+        "meanDelta": 0,
+        "changedFraction": 0,
+        "luminance": 152.1287068618116,
+        "contrast": 15.024389317711105
+      },
+      "reduced": {
+        "pixels": 106109,
+        "meanDelta": 0,
+        "changedFraction": 0,
+        "luminance": 152.1287068618116,
+        "contrast": 15.024389317711105
+      },
+      "projection": [
+        [
+          412.23166801805985,
+          355.092864458414
+        ],
+        [
+          813.5377767481447,
+          355.092864458414
+        ],
+        [
+          816.7060255414699,
+          617.0921845215571
+        ],
+        [
+          408.0733414768206,
+          617.0921845215571
+        ]
+      ]
+    },
+    {
+      "id": "fountain",
+      "quality": "balanced",
+      "motion": {
+        "pixels": 48730,
+        "meanDelta": 4.7837471783293894,
+        "changedFraction": 0.4629591627334291,
+        "luminance": 148.7317418879235,
+        "contrast": 11.46783926416551
+      },
+      "paused": {
+        "pixels": 48730,
+        "meanDelta": 0,
+        "changedFraction": 0,
+        "luminance": 149.73691343316648,
+        "contrast": 12.349292271693914
+      },
+      "reduced": {
+        "pixels": 48730,
+        "meanDelta": 0,
+        "changedFraction": 0,
+        "luminance": 149.73691343316648,
+        "contrast": 12.349292271693914
+      },
+      "projection": [
+        [
+          403.019243481019,
+          425.82795472885965
+        ],
+        [
+          741.3749569751294,
+          571.8474137816199
+        ],
+        [
+          645.9019203625521,
+          679.6455022421977
+        ],
+        [
+          292.21263634688535,
+          503.6652223518217
+        ]
+      ]
+    },
+    {
+      "id": "basin",
+      "quality": "balanced",
+      "motion": {
+        "pixels": 41461,
+        "meanDelta": 1.084850823665642,
+        "changedFraction": 0.16251416994283785,
+        "luminance": 180.47899449601408,
+        "contrast": 4.81943760347994
+      },
+      "paused": {
+        "pixels": 41461,
+        "meanDelta": 0,
+        "changedFraction": 0,
+        "luminance": 180.50437093652982,
+        "contrast": 4.775356440393053
+      },
+      "reduced": {
+        "pixels": 41461,
+        "meanDelta": 0.000996920801074102,
+        "changedFraction": 0,
+        "luminance": 180.481808542953,
+        "contrast": 4.858054955013825
+      },
+      "projection": [
+        [
+          432.114360379406,
+          462.25470951468156
+        ],
+        [
+          846.4781178023136,
+          489.2682609991124
+        ],
+        [
+          849.4153934180309,
+          585.0358818949085
+        ],
+        [
+          376.28323375683624,
+          549.6180695993205
+        ]
+      ]
+    },
+    {
+      "id": "river",
+      "quality": "eco",
+      "motion": {
+        "pixels": 117866,
+        "meanDelta": 14.781732362739254,
+        "changedFraction": 0.9312778918432797,
+        "luminance": 156.32585427522108,
+        "contrast": 14.850212675078605
+      },
+      "paused": {
+        "pixels": 117866,
+        "meanDelta": 0,
+        "changedFraction": 0,
+        "luminance": 154.2044872821256,
+        "contrast": 12.28340033407109
+      },
+      "reduced": {
+        "pixels": 117866,
+        "meanDelta": 0,
+        "changedFraction": 0,
+        "luminance": 154.2044872821256,
+        "contrast": 12.28340033407109
+      },
+      "projection": [
+        [
+          606.1136775542454,
+          320.24730411418943
+        ],
+        [
+          933.7600689949634,
+          399.7100001223709
+        ],
+        [
+          733.8939958608923,
+          679.9252198896127
+        ],
+        [
+          324.489065958869,
+          529.5442171473721
+        ]
+      ]
+    },
+    {
+      "id": "town-river",
+      "quality": "eco",
+      "motion": {
+        "pixels": 106109,
+        "meanDelta": 13.60160778067889,
+        "changedFraction": 0.901799093385104,
+        "luminance": 151.54483339962437,
+        "contrast": 15.797167167999753
+      },
+      "paused": {
+        "pixels": 106109,
+        "meanDelta": 0,
+        "changedFraction": 0,
+        "luminance": 152.12425104939277,
+        "contrast": 15.022618100232672
+      },
+      "reduced": {
+        "pixels": 106109,
+        "meanDelta": 0,
+        "changedFraction": 0,
+        "luminance": 152.12425104939277,
+        "contrast": 15.022618100232672
+      },
+      "projection": [
+        [
+          412.23166801805985,
+          355.092864458414
+        ],
+        [
+          813.5377767481447,
+          355.092864458414
+        ],
+        [
+          816.7060255414699,
+          617.0921845215571
+        ],
+        [
+          408.0733414768206,
+          617.0921845215571
+        ]
+      ]
+    },
+    {
+      "id": "fountain",
+      "quality": "eco",
+      "motion": {
+        "pixels": 48730,
+        "meanDelta": 3.1593132225188247,
+        "changedFraction": 0.3832136261030166,
+        "luminance": 148.8225369340989,
+        "contrast": 11.417088671303754
+      },
+      "paused": {
+        "pixels": 48730,
+        "meanDelta": 0,
+        "changedFraction": 0,
+        "luminance": 150.8448984608664,
+        "contrast": 12.947986600007514
+      },
+      "reduced": {
+        "pixels": 48730,
+        "meanDelta": 0,
+        "changedFraction": 0,
+        "luminance": 150.8448984608664,
+        "contrast": 12.947986600007514
+      },
+      "projection": [
+        [
+          403.019243481019,
+          425.82795472885965
+        ],
+        [
+          741.3749569751294,
+          571.8474137816199
+        ],
+        [
+          645.9019203625521,
+          679.6455022421977
+        ],
+        [
+          292.21263634688535,
+          503.6652223518217
+        ]
+      ]
+    },
+    {
+      "id": "basin",
+      "quality": "eco",
+      "motion": {
+        "pixels": 41461,
+        "meanDelta": 1.1688414011561474,
+        "changedFraction": 0.1783362678179494,
+        "luminance": 180.48160297144884,
+        "contrast": 4.817443914491626
+      },
+      "paused": {
+        "pixels": 41461,
+        "meanDelta": 0,
+        "changedFraction": 0,
+        "luminance": 180.51647261280425,
+        "contrast": 4.782305934279587
+      },
+      "reduced": {
+        "pixels": 41461,
+        "meanDelta": 0.0011496747947870702,
+        "changedFraction": 0,
+        "luminance": 180.48190865631256,
+        "contrast": 4.857991558612084
+      },
+      "projection": [
+        [
+          432.114360379406,
+          462.25470951468156
+        ],
+        [
+          846.4781178023136,
+          489.2682609991124
+        ],
+        [
+          849.4153934180309,
+          585.0358818949085
+        ],
+        [
+          376.28323375683624,
+          549.6180695993205
+        ]
+      ]
+    }
+  ],
+  "elapsedSeconds": 104.463
+}

@@ -13,10 +13,11 @@
     "test:floor": "node --experimental-strip-types scripts/verify-floor-textures.mjs",
     "test:shapes": "node --experimental-strip-types scripts/verify-mascot-shapes.ts",
     "check": "npm run test && npm run test:floor && npm run test:shapes && npm run test:basin && npm run build && node scripts/verify-dist.mjs",
-    "test:basin": "node --experimental-strip-types scripts/verify-basin.ts && node --experimental-strip-types scripts/verify-water-field.ts && node --experimental-strip-types scripts/verify-wave-machine.ts && node --experimental-strip-types scripts/verify-ui-waves.ts && node --experimental-strip-types scripts/verify-water-play.ts && node --experimental-strip-types scripts/verify-free-bubbles.ts",
+    "test:basin": "npm run test:water-materials && node --experimental-strip-types scripts/verify-basin.ts && node --experimental-strip-types scripts/verify-water-field.ts && node --experimental-strip-types scripts/verify-wave-machine.ts && node --experimental-strip-types scripts/verify-ui-waves.ts && node --experimental-strip-types scripts/verify-water-play.ts && node --experimental-strip-types scripts/verify-free-bubbles.ts",
     "test:frost": "node --experimental-strip-types scripts/verify-village-frost.ts",
     "test:herbarium": "node --experimental-strip-types scripts/verify-herbarium-loading.ts && node --experimental-strip-types scripts/verify-village-herbarium.ts",
-    "test:comparison": "node --experimental-strip-types scripts/verify-comparison.ts && node --experimental-strip-types scripts/verify-services.ts && node --experimental-strip-types scripts/verify-ui-compare.ts"
+    "test:comparison": "node --experimental-strip-types scripts/verify-comparison.ts && node --experimental-strip-types scripts/verify-services.ts && node --experimental-strip-types scripts/verify-ui-compare.ts",
+    "test:water-materials": "node --experimental-strip-types scripts/verify-water-materials.ts"
   },
   "dependencies": {
     "effect": "^4.0.6",

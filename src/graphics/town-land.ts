@@ -1,5 +1,7 @@
 import * as THREE from "three/webgpu";
-import { color, float, mix, positionWorld, pow, sin, smoothstep, uniform, vec3 } from "three/tsl";
+import { color, float, positionWorld, smoothstep, uniform, vec3 } from "three/tsl";
+import { fountainMaterial, riverMaterial } from "./water-material.ts";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TOWN, TOWN_SCALE } from "../physics/town-layout.ts";
 import { loadSalon, type SalonDecor } from "./salon.ts";
 import { probeField, type ProbeData } from "./irradiance-probes.ts";
@@ -16,7 +18,7 @@ const floatUniform = () => uniform(0);
 /**
  * The mini-town: the Blender model (src/assets/town.glb, loaded on first use) lit by its baked
  * lightmap (sky occlusion and coloured bounces from Cycles, on the second UV set), its rose river
- * flowing along the S, the fountain's still water and droplets, and the DA v2 candy additions.
+ * flowing along the S, the fountain's expanding rings and droplets, and the DA v2 candy additions.
  * Animations run on the simulation clock; reduced motion keeps only gentle firefly drift.
  */
 export class TownLand {
@@ -71,25 +73,13 @@ export class TownLand {
     this.group.add(this.atmosphere.group);
     const plan = positionWorld.div(TOWN_SCALE);
     const { river, fountain, base } = TOWN;
-    for (const segment of river.segments) {
-      const along = segment.flow[0] !== 0 ? "x" : "z";
-      const material = new THREE.MeshPhysicalNodeMaterial({ roughness: .1, clearcoat: .6, clearcoatRoughness: .08, transparent: true, depthWrite: false });
-      const coord = along === "x" ? plan.x.mul(segment.flow[0]) : plan.z.mul(segment.flow[1]);
-      const across = along === "x" ? plan.z : plan.x;
-      const flow = this.flowTime.mul(river.speed);
-      const a = sin(coord.sub(flow).mul(46).add(across.mul(11))), b = sin(coord.sub(flow.mul(1.3)).mul(29).sub(across.mul(17)).add(1.7));
-      const ripple = a.add(b).mul(.25).add(.5), glint = pow(ripple, float(14));
-      material.colorNode = mix(color("#e8628c"), color("#ff9cc0"), ripple.mul(.35)).add(glint.mul(.18));
-      material.opacityNode = float(.74).add(glint.mul(.1));
-      this.addOwned(new THREE.PlaneGeometry(segment.x1 - segment.x0, segment.z1 - segment.z0).rotateX(-Math.PI / 2), material,
-        [(segment.x0 + segment.x1) / 2, river.level, (segment.z0 + segment.z1) / 2], "town-river", 2);
-    }
-    // The fountain pool: still water rippled by the falling droplets.
-    const pool = new THREE.MeshPhysicalNodeMaterial({ roughness: .08, clearcoat: .7, transparent: true, depthWrite: false });
-    const r = plan.xz.sub(vec3(fountain.x, 0, fountain.z).xz).length();
-    const rings = sin(r.mul(260).sub(this.flowTime.mul(9))).mul(.5).add(.5).mul(smoothstep(.02, .09, r));
-    pool.colorNode = mix(color("#f07aa0"), color("#ffb0cc"), rings.mul(.3));
-    pool.opacityNode = float(.7);
+    // The continuous shader lets all three unchanged reaches share one draw call.
+    const reaches = river.segments.map(segment => new THREE.PlaneGeometry(segment.x1 - segment.x0, segment.z1 - segment.z0)
+      .rotateX(-Math.PI / 2).translate((segment.x0 + segment.x1) / 2, 0, (segment.z0 + segment.z1) / 2));
+    const riverGeometry = mergeGeometries(reaches);
+    reaches.forEach(geometry => geometry.dispose());
+    this.addOwned(riverGeometry, riverMaterial(this.flowTime, { scale: TOWN_SCALE, speed: river.speed, bounds: river.segments, bends: true }), [0, river.level, 0], "town-river", 2);
+    const pool = fountainMaterial(this.flowTime, { scale: TOWN_SCALE, x: fountain.x, z: fountain.z, radius: fountain.radius - fountain.rimThickness });
     this.addOwned(new THREE.CircleGeometry(fountain.radius - fountain.rimThickness, 64).rotateX(-Math.PI / 2), pool, [fountain.x, fountain.level, fountain.z], "town-fountain-water", 2);
     this.addOwned(new THREE.CircleGeometry(8, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: "#efdfc7", roughness: .95 }), [0, -.0004, 0], "town-ground", 0, true);
     // The statue's night glow reaches the square: one shadowless light, dark by day.

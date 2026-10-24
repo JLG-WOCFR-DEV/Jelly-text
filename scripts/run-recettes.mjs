@@ -7,7 +7,7 @@ import {recipeOutput} from './recipe-output.mjs';
 const sets = {
   salon: ['ergonomie', 'play-first', 'salon-basin', 'chimere', 'duo-chimera', 'video-chimera'],
   village: ['village', 'village-items', 'village-herbarium-loading', 'village-herbarium', 'village-frost', 'village-residents', 'village-dialogue', 'village-economy', 'village-furnishing', 'village-activities', 'village-events', 'village-ergonomie', 'village-keyboard', 'village-performance', 'village-demo'],
-  ville: ['ville', 'town-challenges', 'riviere'],
+  ville: ['ville', 'town-challenges', 'riviere', 'water-materials'],
 };
 const args = process.argv.slice(2), base = new URL(args.shift() ?? 'http://127.0.0.1:5284/');
 const setIndex = args.indexOf('--set'), set = setIndex < 0 ? 'tout' : args[setIndex + 1];

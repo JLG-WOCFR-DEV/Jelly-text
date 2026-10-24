@@ -111,6 +111,7 @@ Le téléphone simulé et le parcours continu au clavier sont vérifiés. **Mesu
 - [Qualité des caractères et vérifications CPU/WebGPU](docs/verification/glyph-quality.md)
 - [Comparaison produit et améliorations réalisées](docs/verification/improvements-2026-10-02.md)
 - [Bassin d’eau : usage, rendu et vérifications](docs/verification/basin-2026-10-14/README.md)
+- [Eau : rides, courant et reflets des rivières, de la fontaine et du bassin](docs/verification/eau-2026-10-24/README.md)
 - [Mobilier sautable et bassin au salon](docs/verification/salon-bassin-2026-10-17/README.md)
 
 L’interface passe par `src/app/index.ts`. Le runtime et les moteurs conservent la propriété de la physique, des shaders, des ressources GPU et des transactions. L’interface de référence permet de vérifier ces services ; les lots de finition Grok restent séparés.

@@ -1,5 +1,6 @@
 import * as THREE from "three/webgpu";
-import { abs, cameraPosition, color, dot, float, fract, mix, normalWorld, normalize, positionWorld, pow, reflector, sin, smoothstep, texture, vec2, vec3 } from "three/tsl";
+import { abs, cameraPosition, cameraViewMatrix, color, dot, float, fract, mix, normalWorldGeometry, normalize, positionWorld, pow, reflector, sin, smoothstep, texture, transformNormalByViewMatrix, uniform, vec2, vec3 } from "three/tsl";
+import { currentWaves } from "./water-material.ts";
 import { BASIN, waterSample } from "../physics/water.ts";
 import type { BodySample } from "../sdf/field.ts";
 import type { QualityMode } from "../app/types.ts";
@@ -36,6 +37,8 @@ export class Basin {
   private readonly surfaceData = new Uint16Array(96 * 70 * 4);
   private readonly surfaceTexture = new THREE.DataTexture(this.surfaceData, 96, 70, THREE.RGBAFormat, THREE.HalfFloatType);
   private readonly reflection = reflector({ resolutionScale: .5, bounces: false, generateMipmaps: false, samples: 1 });
+  private readonly detailTime = uniform(0);
+  private readonly detailStrength = uniform(1);
   private readonly resources: THREE.Mesh[] = [];
   private lastTime = -1;
   private lastReduced = false;
@@ -79,14 +82,18 @@ export class Basin {
     const floor = new THREE.Mesh(floorGeometry, mosaic); floor.name = "submerged-mosaic"; floor.position.y = BASIN.bottom + .0002; floor.receiveShadow = true;
     this.add(floor);
 
-    const waterMaterial = new THREE.MeshPhysicalNodeMaterial({ color: "#effaf7", roughness: .025, metalness: 0, transmission: .98, thickness: .045, ior: 1.333, attenuationColor: "#82c9bc", attenuationDistance: .22, clearcoat: 0, envMapIntensity: .85, transparent: true, opacity: .52, depthWrite: false });
+    const waterMaterial = new THREE.MeshPhysicalNodeMaterial({ color: "#d4eee7", roughness: .055, metalness: 0, transmission: .96, thickness: .045, ior: 1.333, attenuationColor: "#82c9bc", attenuationDistance: .22, clearcoat: 0, envMapIntensity: 1.1, transparent: true, opacity: .68, depthWrite: false });
     waterMaterial.name = "basin-water";
-    const facing = abs(dot(normalWorld, normalize(cameraPosition.sub(positionWorld)))).clamp(0,1);
+    const detail = currentWaves(positionWorld.xz, this.detailTime.mul(.012)).slope.mul(this.detailStrength).mul(.12);
+    // Keep the measured geometric waves; capillary normals bend both reflection and refraction.
+    const surfaceNormal = normalize(normalWorldGeometry.sub(vec3(detail.x, 0, detail.y)));
+    waterMaterial.normalNode = transformNormalByViewMatrix(surfaceNormal, cameraViewMatrix);
+    const facing = abs(dot(surfaceNormal, normalize(cameraPosition.sub(positionWorld)))).clamp(0,1);
     const fresnel = float(.0204).add(pow(float(1).sub(facing),5).mul(.9796));
-    this.reflection.uvNode = this.reflection.uvNode!.add(vec2(normalWorld.x,normalWorld.z).mul(.065));
-    const crests = smoothstep(.0001, .0006, positionWorld.y.sub(BASIN.level)).mul(float(1).sub(smoothstep(.0015, .006, abs(wave.r)))).mul(smoothstep(0, .008, wave.a));
+    this.reflection.uvNode = this.reflection.uvNode!.add(surfaceNormal.xz.mul(.08));
+    const crests = smoothstep(.0001, .0006, positionWorld.y.sub(BASIN.level)).mul(float(1).sub(smoothstep(.002, .012, wave.rg.length()))).mul(smoothstep(0, .008, wave.a));
     // A narrow capillary crest concentrates reflected light; never opaque foam.
-    waterMaterial.emissiveNode = this.reflection.rgb.mul(fresnel.mul(.85)).add(color(new THREE.Color("#d3fff4")).mul(crests.mul(1.2)));
+    waterMaterial.emissiveNode = this.reflection.rgb.mul(fresnel).add(color(new THREE.Color("#d3fff4")).mul(crests.mul(.9)));
     // Reflection target's +Z is the plane normal. The mesh is already in world XZ.
     this.reflection.target.rotation.x = -Math.PI / 2; this.reflection.target.position.y = BASIN.level;
     this.group.add(this.reflection.target);
@@ -107,6 +114,8 @@ export class Basin {
     this.reflection.reflector.resolutionScale = quality === "eco" ? .3 : .5;
     if (!changedQuality && time === this.lastTime && reduced === this.lastReduced && field === this.lastField && (field?.revision ?? 0) === this.lastRevision) return machineMoved;
     this.lastTime = time; this.lastReduced = reduced; this.lastField = field; this.lastRevision = field?.revision ?? 0;
+    if (!reduced) this.detailTime.value = time;
+    this.detailStrength.value = reduced ? 0 : 1;
     this.updateSurfaceTexture(field);
     const sample: WaterSample = { height: BASIN.level, dx: 0, dz: 0, vy: 0 };
     const positions = this.water.geometry.getAttribute("position") as THREE.BufferAttribute;
