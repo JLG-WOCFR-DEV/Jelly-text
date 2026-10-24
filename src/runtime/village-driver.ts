@@ -1,5 +1,5 @@
-import {NavGrid,type Point} from "../village/navgrid.ts";
-import {hash} from "../village/clock.ts";
+import {NavGrid,type Point} from "#world/navgrid.ts";
+import {hash} from "#sim/clock.ts";
 import type {SceneDocument} from "../app/types.ts";
 import type {JellyBody} from "../physics/world.ts";
 import {TOWN,TOWN_SCALE as K} from "../physics/town-layout.ts";

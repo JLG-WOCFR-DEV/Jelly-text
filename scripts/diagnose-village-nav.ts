@@ -1,5 +1,5 @@
 import {createVillageDocument} from "../src/app/scene.ts";
-import {NavGrid,NAV_ORIGIN} from "../src/village/navgrid.ts";
+import {NavGrid,NAV_ORIGIN} from "#world/navgrid.ts";
 const doc=createVillageDocument(),start={x:-.18,z:-.135};
 for(const letters of [true,false]){
  const d={...doc,objects:doc.objects.filter(o=>letters||o.char==="blob")},nav=new NavGrid(d);

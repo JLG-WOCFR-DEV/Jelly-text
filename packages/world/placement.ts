@@ -1,8 +1,8 @@
-import type {SceneDocument,Vec3} from "../app/types.ts";
-import {TOWN,TOWN_SCALE as K} from "../physics/town-layout.ts";
-import {solidExtents} from "../physics/solids.ts";
-import {dryPoint} from "./items.ts";
-import {decorSpec,type DecorItemId} from "./catalogue.ts";
+import type {SceneDocument,Vec3} from "../../src/app/types.ts";
+import {TOWN,TOWN_SCALE as K} from "../../src/physics/town-layout.ts";
+import {solidExtents} from "../../src/physics/solids.ts";
+import {dryPoint} from "#sim/items.ts";
+import {decorSpec,type DecorItemId} from "#sim/catalogue.ts";
 export const PLACEMENT_STEP=.05*K;
 export function placement(doc:Readonly<SceneDocument>,id:DecorItemId,x:number,z:number):{position:Vec3;reason:string|null}{
  x=Math.round(x/PLACEMENT_STEP)*PLACEMENT_STEP;z=Math.round(z/PLACEMENT_STEP)*PLACEMENT_STEP;

@@ -1,4 +1,4 @@
-import type {SceneDocument} from "../app/types.ts";
+import type {SceneDocument} from "../../src/app/types.ts";
 import type {VillageState} from "./store.ts";
 import {decorBase} from "./catalogue.ts";
 import {takeItem} from "./items.ts";

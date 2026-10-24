@@ -2,7 +2,7 @@ import * as THREE from "three/webgpu";
 import type { SceneDocument } from "../app/types.ts";
 import { solidFromPosition, solidExtents, type SolidBody } from "../physics/solids.ts";
 import {loadSalon,type SalonDecor} from "./salon.ts";
-import {decorBase,decorTurn,decorSpec,type DecorItemId} from "../village/catalogue.ts";
+import {decorBase,decorTurn,decorSpec,type DecorItemId} from "#sim/catalogue.ts";
 import villageItemsUrl from "../assets/village-items.glb?url";
 import {pralineLeafModel} from "./praline-leaf.ts";
 import {frostLanternModel} from "./frost-walk.ts";

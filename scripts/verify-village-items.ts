@@ -1,6 +1,6 @@
-import {dailyPickups,fallenCotton,dryPoint,putItem,takeItem,collect,ITEMS} from "../src/village/items.ts";
+import {dailyPickups,fallenCotton,dryPoint,putItem,takeItem,collect,ITEMS} from "#sim/items.ts";
 import {createVillageDocument} from "../src/app/scene.ts";
-import {initialVillage} from "../src/village/store.ts";
+import {initialVillage} from "#sim/store.ts";
 let assertions=0;function assert(v:unknown,m:string){assertions++;if(!v)throw Error(m);}
 const doc=createVillageDocument(),s=initialVillage(new Date(2026,9,22,10)),items=dailyPickups(s.day,doc);
 const cotton=fallenCotton(s.day,doc,{"tree:6":1});assert(cotton.length>=1&&cotton.every(p=>dryPoint(doc,p.x,p.z)),"fallen cotton stays dry");assert(JSON.stringify(cotton)===JSON.stringify(fallenCotton(s.day,doc,JSON.parse(JSON.stringify({"tree:6":1})))),"daily flag reconstructs cotton after reload without saved positions");

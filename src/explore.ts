@@ -25,7 +25,10 @@ export function exploreKey(key: string): ExploreControl | "leave" | null {
   return null;
 }
 
-export function exploreConsumes(event: KeyboardEvent): boolean {
+/** The keyboard fields the explorer reads; a DOM `KeyboardEvent` satisfies it, and pure code can import this file. */
+export type KeyStroke = { readonly key: string; readonly code?: string; readonly repeat?: boolean };
+
+export function exploreConsumes(event: KeyStroke): boolean {
   return exploreKey(event.key) !== null;
 }
 
@@ -64,7 +67,7 @@ export class ExploreInput {
     if (action === "jump") this.jumpPressed = true;
   }
 
-  down(event: KeyboardEvent): boolean {
+  down(event: KeyStroke): boolean {
     if (!this.enabled) return false;
     const action = exploreKey(event.key);
     if (!action || action === "leave") return false;
@@ -76,7 +79,7 @@ export class ExploreInput {
     return true;
   }
 
-  up(event: KeyboardEvent): void {
+  up(event: KeyStroke): void {
     this.held.delete(event.code || event.key.toLowerCase());
   }
 

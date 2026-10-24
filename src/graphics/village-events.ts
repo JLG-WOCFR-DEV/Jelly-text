@@ -1,6 +1,6 @@
 import * as THREE from "three/webgpu";
 import {TOWN,TOWN_SCALE as K} from "../physics/town-layout.ts";
-import {dayEvents,rainEnabled} from "../village/events.ts";
+import {dayEvents,rainEnabled} from "#sim/events.ts";
 export class VillageEvents {
  readonly group=new THREE.Group();
  private rain=new THREE.InstancedMesh(new THREE.BoxGeometry(.002,.012,.002),new THREE.MeshStandardNodeMaterial({color:"#df92a6"}),96);

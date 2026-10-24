@@ -1,8 +1,8 @@
-import {LINES,nextLine,talk,acceptRequest,offer,dailyRequests,dailyMail} from "../src/village/lines.ts";
-import {initialVillage} from "../src/village/store.ts";
-import {VILLAGERS} from "../src/village/residents.ts";
-import {grantReward,claimReward} from "../src/village/rewards.ts";
-import {validateVillage} from "../src/village/store.ts";
+import {LINES,nextLine,talk,acceptRequest,offer,dailyRequests,dailyMail} from "#sim/lines.ts";
+import {initialVillage} from "#sim/store.ts";
+import {VILLAGERS} from "#sim/residents.ts";
+import {grantReward,claimReward} from "#sim/rewards.ts";
+import {validateVillage} from "#sim/store.ts";
 let assertions=0;function assert(v:unknown,m:string){assertions++;if(!v)throw Error(m);}
 for(const v of VILLAGERS){const s=initialVillage(new Date(2026,9,22,10)),seen=new Set<string>();for(let i=0;i<LINES[v.id].length;i++)seen.add(nextLine(s,v.id,{hour:10}));assert(seen.size>=25,`${v.id}: no daily repeats`);}
 const s=initialVillage(new Date(2026,9,22,10));talk(s,"guimauve");talk(s,"guimauve");assert(s.friendship.guimauve===1,"talk once per day");

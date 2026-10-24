@@ -1,9 +1,9 @@
 import {review,assert,state} from './review-012-helpers.mjs';
 import {freshVillage,moveVillagePlayer} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
-import {initialVillage} from '../src/village/store.ts';
-import {dailyPickups,dryPoint} from '../src/village/items.ts';
-import {hash} from '../src/village/clock.ts';
+import {initialVillage} from '#sim/store.ts';
+import {dailyPickups,dryPoint} from '#sim/items.ts';
+import {hash} from '#sim/clock.ts';
 import {TOWN,TOWN_SCALE as K} from '../src/physics/town-layout.ts';
 import {setVillageDate} from './village-date-clock.mjs';
 await review('village-activities',async({browser,base,report,shot})=>{

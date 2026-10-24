@@ -1,8 +1,8 @@
-import {craft,DECOR_IDS,decorSpec,decorId} from "../src/village/catalogue.ts";
-import {FurnishingLedger} from "../src/village/furnishing.ts";
-import {initialVillage} from "../src/village/store.ts";
+import {craft,DECOR_IDS,decorSpec,decorId} from "#sim/catalogue.ts";
+import {FurnishingLedger} from "#sim/furnishing.ts";
+import {initialVillage} from "#sim/store.ts";
 import {createVillageDocument,encodeScene,decodeScene} from "../src/app/scene.ts";
-import {countItem} from "../src/village/items.ts";
+import {countItem} from "#sim/items.ts";
 let assertions=0;const assert=(v:unknown,m:string)=>{assertions++;if(!v)throw Error(m);};
 const s=initialVillage(new Date(2026,9,22,10));s.pockets=[{item:"sugar",quantity:3},{item:"dragee",quantity:1}];assert(craft(s,"bench")&&countItem(s,"bench")===1&&!countItem(s,"sugar"),"craft consumes exact ingredients");const before=JSON.stringify(s);assert(!craft(s,"lamp")&&JSON.stringify(s)===before,"unknown or missing recipe is atomic");
 s.pockets=Array.from({length:20},(_,i)=>({item:`full-${i}`,quantity:10}));s.pockets[0]={item:"sugar",quantity:10};s.pockets[1]={item:"dragee",quantity:10};const full=JSON.stringify(s);assert(!craft(s,"bench")&&JSON.stringify(s)===full,"full pockets never consume ingredients");

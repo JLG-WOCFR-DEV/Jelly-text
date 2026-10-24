@@ -1,6 +1,6 @@
 import * as THREE from "three/webgpu";
-import {FROST_SITES,frostFacade,crystalLines,type FrostPattern} from "../village/frost.ts";
-import type {WalkPoint} from "../village/herbarium-placement.ts";
+import {FROST_SITES,frostFacade,crystalLines,type FrostPattern} from "#sim/frost.ts";
+import type {WalkPoint} from "#world/herbarium-placement.ts";
 import {TOWN,TOWN_SCALE as K} from "../physics/town-layout.ts";
 
 function crystal(pattern:FrostPattern,color="#fff5dc"):THREE.LineSegments {

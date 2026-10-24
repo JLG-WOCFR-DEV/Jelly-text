@@ -1,7 +1,7 @@
 import {villageSeason} from "./herbarium.ts";
 import {grantReward} from "./rewards.ts";
 import type {VillageState} from "./store.ts";
-import {TOWN,TOWN_SCALE as K} from "../physics/town-layout.ts";
+import {TOWN,TOWN_SCALE as K} from "../../src/physics/town-layout.ts";
 
 export const FROST_SITES = [
   {id:"bakery",name:"La fenêtre de la boulangerie",short:"boulangerie",pattern:"star",detail:"Six grandes branches, chacune avec deux petites pointes. Une étoile de sucre.",place:"Devant la boulangerie, au nord-ouest de la place."},

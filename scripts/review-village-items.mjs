@@ -1,6 +1,6 @@
 import {review,assert,ready,state} from './review-012-helpers.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
-import {dailyPickups} from '../src/village/items.ts';
+import {dailyPickups} from '#sim/items.ts';
 await review('village-items',async({browser,base,report,shot})=>{
  const doc=createVillageDocument(),items=dailyPickups('2026-10-22',doc);doc.objects[0].position=[items[0].x,.165,items[0].z];
  const page=await browser.newPage({viewport:{width:1280,height:860}});page.setDefaultTimeout(120000);page.on('pageerror',e=>report.errors.push(String(e)));

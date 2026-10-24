@@ -1,8 +1,8 @@
 import {review,assert,state,ready} from './review-012-helpers.mjs';
 import {freshVillage,moveVillagePlayer} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
-import {initialVillage} from '../src/village/store.ts';
-import {dailyPickups} from '../src/village/items.ts';
+import {initialVillage} from '#sim/store.ts';
+import {dailyPickups} from '#sim/items.ts';
 import {TOWN,TOWN_SCALE as K} from '../src/physics/town-layout.ts';
 await review('village-economy',async({browser,base,report,shot})=>{
  const doc=createVillageDocument(),date=new Date('2026-10-22T10:00:00+02:00'),save=initialVillage(date);save.pockets=[{item:'sugar',quantity:10}];save.collected=dailyPickups(save.day,doc).map(p=>p.id);

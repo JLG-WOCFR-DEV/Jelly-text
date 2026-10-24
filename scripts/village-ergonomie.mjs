@@ -1,8 +1,8 @@
 import {assert,state} from './review-012-helpers.mjs';
 import {freshVillage} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
-import {initialVillage} from '../src/village/store.ts';
-import {dailyPickups} from '../src/village/items.ts';
+import {initialVillage} from '#sim/store.ts';
+import {dailyPickups} from '#sim/items.ts';
 import {TOWN,TOWN_SCALE as K} from '../src/physics/town-layout.ts';
 export async function reviewVillageErgonomie({browser,base,report,shot}){
  for(const [width,height] of [[390,844],[320,640]]){

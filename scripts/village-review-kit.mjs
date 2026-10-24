@@ -1,6 +1,6 @@
 import {ready} from './review-012-helpers.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
-import {initialVillage} from '../src/village/store.ts';
+import {initialVillage} from '#sim/store.ts';
 import {installVillageDate} from './village-date-clock.mjs';
 export async function freshVillage(browser,base,report,options={}){
  const date=options.date??new Date('2026-10-22T10:00:00+02:00'),doc=options.doc??createVillageDocument();doc.quality=options.quality??'balanced';

@@ -1,9 +1,9 @@
 import type { AppCommand, AppState, CommandResult, JellyApp, SceneObject } from "../app/index.ts";
 import { createButton, el, labeled, section } from "./controls.ts";
 import { mascotShapeLabel } from "../sdf/mascot-shapes.ts";
-import {itemName} from "../village/items.ts";
-import {decorBase} from "../village/catalogue.ts";
-import {VILLAGERS} from "../village/residents.ts";
+import {itemName} from "#sim/items.ts";
+import {decorBase} from "#sim/catalogue.ts";
+import {VILLAGERS} from "#sim/residents.ts";
 
 export function objectName(object: SceneObject, index: number): string {
   if(object.id==="village-mailbox")return "Boîte aux lettres";

@@ -2,10 +2,10 @@ import {execFileSync} from 'node:child_process';
 import {review,assert,state} from './review-012-helpers.mjs';
 import {freshVillage} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
-import {initialVillage} from '../src/village/store.ts';
-import {observeFrost,matchFrost,frostRitual,receiveFrostGift} from '../src/village/frost.ts';
-import {decorSpec} from '../src/village/catalogue.ts';
-import {dayEvents} from '../src/village/events.ts';
+import {initialVillage} from '#sim/store.ts';
+import {observeFrost,matchFrost,frostRitual,receiveFrostGift} from '#sim/frost.ts';
+import {decorSpec} from '#sim/catalogue.ts';
+import {dayEvents} from '#sim/events.ts';
 await review('village-performance',async({browser,base,report,shot})=>{
  report.measures=[];const frost=process.argv.includes('--frost'),festival=Array.from({length:31},(_,i)=>`2026-12-${String(i+1).padStart(2,'0')}`).find(d=>dayEvents(d).festival);
  const dates=frost?[['jour','2026-12-02T10:00:00+01:00'],['nuit',`${festival}T23:00:00+01:00`]]:[['jour','2026-10-22T10:00:00+02:00'],['nuit','2026-10-29T23:00:00+01:00']];report.frost=frost;report.dates=dates;

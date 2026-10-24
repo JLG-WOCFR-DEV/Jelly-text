@@ -1,13 +1,13 @@
-import {initialVillage,validateVillage,VillageStore} from "../src/village/store.ts";
-import {PRALINE_LEAVES,observeLeaf,gatherLeaf,serveHerbariumTea,receiveHerbariumGift,herbariumComplete,pralineWalkAvailable,validateHerbarium,villageSeason,leafComment,HERBARIUM_GIFT} from "../src/village/herbarium.ts";
-import {herbariumLeaves,HerbariumPlacement,HERBARIUM_TEA} from "../src/village/herbarium-placement.ts";
-import {countItem,dryPoint} from "../src/village/items.ts";
-import {claimReward} from "../src/village/rewards.ts";
+import {initialVillage,validateVillage,VillageStore} from "#sim/store.ts";
+import {PRALINE_LEAVES,observeLeaf,gatherLeaf,serveHerbariumTea,receiveHerbariumGift,herbariumComplete,pralineWalkAvailable,validateHerbarium,villageSeason,leafComment,HERBARIUM_GIFT} from "#sim/herbarium.ts";
+import {herbariumLeaves,HerbariumPlacement,HERBARIUM_TEA} from "#world/herbarium-placement.ts";
+import {countItem,dryPoint} from "#sim/items.ts";
+import {claimReward} from "#sim/rewards.ts";
 import {createVillageDocument,encodeScene,decodeScene} from "../src/app/scene.ts";
-import {decorId,decorSpec} from "../src/village/catalogue.ts";
-import {FurnishingLedger} from "../src/village/furnishing.ts";
-import {NavGrid} from "../src/village/navgrid.ts";
-import {dayKey} from "../src/village/clock.ts";
+import {decorId,decorSpec} from "#sim/catalogue.ts";
+import {FurnishingLedger} from "#sim/furnishing.ts";
+import {NavGrid} from "#world/navgrid.ts";
+import {dayKey} from "#sim/clock.ts";
 
 let assertions=0;function assert(v:unknown,message:string):asserts v{assertions++;if(!v)throw Error(message);}
 const date=new Date(2026,9,23,10),fresh=()=>initialVillage(date),ids=PRALINE_LEAVES.map(l=>l.id);

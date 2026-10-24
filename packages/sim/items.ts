@@ -1,10 +1,10 @@
 import {hash} from "./clock.ts";
 import type {Pocket, VillageState} from "./store.ts";
-import type {SceneDocument} from "../app/types.ts";
-import {sceneSolids} from "../physics/scene-solids.ts";
-import {sceneWaters} from "../physics/scene-waters.ts";
-import {heightOnSolid} from "../physics/solids.ts";
-import {TOWN, TOWN_SCALE as K} from "../physics/town-layout.ts";
+import type {SceneDocument} from "../../src/app/types.ts";
+import {sceneSolids} from "../../src/physics/scene-solids.ts";
+import {sceneWaters} from "../../src/physics/scene-waters.ts";
+import {heightOnSolid} from "../../src/physics/solids.ts";
+import {TOWN, TOWN_SCALE as K} from "../../src/physics/town-layout.ts";
 
 export const ITEMS = [
   ["sugar", "Cristal de sucre", "Un petit éclat de soleil à croquer.", "#fcdf9b"],

@@ -1,14 +1,14 @@
 import { el, createButton, bindSceneIsolation } from "./controls.ts";
-import type { VillageStore } from "../village/store.ts";
+import type { VillageStore } from "#sim/store.ts";
 import type { SceneDocument } from "../app/types.ts";
-import {ITEMS, itemName} from "../village/items.ts";
-import {DECOR_IDS,type DecorBaseId} from "../village/catalogue.ts";
+import {ITEMS, itemName} from "#sim/items.ts";
+import {DECOR_IDS,type DecorBaseId} from "#sim/catalogue.ts";
 import "./village.css";
 import {herbariumPage,leafDrawing,pralinePortrait} from "./herbarium.ts";
-import type {PralineLeafId} from "../village/herbarium.ts";
-import {villageSeason} from "../village/herbarium.ts";
+import type {PralineLeafId} from "#sim/herbarium.ts";
+import {villageSeason} from "#sim/herbarium.ts";
 import {frostPage,crystalDrawing,frostLanternDrawing} from "./frost.ts";
-import {matchFrost,type FrostPattern} from "../village/frost.ts";
+import {matchFrost,type FrostPattern} from "#sim/frost.ts";
 
 export type VillageChoice = {label:string;run:()=>void|Promise<unknown>;disabled?:boolean;item?:string;testid?:string};
 export type VillageUiPorts = {drop?: (item: string) => void; action?: () => void; mail?:()=>void; onClose?:()=>void;onOpen?:()=>void;install?:(item:DecorBaseId)=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;key?:(e:KeyboardEvent)=>boolean};

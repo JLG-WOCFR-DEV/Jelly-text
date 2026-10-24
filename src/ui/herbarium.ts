@@ -1,6 +1,6 @@
 import {el,createButton} from "./controls.ts";
-import {PRALINE_LEAVES,herbariumComplete,herbariumHint,pralineWalkAvailable,villageSeason,type PralineLeafId} from "../village/herbarium.ts";
-import type {VillageState} from "../village/store.ts";
+import {PRALINE_LEAVES,herbariumComplete,herbariumHint,pralineWalkAvailable,villageSeason,type PralineLeafId} from "#sim/herbarium.ts";
+import type {VillageState} from "#sim/store.ts";
 
 export function leafDrawing(ids:readonly PralineLeafId[],outline=true):SVGSVGElement {
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 100 100");svg.setAttribute("aria-hidden","true");svg.classList.add("herbarium-drawing");

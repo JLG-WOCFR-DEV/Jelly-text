@@ -1,4 +1,4 @@
-import {placement,PLACEMENT_STEP} from "../src/village/placement.ts";
+import {placement,PLACEMENT_STEP} from "#world/placement.ts";
 import {createVillageDocument} from "../src/app/scene.ts";
 import {TOWN,TOWN_SCALE as K} from "../src/physics/town-layout.ts";
 let assertions=0;const assert=(v:unknown,m:string)=>{assertions++;if(!v)throw Error(m);};const doc=createVillageDocument();let valid=0;

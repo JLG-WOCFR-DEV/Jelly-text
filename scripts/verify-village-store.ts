@@ -1,5 +1,5 @@
-import {dayKey, hash, villageHour} from "../src/village/clock.ts";
-import {initialVillage, VillageStore, VILLAGE_KEY, validateVillage} from "../src/village/store.ts";
+import {dayKey, hash, villageHour} from "#sim/clock.ts";
+import {initialVillage, VillageStore, VILLAGE_KEY, validateVillage} from "#sim/store.ts";
 import {createVillageDocument, encodeScene, decodeScene} from "../src/app/scene.ts";
 let assertions=0;
 function assert(value: unknown, message: string) {assertions++; if(!value)throw new Error(message);}

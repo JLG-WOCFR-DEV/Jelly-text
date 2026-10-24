@@ -1,8 +1,8 @@
 import {review,assert,state,ready} from './review-012-helpers.mjs';
 import {freshVillage,moveVillagePlayer} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
-import {initialVillage} from '../src/village/store.ts';
-import {dailyPickups} from '../src/village/items.ts';
+import {initialVillage} from '#sim/store.ts';
+import {dailyPickups} from '#sim/items.ts';
 import {encodeShareLink} from '../src/services/share-link.ts';
 import {TOWN,TOWN_SCALE as K} from '../src/physics/town-layout.ts';
 await review('village-furnishing',async({browser,base,report,shot})=>{

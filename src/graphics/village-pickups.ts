@@ -1,5 +1,5 @@
 import * as THREE from "three/webgpu";
-import {ITEMS, type Pickup} from "../village/items.ts";
+import {ITEMS, type Pickup} from "#sim/items.ts";
 import {TOWN, TOWN_SCALE} from "../physics/town-layout.ts";
 export class VillagePickups {
   readonly group=new THREE.Group();

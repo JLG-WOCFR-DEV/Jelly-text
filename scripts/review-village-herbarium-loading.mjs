@@ -1,10 +1,10 @@
 import {review,assert,ready,state} from './review-012-helpers.mjs';
 import {installVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument,validateScene} from '../src/app/scene.ts';
-import {initialVillage} from '../src/village/store.ts';
-import {herbariumLeaves,WalkPlacement} from '../src/village/herbarium-placement.ts';
-import {FROST_APPROACHES} from '../src/village/frost.ts';
-import {dryPoint} from '../src/village/items.ts';
+import {initialVillage} from '#sim/store.ts';
+import {herbariumLeaves,WalkPlacement} from '#world/herbarium-placement.ts';
+import {FROST_APPROACHES} from '#sim/frost.ts';
+import {dryPoint} from '#sim/items.ts';
 
 await review('village-herbarium-loading',async({browser,base,report,shot})=>{
  const frost=process.argv.includes('--frost'),place=frost?doc=>new WalkPlacement(FROST_APPROACHES).resolve(doc):herbariumLeaves,doc=createVillageDocument(),date=new Date(frost?'2026-12-02T10:00:00+01:00':'2026-10-24T10:00:00+02:00'),save=initialVillage(date);

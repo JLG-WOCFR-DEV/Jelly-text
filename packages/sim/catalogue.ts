@@ -1,4 +1,4 @@
-import type {PropKind} from "../app/types.ts";
+import type {PropKind} from "../../src/app/types.ts";
 import {countItem,putItem,takeItem} from "./items.ts";
 import type {VillageState} from "./store.ts";
 export const DECOR_IDS=["bench","lamp","fence","flower","parasol","sign","jar","arch","fountain","bridge","stool","hut","bear","garland","rug","photo","leafstamp","frostlantern"] as const;

@@ -1,8 +1,8 @@
 import {review,assert,state} from './review-012-helpers.mjs';
 import {freshVillage,moveVillagePlayer} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
-import {dailyPickups} from '../src/village/items.ts';
-import {outsideResidents} from '../src/village/schedule.ts';
+import {dailyPickups} from '#sim/items.ts';
+import {outsideResidents} from '#sim/schedule.ts';
 import {setVillageDate} from './village-date-clock.mjs';
 await review('village-dialogue',async({browser,base,report,shot})=>{
  const doc=createVillageDocument();let day;

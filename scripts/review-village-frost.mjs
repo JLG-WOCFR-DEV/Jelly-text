@@ -3,11 +3,11 @@ import {freshVillage,moveVillagePlayer} from './village-review-kit.mjs';
 import {walkTownTo} from './town-review-kit.mjs';
 import {setVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
-import {initialVillage} from '../src/village/store.ts';
-import {FROST_APPROACHES} from '../src/village/frost.ts';
-import {WalkPlacement,HERBARIUM_TEA} from '../src/village/herbarium-placement.ts';
-import {dailyPickups} from '../src/village/items.ts';
-import {NavGrid} from '../src/village/navgrid.ts';
+import {initialVillage} from '#sim/store.ts';
+import {FROST_APPROACHES} from '#sim/frost.ts';
+import {WalkPlacement,HERBARIUM_TEA} from '#world/herbarium-placement.ts';
+import {dailyPickups} from '#sim/items.ts';
+import {NavGrid} from '#world/navgrid.ts';
 import {TOWN,TOWN_SCALE as K} from '../src/physics/town-layout.ts';
 import {encodeShareLink} from '../src/services/share-link.ts';
 

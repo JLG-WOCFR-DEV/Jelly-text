@@ -2,8 +2,8 @@ import {review,assert,state} from './review-012-helpers.mjs';
 import {freshVillage} from './village-review-kit.mjs';
 import {walkTownTo} from './town-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
-import {dailyPickups,dryPoint} from '../src/village/items.ts';
-import {NavGrid} from '../src/village/navgrid.ts';
+import {dailyPickups,dryPoint} from '#sim/items.ts';
+import {NavGrid} from '#world/navgrid.ts';
 import {TOWN_SCALE as K} from '../src/physics/town-layout.ts';
 await review('village-keyboard',async({browser,base,report,shot})=>{
  const doc=createVillageDocument(),day='2026-10-22',nav=new NavGrid(doc),items=dailyPickups(day,doc),spawn=nav.nearest(items[0]);

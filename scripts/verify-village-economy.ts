@@ -1,5 +1,5 @@
-import {buy,sell,shopStock,itemOfDay,sellPrice,PRICES} from "../src/village/economy.ts";
-import {initialVillage} from "../src/village/store.ts";
+import {buy,sell,shopStock,itemOfDay,sellPrice,PRICES} from "#sim/economy.ts";
+import {initialVillage} from "#sim/store.ts";
 let assertions=0;function assert(v:unknown,m:string){assertions++;if(!v)throw Error(m);}
 const s=initialVillage(new Date(2026,9,22,10));s.pockets=[{item:"sugar",quantity:10}];const earned=sell(s,0);assert(earned>=80&&s.nuggets===earned&&!s.pockets.length,"ten basic finds buy a small decoration");
 assert(buy(s,"bench")&&s.nuggets===earned-80,"bench purchase");assert(!buy(s,"bench"),"one daily stock copy");
