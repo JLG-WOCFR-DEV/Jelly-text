@@ -79,6 +79,8 @@ Pour les joueurs qui viennent toujours à la même heure, proposer une promenade
 
 **Livrée le 23 octobre 2026.** Trois feuilles procédurales, carnet avec nervures réunies, goûter à deux parfums et cachet installable. Les étapes persistent séparément ; observer fonctionne avec les poches pleines, le cadeau peut attendre au courrier et la promenade reste accessible hors saison. Qualification : 117 assertions, `npm run check`, parcours Chrome au clavier et au doigt, profils jour/nuit. [Preuves et limites mesurées](../docs/verification/herbier-praline-2026-10-23/README.md).
 
+**Optimisation du 24 octobre :** placement initial et recalculs isolés dans un Worker, avec rejet des réponses obsolètes et fermeture explicite. Le village reste utilisable pendant la qualification des emplacements. [Tests du chargement](../docs/verification/herbier-placement-2026-10-24/README.md).
+
 On commence dans la ville existante, pendant la saison mise à l'honneur au moment de cette conception. Dragée remarque qu'une feuille de biscuit porte une marque étrange. Une feuille est visible près d'une berge sèche, une autre sous un arbre, la troisième près du salon de thé. Leur ordre est libre ; chaque emplacement doit rester atteignable malgré les meubles installés.
 
 Le joueur approche une feuille, l'observe ou la ramasse, puis compare sa nervure avec les pages de son carnet. Les trois dessins conduisent à un petit motif commun en forme de tasse. Au salon de thé, ce motif ouvre un goûter de découverte et donne un cachet de feuille à exposer ou à utiliser plus tard. Les trois observations, le goûter et le cadeau sont sauvegardés séparément ; fermer l'onglet ou passer au lendemain ne recommence pas l'histoire.

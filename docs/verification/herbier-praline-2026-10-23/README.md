@@ -51,6 +51,8 @@ Mesures WebGPU à 1280 × 860, 180 images par profil après chauffe, sans autre 
 
 Le placement initial construit une grille de navigation synchroniquement. Deux profils Node sur ce Mac très chargé ont pris environ 1,47 s et 7,99 s pour un calcul complet ; ce coût reste une limite au chargement ou si un meuble coupe un chemin. Le cache évite de refaire la grille pour un changement éloigné : une mise à jour avec un meuble hors chemin a pris 3,1 ms (Portly `tmp_b27331fe`). Ces durées CPU ne sont pas des mesures de cadence du navigateur. Aucun calcul de placement ne tourne à chaque image.
 
+**Mise à jour du 24 octobre :** ce calcul est maintenant exécuté dans un Worker et ne bloque plus le fil de chargement. Le coût CPU historique ci-dessus reste conservé ; voir les [tests et mesures du placement en arrière-plan](../herbier-placement-2026-10-24/README.md).
+
 ## Captures contrôlées
 
 - [La feuille dans la ville](01-feuille-dans-la-ville.jpg)

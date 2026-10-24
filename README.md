@@ -54,7 +54,7 @@ Les pépites, poches, amitiés, recettes et courrier restent dans ce navigateur,
 
 Le brouillon, les fichiers et le **lien de partage** emportent les meubles installés et les habitants. La progression privée du propriétaire n'est pas transférée. Enregistrement, relecture et export suspendent les actions du village ; la vidéo conserve les habitants présents à l'arrêt.
 
-Le téléphone simulé et le parcours continu au clavier sont vérifiés. **Mesures du 23 octobre :** p95 de 17,5 à 18,6 ms, jour et nuit, avec trois habitants en Auto/Équilibrée et deux en Éco. Le calcul initial des emplacements de l'herbier reste synchrone et peut ralentir le chargement ; les changements éloignés utilisent un cache. Les entrées/sorties animées par les portes et les portraits des ressources restent à compléter. État, captures et limites : [qualification de l'herbier](docs/verification/herbier-praline-2026-10-23/README.md) ; [bilan historique du village](docs/verification/village-bilan-2026-10-22/README.md).
+Le téléphone simulé et le parcours continu au clavier sont vérifiés. **Mesures du 24 octobre :** p95 de 18,3 à 18,7 ms, jour et nuit, avec trois habitants en Auto/Équilibrée et deux en Éco. Le placement de l'herbier utilise un Worker : le village s'affiche et répond pendant le calcul, puis les feuilles apparaissent à leurs positions validées. Les entrées/sorties animées par les portes et les portraits des ressources restent à compléter. État, captures et limites : [placement en arrière-plan](docs/verification/herbier-placement-2026-10-24/README.md) ; [qualification de l'herbier](docs/verification/herbier-praline-2026-10-23/README.md) ; [bilan historique du village](docs/verification/village-bilan-2026-10-22/README.md).
 
 ## Utilisation
 

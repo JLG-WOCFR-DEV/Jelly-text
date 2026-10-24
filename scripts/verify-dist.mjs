@@ -31,6 +31,8 @@ assert(assets.some((name) => name.endsWith(".js")), "the bundle includes a JS mo
 assert(assets.some((name) => name.endsWith(".css")), "the bundle includes CSS");
 assert(assets.some((name) => name.startsWith("salon-") && name.endsWith(".glb")), "the production build includes the authored salon model");
 const js = assets.filter(name => name.endsWith(".js")).map(name => readFileSync(join("dist", "assets", name), "utf8")).join("\n");
+const herbariumWorker=assets.find(name=>/^herbarium-placement\.worker-.*\.js$/.test(name));
+assert(herbariumWorker&&js.includes(herbariumWorker), "the background herbarium worker is bundled and referenced locally");
 for (const material of ["travertine", "parquet"]) for (const map of ["color", "normal", "roughness", "ao"]) {
   const prefix = `${material}-${map}-`;
   const file = assets.find(name => name.startsWith(prefix) && name.endsWith(".webp"));

@@ -36,7 +36,8 @@ import {dailyPickups, fallenCotton, collect, countItem, itemName, takeItem, dryP
 import {VillagePickups} from "./graphics/village-pickups.ts";
 import {PralineLeaves} from "./graphics/praline-leaf.ts";
 import {PRALINE_LEAVES,observeLeaf,gatherLeaf,pralineWalkAvailable,herbariumComplete,herbariumHint,leafComment,serveHerbariumTea,receiveHerbariumGift,type PralineLeafId,type TeaFlavor} from "./village/herbarium.ts";
-import {HerbariumPlacement,HERBARIUM_TEA,type HerbariumLeaf} from "./village/herbarium-placement.ts";
+import {HERBARIUM_TEA} from "./village/herbarium-placement.ts";
+import {HerbariumPlacementClient} from "./village/herbarium-placement-client.ts";
 import {outsideResidents} from "./village/schedule.ts";
 import {VillageDriver,villageAuthoringPositions} from "./runtime/village-driver.ts";
 import {VILLAGERS,type VillagerId} from "./village/residents.ts";
@@ -235,12 +236,12 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let pickupDocument:Readonly<SceneDocument>|null=null;
   let conversationId:string|null=null;
   let recentlyFound:string|undefined;
-  const herbariumPlacement=new HerbariumPlacement();
-  let herbariumDocument:Readonly<SceneDocument>|null=null,herbariumStamp="",herbariumCache:HerbariumLeaf[]=[];
-  const herbariumGround=():HerbariumLeaf[]=>{
+  const herbariumPlacement=new HerbariumPlacementClient();
+  let herbariumDocument:Readonly<SceneDocument>|null=null;
+  const herbariumGround=()=>{
     if(!pralineWalkAvailable(villageSnapshot))return [];
-    if(herbariumDocument!==liveDocument){herbariumDocument=liveDocument;const stamp=JSON.stringify(liveDocument.objects.filter(o=>o.prop));if(stamp!==herbariumStamp){herbariumStamp=stamp;herbariumCache=herbariumPlacement.resolve(liveDocument);}}
-    return herbariumCache;
+    if(herbariumDocument!==liveDocument){herbariumDocument=liveDocument;herbariumPlacement.update(liveDocument);}
+    return herbariumPlacement.leaves;
   };
   const openHerbariumLeaf=(id:PralineLeafId,message="")=>{
     if(!liveCompanion()||!inVillage()||!pralineWalkAvailable(villageSnapshot))return;
@@ -521,6 +522,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     pralineLeaves.group.visible=inVillage&&liveCompanion();
     const leaves=inVillage&&liveCompanion()?herbariumGround():[];pralineLeaves.update(leaves,villageState.day);
     renderer.domElement.dataset.herbariumLeaves=JSON.stringify(leaves);
+    renderer.domElement.dataset.herbariumPlacement=herbariumPlacement.status;
     const residents=liveDocument.objects.filter(o=>o.villager&&host.physicalId(o.id)!==null);
     renderer.domElement.dataset.villageOutside=String(residents.length);
     renderer.domElement.dataset.simulatedBodies=String(host.hybrid?.world.bodies.length??0);
@@ -986,7 +988,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(disposed)return;
     saveCompanions();window.removeEventListener("pagehide",saveCompanions);
     window.removeEventListener("pagehide",saveVillage);
-    stopVillageSnapshot();villageUi?.dispose();villagePickups.dispose();pralineLeaves.dispose();villageActivities.dispose();villageEvents.dispose();
+    stopVillageSnapshot();villageUi?.dispose();villagePickups.dispose();pralineLeaves.dispose();herbariumPlacement.dispose();villageActivities.dispose();villageEvents.dispose();
     disposed=true;running=false;operation?.abort();renderer.setAnimationLoop(null);document.removeEventListener("visibilitychange",onVisibility);reducedQuery.removeEventListener("change",onReduced);
     unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();candy.dispose();town.dispose();basin.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
   };
