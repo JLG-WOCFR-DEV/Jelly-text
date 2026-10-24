@@ -1,10 +1,9 @@
-export const VILLAGERS = [
-  {id: "guimauve", name: "Guimauve", shape: "mochi", flavor: "strawberry", house: "house-2", personality: "douce"},
-  {id: "reglisse", name: "Réglisse", shape: "bunny", flavor: "cassis", house: "house-1", personality: "grognon"},
-  {id: "praline", name: "Praline", shape: "cloud", flavor: "yuzu", house: "house-5", personality: "sportive"},
-  {id: "berlingot", name: "Berlingot", shape: "drop", flavor: "lemon", house: "house-6", personality: "théâtral"},
-  {id: "caramel", name: "Caramel", shape: "star", flavor: "cola", house: "house-7", personality: "gourmand"},
-  {id: "dragee", name: "Dragée", shape: "ghost", flavor: "lime", house: "house-8", personality: "curieuse"},
-] as const;
-export type VillagerId = typeof VILLAGERS[number]["id"];
+import {VILLAGER_DEFS} from "#content/index.ts";
+import type {FlavorName} from "../../src/flavors.ts";
+import type {MascotShape} from "../../src/sdf/mascot-shapes.ts";
+/** The code addresses residents by these ids; `villagers.json` must list exactly them, in this order (verify-content). */
+export const VILLAGER_IDS = ["guimauve", "reglisse", "praline", "berlingot", "caramel", "dragee"] as const;
+export type VillagerId = typeof VILLAGER_IDS[number];
+export type Resident = Readonly<{id: VillagerId; name: string; shape: MascotShape; flavor: FlavorName; house: string; personality: string; likes: string; lines: readonly string[]}>;
+export const VILLAGERS = VILLAGER_DEFS as readonly Resident[];
 export const isVillagerId = (id: unknown): id is VillagerId => VILLAGERS.some(v => v.id === id);

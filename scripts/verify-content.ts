@@ -1,0 +1,56 @@
+// Plan 019, lot 2: the content files decode against their schemas and agree with each other and with the code.
+import * as Schema from "effect/Schema";
+import {Dialogue, Items, Recipes, Villagers} from "#content/schema.ts";
+import {DIALOGUE, ITEM_DEFS, RECIPE_DEFS, VILLAGER_DEFS} from "#content/index.ts";
+import {DECOR_IDS} from "#sim/catalogue.ts";
+import {VILLAGER_IDS} from "#sim/residents.ts";
+import {MASCOT_SHAPES} from "../src/sdf/mascot-shapes.ts";
+import {FLAVOR_ORDER} from "../src/flavors.ts";
+import {TOWN} from "../src/physics/town-layout.ts";
+
+let assertions=0;
+function assert(value: unknown, message: string) {assertions++; if(!value)throw new Error(message);}
+const decodes=(schema: Schema.Top, value: unknown, file: string)=>{
+  try {Schema.decodeUnknownSync(schema as never,{onExcessProperty:"error"})(value);} catch (error) {throw new Error(`${file} : ${(error as Error).message}`);}
+  assert(true,file);
+};
+decodes(Items,ITEM_DEFS,"items.json");
+decodes(Recipes,RECIPE_DEFS,"recipes.json");
+decodes(Villagers,VILLAGER_DEFS,"villagers.json");
+decodes(Dialogue,DIALOGUE,"dialogue.json");
+
+const ID=/^[a-z][a-z0-9-]*$/, PRICE=(n: unknown)=>Number.isInteger(n)&&(n as number)>0;
+const items=new Map(ITEM_DEFS.map(i=>[i.id,i]));
+assert(items.size===ITEM_DEFS.length,"items.json : identifiants en double");
+for(const i of ITEM_DEFS){
+  assert(ID.test(i.id),`objet ${i.id} : identifiant invalide`);
+  assert(i.name.trim()&&i.description.trim(),`objet ${i.id} : nom ou description vide`);
+  assert(i.color===undefined||/^#[0-9a-f]{6}$/.test(i.color),`objet ${i.id} : couleur ${i.color}`);
+  assert(i.sell===undefined||PRICE(i.sell),`objet ${i.id} : prix de vente ${i.sell}`);
+  assert(i.buy===undefined||PRICE(i.buy),`objet ${i.id} : prix d'achat ${i.buy}`);
+  assert(i.decor===undefined||i.decor.size>0&&i.decor.size<=1.5,`objet ${i.id} : taille ${i.decor?.size}`);
+  assert(i.buy===undefined||i.decor,`objet ${i.id} : la boutique ne vend que des meubles`);
+}
+assert(ITEM_DEFS.filter(i=>i.decor).map(i=>i.id).join()===DECOR_IDS.join(),"les meubles de items.json et DECOR_IDS diffèrent");
+
+for(const [id,ingredients] of Object.entries(RECIPE_DEFS)){
+  assert(items.has(id),`recette ${id} : objet inconnu`);
+  assert(Object.keys(ingredients).length>0,`recette ${id} : aucun ingrédient`);
+  for(const [item,n] of Object.entries(ingredients))assert(items.has(item)&&Number.isInteger(n)&&n>0&&n<=10,`recette ${id} : ${n} × ${item}`);
+}
+for(const id of DECOR_IDS)assert(RECIPE_DEFS[id],`meuble ${id} : pas de recette d'atelier`);
+
+const shapes=new Set<string>(MASCOT_SHAPES.map(s=>s.id)), flavors=new Set<string>(FLAVOR_ORDER), houses=new Set(TOWN.buildings.filter(b=>b.kind==="house").map(b=>b.id));
+assert(VILLAGER_DEFS.map(v=>v.id).join()===VILLAGER_IDS.join(),"villagers.json et VILLAGER_IDS diffèrent");
+assert(new Set(VILLAGER_DEFS.map(v=>v.house)).size===VILLAGER_DEFS.length,"deux habitants partagent une maison");
+for(const v of VILLAGER_DEFS){
+  assert(shapes.has(v.shape),`${v.id} : forme ${v.shape} inconnue du moteur`);
+  assert(flavors.has(v.flavor),`${v.id} : parfum ${v.flavor} inconnu`);
+  assert(houses.has(v.house),`${v.id} : maison ${v.house} absente du plan de ville`);
+  assert(items.has(v.likes),`${v.id} : aime ${v.likes}, objet inconnu`);
+  assert(v.lines.length>=5&&v.lines.every(line=>line.trim()===line&&line.length>0),`${v.id} : répliques vides ou trop peu nombreuses`);
+  assert(new Set(v.lines).size===v.lines.length,`${v.id} : réplique en double`);
+}
+assert(DIALOGUE.endings.length>0&&DIALOGUE.endings.every(end=>end===""||end.startsWith(" ")),"chaque fin de réplique commence par une espace");
+
+console.log(`verify-content: ${assertions} assertions passed`);

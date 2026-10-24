@@ -1,0 +1,269 @@
+[
+  {
+    "id": "sugar",
+    "name": "Cristal de sucre",
+    "description": "Un petit éclat de soleil à croquer.",
+    "color": "#fcdf9b",
+    "sell": 8
+  },
+  {
+    "id": "berlingot",
+    "name": "Berlingot",
+    "description": "Une pyramide de sucre aux couleurs du village.",
+    "color": "#ef739a",
+    "sell": 15
+  },
+  {
+    "id": "dragee",
+    "name": "Dragée",
+    "description": "Une coque douce qui cache son petit secret.",
+    "color": "#aecc9e",
+    "sell": 12
+  },
+  {
+    "id": "feather",
+    "name": "Plume de réglisse",
+    "description": "Elle chatouille même les plus grognons.",
+    "color": "#74506c",
+    "sell": 90
+  },
+  {
+    "id": "cotton",
+    "name": "Boule de barbe à papa",
+    "description": "Un nuage tombé d’un arbre.",
+    "sell": 14
+  },
+  {
+    "id": "marshmallow",
+    "name": "Guimauve",
+    "description": "Elle barbote dans la rivière rose.",
+    "sell": 25
+  },
+  {
+    "id": "soft-caramel",
+    "name": "Caramel mou",
+    "description": "Le courant l’a rendu tout rond.",
+    "sell": 30
+  },
+  {
+    "id": "lost-lollipop",
+    "name": "Sucette perdue",
+    "description": "La rivière rend parfois ses trésors.",
+    "sell": 35
+  },
+  {
+    "id": "licorice-boot",
+    "name": "Botte en réglisse",
+    "description": "Une prise rare, et délicieusement inutile.",
+    "sell": 120
+  },
+  {
+    "id": "firefly",
+    "name": "Luciole de sucre",
+    "description": "Une lumière à admirer, puis à libérer.",
+    "sell": 25
+  },
+  {
+    "id": "treasure",
+    "name": "Trésor praliné",
+    "description": "Un cœur doré sous la terre crème.",
+    "sell": 100
+  },
+  {
+    "id": "rod",
+    "name": "Canne à guimauves",
+    "description": "Pour les prises de la rivière rose."
+  },
+  {
+    "id": "net",
+    "name": "Filet à lucioles",
+    "description": "Il attrape les petites lumières du soir."
+  },
+  {
+    "id": "shovel",
+    "name": "Petite pelle",
+    "description": "Pour déterrer les secrets du village."
+  },
+  {
+    "id": "bench",
+    "name": "Banc en guimauve",
+    "description": "Une pause moelleuse près de la fontaine.",
+    "buy": 80,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "lamp",
+    "name": "Lampadaire sucette",
+    "description": "Un rond de sucre pour éclairer la nuit.",
+    "buy": 160,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "fence",
+    "name": "Clôture en réglisse",
+    "description": "Un petit trait de chocolat entre voisins.",
+    "buy": 65,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "flower",
+    "name": "Fleur bonbon",
+    "description": "Elle fleurit sans jamais faner.",
+    "buy": 45,
+    "decor": {
+      "collision": "post",
+      "size": 0.4
+    }
+  },
+  {
+    "id": "parasol",
+    "name": "Parasol en gaufrette",
+    "description": "Un peu d’ombre à l’heure du goûter.",
+    "buy": 180,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "sign",
+    "name": "Panneau en chocolat",
+    "description": "Toutes les directions mènent au goûter.",
+    "buy": 75,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "jar",
+    "name": "Pot de dragées",
+    "description": "Les couleurs se serrent dans le bocal.",
+    "buy": 110,
+    "decor": {
+      "collision": "post",
+      "size": 0.55
+    }
+  },
+  {
+    "id": "arch",
+    "name": "Arche en berlingot",
+    "description": "Une entrée qui donne le sourire.",
+    "buy": 450,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "fountain",
+    "name": "Fontaine en chocolat",
+    "description": "Un rond de douceur pour la place.",
+    "buy": 800,
+    "decor": {
+      "collision": "block",
+      "size": 1.1
+    }
+  },
+  {
+    "id": "bridge",
+    "name": "Petit pont en biscuit",
+    "description": "Un souvenir des promenades sur la rivière.",
+    "buy": 600,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "stool",
+    "name": "Tabouret macaron",
+    "description": "Deux coques et une bonne place.",
+    "buy": 60,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "hut",
+    "name": "Cabane en pain d’épices",
+    "description": "Une toute petite maison qui sent bon.",
+    "buy": 900,
+    "decor": {
+      "collision": "block",
+      "size": 1.1
+    }
+  },
+  {
+    "id": "bear",
+    "name": "Statue de nounours",
+    "description": "Un ami doré qui garde le village.",
+    "buy": 950,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "garland",
+    "name": "Guirlande",
+    "description": "Des bonbons pour les jours de fête.",
+    "buy": 250,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "rug",
+    "name": "Tapis de barbe à papa",
+    "description": "Un nuage pour les pieds.",
+    "buy": 140,
+    "decor": {
+      "collision": "block",
+      "size": 0.35
+    }
+  },
+  {
+    "id": "photo",
+    "name": "Photo encadrée d’habitant",
+    "description": "Une amitié à garder près de soi.",
+    "decor": {
+      "collision": "post",
+      "size": 0.45
+    }
+  },
+  {
+    "id": "biscuit-leaf",
+    "name": "Feuille de biscuit",
+    "description": "Ses nervures gardent un petit secret de praliné."
+  },
+  {
+    "id": "leafstamp",
+    "name": "Cachet de feuille",
+    "description": "Le souvenir de ton herbier de praliné. À exposer près du goûter.",
+    "decor": {
+      "collision": "post",
+      "size": 0.45
+    }
+  },
+  {
+    "id": "frostlantern",
+    "name": "Lanterne givrée",
+    "description": "Une étoile de sucre autour d'une lumière chaude. Le souvenir de la promenade du givre.",
+    "decor": {
+      "collision": "post",
+      "size": 0.55
+    }
+  }
+]

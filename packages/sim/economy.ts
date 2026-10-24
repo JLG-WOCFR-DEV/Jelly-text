@@ -1,10 +1,10 @@
 import {hash} from "./clock.ts";
 import {dayEvents} from "./events.ts";
 import {DECOR_IDS} from "./catalogue.ts";
-import {putItem,takeItem} from "./items.ts";
+import {ITEMS,putItem,takeItem} from "./items.ts";
 import type {VillageState} from "./store.ts";
-export const PRICES:Readonly<Record<string,number>>={sugar:8,berlingot:15,dragee:12,feather:90,cotton:14,marshmallow:25,"soft-caramel":30,"lost-lollipop":35,"licorice-boot":120,firefly:25,treasure:100};
-export const BUY_PRICES:Readonly<Record<string,number>>={bench:80,lamp:160,fence:65,flower:45,parasol:180,sign:75,jar:110,arch:450,fountain:800,bridge:600,stool:60,hut:900,bear:950,garland:250,rug:140};
+export const PRICES:Readonly<Record<string,number>>=Object.fromEntries(ITEMS.flatMap(i=>i.sell===undefined?[]:[[i.id,i.sell]]));
+export const BUY_PRICES:Readonly<Record<string,number>>=Object.fromEntries(ITEMS.flatMap(i=>i.buy===undefined?[]:[[i.id,i.buy]]));
 export const itemOfDay=(day:string):string=>Object.keys(PRICES)[hash(`${day}:special`)%Object.keys(PRICES).length]!;
 export const sellPrice=(day:string,item:string):number=>Math.round((PRICES[item]??0)*(item===itemOfDay(day)?1.2:1));
 export type ShopItem={id:string;price:number;recipe?:true};

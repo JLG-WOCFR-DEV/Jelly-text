@@ -11,6 +11,14 @@ Plan 019, phase 0. Ces dossiers contiennent la logique du jeu sans DOM, sans thr
 
 On importe un paquet par son alias : `import {hash} from "#sim/clock.ts"` (champ `imports` de `package.json`, compris par Node, Vite et TypeScript). Dans un même paquet, on garde les chemins relatifs.
 
+## Contenu
+
+Les objets, prix, meubles, recettes, habitants et répliques vivent dans `content/*.json`. Leur forme est décrite dans [`content/schema.ts`](content/schema.ts) avec `effect/Schema`. On y ajoute un objet ou une réplique sans toucher au code.
+
+`scripts/verify-content.ts` décode chaque fichier (une clé inconnue est une erreur) et contrôle les références croisées : ingrédients connus, recette pour chaque meuble, formes et parfums connus du moteur, maisons présentes dans le plan de ville. Le jeu n'importe que les types des schémas : la validation n'alourdit pas le bundle.
+
+Deux listes restent dans le code parce que les types en dépendent : `VILLAGER_IDS` (`sim/residents.ts`) et `DECOR_IDS` (`sim/catalogue.ts`). Le test exige qu'elles correspondent exactement au JSON, dans le même ordre. Les règles du jeu (demandes du jour, courrier, ouvertures de réplique selon le contexte) sont encore dans `sim`.
+
 ## Règles vérifiées
 
 `scripts/verify-architecture.mjs`, lancé en tête de `npm test` :

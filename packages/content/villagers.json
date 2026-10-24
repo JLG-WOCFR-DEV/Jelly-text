@@ -1,0 +1,98 @@
+[
+  {
+    "id": "guimauve",
+    "name": "Guimauve",
+    "shape": "mochi",
+    "flavor": "strawberry",
+    "house": "house-2",
+    "personality": "douce",
+    "likes": "cotton",
+    "lines": [
+      "Tu as bien dormi ?",
+      "La place est plus douce quand tu es là.",
+      "Je garde un nuage pour toi.",
+      "La barbe à papa a poussé cette nuit.",
+      "Prends le temps de regarder la rivière."
+    ]
+  },
+  {
+    "id": "reglisse",
+    "name": "Réglisse",
+    "shape": "bunny",
+    "flavor": "cassis",
+    "house": "house-1",
+    "personality": "grognon",
+    "likes": "berlingot",
+    "lines": [
+      "Hum. Te voilà.",
+      "J’ai rangé mes berlingots. Enfin, presque.",
+      "Ce banc pourrait être plus près du goûter.",
+      "Je surveille le pont. Quelqu’un doit le faire.",
+      "Ne dis pas aux autres que je t’attendais."
+    ]
+  },
+  {
+    "id": "praline",
+    "name": "Praline",
+    "shape": "cloud",
+    "flavor": "yuzu",
+    "house": "house-5",
+    "personality": "sportive",
+    "likes": "marshmallow",
+    "lines": [
+      "On fait le tour du village ?",
+      "J’ai encore battu mon record de promenade !",
+      "Les ponts sont parfaits pour s’échauffer.",
+      "Un bon goûter, et on repart !",
+      "La rivière me donne envie de pêcher."
+    ]
+  },
+  {
+    "id": "berlingot",
+    "name": "Berlingot",
+    "shape": "drop",
+    "flavor": "lemon",
+    "house": "house-6",
+    "personality": "théâtral",
+    "likes": "feather",
+    "lines": [
+      "Quelle entrée remarquable !",
+      "Ce village a besoin d’un peu de panache.",
+      "Ma couleur va très bien avec le ciel.",
+      "Admire la lumière sur cette fontaine.",
+      "Le bon goût commence par un bon bonbon."
+    ]
+  },
+  {
+    "id": "caramel",
+    "name": "Caramel",
+    "shape": "star",
+    "flavor": "cola",
+    "house": "house-7",
+    "personality": "gourmand",
+    "likes": "soft-caramel",
+    "lines": [
+      "Il est déjà l’heure du goûter ?",
+      "J’ai rêvé d’un coussin en guimauve.",
+      "Je marche lentement pour garder mon énergie.",
+      "Ce coin est parfait pour une sieste.",
+      "Tu crois que les nuages sont fourrés ?"
+    ]
+  },
+  {
+    "id": "dragee",
+    "name": "Dragée",
+    "shape": "ghost",
+    "flavor": "lime",
+    "house": "house-8",
+    "personality": "curieuse",
+    "likes": "firefly",
+    "lines": [
+      "Tu as vu ce petit éclat ?",
+      "J’ai une nouvelle question pour la rivière.",
+      "Il reste tant de coins à explorer !",
+      "Les lucioles connaissent-elles nos noms ?",
+      "Viens, on regarde derrière cet arbre."
+    ]
+  }
+]

@@ -437,7 +437,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     else{ui?.announce("Tes poches sont pleines.");if(body)ring(body.id,"purr");}
   };
   const dropVillageItem=(item:string)=>{
-    if(!inVillage()||!liveCompanion()||!ITEMS.some(i=>i[0]===item))return;
+    if(!inVillage()||!liveCompanion()||!ITEMS.some(i=>i.id===item))return;
     const body=explorer.mascotBody();if(!body||!dryPoint(liveDocument,body.px,body.pz)){ui?.announce("Reviens sur la terre ferme pour poser ta trouvaille.");return;}
     const next=takeItem(villageSnapshot.pockets,item);if(!next)return;
     village.change(s=>{s.pockets=next;});loosePickups.push({id:`drop-${++dropSequence}`,item:item as ItemId,x:body.px,z:body.pz});
