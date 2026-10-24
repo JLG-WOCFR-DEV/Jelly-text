@@ -2,7 +2,7 @@
 
 23 octobre 2026. Suite à la demande : « continue à trouver des idées pour en faire un animal crossing du monde bonbon ».
 
-**Statut : herbier de praliné livré ; autres pistes proposées.** Ce document prolonge le [plan 016](016-village-bonbon-codex.md). La première tranche a été implémentée à la demande du propriétaire : [tests, captures et mesures](../docs/verification/herbier-praline-2026-10-23/README.md). Les quatre saisons complètes, les histoires et la maison restent dans la feuille de route.
+**Statut : herbier de praliné et promenade du givre livrés ; autres pistes proposées.** Ce document prolonge le [plan 016](016-village-bonbon-codex.md). Deux tranches ont été implémentées à la demande du propriétaire : [praliné](../docs/verification/herbier-praline-2026-10-23/README.md), [givre](../docs/verification/givre-2026-10-24/README.md). Le cycle complet des quatre saisons, les histoires et la maison restent dans la feuille de route.
 
 **Direction choisie par le propriétaire : la découverte, les saisons et les rituels quotidiens.** Ce choix réordonne la suite du village : on commence par les promenades et les changements du monde. La maison et les histoires longues des voisins viennent ensuite.
 
@@ -60,6 +60,8 @@ Les mois ci-dessous définissent un calendrier de jeu proposé pour le mode « S
 | **Givre — décembre à février** | Le sucre forme de petites étoiles sur les bords des fenêtres ; les lumières semblent plus chaudes | Reconnaître un motif de cristal puis le retrouver sur une autre façade | Éclairer sa petite lanterne ou boire un cacao | Une lanterne givrée et une page de cristaux |
 
 Chaque saison renouvelle une observation, un rituel et une famille de souvenirs. Les ressources courantes restent accessibles. La rivière garde son niveau et ses passages ; le givre est un aspect de surface, sans nouvelle collision ni gel de l'eau implicite. En Éco et en mouvement réduit, motifs fixes et descriptions remplacent les particules et les animations.
+
+**Promenade du givre livrée le 24 octobre 2026.** Deux étoiles à six branches sur les fenêtres de la boulangerie et du salon, un cristal différent à la pâtisserie, comparaison explicite dans le carnet, cacao ou lanterne, puis lanterne givrée installable. Les observations, le motif reconnu, le rituel et le cadeau persistent séparément. La promenade souvenir dispose d'un retour à la saison courante. Les positions d'observation sont qualifiées en arrière-plan, y compris après aménagement. [Tests, captures et mesures](../docs/verification/givre-2026-10-24/README.md).
 
 Les découvertes saisonnières reviennent et restent explorables dans une **promenade souvenir**, choisie depuis le carnet. Le calendrier réel met une saison à l'honneur, sans imposer d'attendre une année pour finir une collection. Cette promenade doit préserver le document local et avoir un retour explicite. Ses objets uniques sont enregistrés une seule fois ; rejouer une scène sert au plaisir d'observer, sans crédit quotidien supplémentaire.
 

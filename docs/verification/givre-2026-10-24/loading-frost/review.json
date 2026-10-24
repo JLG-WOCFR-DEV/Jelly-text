@@ -1,0 +1,68 @@
+{
+  "base": "http://127.0.0.1:5275/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-village-jouable-placement-en-attente"
+    },
+    {
+      "name": "02-feuilles-replacees-sans-bloquer",
+      "requests": 1,
+      "replies": 1,
+      "frames": 52,
+      "ticks": 49,
+      "sentAt": 5639.699999988079,
+      "elapsedMs": 883.3000000119209,
+      "postMs": 0.3999999761581421,
+      "url": "http://127.0.0.1:5275/assets/herbarium-placement.worker-DaGtZn6M.js"
+    }
+  ],
+  "walk": "frost",
+  "positions": {
+    "expected": [
+      {
+        "id": "bakery",
+        "x": -0.71,
+        "z": -0.53
+      },
+      {
+        "id": "patisserie",
+        "x": -0.10999999999999999,
+        "z": -0.6499999999999999
+      },
+      {
+        "id": "tea",
+        "x": 0.05000000000000002,
+        "z": -0.17
+      }
+    ],
+    "actual": [
+      {
+        "id": "bakery",
+        "x": -0.71,
+        "z": -0.53
+      },
+      {
+        "id": "patisserie",
+        "x": -0.10999999999999999,
+        "z": -0.6499999999999999
+      },
+      {
+        "id": "tea",
+        "x": 0.05000000000000002,
+        "z": -0.17
+      }
+    ]
+  },
+  "loading": {
+    "requests": 1,
+    "replies": 1,
+    "frames": 52,
+    "ticks": 49,
+    "sentAt": 5639.699999988079,
+    "elapsedMs": 883.3000000119209,
+    "postMs": 0.3999999761581421,
+    "url": "http://127.0.0.1:5275/assets/herbarium-placement.worker-DaGtZn6M.js"
+  },
+  "elapsedSeconds": 9.96
+}

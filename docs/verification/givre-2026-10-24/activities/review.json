@@ -1,0 +1,30 @@
+{
+  "base": "http://127.0.0.1:5275/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-arbre-secoue"
+    },
+    {
+      "name": "02-prise-reussie"
+    },
+    {
+      "name": "03-prise-ratee"
+    },
+    {
+      "name": "04-luciole-attrapee"
+    },
+    {
+      "name": "05-tresor"
+    }
+  ],
+  "day": "2026-10-23",
+  "cadence": {
+    "frames": 74,
+    "seconds": 2.03089999996424,
+    "fps": 36.43704761499975,
+    "p50ms": 33,
+    "p95ms": 34.29999999999927
+  },
+  "elapsedSeconds": 37.526
+}

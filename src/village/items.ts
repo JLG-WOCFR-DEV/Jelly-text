@@ -39,6 +39,7 @@ export const ITEMS = [
   ["photo", "Photo encadrée d’habitant", "Une amitié à garder près de soi."],
   ["biscuit-leaf", "Feuille de biscuit", "Ses nervures gardent un petit secret de praliné."],
   ["leafstamp", "Cachet de feuille", "Le souvenir de ton herbier de praliné. À exposer près du goûter."],
+  ["frostlantern", "Lanterne givrée", "Une étoile de sucre autour d'une lumière chaude. Le souvenir de la promenade du givre."],
 ] as const;
 export type ItemId = typeof ITEMS[number][0];
 export const itemName = (id: string): string => ITEMS.find(item => item[0] === id)?.[1] ?? id;

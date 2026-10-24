@@ -1,4 +1,5 @@
-import {HerbariumPlacement} from "./herbarium-placement.ts";
+import {HerbariumPlacement,WalkPlacement} from "./herbarium-placement.ts";
+import {FROST_APPROACHES} from "./frost.ts";
 import type {HerbariumPlacementRequest,HerbariumPlacementReply} from "./herbarium-placement-client.ts";
 
 const scope=self as unknown as {
@@ -6,7 +7,8 @@ const scope=self as unknown as {
   postMessage:(reply:HerbariumPlacementReply)=>void;
 };
 const planner=new HerbariumPlacement();
+const frost=new WalkPlacement(FROST_APPROACHES);
 scope.onmessage=({data})=>{
-  try{scope.postMessage({id:data.id,leaves:planner.resolve(data.document)});}
+  try{scope.postMessage({id:data.id,leaves:(data.walk==="frost"?frost:planner).resolve(data.document)});}
   catch(error){scope.postMessage({id:data.id,error:error instanceof Error?error.message:"Placement indisponible."});}
 };

@@ -5,6 +5,7 @@ import {loadSalon,type SalonDecor} from "./salon.ts";
 import {decorBase,decorTurn,decorSpec,type DecorItemId} from "../village/catalogue.ts";
 import villageItemsUrl from "../assets/village-items.glb?url";
 import {pralineLeafModel} from "./praline-leaf.ts";
+import {frostLanternModel} from "./frost-walk.ts";
 
 const PROP_COLOR: Record<string, string> = {
   blueberry: "#C5C9C0",
@@ -43,6 +44,12 @@ export class PropMeshes {
   private ghostId:DecorItemId|null=null;
   private ensure(){this.loading??=loadSalon(villageItemsUrl).then(library=>{if(this.disposed)library.dispose();else this.library=library;}).catch(()=>{this.loading=null;});}
   private model(mesh:THREE.Mesh,id:DecorItemId,ghost=false){
+    if(decorBase(id)==="frostlantern"){
+      if(mesh.children.some(c=>c.userData.villageModel))return;
+      const model=frostLanternModel();model.userData.villageModel=true;
+      if(ghost){const materials=new Set<THREE.Material>();model.traverse(n=>{if(n instanceof THREE.Mesh||n instanceof THREE.LineSegments){materials.add(n.material as THREE.Material);n.material=(mesh.material as THREE.Material).clone();}});for(const m of materials)m.dispose();}
+      (mesh.material as THREE.Material).visible=false;mesh.add(model);return;
+    }
     if(decorBase(id)==="leafstamp"){
       if(mesh.children.some(c=>c.userData.villageModel))return;
       const model=new THREE.Group();model.userData.villageModel=true;

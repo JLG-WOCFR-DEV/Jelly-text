@@ -62,7 +62,7 @@ await review('village-herbarium',async({browser,base,report,shot})=>{
  }
  // Off-season replay is explicit and keeps the composition and clock intact.
  const winterDoc=createVillageDocument(),winterDate=new Date('2026-12-02T10:00:00+01:00');const winter=await freshVillage(browser,base,report,{doc:winterDoc,date:winterDate});
- await winter.getByTestId('village-herbarium').click();await winter.getByTestId('herbarium-start').click();await winter.getByTestId('village-close').click();await winter.waitForFunction(()=>JSON.parse(document.querySelector('canvas[data-engine]').dataset.herbariumLeaves).length===3);
+ await winter.getByTestId('village-herbarium').click();await winter.getByTestId('notebook-praline').click();await winter.getByTestId('herbarium-start').click();await winter.getByTestId('village-close').click();await winter.waitForFunction(()=>JSON.parse(document.querySelector('canvas[data-engine]').dataset.herbariumLeaves).length===3);
  assert((await saved(winter)).day==='2026-12-02','souvenir walk preserves current day');await shot(winter,'07-promenade-souvenir-en-hiver');await winter.close();
  // With the book completed, the adjacent tea room must not steal the fishing action.
  const fishDoc=createVillageDocument(),fishDate=new Date('2026-10-24T02:00:00+02:00'),fishSave=initialVillage(fishDate);fishSave.herbarium.started=true;for(const leaf of leaves)fishSave.herbarium.observations[leaf.id]=fishSave.day;fishSave.pockets=[{item:'rod',quantity:1}];fishSave.collected=dailyPickups(fishSave.day,fishDoc).map(p=>p.id);fishDoc.objects[0].position=[.16*K,.22,-.02*K-.065];

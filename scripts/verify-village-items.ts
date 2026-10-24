@@ -12,5 +12,5 @@ assert(putItem([{item:"sugar",quantity:9}],"sugar",3)?.map(p=>p.quantity).join()
 const full=Array.from({length:20},()=>({item:"sugar",quantity:10}));assert(putItem(full,"sugar")===null&&full[0]!.quantity===10,"full bag unchanged");
 assert(takeItem([{item:"sugar",quantity:2}],"sugar",3)===null,"cannot remove missing quantity");
 assert(takeItem([{item:"sugar",quantity:2}],"sugar",2)?.length===0,"empty slots reclaimed");
-assert(ITEMS.length===32&&ITEMS.slice(-2).map(i=>i[0]).join(",")==="biscuit-leaf,leafstamp","thirty original descriptions plus herbarium specimen and souvenir");
+assert(ITEMS.length===33&&ITEMS.slice(-3).map(i=>i[0]).join(",")==="biscuit-leaf,leafstamp,frostlantern","original descriptions, herbarium and frost lantern are preserved");
 console.log(`verify-village-items: ${assertions} assertions passed`);

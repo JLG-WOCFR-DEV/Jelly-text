@@ -1,0 +1,68 @@
+{
+  "base": "http://127.0.0.1:5275/",
+  "errors": [],
+  "steps": [
+    {
+      "name": "01-village-jouable-placement-en-attente"
+    },
+    {
+      "name": "02-feuilles-replacees-sans-bloquer",
+      "requests": 1,
+      "replies": 1,
+      "frames": 47,
+      "ticks": 51,
+      "sentAt": 5668.199999988079,
+      "elapsedMs": 784.4000000357628,
+      "postMs": 0.10000002384185791,
+      "url": "http://127.0.0.1:5275/assets/herbarium-placement.worker-DaGtZn6M.js"
+    }
+  ],
+  "walk": "praline",
+  "positions": {
+    "expected": [
+      {
+        "id": "river",
+        "x": 0.29000000000000004,
+        "z": -0.45
+      },
+      {
+        "id": "tree",
+        "x": -0.55,
+        "z": 0.15
+      },
+      {
+        "id": "tea",
+        "x": 0.05,
+        "z": -0.17
+      }
+    ],
+    "actual": [
+      {
+        "id": "river",
+        "x": 0.29000000000000004,
+        "z": -0.45
+      },
+      {
+        "id": "tree",
+        "x": -0.55,
+        "z": 0.15
+      },
+      {
+        "id": "tea",
+        "x": 0.05,
+        "z": -0.17
+      }
+    ]
+  },
+  "loading": {
+    "requests": 1,
+    "replies": 1,
+    "frames": 47,
+    "ticks": 51,
+    "sentAt": 5668.199999988079,
+    "elapsedMs": 784.4000000357628,
+    "postMs": 0.10000002384185791,
+    "url": "http://127.0.0.1:5275/assets/herbarium-placement.worker-DaGtZn6M.js"
+  },
+  "elapsedSeconds": 9.11
+}

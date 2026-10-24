@@ -1,8 +1,8 @@
 import type {SceneDocument} from "../app/types.ts";
-import type {HerbariumLeaf} from "./herbarium-placement.ts";
+import type {WalkPoint} from "./herbarium-placement.ts";
 
-export type HerbariumPlacementRequest = {id:number;document:Readonly<SceneDocument>};
-export type HerbariumPlacementReply = {id:number;leaves:HerbariumLeaf[];error?:never}|{id:number;error:string;leaves?:never};
+export type HerbariumPlacementRequest = {id:number;document:Readonly<SceneDocument>;walk?:"praline"|"frost"};
+export type HerbariumPlacementReply = {id:number;leaves:WalkPoint[];error?:never}|{id:number;error:string;leaves?:never};
 export type HerbariumPlacementWorker = {
   onmessage:((event:MessageEvent<HerbariumPlacementReply>)=>void)|null;
   onerror:((event:ErrorEvent)=>void)|null;
@@ -21,11 +21,12 @@ export class HerbariumPlacementClient {
   private sequence=0;
   private key:string|null=null;
   private disposed=false;
-  private result:HerbariumLeaf[]=[];
+  private result:WalkPoint[]=[];
+  private walk:"praline"|"frost";
   private readonly factory:()=>HerbariumPlacementWorker;
   status:"idle"|"pending"|"ready"|"error"="idle";
-  constructor(factory:()=>HerbariumPlacementWorker=createWorker){this.factory=factory;}
-  get leaves():readonly HerbariumLeaf[]{return this.result;}
+  constructor(factory:()=>HerbariumPlacementWorker=createWorker,walk:"praline"|"frost"="praline"){this.factory=factory;this.walk=walk;}
+  get leaves():readonly WalkPoint[]{return this.result;}
   update(document:Readonly<SceneDocument>):void {
     if(this.disposed)return;
     // The planner uses only floor, prop geometry and soft letter routing costs.
@@ -34,7 +35,7 @@ export class HerbariumPlacementClient {
     const key=JSON.stringify([document.floor,objects.map(o=>[o.id,o.char,o.prop,o.position,o.geometry.size])]);
     if(key===this.key)return;
     this.key=key;this.result=[];this.status="pending";
-    this.desired={id:++this.sequence,document:{...document,objects}};
+    this.desired={id:++this.sequence,document:{...document,objects},walk:this.walk};
     this.send();
   }
   private send():void {

@@ -62,4 +62,7 @@ assert(cannotSend.status==="error"&&postFailure.terminated===1,"postMessage fail
 const crowded=structuredClone(doc);crowded.objects=[doc.objects[0]!,...Array.from({length:127},(_,i)=>({...changed.objects.at(-1)!,id:`prop-${i}`}))];
 const crowdedWorker=new ControlledWorker(),crowdedClient=new HerbariumPlacementClient(()=>crowdedWorker),crowdedStart=performance.now();crowdedClient.update(crowded);const crowdedMs=performance.now()-crowdedStart;
 assert(crowdedMs<50&&crowdedWorker.requests[0]!.document.objects.length===127,"a maximum-size composition also hands off geometry without computing the grid");crowdedClient.dispose();
+const winterWorker=new ControlledWorker(),winterClient=new HerbariumPlacementClient(()=>winterWorker,"frost");winterClient.update(doc);
+assert(winterWorker.requests[0]?.walk==="frost"&&winterClient.status==="pending","the winter walk also requests its own planner off the loading thread");
+winterWorker.reply({id:1,leaves:[{id:"bakery",x:0,z:0},{id:"tea",x:.1,z:.1}]});assert(winterClient.leaves[0]?.id==="bakery"&&winterClient.status==="ready","winter replies retain facade identities instead of praliné leaf ids");winterClient.dispose();assert(winterWorker.terminated===1,"winter planner is released too");
 console.log(`verify-herbarium-loading: ${assertions} assertions passed; main-thread requests ${blockedMs.toFixed(2)} ms / ${crowdedMs.toFixed(2)} ms (128 objects)`);

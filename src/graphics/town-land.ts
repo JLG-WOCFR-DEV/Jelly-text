@@ -42,6 +42,7 @@ export class TownLand {
   private nightLoading: Promise<void> | null = null;
   private readonly baked: THREE.MeshStandardMaterial[] = [];
   private readonly windows: THREE.MeshStandardMaterial[] = [];
+  private frost=false;
   private readonly night = floatUniform();
   private readonly lampPools: THREE.Mesh[] = [];
   private readonly atmosphere = new TownNight();
@@ -156,7 +157,7 @@ export class TownLand {
           for (const m of [node.material].flat()) {
             if (!(m instanceof THREE.MeshStandardMaterial)) continue;
             if (baked) { m.lightMap = map; m.lightMapIntensity = LIGHTMAP_GAIN; m.needsUpdate = true; this.baked.push(m); }
-            if (m.name === "Shop window") { m.emissive.set(TOWN_NIGHT_PALETTE.window); this.windows.push(m); }
+            if (m.name === "Shop window") { m.emissive.set(this.frost?"#ffd3a1":TOWN_NIGHT_PALETTE.window); this.windows.push(m); }
           }
         });
         decor.setActive(true); this.decor = decor; this.group.add(decor.group); this.setDaylight(this.day); this.onLoaded();
@@ -196,6 +197,7 @@ export class TownLand {
     for (const pool of this.lampPools) pool.visible = visible;
   }
   setEco(eco: boolean): void { if (eco !== this.eco) { this.eco=eco; this.atmosphere.setEco(eco); this.applyNightCost(); } }
+  setFrost(active:boolean):void{if(this.frost===active)return;this.frost=active;for(const m of this.windows)m.emissive.set(active?"#ffd3a1":TOWN_NIGHT_PALETTE.window);}
   nightAtmosphere(): { swarms: number; fireflies: number; chimneys: number } {
     return this.group.visible ? this.atmosphere.state() : { swarms: 0, fireflies: 0, chimneys: 0 };
   }
