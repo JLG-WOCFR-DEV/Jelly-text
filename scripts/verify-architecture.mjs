@@ -38,6 +38,21 @@ for(const pkg of Object.keys(ALLOWED)){
   }
 }
 
+// Each app assembles packages and src/; neither reaches into the other app.
+for(const app of fs.existsSync(path.join(root,"apps"))?fs.readdirSync(path.join(root,"apps")):[]){
+  const dir=path.join(root,"apps",app);
+  if(!fs.statSync(dir).isDirectory())continue;
+  for(const name of fs.readdirSync(dir,{recursive:true})){
+    if(!/\.(ts|html)$/.test(name))continue;
+    const file=path.join(dir,name),rel=path.relative(root,file);
+    for(const spec of [...specifiers(file),...[...fs.readFileSync(file,"utf8").matchAll(/src="([^"]+)"/g)].map(m=>m[1])]){
+      if(!spec.startsWith("."))continue;
+      const resolved=path.relative(root,path.resolve(path.dirname(file),spec));
+      assert(!resolved.startsWith("apps/")||resolved.startsWith(`apps/${app}/`),`${rel} importe une autre application : ${resolved}`);
+    }
+  }
+}
+
 // The packages compile against ES2026 plus three host functions only: a DOM global anywhere in their closure fails here.
 const tsc=spawnSync(path.join(root,"node_modules/.bin/tsc"),["-p",path.join(root,"packages/tsconfig.json")],{encoding:"utf8"});
 assert(tsc.status===0,`les paquets purs touchent au DOM ou à l'hôte :\n${tsc.stdout}${tsc.stderr}`);
