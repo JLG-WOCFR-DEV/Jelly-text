@@ -1,5 +1,5 @@
 import {review,assert,state} from './review-012-helpers.mjs';
-import {freshVillage,moveVillagePlayer} from './village-review-kit.mjs';
+import {freshVillage,moveVillagePlayer,readVillageSave} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {dailyPickups} from '#sim/items.ts';
 import {outsideResidents} from '#sim/schedule.ts';
@@ -15,5 +15,5 @@ await review('village-dialogue',async({browser,base,report,shot})=>{
  for(const p of dailyPickups(day,doc).filter(p=>p.item==='berlingot').slice(0,3)){await moveVillagePlayer(page,p.x,p.z);await page.getByTestId('village-target').filter({hasText:'Ramasser'}).waitFor();await page.keyboard.press('e');}
  await approach('reglisse');await page.getByRole('button',{name:'Offrir…',exact:true}).click();await page.getByRole('button',{name:/^Berlingot · 3$/}).click();await shot(page,'03-recompense');assert((await page.getByTestId('village-nuggets').textContent()).includes('60'),'request grants sixty nuggets');await page.keyboard.press('Escape');
  const tomorrow=new Date(date);tomorrow.setDate(tomorrow.getDate()+1);await setVillageDate(page,tomorrow);await page.waitForTimeout(500);await page.getByTestId('village-mail').click();await page.getByRole('dialog',{name:'Courrier du village'}).waitFor();await shot(page,'04-lettre-du-lendemain');
- await page.waitForTimeout(400);const save=await page.evaluate(()=>JSON.parse(localStorage.getItem('jelly-village-v1')));assert(save.mail.length===2&&save.recipes.includes('lamp'),'letter and rewarded recipe persist');report.day=day;
+ await page.waitForTimeout(400);const save=await readVillageSave(page);assert(save.mail.length===2&&save.recipes.includes('lamp'),'letter and rewarded recipe persist');report.day=day;
 });

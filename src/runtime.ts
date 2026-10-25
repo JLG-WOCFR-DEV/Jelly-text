@@ -30,7 +30,7 @@ import { SceneLighting } from "./graphics/lighting.ts";
 import { daylight } from "./graphics/daylight.ts";
 import { createVillageDocument } from "./app/scene.ts";
 import { villageHour, hash as hashVillage } from "#sim/clock.ts";
-import { villageStore } from "./services/village.ts";
+import { openVillageStore } from "./services/village.ts";
 import { mountVillage } from "./ui/village.ts";
 import {dailyPickups, fallenCotton, collect, countItem, itemName, takeItem, dryPoint, ITEMS, type Pickup, type ItemId} from "#sim/items.ts";
 import {VillagePickups} from "./graphics/village-pickups.ts";
@@ -103,6 +103,8 @@ const fail=(message:string):CommandResult=>({ok:false,code:"recoverable-error",m
 
 type Checkpoint={engine:EngineCheckpoint;paused:boolean;time:number;moods:ReturnType<MoodTracker["snapshot"]>};
 export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onStage:(message:string)=>void,onFatal:(error:Error,document?:SceneDocument)=>void,initialDocument:SceneDocument=createVillageDocument()):Promise<()=>void>{
+  // The save opens (IndexedDB) while the renderer starts; the village reads it below.
+  const villageOpening=openVillageStore();
   let running=true,disposed=false,paused=false,simTime=0,manual=false,hidden=document.hidden;
   let villageQualityWarmUntil=0;
   let simulationError:string|null=null;
@@ -232,7 +234,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     return surfaceTouch({bodies,hover,press:held?{bodyId:held.id,x:held.x,y:held.y,z:held.z}:null,right,up,reduced:reducedQuery.matches,imprint:true,stroke});
   };
   let liveDocument:Readonly<SceneDocument>=initialDocument;
-  const village = villageStore(); village.flush();
+  const village = await villageOpening; void village.flush();
   let villageSnapshot=village.snapshot;const stopVillageSnapshot=village.subscribe(()=>{villageSnapshot=village.snapshot;});
   let villageUi: ReturnType<typeof mountVillage> | null = null;
   let pickupStamp="",pickupCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0,pickupDay="",cottonStamp="",cottonCache:Pickup[]=[],pickupProps="";
@@ -1036,7 +1038,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const onCameraEnd=()=>{if(!manual&&!playing&&input.mode!=="explore"&&!input.ownsPointer()&&!gesture&&!app.getState().presentation.transaction)dispatch({type:"setCamera",position:camera.position.toArray(),target:input.controls.target.toArray()});};input.controls.addEventListener("end",onCameraEnd);
   const onVisibility=()=>{hidden=document.hidden;last=performance.now();quality.resetMeasurements();if(hidden){saveCompanions();exploreKeys.clear();input.escape();}};document.addEventListener("visibilitychange",onVisibility);
   window.addEventListener("pagehide",saveCompanions);
-  const saveVillage=()=>village.flush();window.addEventListener("pagehide",saveVillage);
+  const saveVillage=()=>void village.flush();window.addEventListener("pagehide",saveVillage);
   const onReduced=()=>{if(input.mode!=="explore")input.controls.enableDamping=!reducedQuery.matches;};reducedQuery.addEventListener("change",onReduced);
   function documentHidden(){return document.hidden;}
   const stop=()=>{

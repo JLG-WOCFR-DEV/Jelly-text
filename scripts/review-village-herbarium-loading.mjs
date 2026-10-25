@@ -18,7 +18,7 @@ await review('village-herbarium-loading',async({browser,base,report,shot})=>{
  const page=await browser.newPage({viewport:{width:1280,height:860}});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));
  await installVillageDate(page,date);
  await page.addInitScript(({doc,save})=>{
-  localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));localStorage.setItem('jelly-village-v1',JSON.stringify(save));
+  localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));localStorage.setItem('jelly-village-v1',JSON.stringify(save));indexedDB.deleteDatabase('jelly-save');
   const NativeWorker=Worker,probe=window.__herbariumLoading={queued:[],requests:0,replies:0,frames:0,ticks:0,sentAt:0,elapsedMs:0,postMs:0,url:''};
   window.Worker=class extends NativeWorker {
    constructor(url,options){super(url,options);this.herbarium=String(url).includes('herbarium-placement.worker');if(this.herbarium){probe.url=String(url);this.addEventListener('message',()=>{probe.replies++;probe.elapsedMs=performance.now()-probe.sentAt;});}}

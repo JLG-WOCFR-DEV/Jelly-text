@@ -1,5 +1,5 @@
 import {review,assert,state,ready} from './review-012-helpers.mjs';
-import {freshVillage,moveVillagePlayer} from './village-review-kit.mjs';
+import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave} from './village-review-kit.mjs';
 import {walkTownTo} from './town-review-kit.mjs';
 import {setVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
@@ -11,7 +11,7 @@ import {NavGrid} from '#world/navgrid.ts';
 import {TOWN,TOWN_SCALE as K} from '../src/physics/town-layout.ts';
 import {encodeShareLink} from '../src/services/share-link.ts';
 
-const saved=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('jelly-village-v1')));
+const saved=readVillageSave;
 const frostReady=page=>page.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.frostPlacement==='ready');
 async function approach(page,doc,to,report){
  const [x,,z]=(await state(page)).mascot.split(',').map(Number),route=new NavGrid(doc).path({x,z},to);assert(route.length,'a walking route reaches the facade');
@@ -48,7 +48,7 @@ await review('village-frost',async({browser,base,report,shot})=>{
   for(const id of ['bakery','tea']){await moveVillagePlayer(mobile,at(id).x,at(id).z);await observe(mobile,true);await mobile.getByTestId('frost-open-notebook').tap();if(id==='bakery')await mobile.getByTestId('village-close').tap();}
   await mobile.getByTestId('frost-match-bakery-tea').tap();await mobile.getByTestId('frost-matched').waitFor();const metrics=await mobile.getByTestId('village-panel').evaluate(p=>{const r=p.getBoundingClientRect();return {left:r.left,right:r.right,bottom:r.bottom,overflow:document.documentElement.scrollWidth-innerWidth,small:[...p.querySelectorAll('button')].filter(b=>b.getClientRects().length).filter(b=>b.getBoundingClientRect().width<44||b.getBoundingClientRect().height<44).length};});assert(metrics.left>=0&&metrics.right<=width&&metrics.bottom<=mobile.viewportSize().height&&!metrics.overflow&&!metrics.small,'crystal notebook fits touch viewport with 44px buttons');await mobile.getByTestId('frost-matched').scrollIntoViewIfNeeded();assert(await mobile.getByTestId('village-close').evaluate(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'Close stays in the viewport while the touch notebook scrolls');await mobile.waitForTimeout(1000);await shot(mobile,`06-carnet-givre-${width}`);await mobile.getByTestId('village-close').tap();
   await moveVillagePlayer(mobile,HERBARIUM_TEA.x,HERBARIUM_TEA.z);await mobile.getByTestId('village-action').tap();await mobile.getByTestId('frost-ritual-light').tap();await mobile.getByTestId('frost-receive-gift').tap();assert((await saved(mobile)).pending.some(p=>p.item==='frostlantern')&&(await saved(mobile)).pockets.length===20,'full pockets queue the lantern after a touch ritual');await shot(mobile,`07-lanterne-au-courrier-${width}`);
-  if(width===390){await mobile.getByTestId('village-close').tap();await mobile.getByTestId('village-pockets').tap();for(let n=0;n<10;n++)await mobile.getByTestId('village-drop-0').tap();await mobile.getByTestId('village-close').tap();await mobile.getByTestId('village-options').tap();await mobile.getByRole('button',{name:'Lire le courrier',exact:true}).tap();await mobile.getByRole('button',{name:'Récupérer Lanterne givrée × 1',exact:true}).tap();await mobile.waitForFunction(()=>!JSON.parse(localStorage.getItem('jelly-village-v1')).pending.length);assert((await saved(mobile)).pockets.some(p=>p.item==='frostlantern')&&!(await saved(mobile)).pending.length,'actual mailbox UI recovers the waiting lantern');}
+  if(width===390){await mobile.getByTestId('village-close').tap();await mobile.getByTestId('village-pockets').tap();for(let n=0;n<10;n++)await mobile.getByTestId('village-drop-0').tap();await mobile.getByTestId('village-close').tap();await mobile.getByTestId('village-options').tap();await mobile.getByRole('button',{name:'Lire le courrier',exact:true}).tap();await mobile.getByRole('button',{name:'Récupérer Lanterne givrée × 1',exact:true}).tap();await waitForVillageSave(mobile,s=>!s.pending.length);assert((await saved(mobile)).pockets.some(p=>p.item==='frostlantern')&&!(await saved(mobile)).pending.length,'actual mailbox UI recovers the waiting lantern');}
   await mobile.close();
  }
  const replayDoc=createVillageDocument(),replayDate=new Date('2027-06-02T10:00:00+02:00'),replaySave=initialVillage(replayDate);replaySave.frost={...completed,replay:false};replaySave.pockets=[{item:'frostlantern',quantity:1}];
