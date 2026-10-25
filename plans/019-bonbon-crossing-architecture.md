@@ -333,5 +333,25 @@ Démarrer la phase 0 dans une branche dédiée, en lots d'un commit chacun : (1)
 
 | Phase | État |
 | --- | --- |
-| 0 — Séparer le jeu de l'éditeur | À faire |
+| 0 — Séparer le jeu de l'éditeur | Livrée le 25 octobre 2026 sur `claude/019-phase0`, un commit par lot (voir ci-dessous) |
 | 1 à 8 | Proposées |
+
+### Phase 0, lot par lot
+
+| Lot | Commit | Résultat |
+| --- | --- | --- |
+| 1 — Paquets et test d'architecture | `59548a3` | `packages/sim` et `packages/world` ; `verify-architecture` compile les paquets sans DOM et contrôle le sens des dépendances. Fuite `KeyboardEvent` corrigée dans `src/explore.ts` |
+| 2 — Contenu en données | `30852b8` | Objets, prix, meubles, recettes, habitants, répliques en JSON validés par `effect/Schema` ; tables dérivées identiques à l'octet près |
+| 3 — Sauvegarde v2 | `3613e11` | IndexedDB, un module versionné par système, migration de `jelly-village-v1` (laissée intacte), export et import d'un fichier |
+| 4 — `apps/game` | `b572ac8` | Village plein écran, joueur incarné, sans outils d'édition, sur `/apps/game/` ; recette `game` verte en développement et sur le build |
+| 5 — `apps/studio` | `ae295e8` | L'éditeur devient une application ; aucune application n'importe l'autre |
+| 6 — Lanceur de tests | ce commit | 103 tests CPU en parallèle : 12 s au lieu de 36 s |
+
+**Critères de sortie.** Le village tourne dans `apps/game` sans chrome d'éditeur ; le Studio garde ses fonctions ; `npm run check` est vert ; une vraie sauvegarde v1 est migrée sans perte (vérifié dans Chrome).
+
+**Écarts et limites.**
+- La racine reste l'éditeur : les recettes Chrome passent par ses outils. Ouvrir le jeu à la racine reste une décision à prendre.
+- Le jeu monte encore l'interface d'éditeur et la cache par son profil ; `src/runtime.ts` n'est pas découpé. Le découpage se fera avec la boucle de simulation à 30 Hz de la phase 1.
+- Les meubles posés vivent dans le brouillon de composition commun aux deux pages, pas dans la sauvegarde : ils la rejoindront avec l'île en tuiles (phase 2).
+- Les demandes du jour, le courrier et les ouvertures de réplique restent du code dans `sim`.
+- La recette `village-performance` échoue sur la nuit Équilibrée (p95 32 à 33 ms) ; le commit de départ `68a65b5` échoue de la même façon dans les mêmes conditions. Ce n'est pas une régression de la phase 0, mais le budget n'est pas tenu sur cette machine chargée : à reprendre en phase 1.

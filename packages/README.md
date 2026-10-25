@@ -29,7 +29,7 @@ Les recettes Chrome lisent la sauvegarde par `readVillageSave` et `waitForVillag
 
 ## Règles vérifiées
 
-`scripts/verify-architecture.mjs`, lancé en tête de `npm test` :
+`scripts/verify-architecture.mjs`, lancé par `npm test` :
 
 - aucun import de `three` ni des dossiers `src/ui`, `src/graphics`, `src/runtime`, `src/services` ou `apps/` ;
 - les dépendances entre paquets suivent le tableau ci-dessus ;

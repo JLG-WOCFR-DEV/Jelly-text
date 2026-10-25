@@ -33,6 +33,8 @@ portly wait "$job_id"
 
 `check` exécute les tests de SDF, topologie, briques, physique, saisie, contrats, services, laboratoire, capture, états UI, intégration physique et cycle de vie des ressources Three.js, puis TypeScript et le build de production. Les tests CPU ne remplacent pas la qualification GPU accessible dans **Réglages → Mesures → Vérifier le calcul GPU**.
 
+Les tests CPU sont listés par groupe dans `scripts/tests.json` et lancés en parallèle par `scripts/run-tests.mjs` (un processus Node par test) : `npm test` pour le groupe principal, `node scripts/run-tests.mjs all --filter village` pour un sous-ensemble, `--serial` pour retrouver l'ordre d'avant. Un nouveau test s'ajoute dans `tests.json`.
+
 La vérification des pixels des atlas demande `python3` avec Pillow ; la cuisson demande Blender. Rejouer les neuf parcours dans Chrome installé visible (ensembles `salon`, `ville` ou `tout`) :
 
 ```sh
