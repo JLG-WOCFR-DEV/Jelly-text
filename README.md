@@ -44,6 +44,8 @@ Les sorties vont par défaut dans un dossier unique sous `/tmp/jelly-recettes/`,
 
 ## Jouer au village
 
+**Le jeu seul** s'ouvre sur **/apps/game/** (plan 019) : le village plein écran, joué directement avec le fantôme bleu, sans la barre d'outils de l'éditeur. Échap ferme les panneaux sans quitter le personnage, et Retour arrière ne supprime rien. La racine **/** reste l'éditeur pendant la phase 0. Les deux pages partagent la même sauvegarde et le même brouillon de composition (les meubles posés).
+
 Le premier lancement ouvre le village bonbon : incarne le fantôme bleu, ramasse des trouvailles, parle aux voisins, vends à la pâtisserie et achète à la boulangerie. La halle permet de fabriquer meubles et outils. Canne face à la rivière, filet près des lucioles nocturnes et pelle sur un éclat choisissent leur action selon le contexte. Le marché du dimanche et les lettres annoncent la vie du village.
 
 **L'herbier de praliné.** Trois feuilles de biscuit restent visibles sur une berge sèche, près d'un arbre et devant le salon de thé. Approche-les et utilise Action pour les observer ; **Carnet** garde leurs dessins et les réunit en un indice. Observer ne prend aucune place dans les poches ; ramasser un spécimen reste facultatif. Une fois le dessin reconnu, le salon de thé offre un goûter à la noisette ou au cacao, puis un **cachet de feuille** à installer. Le cadeau attend au courrier si les poches sont pleines. Observations, premier goûter et cadeau survivent au rechargement et aux changements de jour. Hors saison, le carnet ouvre une promenade souvenir sans changer l'heure du document ni la date du village.

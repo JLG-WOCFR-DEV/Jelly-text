@@ -46,8 +46,14 @@ export class SalonDecor {
   }
 }
 
+/**
+ * public/draco is served at the site root in development and copied next to the pages in a build, where modules
+ * live in assets/. Resolving from the module, not the page, serves both the editor and the game (apps/game/).
+ */
+const DRACO_PATH = import.meta.env?.DEV ? "/draco/" : new URL("../draco/", import.meta.url).href;
+
 export async function loadSalon(url: string): Promise<SalonDecor> {
-  const draco = new DRACOLoader().setDecoderPath("./draco/");
+  const draco = new DRACOLoader().setDecoderPath(DRACO_PATH);
   try {
     const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(url);
     return new SalonDecor(gltf.scene);
