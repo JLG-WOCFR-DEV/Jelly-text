@@ -1,5 +1,5 @@
 import { LIGHT_PRESETS, PARAMETERS } from "./registry.ts";
-import {isDecorItem,decorSpec} from "../village/catalogue.ts";
+import {isDecorItem,decorSpec} from "#sim/catalogue.ts";
 import { isMascotShape } from "../sdf/mascot-shapes.ts";
 import {isWelcomeDocument, seatObjectsForFloor} from "./floor-seating.ts";
 import {createWelcomeDocument} from "./scene.ts";

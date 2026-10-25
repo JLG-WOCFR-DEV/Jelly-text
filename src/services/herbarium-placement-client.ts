@@ -1,5 +1,5 @@
 import type {SceneDocument} from "../app/types.ts";
-import type {WalkPoint} from "./herbarium-placement.ts";
+import type {WalkPoint} from "#world/herbarium-placement.ts";
 
 export type HerbariumPlacementRequest = {id:number;document:Readonly<SceneDocument>;walk?:"praline"|"frost"};
 export type HerbariumPlacementReply = {id:number;leaves:WalkPoint[];error?:never}|{id:number;error:string;leaves?:never};

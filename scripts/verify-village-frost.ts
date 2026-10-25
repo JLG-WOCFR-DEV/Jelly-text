@@ -1,12 +1,13 @@
-import {initialVillage,validateVillage,VillageStore} from "../src/village/store.ts";
-import {FROST_SITES,FROST_APPROACHES,observeFrost,matchFrost,frostRitual,receiveFrostGift,frostWalkAvailable,validateFrost,crystalLines,frostFacade} from "../src/village/frost.ts";
-import {WalkPlacement,HERBARIUM_TEA} from "../src/village/herbarium-placement.ts";
-import {countItem,dryPoint} from "../src/village/items.ts";
-import {claimReward} from "../src/village/rewards.ts";
+import {initialVillage,validateVillage} from "#sim/store.ts";
+import {memoryBackend,VillageStore} from "#save/store.ts";
+import {FROST_SITES,FROST_APPROACHES,observeFrost,matchFrost,frostRitual,receiveFrostGift,frostWalkAvailable,validateFrost,crystalLines,frostFacade} from "#sim/frost.ts";
+import {WalkPlacement,HERBARIUM_TEA} from "#world/herbarium-placement.ts";
+import {countItem,dryPoint} from "#sim/items.ts";
+import {claimReward} from "#sim/rewards.ts";
 import {createVillageDocument,decodeScene,encodeScene} from "../src/app/scene.ts";
-import {NavGrid} from "../src/village/navgrid.ts";
-import {decorSpec,decorId} from "../src/village/catalogue.ts";
-import {FurnishingLedger} from "../src/village/furnishing.ts";
+import {NavGrid} from "#world/navgrid.ts";
+import {decorSpec,decorId} from "#sim/catalogue.ts";
+import {FurnishingLedger} from "#sim/furnishing.ts";
 import {FrostWalk} from "../src/graphics/frost-walk.ts";
 import {sceneSolids} from "../src/physics/scene-solids.ts";
 import {sceneWaters} from "../src/physics/scene-waters.ts";
@@ -33,18 +34,18 @@ assert(!claimReward(full,0),"full pockets leave the gift waiting");full.pockets.
 const overflow=fresh();observeFrost(overflow,"bakery");observeFrost(overflow,"tea");matchFrost(overflow,"bakery","tea");frostRitual(overflow,"cocoa");overflow.pockets=Array.from({length:20},()=>({item:"sugar",quantity:10}));overflow.pending=Array.from({length:200},()=>({item:"sugar",quantity:10}));const unchanged=JSON.stringify(overflow);let rejected=false;try{receiveFrostGift(overflow);}catch{rejected=true;}
 assert(rejected&&JSON.stringify(overflow)===unchanged,"even a saturated mailbox leaves the gift unclaimed without losing the ritual");
 
-let now=new Date(2026,10,30,10),saved:string|null=null;
-const storage={getItem:()=>saved,setItem:(_k:string,v:string)=>{saved=v;}};
-const store=new VillageStore(storage,()=>now);assert(!frostWalkAvailable(store.snapshot),"November is not winter");
+let now=new Date(2026,10,30,10);
+const backend=memoryBackend();
+const store=await VillageStore.open(backend,()=>now);assert(!frostWalkAvailable(store.snapshot),"November is not winter");
 now=new Date(2026,11,1,4,59);store.rollover();assert(!frostWalkAvailable(store.snapshot),"village winter waits for the five o'clock boundary");
-now=new Date(2026,11,1,5);store.rollover();store.change(s=>{s.nuggets=91;observeFrost(s,"bakery");});store.flush();
-const partial=new VillageStore(storage,()=>now);assert(partial.snapshot.frost.observations.bakery==="2026-12-01"&&partial.snapshot.nuggets===91,"partial crystal page survives reload with the rest of the village");
+now=new Date(2026,11,1,5);store.rollover();store.change(s=>{s.nuggets=91;observeFrost(s,"bakery");});await store.flush();
+const partial=await VillageStore.open(backend,()=>now);assert(partial.snapshot.frost.observations.bakery==="2026-12-01"&&partial.snapshot.nuggets===91,"partial crystal page survives reload with the rest of the village");
 now=new Date(2027,2,1,4,59);partial.rollover();assert(partial.snapshot.day==="2027-02-28"&&frostWalkAvailable(partial.snapshot),"February remains winter until five");
 now=new Date(2027,2,1,5);partial.rollover();assert(partial.snapshot.day==="2027-03-01"&&frostWalkAvailable(partial.snapshot),"an observed walk remains available after the season changes");
-partial.change(s=>{observeFrost(s,"tea");matchFrost(s,"bakery","tea");});partial.flush();
-const matched=new VillageStore(storage,()=>now);assert(!!matched.snapshot.frost.matched&&!matched.snapshot.frost.ritual,"matched crystal is a distinct saved stage");matched.change(s=>{frostRitual(s,"light");});matched.flush();
-const pause=new VillageStore(storage,()=>now);assert(pause.snapshot.frost.ritual?.kind==="light"&&!pause.snapshot.frost.souvenir,"pause reloads before claiming its gift");pause.change(s=>{receiveFrostGift(s);s.frost.replay=false;});pause.flush();
-const finished=new VillageStore(storage,()=>now);assert(!frostWalkAvailable(finished.snapshot)&&!!finished.snapshot.frost.souvenir&&countItem(finished.snapshot,"frostlantern")===1,"explicit return restores the calendar without discarding memories or inventory");
+partial.change(s=>{observeFrost(s,"tea");matchFrost(s,"bakery","tea");});await partial.flush();
+const matched=await VillageStore.open(backend,()=>now);assert(!!matched.snapshot.frost.matched&&!matched.snapshot.frost.ritual,"matched crystal is a distinct saved stage");matched.change(s=>{frostRitual(s,"light");});await matched.flush();
+const pause=await VillageStore.open(backend,()=>now);assert(pause.snapshot.frost.ritual?.kind==="light"&&!pause.snapshot.frost.souvenir,"pause reloads before claiming its gift");pause.change(s=>{receiveFrostGift(s);s.frost.replay=false;});await pause.flush();
+const finished=await VillageStore.open(backend,()=>now);assert(!frostWalkAvailable(finished.snapshot)&&!!finished.snapshot.frost.souvenir&&countItem(finished.snapshot,"frostlantern")===1,"explicit return restores the calendar without discarding memories or inventory");
 finished.change(s=>{s.frost.replay=true;});assert(!receiveFrostGift(finished.snapshot),"replaying in spring cannot give another lantern");
 const legacy=fresh() as Partial<ReturnType<typeof fresh>>;delete legacy.frost;legacy.nuggets=45;legacy.pockets=[{item:"leafstamp",quantity:1}];legacy.herbarium!.started=true;legacy.herbarium!.observations.river="2026-10-24";
 const migrated=validateVillage(legacy,date);assert(migrated.nuggets===45&&migrated.herbarium.observations.river==="2026-10-24"&&countItem(migrated,"leafstamp")===1&&!Object.keys(migrated.frost.observations).length,"pre-givre saves preserve herbarium, money and inventory");
@@ -52,7 +53,7 @@ for(const raw of [null,{...fresh().frost,version:2},{...fresh().frost,observatio
  let bad=false;try{validateFrost(raw);}catch{bad=true;}assert(bad,"invalid and inconsistent frost state is rejected");
 }
 const future=JSON.stringify({...fresh(),frost:{...fresh().frost,version:2}});let bytes=future;
-const protectedStore=new VillageStore({getItem:()=>bytes,setItem:(_k,v)=>{bytes=v;}},()=>date);protectedStore.change(s=>{observeFrost(s,"tea");});protectedStore.flush();assert(!protectedStore.available&&bytes===future,"a future frost format is not overwritten");
+const futureBackend=memoryBackend();const protectedStore=await VillageStore.open(futureBackend,()=>date,{getItem:()=>bytes});protectedStore.change(s=>{observeFrost(s,"tea");});await protectedStore.flush();assert(!protectedStore.available&&bytes===future&&futureBackend.writes===0,"a future frost format is not overwritten");
 
 const doc=createVillageDocument(),planner=new WalkPlacement(FROST_APPROACHES),points=planner.resolve(doc),nav=new NavGrid(doc,{clearance:.035});
 assert(points.length===3,"three qualified observation spots");

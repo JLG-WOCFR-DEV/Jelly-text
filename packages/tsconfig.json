@@ -1,0 +1,17 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2026"
+    ],
+    "types": []
+  },
+  "include": [
+    "host.d.ts",
+    "content/**/*.ts",
+    "sim/**/*.ts",
+    "world/**/*.ts",
+    "save/**/*.ts"
+  ],
+  "exclude": []
+}

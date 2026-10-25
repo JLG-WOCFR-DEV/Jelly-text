@@ -7,8 +7,8 @@ import { MAX_EATEN, type EatenLetter, type Graft, type GraftSeat, type GeometryP
 import { DEFAULT_MASCOT_SHAPE, MASCOT_SHAPES, isMascotShape } from "../sdf/mascot-shapes.ts";
 import { TOWN, TOWN_SCALE } from "../physics/town-layout.ts";
 import { CANDY } from "../physics/candy-layout.ts";
-import { VILLAGERS, isVillagerId } from "../village/residents.ts";
-import {isDecorItem,decorSpec} from "../village/catalogue.ts";
+import { VILLAGERS, isVillagerId } from "#sim/residents.ts";
+import {isDecorItem,decorSpec} from "#sim/catalogue.ts";
 
 export const MAX_SCENE_OBJECTS = 128;
 export const MAX_TEXT_LENGTH = 4096;

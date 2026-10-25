@@ -29,30 +29,30 @@ import { CausticField } from "./graphics/caustics.ts";
 import { SceneLighting } from "./graphics/lighting.ts";
 import { daylight } from "./graphics/daylight.ts";
 import { createVillageDocument } from "./app/scene.ts";
-import { villageHour, hash as hashVillage } from "./village/clock.ts";
-import { villageStore } from "./services/village.ts";
+import { villageHour, hash as hashVillage } from "#sim/clock.ts";
+import { openVillageStore } from "./services/village.ts";
 import { mountVillage } from "./ui/village.ts";
-import {dailyPickups, fallenCotton, collect, countItem, itemName, takeItem, dryPoint, ITEMS, type Pickup, type ItemId} from "./village/items.ts";
+import {dailyPickups, fallenCotton, collect, countItem, itemName, takeItem, dryPoint, ITEMS, type Pickup, type ItemId} from "#sim/items.ts";
 import {VillagePickups} from "./graphics/village-pickups.ts";
 import {PralineLeaves} from "./graphics/praline-leaf.ts";
-import {PRALINE_LEAVES,observeLeaf,gatherLeaf,pralineWalkAvailable,herbariumComplete,herbariumHint,leafComment,serveHerbariumTea,receiveHerbariumGift,isPralineLeafId,type PralineLeafId,type TeaFlavor} from "./village/herbarium.ts";
-import {HERBARIUM_TEA,type HerbariumLeaf} from "./village/herbarium-placement.ts";
-import {HerbariumPlacementClient} from "./village/herbarium-placement-client.ts";
-import {FROST_SITES,frostWalkAvailable,observeFrost,frostRitual,receiveFrostGift,frostHint,isFrostSite,type FrostSiteId,type FrostRitual} from "./village/frost.ts";
+import {PRALINE_LEAVES,observeLeaf,gatherLeaf,pralineWalkAvailable,herbariumComplete,herbariumHint,leafComment,serveHerbariumTea,receiveHerbariumGift,isPralineLeafId,type PralineLeafId,type TeaFlavor} from "#sim/herbarium.ts";
+import {HERBARIUM_TEA,type HerbariumLeaf} from "#world/herbarium-placement.ts";
+import {HerbariumPlacementClient} from "./services/herbarium-placement-client.ts";
+import {FROST_SITES,frostWalkAvailable,observeFrost,frostRitual,receiveFrostGift,frostHint,isFrostSite,type FrostSiteId,type FrostRitual} from "#sim/frost.ts";
 import {FrostWalk} from "./graphics/frost-walk.ts";
-import {outsideResidents} from "./village/schedule.ts";
+import {outsideResidents} from "#sim/schedule.ts";
 import {VillageDriver,villageAuthoringPositions} from "./runtime/village-driver.ts";
-import {VILLAGERS,type VillagerId} from "./village/residents.ts";
-import {nextLine,talk,acceptRequest,offer,dailyRequests,dailyMail} from "./village/lines.ts";
-import {shopStock,sellPrice,sell,buy,itemOfDay} from "./village/economy.ts";
-import {claimReward} from "./village/rewards.ts";
-import {RECIPES,craft,decorBase,decorId,decorTurn,type DecorBaseId,type DecorItemId} from "./village/catalogue.ts";
-import {placement,PLACEMENT_STEP} from "./village/placement.ts";
-import {FurnishingLedger} from "./village/furnishing.ts";
-import {shakeTree,castLine,fishingPhase,reelIn,catchFirefly,digTreasure,type Fishing} from "./village/activities.ts";
+import {VILLAGERS,type VillagerId} from "#sim/residents.ts";
+import {nextLine,talk,acceptRequest,offer,dailyRequests,dailyMail} from "#sim/lines.ts";
+import {shopStock,sellPrice,sell,buy,itemOfDay} from "#sim/economy.ts";
+import {claimReward} from "#sim/rewards.ts";
+import {RECIPES,craft,decorBase,decorId,decorTurn,type DecorBaseId,type DecorItemId} from "#sim/catalogue.ts";
+import {placement,PLACEMENT_STEP} from "#world/placement.ts";
+import {FurnishingLedger} from "#sim/furnishing.ts";
+import {shakeTree,castLine,fishingPhase,reelIn,catchFirefly,digTreasure,type Fishing} from "#sim/activities.ts";
 import {VillageActivities} from "./graphics/village-activities.ts";
 import {sceneWaters} from "./physics/scene-waters.ts";
-import {dayEvents,eventLabel,rainEnabled} from "./village/events.ts";
+import {dayEvents,eventLabel,rainEnabled} from "#sim/events.ts";
 import {VillageEvents} from "./graphics/village-events.ts";
 import {VillageAmbience} from "./services/village-ambience.ts";
 import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
@@ -102,7 +102,12 @@ const success=(data?:unknown):CommandResult=>({ok:true,data});
 const fail=(message:string):CommandResult=>({ok:false,code:"recoverable-error",message});
 
 type Checkpoint={engine:EngineCheckpoint;paused:boolean;time:number;moods:ReturnType<MoodTracker["snapshot"]>};
-export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onStage:(message:string)=>void,onFatal:(error:Error,document?:SceneDocument)=>void,initialDocument:SceneDocument=createVillageDocument()):Promise<()=>void>{
+/** `game` (apps/game) plays the village without the editor's tools; `studio` is the full editor. */
+export type StartOptions={profile?:"studio"|"game"};
+export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onStage:(message:string)=>void,onFatal:(error:Error,document?:SceneDocument)=>void,initialDocument:SceneDocument=createVillageDocument(),options:StartOptions={}):Promise<()=>void>{
+  // The save opens (IndexedDB) while the renderer starts; the village reads it below.
+  const villageOpening=openVillageStore();
+  const game=options.profile==="game";
   let running=true,disposed=false,paused=false,simTime=0,manual=false,hidden=document.hidden;
   let villageQualityWarmUntil=0;
   let simulationError:string|null=null;
@@ -232,7 +237,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     return surfaceTouch({bodies,hover,press:held?{bodyId:held.id,x:held.x,y:held.y,z:held.z}:null,right,up,reduced:reducedQuery.matches,imprint:true,stroke});
   };
   let liveDocument:Readonly<SceneDocument>=initialDocument;
-  const village = villageStore(); village.flush();
+  const village = await villageOpening; void village.flush();
   let villageSnapshot=village.snapshot;const stopVillageSnapshot=village.subscribe(()=>{villageSnapshot=village.snapshot;});
   let villageUi: ReturnType<typeof mountVillage> | null = null;
   let pickupStamp="",pickupCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0,pickupDay="",cottonStamp="",cottonCache:Pickup[]=[],pickupProps="";
@@ -351,8 +356,20 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   };
   const furnishingLedger=new FurnishingLedger(initialDocument);
   let furnishing:{id:DecorItemId;x:number;z:number}|null=null;
-  const stopFurnishing=()=>{furnishing=null;props.preview(null);input.controls.enabled=true;};
+  const stopFurnishing=()=>{furnishing=null;props.preview(null);input.controls.enabled=true;ensureExplore();};
   const finishExplore=async()=>{if(input.mode==="explore"){explorer.leave();ui?.setToolMode("move");input.setMode("move");}for(let n=0;n<60;n++){await app.whenIdle();if(!app.getState().presentation.transaction)return;await new Promise<void>(r=>requestAnimationFrame(()=>r()));}throw Error("Termine le geste avant d’aménager.");};
+  /** The game always plays as the player mascot: whatever leaves Incarner (furnishing, the pad, Escape) hands it back once idle. */
+  const ensureExplore=()=>{
+    if(!game)return;
+    void (async()=>{
+      for(let n=0;n<60&&app.getState().presentation.transaction;n++){await app.whenIdle();await new Promise<void>(r=>setTimeout(r,16));}
+      const player=liveDocument.objects.find(o=>o.mascot&&!o.villager);
+      if(disposed||!player||furnishing||input.mode==="explore"||!liveCompanion()||app.getState().presentation.transaction)return;
+      if(!app.getState().presentation.selection.includes(player.id))await app.dispatch({type:"select",ids:[player.id]});
+      if(paused&&!simulationError)unpauseSim();
+      explorer.changeMode("explore");ui?.setToolMode("explore");
+    })().catch(error=>ui?.setProgress(facadeErrorText(error)));
+  };
   const paintFurnishing=()=>{
     if(!furnishing)return;const p=placement(liveDocument,furnishing.id,furnishing.x,furnishing.z);props.preview(furnishing.id,p.position,!p.reason);
     const shift=(x:number,z:number)=>{if(furnishing){furnishing.x+=x*PLACEMENT_STEP;furnishing.z+=z*PLACEMENT_STEP;paintFurnishing();}};
@@ -370,7 +387,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const candidates=[];for(let x=-1.2;x<=1.2;x+=PLACEMENT_STEP)for(let z=-.8;z<=.8;z+=PLACEMENT_STEP)if(!placement(liveDocument,id,x,z).reason)candidates.push({x,z,d:Math.hypot(x-best.x,z-best.z)});
     candidates.sort((a,b)=>a.d-b.d);best=candidates[0]??best;furnishing={id,...best};input.controls.enabled=false;paintFurnishing();
   };
-  const rangeFurnishing=async(id:string)=>{villageUi?.close();await finishExplore();await app.dispatch({type:"select",ids:[id]});const result=await app.dispatch({type:"deleteSelection"});ui?.announce(result.ok?"Objet rangé. Si les poches sont pleines, il attend dans le courrier.":result.message);};
+  const rangeFurnishing=async(id:string)=>{villageUi?.close();await finishExplore();await app.dispatch({type:"select",ids:[id]});const result=await app.dispatch({type:"deleteSelection"});ui?.announce(result.ok?"Objet rangé. Si les poches sont pleines, il attend dans le courrier.":result.message);ensureExplore();};
   const openWorkshop=()=>{
     const s=villageSnapshot;villageUi?.show("Atelier de la halle","Choisis une recette connue. Les ingrédients manquants restent indiqués.",s.recipes.filter(id=>RECIPES[id]).map(id=>({label:`Fabriquer · ${itemName(id)} — ${Object.entries(RECIPES[id]!).map(([item,n])=>`${itemName(item)} ${countItem(s,item)}/${n}`).join(", ")}`,disabled:Object.entries(RECIPES[id]!).some(([item,n])=>countItem(s,item)<n),run:()=>{let ok=false;village.change(s=>{ok=craft(s,id);});ui?.announce(ok?`Fabrication terminée : ${itemName(id)}.`:"Libère une case dans tes poches avant de fabriquer.");openWorkshop();}})));
   };
@@ -437,7 +454,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     else{ui?.announce("Tes poches sont pleines.");if(body)ring(body.id,"purr");}
   };
   const dropVillageItem=(item:string)=>{
-    if(!inVillage()||!liveCompanion()||!ITEMS.some(i=>i[0]===item))return;
+    if(!inVillage()||!liveCompanion()||!ITEMS.some(i=>i.id===item))return;
     const body=explorer.mascotBody();if(!body||!dryPoint(liveDocument,body.px,body.pz)){ui?.announce("Reviens sur la terre ferme pour poser ta trouvaille.");return;}
     const next=takeItem(villageSnapshot.pockets,item);if(!next)return;
     village.change(s=>{s.pockets=next;});loosePickups.push({id:`drop-${++dropSequence}`,item:item as ItemId,x:body.px,z:body.pz});
@@ -891,7 +908,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     onVideoRecordingChange:active=>{videoCapturing=active;realLightStamp="";if(active)for(const o of liveDocument.objects.filter(o=>o.villager)){const b=host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(o.id));if(b){b.control={x:0,z:0,running:false,jump:false};b.vx=0;b.vz=0;}}},
     videoCanvas:()=>renderer.domElement,
     onSceneTextInput:signal=>{if(liveCompanion()&&companionEnabled("reading"))reader.input(signal,cueTime);},
-    onModeChange:explorer.changeMode,
+    profile:options.profile,
+    onModeChange:mode=>{explorer.changeMode(mode);if(mode!=="explore")ensureExplore();},
     onBounce:()=>{void bounceSelection();},
     onStick:(x,y)=>{exploreKeys.setStick(...(!paused&&!manual&&!playing&&input.mode==="explore"?[x,y] as const:[0,0] as const));},
     onExploreControl:(action,pressed)=>{
@@ -926,12 +944,14 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   };
   const settleMoves=()=>moveFlush;
   input.setMode("move");
-  input.slurp=()=>dispatch({type:"deleteSelection"});input.undo=()=>dispatch({type:"undo"});input.redo=()=>dispatch({type:"redo"});
+  // Backspace deletes the selection in the editor; in the game the selection is the player.
+  input.slurp=game?null:()=>dispatch({type:"deleteSelection"});input.undo=()=>dispatch({type:"undo"});input.redo=()=>dispatch({type:"redo"});
   input.onEscape=()=>{
     if(villageUi?.close())return;
     if(ui?.closeHelp())return;
     if(ui?.closeDecor())return;
-    if(input.mode==="explore"){explorer.leave();ui?.setToolMode("move");input.setMode("move");return;}
+    // In the game, Escape only closes panels: the player stays embodied.
+    if(input.mode==="explore"){if(game)return;explorer.leave();ui?.setToolMode("move");input.setMode("move");return;}
     const transaction=app.getState().presentation.transaction;if(transaction)void app.cancelTransaction(transaction.id);else dispatch({type:"openPanel",panel:null});
   };
   input.onBounce=()=>{void bounceSelection();};
@@ -944,9 +964,10 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     explorer.changeMode("explore");ui?.setToolMode("explore");
     return input.mode==="explore";
   };
-  input.onExploreTouch=()=>{explorer.leave();ui?.setToolMode("move");input.setMode("move");};
+  input.onExploreTouch=()=>{if(game)return;explorer.leave();ui?.setToolMode("move");input.setMode("move");};
   // Right click on a shape: select it, then offer its colours at the pointer.
   input.onContextPick=({bodyId,solidId},clientX,clientY)=>{
+    if(game)return;
     const objectId=solidId??(bodyId===null?null:host.objectId(bodyId));
     if(!objectId||manual||playing||operation){ui?.closeColorMenu();return;}
     if(input.mode==="explore"){explorer.leave();ui?.setToolMode("move");input.setMode("move");}
@@ -1036,7 +1057,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const onCameraEnd=()=>{if(!manual&&!playing&&input.mode!=="explore"&&!input.ownsPointer()&&!gesture&&!app.getState().presentation.transaction)dispatch({type:"setCamera",position:camera.position.toArray(),target:input.controls.target.toArray()});};input.controls.addEventListener("end",onCameraEnd);
   const onVisibility=()=>{hidden=document.hidden;last=performance.now();quality.resetMeasurements();if(hidden){saveCompanions();exploreKeys.clear();input.escape();}};document.addEventListener("visibilitychange",onVisibility);
   window.addEventListener("pagehide",saveCompanions);
-  const saveVillage=()=>village.flush();window.addEventListener("pagehide",saveVillage);
+  const saveVillage=()=>void village.flush();window.addEventListener("pagehide",saveVillage);
   const onReduced=()=>{if(input.mode!=="explore")input.controls.enableDamping=!reducedQuery.matches;};reducedQuery.addEventListener("change",onReduced);
   function documentHidden(){return document.hidden;}
   const stop=()=>{
@@ -1109,6 +1130,6 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   onStage("");
   renderer.setAnimationLoop(frame);
   // In the town the composition's own camera is the view (close on the square); elsewhere frame the jelly.
-  requestAnimationFrame(()=>{ if(!disposed){host.refresh();if(!hasTown(liveDocument.floor))frameAll();companion.cue({type:"scene",hasMascot:liveDocument.objects.some(object=>object.mascot)});} });
+  requestAnimationFrame(()=>{ if(!disposed){host.refresh();if(!hasTown(liveDocument.floor))frameAll();companion.cue({type:"scene",hasMascot:liveDocument.objects.some(object=>object.mascot)});ensureExplore();} });
   return stop;
 }

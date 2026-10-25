@@ -1,10 +1,10 @@
-import type {SceneDocument} from "../app/types.ts";
-import {TOWN,TOWN_SCALE as K} from "../physics/town-layout.ts";
+import type {SceneDocument} from "../../src/app/types.ts";
+import {TOWN,TOWN_SCALE as K} from "../../src/physics/town-layout.ts";
 import {NavGrid,NAV_STEP,type Point} from "./navgrid.ts";
-import {dryPoint} from "./items.ts";
-import type {PralineLeafId} from "./herbarium.ts";
-import {sceneSolids} from "../physics/scene-solids.ts";
-import {heightOnSolid,type SolidBody} from "../physics/solids.ts";
+import {dryPoint} from "#sim/items.ts";
+import type {PralineLeafId} from "#sim/herbarium.ts";
+import {sceneSolids} from "../../src/physics/scene-solids.ts";
+import {heightOnSolid,type SolidBody} from "../../src/physics/solids.ts";
 
 export type WalkPoint<Id extends string=string> = Point & {id:Id};
 export type HerbariumLeaf = WalkPoint<PralineLeafId>;

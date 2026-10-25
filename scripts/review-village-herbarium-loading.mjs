@@ -1,10 +1,10 @@
 import {review,assert,ready,state} from './review-012-helpers.mjs';
 import {installVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument,validateScene} from '../src/app/scene.ts';
-import {initialVillage} from '../src/village/store.ts';
-import {herbariumLeaves,WalkPlacement} from '../src/village/herbarium-placement.ts';
-import {FROST_APPROACHES} from '../src/village/frost.ts';
-import {dryPoint} from '../src/village/items.ts';
+import {initialVillage} from '#sim/store.ts';
+import {herbariumLeaves,WalkPlacement} from '#world/herbarium-placement.ts';
+import {FROST_APPROACHES} from '#sim/frost.ts';
+import {dryPoint} from '#sim/items.ts';
 
 await review('village-herbarium-loading',async({browser,base,report,shot})=>{
  const frost=process.argv.includes('--frost'),place=frost?doc=>new WalkPlacement(FROST_APPROACHES).resolve(doc):herbariumLeaves,doc=createVillageDocument(),date=new Date(frost?'2026-12-02T10:00:00+01:00':'2026-10-24T10:00:00+02:00'),save=initialVillage(date);
@@ -18,7 +18,7 @@ await review('village-herbarium-loading',async({browser,base,report,shot})=>{
  const page=await browser.newPage({viewport:{width:1280,height:860}});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));
  await installVillageDate(page,date);
  await page.addInitScript(({doc,save})=>{
-  localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));localStorage.setItem('jelly-village-v1',JSON.stringify(save));
+  localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));localStorage.setItem('jelly-village-v1',JSON.stringify(save));indexedDB.deleteDatabase('jelly-save');
   const NativeWorker=Worker,probe=window.__herbariumLoading={queued:[],requests:0,replies:0,frames:0,ticks:0,sentAt:0,elapsedMs:0,postMs:0,url:''};
   window.Worker=class extends NativeWorker {
    constructor(url,options){super(url,options);this.herbarium=String(url).includes('herbarium-placement.worker');if(this.herbarium){probe.url=String(url);this.addEventListener('message',()=>{probe.replies++;probe.elapsedMs=performance.now()-probe.sentAt;});}}

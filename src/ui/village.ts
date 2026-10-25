@@ -1,14 +1,14 @@
 import { el, createButton, bindSceneIsolation } from "./controls.ts";
-import type { VillageStore } from "../village/store.ts";
+import type { VillageStore } from "#save/store.ts";
 import type { SceneDocument } from "../app/types.ts";
-import {ITEMS, itemName} from "../village/items.ts";
-import {DECOR_IDS,type DecorBaseId} from "../village/catalogue.ts";
+import {ITEMS, itemName} from "#sim/items.ts";
+import {DECOR_IDS,type DecorBaseId} from "#sim/catalogue.ts";
 import "./village.css";
 import {herbariumPage,leafDrawing,pralinePortrait} from "./herbarium.ts";
-import type {PralineLeafId} from "../village/herbarium.ts";
-import {villageSeason} from "../village/herbarium.ts";
+import type {PralineLeafId} from "#sim/herbarium.ts";
+import {villageSeason} from "#sim/herbarium.ts";
 import {frostPage,crystalDrawing,frostLanternDrawing} from "./frost.ts";
-import {matchFrost,type FrostPattern} from "../village/frost.ts";
+import {matchFrost,type FrostPattern} from "#sim/frost.ts";
 
 export type VillageChoice = {label:string;run:()=>void|Promise<unknown>;disabled?:boolean;item?:string;testid?:string};
 export type VillageUiPorts = {drop?: (item: string) => void; action?: () => void; mail?:()=>void; onClose?:()=>void;onOpen?:()=>void;install?:(item:DecorBaseId)=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;key?:(e:KeyboardEvent)=>boolean};
@@ -24,7 +24,12 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   const mail=createButton("Courrier",()=>ports.mail?.());mail.dataset.testid="village-mail";
   const notebook=createButton("Carnet",()=>open(villageSeason(snapshot.day)==="frost"?"frost":"herbarium"));notebook.dataset.testid="village-herbarium";
   element.append(date, nuggets, pockets, notebook, book, mail); root.append(element);
-  const preferences=()=>{const volume=snapshot.ambience??(matchMedia("(prefers-reduced-motion: reduce)").matches?0:.05);custom={title:"Mon village",text:"E ou Entrée : Action · I : Poches · R : tourner pendant la pose. L’heure réelle se règle dans Décor.",choices:[{label:"Bonbonthèque",run:()=>open("collection")},{label:"Lire le courrier",run:()=>ports.mail?.()},{label:`Moins de réflexes : ${snapshot.lessReflex?"oui":"non"}`,run:()=>{store.change(s=>{s.lessReflex=!s.lessReflex;});preferences();}},{label:`Ambiance : ${volume===0?"muet":volume===.05?"doux":"présent"}`,run:()=>{store.change(s=>{s.ambience=volume===0?.05:volume===.05?.12:0;});preferences();}}]};open("custom");};
+  const preferences=()=>{const volume=snapshot.ambience??(matchMedia("(prefers-reduced-motion: reduce)").matches?0:.05);custom={title:"Mon village",text:"E ou Entrée : Action · I : Poches · R : tourner pendant la pose. L’heure réelle se règle dans Décor.",choices:[{label:"Bonbonthèque",run:()=>open("collection")},{label:"Lire le courrier",run:()=>ports.mail?.()},{label:`Moins de réflexes : ${snapshot.lessReflex?"oui":"non"}`,run:()=>{store.change(s=>{s.lessReflex=!s.lessReflex;});preferences();}},{label:`Ambiance : ${volume===0?"muet":volume===.05?"doux":"présent"}`,run:()=>{store.change(s=>{s.ambience=volume===0?.05:volume===.05?.12:0;});preferences();}},{label:"Exporter ma sauvegarde",testid:"village-export",run:exportSave},{label:"Importer une sauvegarde…",testid:"village-import",run:importSave}]};open("custom");};
+  /** The save as a file: to keep, or to carry the village to another browser. */
+  const exportSave=()=>{const url=URL.createObjectURL(new Blob([store.exportText()],{type:"application/json"})),link=el("a");link.href=url;link.download=`village-bonbon-${snapshot.day}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);custom={title:"Sauvegarde exportée",text:`Le fichier village-bonbon-${snapshot.day}.json contient tout ton village. Importe-le ici ou dans un autre navigateur pour le retrouver.`,choices:[{label:"Retour",run:preferences}]};open("custom");};
+  const importSave=()=>{const input=el("input");input.type="file";input.accept="application/json,.json";input.addEventListener("change",async()=>{const file=input.files?.[0];if(!file)return;const text=await file.text();
+    custom={title:"Remplacer ton village ?",text:"Pépites, poches, amitiés, carnet et courrier seront remplacés par ceux du fichier. Exporte d'abord ta sauvegarde si tu veux la garder.",choices:[{label:"Remplacer",testid:"village-import-confirm",run:()=>{try{store.importText(text);custom={title:"Village importé",text:"Ton village est revenu tel qu'il était dans le fichier.",choices:[{label:"Retour",run:preferences}]};}catch(error){custom={title:"Import impossible",text:`${error instanceof Error?error.message:String(error)} Ton village n'a pas changé.`,choices:[{label:"Retour",run:preferences}]};}open("custom");}},{label:"Annuler",run:preferences}]};open("custom");});input.click();};
+
   const options=createButton("Village",preferences);options.dataset.testid="village-options";element.append(options);
   const panel=el("section","village-panel"); panel.dataset.jellyUi="true";panel.dataset.testid="village-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Poches");panel.hidden=true;root.append(panel);
   const prompt=el("div","village-target");prompt.dataset.testid="village-target";prompt.hidden=true;root.append(prompt);
@@ -60,7 +65,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
         if(DECOR_IDS.includes(p.item as DecorBaseId)){const install=createButton("Installer",()=>ports.install?.(p.item as DecorBaseId));install.dataset.testid=`village-install-${p.item}`;row.append(install);}
         const drop=createButton("Jeter",()=>ports.drop?.(p.item));drop.setAttribute("aria-label",`Jeter : ${itemName(p.item).toLocaleLowerCase("fr")}`);drop.dataset.testid=`village-drop-${i}`;row.append(drop);list.append(row);
       });
-    }else for(const [id,name,description] of ITEMS){const row=el("article","village-item");const image=s.collection[id]?portrait(id):null;if(image)row.append(image);row.append(el("strong",undefined,s.collection[id]?name:"À découvrir"),el("p",undefined,s.collection[id]?description:""));if(s.collection[id])row.append(el("small",undefined,`Trouvé le ${s.collection[id]}`));list.append(row);}
+    }else for(const {id,name,description} of ITEMS){const row=el("article","village-item");const image=s.collection[id]?portrait(id):null;if(image)row.append(image);row.append(el("strong",undefined,s.collection[id]?name:"À découvrir"),el("p",undefined,s.collection[id]?description:""));if(s.collection[id])row.append(el("small",undefined,`Trouvé le ${s.collection[id]}`));list.append(row);}
     panel.append(list);
     if(tab==="pockets")for(const installed of ports.installed?.()??[])panel.append(createButton(`Ranger · ${installed.name}`,()=>ports.range?.(installed.id)));
   }

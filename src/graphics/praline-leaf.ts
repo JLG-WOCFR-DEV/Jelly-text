@@ -1,8 +1,8 @@
 import * as THREE from "three/webgpu";
-import {PRALINE_LEAVES,type PralineLeafId} from "../village/herbarium.ts";
-import type {HerbariumLeaf} from "../village/herbarium-placement.ts";
+import {PRALINE_LEAVES,type PralineLeafId} from "#sim/herbarium.ts";
+import type {HerbariumLeaf} from "#world/herbarium-placement.ts";
 import {TOWN,TOWN_SCALE as K} from "../physics/town-layout.ts";
-import {hash} from "../village/clock.ts";
+import {hash} from "#sim/clock.ts";
 
 /** A biscuit leaf, modelled in code so its outline and engraved cup fragments stay reproducible. */
 export function pralineLeafModel(id:PralineLeafId):THREE.Group {

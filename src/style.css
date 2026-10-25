@@ -801,3 +801,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* On a phone the decor stays one tap away in the Plus menu; the rail keeps the play controls. */
 @media (max-width: 480px) { .toolbar .studio-tool-rail .chrome-icon-button:is([data-testid="tool-decor"], [data-testid="tool-hour"]) { display: none; } }
 .coach-bubble .chrome-button { margin-left: 10px; min-height: 44px; }
+
+/* Game profile (apps/game, plan 019): the village without the editor's tools. */
+:root[data-profile="game"] .shell-toolbar,
+:root[data-profile="game"] .coach-bubble,
+:root[data-profile="game"] .mascot-selection,
+:root[data-profile="game"] [data-testid="explore-leave"] { display: none !important; }
+:root[data-profile="game"] .village-banner { top: max(16px, env(safe-area-inset-top)); }
+:root[data-profile="game"] #viewport { inset: 0; }
+/* The dock keeps only its status line: no panel behind it unless a message shows. */
+:root[data-profile="game"] .shell-dock { background: transparent; border-color: transparent; box-shadow: none; pointer-events: none; }
+:root[data-profile="game"] .shell-status:not(:empty) { pointer-events: auto; background: #faf7f0; border-radius: 14px; padding: 8px 12px; }

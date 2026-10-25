@@ -1,13 +1,14 @@
-import {initialVillage,validateVillage,VillageStore} from "../src/village/store.ts";
-import {PRALINE_LEAVES,observeLeaf,gatherLeaf,serveHerbariumTea,receiveHerbariumGift,herbariumComplete,pralineWalkAvailable,validateHerbarium,villageSeason,leafComment,HERBARIUM_GIFT} from "../src/village/herbarium.ts";
-import {herbariumLeaves,HerbariumPlacement,HERBARIUM_TEA} from "../src/village/herbarium-placement.ts";
-import {countItem,dryPoint} from "../src/village/items.ts";
-import {claimReward} from "../src/village/rewards.ts";
+import {initialVillage,validateVillage} from "#sim/store.ts";
+import {memoryBackend,VillageStore} from "#save/store.ts";
+import {PRALINE_LEAVES,observeLeaf,gatherLeaf,serveHerbariumTea,receiveHerbariumGift,herbariumComplete,pralineWalkAvailable,validateHerbarium,villageSeason,leafComment,HERBARIUM_GIFT} from "#sim/herbarium.ts";
+import {herbariumLeaves,HerbariumPlacement,HERBARIUM_TEA} from "#world/herbarium-placement.ts";
+import {countItem,dryPoint} from "#sim/items.ts";
+import {claimReward} from "#sim/rewards.ts";
 import {createVillageDocument,encodeScene,decodeScene} from "../src/app/scene.ts";
-import {decorId,decorSpec} from "../src/village/catalogue.ts";
-import {FurnishingLedger} from "../src/village/furnishing.ts";
-import {NavGrid} from "../src/village/navgrid.ts";
-import {dayKey} from "../src/village/clock.ts";
+import {decorId,decorSpec} from "#sim/catalogue.ts";
+import {FurnishingLedger} from "#sim/furnishing.ts";
+import {NavGrid} from "#world/navgrid.ts";
+import {dayKey} from "#sim/clock.ts";
 
 let assertions=0;function assert(v:unknown,message:string):asserts v{assertions++;if(!v)throw Error(message);}
 const date=new Date(2026,9,23,10),fresh=()=>initialVillage(date),ids=PRALINE_LEAVES.map(l=>l.id);
@@ -27,22 +28,22 @@ full.pockets=Array.from({length:20},()=>({item:"sugar",quantity:10}));ids.forEac
 assert(receiveHerbariumGift(full)&&full.pending[0]?.item===HERBARIUM_GIFT,"gift waits at mailbox");
 assert(!claimReward(full,0),"full pockets keep pending gift");full.pockets.pop();assert(claimReward(full,0)&&!claimReward(full,0),"claim exactly once");
 
-let now=date,saved:string|null=null;const storage={getItem:()=>saved,setItem:(_k:string,v:string)=>{saved=v;}};
-const store=new VillageStore(storage,()=>now);store.change(s=>{s.nuggets=91;observeLeaf(s,"tea");});store.flush();
-const reload=new VillageStore(storage,()=>now);assert(!!reload.snapshot.herbarium.observations.tea&&reload.snapshot.nuggets===91,"partial book reloads without losing previous progress");
+let now=date;const backend=memoryBackend();
+const store=await VillageStore.open(backend,()=>now);store.change(s=>{s.nuggets=91;observeLeaf(s,"tea");});await store.flush();
+const reload=await VillageStore.open(backend,()=>now);assert(!!reload.snapshot.herbarium.observations.tea&&reload.snapshot.nuggets===91,"partial book reloads without losing previous progress");
 now=new Date(2026,10,30,4,59);reload.rollover();assert(villageSeason(dayKey(now))==="praline","season uses the village day");
 now=new Date(2026,11,1,4,59);reload.rollover();assert(reload.snapshot.day==="2026-11-30"&&pralineWalkAvailable(reload.snapshot),"autumn lasts until five");
 now=new Date(2026,11,1,5);reload.rollover();assert(villageSeason(reload.snapshot.day)==="frost"&&pralineWalkAvailable(reload.snapshot)&&!!reload.snapshot.herbarium.observations.tea,"started walk and observations survive season rollover");
-reload.change(s=>{observeLeaf(s,"river");observeLeaf(s,"tree");serveHerbariumTea(s,"cocoa");});reload.flush();
-const afterTea=new VillageStore(storage,()=>now);assert(afterTea.snapshot.herbarium.tea?.flavor==="cocoa"&&!afterTea.snapshot.herbarium.souvenir,"unfinished gift survives reload after tea");afterTea.change(s=>{receiveHerbariumGift(s);});afterTea.flush();
-const afterGift=new VillageStore(storage,()=>now);afterGift.change(s=>{receiveHerbariumGift(s);});assert(countItem(afterGift.snapshot,HERBARIUM_GIFT)===1,"gift guard survives reload and date change");
+reload.change(s=>{observeLeaf(s,"river");observeLeaf(s,"tree");serveHerbariumTea(s,"cocoa");});await reload.flush();
+const afterTea=await VillageStore.open(backend,()=>now);assert(afterTea.snapshot.herbarium.tea?.flavor==="cocoa"&&!afterTea.snapshot.herbarium.souvenir,"unfinished gift survives reload after tea");afterTea.change(s=>{receiveHerbariumGift(s);});await afterTea.flush();
+const afterGift=await VillageStore.open(backend,()=>now);afterGift.change(s=>{receiveHerbariumGift(s);});assert(countItem(afterGift.snapshot,HERBARIUM_GIFT)===1,"gift guard survives reload and date change");
 const legacy=fresh() as Partial<ReturnType<typeof fresh>>;delete legacy.herbarium;legacy.nuggets=77;legacy.pockets=[{item:"bench",quantity:1}];
 const migrated=validateVillage(legacy,date);assert(migrated.nuggets===77&&countItem(migrated,"bench")===1&&!migrated.herbarium.started,"version-one saves gain an empty book without losing inventory");
 for(const invalid of [{...fresh().herbarium,version:2},{...fresh().herbarium,observations:{river:"2026-02-30"}},{...fresh().herbarium,gathered:["river"]},{...fresh().herbarium,souvenir:"2026-10-23"},{...fresh().herbarium,observations:{other:"2026-10-23"}}]){
   let rejected=false;try{validateHerbarium(invalid);}catch{rejected=true;}assert(rejected,"reject invalid or inconsistent herbarium data");
 }
 const forward=JSON.stringify({...fresh(),version:2});let protectedValue=forward;
-const protectedStore=new VillageStore({getItem:()=>protectedValue,setItem:(_k,v)=>{protectedValue=v;}},()=>date);protectedStore.change(s=>{observeLeaf(s,"river");});protectedStore.flush();assert(protectedValue===forward&&!protectedStore.available,"unknown future save is not overwritten");
+const futureBackend=memoryBackend();const protectedStore=await VillageStore.open(futureBackend,()=>date,{getItem:()=>protectedValue});protectedStore.change(s=>{observeLeaf(s,"river");});await protectedStore.flush();assert(protectedValue===forward&&!protectedStore.available&&futureBackend.writes===0,"unknown future save is not overwritten");
 const winter=initialVillage(new Date(2026,0,3,12));assert(!pralineWalkAvailable(winter)&&!observeLeaf(winter,"river"),"fresh winter waits for explicit souvenir walk");winter.herbarium.started=true;assert(observeLeaf(winter,"river"),"souvenir walk needs no clock manipulation");
 assert(["2026-03-01","2026-06-01","2026-09-01","2026-12-01"].map(villageSeason).join(",")==="strawberry,lemon,praline,frost","four calendar seasons");
 assert(leafComment("2026-10-23","river")===leafComment("2026-10-23","river"),"daily detail deterministic");

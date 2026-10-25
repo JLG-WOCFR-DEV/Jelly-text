@@ -1,6 +1,6 @@
-import {dayEvents,rainEnabled} from "../src/village/events.ts";
-import {outsideResidents} from "../src/village/schedule.ts";
-import {shopStock} from "../src/village/economy.ts";
+import {dayEvents,rainEnabled} from "#sim/events.ts";
+import {outsideResidents} from "#sim/schedule.ts";
+import {shopStock} from "#sim/economy.ts";
 import {TownNight} from "../src/graphics/town-night.ts";
 import {VillageAmbience} from "../src/services/village-ambience.ts";
 let assertions=0;const assert=(v:unknown,m:string)=>{assertions++;if(!v)throw Error(m);};let rain=0,festivals=0;

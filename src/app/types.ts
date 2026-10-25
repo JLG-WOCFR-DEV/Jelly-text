@@ -1,6 +1,6 @@
 import type { FlavorName } from "../flavors.ts";
-import type { VillagerId } from "../village/residents.ts";
-import type { DecorItemId } from "../village/catalogue.ts";
+import type { VillagerId } from "#sim/residents.ts";
+import type { DecorItemId } from "#sim/catalogue.ts";
 import type { MascotShape } from "../sdf/mascot-shapes.ts";
 export type { MascotShape } from "../sdf/mascot-shapes.ts";
 

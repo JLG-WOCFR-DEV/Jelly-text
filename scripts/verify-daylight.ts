@@ -1,7 +1,7 @@
 import { daylight, formatHour, DAY_MOMENTS } from "../src/graphics/daylight.ts";
 import { createMockApp, createWelcomeDocument, decodeScene, encodeScene } from "../src/app/index.ts";
 import { TOWN, TOWN_SCALE } from "../src/physics/town-layout.ts";
-import {villageHour} from "../src/village/clock.ts";
+import {villageHour} from "#sim/clock.ts";
 
 let assertions = 0;
 function assert(ok: unknown, message: string): void { assertions++; if (!ok) throw new Error(message); }

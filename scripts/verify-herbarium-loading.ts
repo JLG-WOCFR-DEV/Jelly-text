@@ -1,5 +1,5 @@
 import {createVillageDocument} from "../src/app/scene.ts";
-import {HerbariumPlacementClient,type HerbariumPlacementWorker,type HerbariumPlacementRequest,type HerbariumPlacementReply} from "../src/village/herbarium-placement-client.ts";
+import {HerbariumPlacementClient,type HerbariumPlacementWorker,type HerbariumPlacementRequest,type HerbariumPlacementReply} from "../src/services/herbarium-placement-client.ts";
 
 let assertions=0;
 function assert(ok:unknown,message:string):void{assertions++;if(!ok)throw Error(message);}

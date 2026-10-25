@@ -1,48 +1,16 @@
+import {ITEM_DEFS} from "#content/index.ts";
 import {hash} from "./clock.ts";
 import type {Pocket, VillageState} from "./store.ts";
-import type {SceneDocument} from "../app/types.ts";
-import {sceneSolids} from "../physics/scene-solids.ts";
-import {sceneWaters} from "../physics/scene-waters.ts";
-import {heightOnSolid} from "../physics/solids.ts";
-import {TOWN, TOWN_SCALE as K} from "../physics/town-layout.ts";
+import type {SceneDocument} from "../../src/app/types.ts";
+import {sceneSolids} from "../../src/physics/scene-solids.ts";
+import {sceneWaters} from "../../src/physics/scene-waters.ts";
+import {heightOnSolid} from "../../src/physics/solids.ts";
+import {TOWN, TOWN_SCALE as K} from "../../src/physics/town-layout.ts";
 
-export const ITEMS = [
-  ["sugar", "Cristal de sucre", "Un petit éclat de soleil à croquer.", "#fcdf9b"],
-  ["berlingot", "Berlingot", "Une pyramide de sucre aux couleurs du village.", "#ef739a"],
-  ["dragee", "Dragée", "Une coque douce qui cache son petit secret.", "#aecc9e"],
-  ["feather", "Plume de réglisse", "Elle chatouille même les plus grognons.", "#74506c"],
-  ["cotton", "Boule de barbe à papa", "Un nuage tombé d’un arbre."],
-  ["marshmallow", "Guimauve", "Elle barbote dans la rivière rose."],
-  ["soft-caramel", "Caramel mou", "Le courant l’a rendu tout rond."],
-  ["lost-lollipop", "Sucette perdue", "La rivière rend parfois ses trésors."],
-  ["licorice-boot", "Botte en réglisse", "Une prise rare, et délicieusement inutile."],
-  ["firefly", "Luciole de sucre", "Une lumière à admirer, puis à libérer."],
-  ["treasure", "Trésor praliné", "Un cœur doré sous la terre crème."],
-  ["rod", "Canne à guimauves", "Pour les prises de la rivière rose."],
-  ["net", "Filet à lucioles", "Il attrape les petites lumières du soir."],
-  ["shovel", "Petite pelle", "Pour déterrer les secrets du village."],
-  ["bench", "Banc en guimauve", "Une pause moelleuse près de la fontaine."],
-  ["lamp", "Lampadaire sucette", "Un rond de sucre pour éclairer la nuit."],
-  ["fence", "Clôture en réglisse", "Un petit trait de chocolat entre voisins."],
-  ["flower", "Fleur bonbon", "Elle fleurit sans jamais faner."],
-  ["parasol", "Parasol en gaufrette", "Un peu d’ombre à l’heure du goûter."],
-  ["sign", "Panneau en chocolat", "Toutes les directions mènent au goûter."],
-  ["jar", "Pot de dragées", "Les couleurs se serrent dans le bocal."],
-  ["arch", "Arche en berlingot", "Une entrée qui donne le sourire."],
-  ["fountain", "Fontaine en chocolat", "Un rond de douceur pour la place."],
-  ["bridge", "Petit pont en biscuit", "Un souvenir des promenades sur la rivière."],
-  ["stool", "Tabouret macaron", "Deux coques et une bonne place."],
-  ["hut", "Cabane en pain d’épices", "Une toute petite maison qui sent bon."],
-  ["bear", "Statue de nounours", "Un ami doré qui garde le village."],
-  ["garland", "Guirlande", "Des bonbons pour les jours de fête."],
-  ["rug", "Tapis de barbe à papa", "Un nuage pour les pieds."],
-  ["photo", "Photo encadrée d’habitant", "Une amitié à garder près de soi."],
-  ["biscuit-leaf", "Feuille de biscuit", "Ses nervures gardent un petit secret de praliné."],
-  ["leafstamp", "Cachet de feuille", "Le souvenir de ton herbier de praliné. À exposer près du goûter."],
-  ["frostlantern", "Lanterne givrée", "Une étoile de sucre autour d'une lumière chaude. Le souvenir de la promenade du givre."],
-] as const;
-export type ItemId = typeof ITEMS[number][0];
-export const itemName = (id: string): string => ITEMS.find(item => item[0] === id)?.[1] ?? id;
+/** Every find, tool and piece of furniture, in Bonbonthèque order (`items.json`). */
+export const ITEMS = ITEM_DEFS;
+export type ItemId = string;
+export const itemName = (id: string): string => ITEMS.find(item => item.id === id)?.name ?? id;
 export const countItem = (s: Pick<VillageState,"pockets">, id: string): number => s.pockets.filter(p => p.item === id).reduce((n,p) => n+p.quantity,0);
 /** All or nothing: a full bag never destroys the pickup or the recipe ingredients. */
 export function putItem(pockets: readonly Pocket[], item: string, quantity = 1, capacity=20): Pocket[] | null {

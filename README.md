@@ -33,6 +33,8 @@ portly wait "$job_id"
 
 `check` exécute les tests de SDF, topologie, briques, physique, saisie, contrats, services, laboratoire, capture, états UI, intégration physique et cycle de vie des ressources Three.js, puis TypeScript et le build de production. Les tests CPU ne remplacent pas la qualification GPU accessible dans **Réglages → Mesures → Vérifier le calcul GPU**.
 
+Les tests CPU sont listés par groupe dans `scripts/tests.json` et lancés en parallèle par `scripts/run-tests.mjs` (un processus Node par test) : `npm test` pour le groupe principal, `node scripts/run-tests.mjs all --filter village` pour un sous-ensemble, `--serial` pour retrouver l'ordre d'avant. Un nouveau test s'ajoute dans `tests.json`.
+
 La vérification des pixels des atlas demande `python3` avec Pillow ; la cuisson demande Blender. Rejouer les neuf parcours dans Chrome installé visible (ensembles `salon`, `ville` ou `tout`) :
 
 ```sh
@@ -44,6 +46,8 @@ Les sorties vont par défaut dans un dossier unique sous `/tmp/jelly-recettes/`,
 
 ## Jouer au village
 
+**Le jeu seul** s'ouvre sur **/apps/game/** (plan 019) : le village plein écran, joué directement avec le fantôme bleu, sans la barre d'outils de l'éditeur. Échap ferme les panneaux sans quitter le personnage, et Retour arrière ne supprime rien. La racine **/** reste l'éditeur pendant la phase 0. Les deux pages partagent la même sauvegarde et le même brouillon de composition (les meubles posés).
+
 Le premier lancement ouvre le village bonbon : incarne le fantôme bleu, ramasse des trouvailles, parle aux voisins, vends à la pâtisserie et achète à la boulangerie. La halle permet de fabriquer meubles et outils. Canne face à la rivière, filet près des lucioles nocturnes et pelle sur un éclat choisissent leur action selon le contexte. Le marché du dimanche et les lettres annoncent la vie du village.
 
 **L'herbier de praliné.** Trois feuilles de biscuit restent visibles sur une berge sèche, près d'un arbre et devant le salon de thé. Approche-les et utilise Action pour les observer ; **Carnet** garde leurs dessins et les réunit en un indice. Observer ne prend aucune place dans les poches ; ramasser un spécimen reste facultatif. Une fois le dessin reconnu, le salon de thé offre un goûter à la noisette ou au cacao, puis un **cachet de feuille** à installer. Le cadeau attend au courrier si les poches sont pleines. Observations, premier goûter et cadeau survivent au rechargement et aux changements de jour. Hors saison, le carnet ouvre une promenade souvenir sans changer l'heure du document ni la date du village.
@@ -52,7 +56,7 @@ Le premier lancement ouvre le village bonbon : incarne le fantôme bleu, ramasse
 
 **E ou Entrée** pendant Incarner : Action. **I** : Poches. Au doigt, le bouton Action indique le geste. Depuis un meuble des poches, Installer ouvre la grille : flèches ou boutons, **R** pour tourner, **Entrée** pour poser, **Échap** pour annuler. Ranger rend le meuble ; annuler/refaire conserve les quantités. Les seize meubles ont des enveloppes de collision simples ; l'arche n'a pas d'ouverture physique.
 
-Les pépites, poches, amitiés, recettes et courrier restent dans ce navigateur, sous `jelly-village-v1`. La journée change à **5 h locale**. **Heure réelle**, dans Décor, suit l'heure locale en direct ; l'heure enregistrée dans la composition sert aux exports. Village règle l'ambiance et **Moins de réflexes**, qui élargit la fenêtre de pêche. Les boules tombées des arbres survivent au rechargement ; les objets volontairement jetés restent dans la session.
+Les pépites, poches, amitiés, recettes, carnet et courrier restent dans ce navigateur, dans la base IndexedDB `jelly-save`. Au premier lancement, une ancienne sauvegarde `jelly-village-v1` y est reprise ; l'ancienne clé reste intacte. **Village → Exporter ma sauvegarde** donne un fichier à garder ou à importer dans un autre navigateur. La journée change à **5 h locale**. **Heure réelle**, dans Décor, suit l'heure locale en direct ; l'heure enregistrée dans la composition sert aux exports. Village règle l'ambiance et **Moins de réflexes**, qui élargit la fenêtre de pêche. Les boules tombées des arbres survivent au rechargement ; les objets volontairement jetés restent dans la session.
 
 Le brouillon, les fichiers et le **lien de partage** emportent les meubles installés et les habitants. La progression privée du propriétaire n'est pas transférée. Enregistrement, relecture et export suspendent les actions du village ; la vidéo conserve les habitants présents à l'arrêt.
 

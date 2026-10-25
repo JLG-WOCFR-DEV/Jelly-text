@@ -21,6 +21,11 @@ const html = readFileSync(htmlPath, "utf8");
 assert(!html.includes("/src/"), "production HTML does not point at /src");
 assert(!html.includes('src="/assets/'), "asset URLs are relative so a static host can serve a subfolder");
 assert(/src="(?:\.\/)?assets\//.test(html), "script assets live next to index.html");
+const gamePath = join("dist", "apps", "game", "index.html");
+assert(existsSync(gamePath), "vite build writes the game page");
+const gameHtml = readFileSync(gamePath, "utf8");
+assert(gameHtml.includes('data-profile="game"') && !gameHtml.includes("/src/") && !/(?:src|href)="\/assets\//.test(gameHtml), "game page keeps its profile and relative asset URLs");
+assert(/src="\.\.\/\.\.\/assets\//.test(gameHtml), "game scripts resolve to the shared assets folder");
 const assets = existsSync(join("dist", "assets")) ? readdirSync(join("dist", "assets")) : [];
 assert(!assets.some(name => /^draco_/.test(name)), "decoder copies only live in dist/draco, never assets");
 for (const name of assets.filter(name => /^index-.*\.js$/.test(name))) {

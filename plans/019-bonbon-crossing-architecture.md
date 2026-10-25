@@ -1,0 +1,357 @@
+# 019 — Un vrai Animal Crossing au pays du bonbon : bilan, plan et architecture
+
+24 octobre 2026. Demande du propriétaire : « je veux un Animal Crossing dans l'univers du bonbon, avec les mêmes fonctionnalités qu'Animal Crossing. Refais le plan et l'architecture logicielle. Dis-moi si on doit passer à l'Unreal Engine. »
+
+Lecture du dépôt à `68a65b5` : plans 013 à 018, bilan du village (V0–V9), recettes de l'herbier et du givre, `src/village/*`, `src/runtime.ts`, `src/sdf/gpu-field.ts`, `docs/hybrid-physics.md`. Les mesures citées sont celles des recettes consignées, pas une nouvelle mesure.
+
+## En bref
+
+1. **Ce qui existe est une bonne maquette de la boucle quotidienne**, pas encore un Animal Crossing. Presque tous les verbes sont là (ramasser, pêcher, secouer, vendre, fabriquer, installer, parler, courrier), dans un seul diorama, avec six habitants dont trois dehors au plus. En systèmes, on couvre environ un tiers du jeu de référence ; en contenu, quelques pour cent.
+2. **Trois limites de structure empêchent d'aller plus loin**, quel que soit le contenu ajouté :
+   - **le coût d'un personnage** : chaque gelée est une cage XPBD à 240 Hz plus une surface SDF re-polygonisée sur GPU. Trois habitants dehors tiennent tout juste (p95 18,3 ms pour un budget de 16,7 ms) ; Animal Crossing en promène dix, plus les visiteurs ;
+   - **le monde est un décor figé** : un diorama Blender à lumière cuite par Cycles. Pas de grille de terrain, pas de terraformation, pas d'agrandissement, des saisons seulement en surcouche ;
+   - **le jeu est greffé sur un éditeur** : barre Toucher / Incarner / Ajouter / Exporter, document avec annuler/refaire et lien de partage qui transportent les meubles et les habitants. Dans Animal Crossing, la sauvegarde *est* le monde.
+3. **Pas de passage à l'Unreal Engine.** Le goulot n'est pas le moteur mais notre architecture et notre pipeline de gelée, qui nous suivraient dans Unreal. Unreal supprimerait le web et le lien de partage, obligerait à réécrire toute la signature gelée, et rendrait le travail des agents (Codex, Grok, Claude) bien moins efficace sur des assets binaires. Détails et critère de réexamen à la [section 5](#5-faut-il-passer-à-lunreal-engine-non).
+4. **La suite** : une refonte d'architecture dans la pile actuelle (TypeScript, Three.js WebGPU, Blender scripté), en huit phases avec un critère de sortie mesurable chacune. La phase 0 sépare le jeu de l'éditeur sans rien perdre de l'existant.
+
+## 1. Bilan : ce qu'on a, face à Animal Crossing
+
+Légende : ✅ présent et jouable · 🟡 amorcé, en deçà du modèle · ❌ absent.
+
+### Monde, temps et déplacement
+
+| Fonction d'Animal Crossing | État dans Jelly Text | |
+| --- | --- | --- |
+| Île explorable de plusieurs zones, plage, falaises, rivières | Un diorama unique (`TOWN_SCALE` 1,8), une rivière rose, deux ponts | 🟡 |
+| Caméra qui suit le joueur, monde « courbé » | Caméra orbitale de l'éditeur ; la marche suit l'axe de la caméra | 🟡 |
+| Terraformation (falaises, rivières, chemins) | — | ❌ |
+| Horloge réelle, nouveau jour | Heure réelle, bascule à 5 h, graine du jour déterministe | ✅ |
+| Météo | Pluie de vermicelles un jour sur dix | 🟡 |
+| Saisons qui changent le monde | Promenades du praliné et du givre, sans palette saisonnière du village | 🟡 |
+| Étoiles filantes, anniversaires, jours fériés | — | ❌ |
+
+### Habitants
+
+| Fonction | État | |
+| --- | --- | --- |
+| Dix habitants, huit types de personnalité | Six habitants, une personnalité chacun, trois dehors au plus | 🟡 |
+| Emplois du temps, promenades | Navgrid A*, horaires par personnalité, retour le soir | ✅ |
+| Dialogues riches, souvenirs | Une trentaine de variantes par voisin (`lines.ts` fait 5 Ko pour les six) | 🟡 |
+| Amitié, cadeaux, demandes | Cinq cœurs, deux demandes répétitives, cadeaux génériques | 🟡 |
+| Courrier | Une lettre par jour | ✅ |
+| Arrivées, départs, camping | — | ❌ |
+| Visiter la maison d'un habitant | — | ❌ |
+| Conversations entre habitants | — | ❌ |
+
+### Collecte, nature et collection
+
+| Fonction | État | |
+| --- | --- | --- |
+| Ramassage quotidien | 12 à 16 trouvailles, onze sortes | ✅ |
+| Pêche avec table par saison, heure, lieu et taille d'ombre | Quatre prises, pas de table saisonnière | 🟡 |
+| Insectes (environ 80 espèces) | Lucioles la nuit, une espèce | 🟡 |
+| Fossiles, coquillages, plongée | Un trésor par jour à la pelle | 🟡 |
+| Arbres fruitiers, abattre, frapper les rochers | Secouer la barbe à papa | 🟡 |
+| Planter, faire pousser, croiser les fleurs | Proposé (N08), non fait | ❌ |
+| Encyclopédie | Bonbonthèque et carnet | ✅ |
+| Musée qui expose les collections | — | ❌ |
+
+### Économie, fabrication, aménagement
+
+| Fonction | État | |
+| --- | --- | --- |
+| Monnaie, vente, objet du jour | Pépites, bonus de 20 % | ✅ |
+| Boutique qui tourne | Quatre objets et une recette par jour | ✅ |
+| Bourse aux navets, Miles, prêts | — | ❌ |
+| Atelier, recettes | 18 meubles et 3 outils (des centaines dans le modèle) | 🟡 |
+| Usure des outils, variantes de couleur, personnalisation | — | ❌ |
+| Aménager dehors | Grille de 5 cm, rotation, collisions, annuler | ✅ |
+| Maison du joueur, intérieurs, agrandissements | — | ❌ |
+| Note du village, concert de récompense | — | ❌ |
+
+### Joueur, social, événements
+
+| Fonction | État | |
+| --- | --- | --- |
+| Avatar personnalisable, vêtements | Fantôme bleu fixe ; formes et parfums existent pour les mascottes | 🟡 |
+| Réactions, gestes | Humeurs et visage expressifs | 🟡 |
+| Appareil photo | Export d'images et de vidéos | ✅ |
+| Téléphone (hub des applications) | Panneaux d'éditeur | 🟡 |
+| Motifs personnalisés | — | ❌ |
+| Visiteurs spéciaux (marchands, artistes) | — | ❌ |
+| Fêtes saisonnières, concours | Marché du dimanche, fête des lucioles, concours sans classement | 🟡 |
+| Musique d'ambiance, musicien | Synthèse d'ambiance | 🟡 |
+| Multijoueur, visites, adresse de rêve | Lien de partage de composition (visite figée) | 🟡 |
+| Manette | Clavier, souris, doigt ; pas d'API Gamepad | ❌ |
+| Accueil, tutoriel, déblocages progressifs | — | ❌ |
+
+### Ce qui est solide et doit être gardé
+
+- **La logique de jeu pure** (`src/village/*`) : sans DOM ni three, déterministe par graine du jour, testée sur CPU, y compris une année simulée. C'est exactement la bonne base.
+- **La signature** : la matière gelée, les lettres, les humeurs. Aucun jeu du genre ne l'a ; c'est ce qui distingue le projet d'un clone.
+- **L'accessibilité** (clavier complet, lecteur d'écran, mouvement réduit, « Moins de réflexes ») : supérieure au modèle.
+- **Le pipeline d'assets scripté** (Blender en ligne de commande, la source est le script), les recettes Chrome et la discipline de mesure.
+- **Le déchargement en Worker** (placement de l'herbier) : un modèle à généraliser.
+
+### La dette qui bloque
+
+| Problème | Constat | Conséquence |
+| --- | --- | --- |
+| Coût par personnage | XPBD à 240 Hz + champ SDF par briques ; `GPU_MAX_BODIES = 32` ; p95 33 → 18 ms seulement après le masque par brique (`dc6125c`) | Plafond de 3 habitants ; ni visiteurs, ni foule de fête, ni téléphone réel à l'aise |
+| Monde figé | Diorama Blender, lightmap Cycles jour et nuit | Ni terraformation, ni île plus grande, ni saisons repeintes, ni intérieurs |
+| Jeu dans un éditeur | Le village est un mode de la composition ; annuler/refaire et le lien de partage portent meubles et habitants | Modèle mental confus (annuler un achat ?), chrome d'éditeur à l'écran, chaque fonction doit négocier avec l'enregistrement, la relecture et l'export |
+| Monolithe | `src/runtime.ts` : 100 Ko, 1 100 lignes très longues | Point de contention pour tous les lots ; difficile à tester par morceaux |
+| Contenu dans le code | Prix, recettes (`sugar: 3 + i % 3`), répliques en tableaux TypeScript compacts | Impossible d'atteindre des centaines d'objets et de répliques sans pipeline de contenu |
+| Sauvegarde à plat | Une clé `localStorage`, un objet qui grossit à chaque fonction (`herbarium`, `frost` à la racine) | Migrations de plus en plus risquées ; pas d'emplacements, pas d'export, pas de nuage |
+| Tests en chaîne | Plus de 100 scripts enchaînés dans `package.json`, recettes de 15 à 20 minutes | Boucle de retour lente ; aucun parallélisme |
+| Règle « lecture seule » | Toute interaction physique nouvelle (s'asseoir, porter) attend Claude | Goulot organisationnel au lieu d'une API claire |
+
+## 2. Vision cible : Bonbon Crossing
+
+On garde la promesse d'Animal Crossing : un lieu à soi, des voisins qu'on aime, un temps réel qui donne envie de revenir, rien de punitif. On la traduit dans la confiserie, et on la signe avec la gelée et les lettres.
+
+| Pilier d'Animal Crossing | Traduction bonbon | Signature Jelly Text |
+| --- | --- | --- |
+| L'île qu'on façonne | Une île sucrée en tuiles : plage de sucre glace, falaises de nougat, rivières de sirop | Les chemins et les berges gardent l'empreinte des gelées qui passent |
+| Les voisins | Dix habitants en gelée, huit caractères bonbon (doux, grognon, sportif, snob, gourmand, curieux, rêveur, farceur) | Ils fusionnent quand ils se font un câlin, tremblent de rire, fondent au soleil |
+| La collection et le musée | Bonbonthèque-musée : poissons de sirop, insectes de sucre, fossiles de nougat, œuvres en sucre tiré | Les spécimens sont exposés dans des bocaux de gelée transmissive |
+| La maison | Une boîte à biscuits qu'on agrandit en pépites | Les lettres du nom du joueur deviennent la plaque de la porte |
+| L'économie | Pépites, cours des fèves de cacao (bourse aux navets), Miles → « Gommettes » | — |
+| Le temps | Quatre saisons de saveur (plan 017), météo de confiserie, fêtes | La gelée réagit à la température : plus ferme en givre, plus molle en été |
+| Le social | Cartes postales visitables, puis visites synchrones | Offrir un mot en gelée (plan 018) |
+
+## 3. Architecture logicielle cible
+
+### Principes
+
+1. **Le jeu et l'éditeur sont deux applications.** Le jeu est ce que le joueur lance. L'éditeur actuel devient le **Studio** : un outil d'auteur pour composer les lieux, régler la matière et produire le contenu. Ils partagent les paquets, pas l'interface.
+2. **La simulation est pure, déterministe et pilotée par des commandes.** Aucun `Math.random()`, aucun DOM, aucun three. Le joueur, l'UI et plus tard le réseau envoient des commandes ; la simulation produit un état et des événements. Les tests rejouent des commandes ; le multijoueur en profitera.
+3. **Le contenu est de la donnée.** Objets, créatures, habitants, recettes, répliques, saisons et événements vivent dans des fichiers validés par schéma (`effect/Schema`, déjà en dépendance). Ajouter un poisson ne touche pas au code.
+4. **Le monde est une grille de tuiles en tranches (chunks).** Terrain, eau, chemins, falaises et objets posés sont des couches de données ; le rendu en dérive. La terraformation et les saisons deviennent possibles.
+5. **La gelée a des niveaux de détail.** La gelée complète (XPBD + SDF) est réservée à ce qui est proche et en interaction ; le reste est une gelée « légère » instanciée, au même aspect.
+6. **La sauvegarde est le monde.** Elle appartient au jeu, par module, versionnée, dans IndexedDB. L'annulation n'existe que dans une session d'aménagement.
+7. **Texte d'abord.** Tout reste lisible et diffable (code, données, scripts Blender), pour que les agents travaillent bien.
+
+### Découpage en paquets
+
+```
+apps/
+  game/            Le jeu : démarrage, écrans, HUD, « Sucrophone » (le téléphone)
+  studio/          L'éditeur Jelly Text actuel, devenu outil d'auteur
+packages/
+  sim/             Simulation pure : entités, systèmes, commandes, événements
+  content/         Schémas et données : objets, créatures, habitants, répliques, saisons
+  world/           Grille de tuiles, chunks, terraformation, navgrid, placement
+  save/            Sauvegarde par module, migrations, IndexedDB, export de fichier
+  jelly/           Moteur gelée : XPBD, SDF GPU, niveaux de détail (ex-physics, sdf, engines)
+  render/          Three.js WebGPU : terrain, instanciation, lumière temps réel, saisons, caméra
+  audio/           Ambiances, musique, effets
+  ui/              Composants accessibles partagés (dialogue, inventaire, feuilles du bas)
+  net/             Plus tard : cartes postales, visites
+tools/
+  blender/         Scripts de kit (candy_kit.py, objets, intérieurs)
+  content-lint/    Cohérence du contenu (prix, saisons, références croisées)
+  recettes/        Parcours Chrome et mesures
+```
+
+Règles de dépendance : `sim`, `content`, `world` et `save` n'importent ni DOM ni three. `render`, `jelly` et `audio` lisent l'état de `sim` mais ne l'écrivent jamais. `apps/*` assemblent. Ces règles sont vérifiées par un test d'imports.
+
+### La simulation
+
+```
+                commandes (joueur, UI, réseau)
+                          │
+                          ▼
+  ┌──────────────────── sim (pas fixe 30 Hz) ────────────────────┐
+  │  Horloge · Saison · Météo                                     │
+  │  Agenda des habitants → Déplacement (navgrid) → Interaction   │
+  │  Inventaire · Économie · Fabrication · Usure                  │
+  │  Croissance (plantes, arbres, fleurs) · Apparitions (créatures)│
+  │  Collection · Musée · Courrier · Relations et souvenirs       │
+  │  Histoires et demandes · Événements · Visiteurs · Progression │
+  └───────────────┬───────────────────────────────┬──────────────┘
+                  │ état (lecture seule)           │ événements
+                  ▼                                ▼
+       render · jelly · audio · ui               save (débounce)
+```
+
+- **Entités et composants**, sans framework lourd : `Position`, `Habitant`, `ObjetPosé`, `Créature`, `Plante`, `Inventaire`, `Affordance`… Un système est une fonction `(état, dt, rng) → changements`.
+- **Graine** : on garde `hash(dayKey + id)` pour le quotidien, et un générateur dérivé par système pour le reste. Une journée rejouée donne le même résultat.
+- **Rattrapage d'absence** : chaque système sait avancer de N jours sans simuler chaque minute (une plante va jusqu'à « mûre » et s'arrête, comme le prévoit le plan 017).
+- **Le verbe contextuel** (déjà amorcé avec le bouton Action) devient un résolveur unique : chaque entité expose ses affordances ; le résolveur choisit selon la distance, l'orientation, l'outil en main et la priorité.
+- **Les souvenirs** : un magasin de faits datés (« a offert le banc à Réglisse le 12 »). Les répliques et les histoires les interrogent par condition. C'est ce qui rend N01, N03 et N05 possibles proprement.
+
+### Le contenu
+
+- Un fichier par famille : `items`, `critters` (mois, heures, lieu, rareté, taille d'ombre, prix), `villagers` (caractère, goûts, maison, forme, parfum), `dialogue` (conditions → répliques, avec rotation sans répétition), `recipes`, `seasons`, `events`, `visitors`.
+- Validation au chargement et en test ; `content-lint` vérifie les références croisées, l'équilibre des prix (simulation de sept jours déjà écrite) et qu'aucune collection ne dépend d'un tirage introuvable.
+- Le Studio peut éditer ce contenu plus tard ; au début, ce sont des fichiers JSON écrits à la main ou par les agents.
+
+### Le monde
+
+- **Grille** : une tuile = un emplacement d'objet. Couches : altitude (trois niveaux de falaise), eau, chemin, objet, sol saisonnier. Chunks de 16 × 16 tuiles, chargés autour de la caméra.
+- **Terrain procédural** à partir de la grille (falaises, berges, plage), habillé par le kit Blender instancié. La terraformation modifie la grille et ne reconstruit que les chunks touchés.
+- **Lumière temps réel** : soleil directionnel avec ombres, ciel hémisphérique par heure et saison, occlusion de contact. L'occlusion est précuite par objet du kit, pas par décor. La lightmap Cycles reste pour les dioramas du Studio.
+- **Saisons** : palettes et variantes de matériaux par saison, posées par couche ; pas de nouveau modèle quand c'est une question de couleur.
+- **Lieux séparés** : extérieur, intérieurs de maisons, musée, boutiques. Un gestionnaire de scènes charge un lieu à la porte, avec un fondu.
+- **Caméra de jeu** : inclinée, qui suit le joueur, avec la courbure de monde d'Animal Crossing en shader de sommets. L'orbite libre reste au Studio et au mode photo.
+
+### Les personnages en gelée à l'échelle
+
+| Niveau | Qui | Physique | Surface |
+| --- | --- | --- | --- |
+| Gelée complète | Joueur, interlocuteur, deux voisins les plus proches | Cage XPBD actuelle à 240 Hz, contacts, fusion | SDF GPU actuel |
+| Gelée légère | Les autres habitants et visiteurs visibles | Un ressort amorti par personnage, sur CPU, à 60 Hz | Maillage précalculé de la forme, déformé en shader, instancié par forme |
+| Endormie | Hors champ ou à la maison | Aucune | Aucune |
+
+Le passage d'un niveau à l'autre se fait par distance, avec un fondu croisé court. Le maillage précalculé vient du même SDF que la gelée complète, donc l'aspect est le même. Cible : dix habitants, deux visiteurs et le joueur, p95 ≤ 16,7 ms sur le Mac de référence et ≤ 33 ms sur un iPhone réel.
+
+### La sauvegarde
+
+- Un module par système, chacun avec sa version et ses migrations ; un en-tête commun (jour, version du jeu).
+- IndexedDB (le code d'IndexedDB de la bibliothèque existe déjà), sauvegarde automatique après les événements, export et import d'un fichier.
+- Migration depuis `jelly-village-v1` : pépites, poches, collection, amitiés, recettes, courrier, herbier et givre sont repris. Les meubles posés passent du document de composition à la grille du monde.
+- **Carte postale** : un instantané compressé du monde (chunks modifiés, apparence) ouvert en visite en lecture seule. C'est l'héritier direct du lien de partage.
+
+### Les tests
+
+- Un vrai lanceur (`node --test`, en parallèle) à la place de la chaîne de `package.json`.
+- Trois étages : tests unitaires de `sim`, `world`, `content` et `save` (secondes) ; simulation sans rendu d'une année accélérée avec des joueurs scriptés (minutes) ; quelques parcours Chrome de bout en bout et mesures de performance par lieu.
+- Un test d'architecture interdit les imports DOM ou three dans les paquets purs.
+
+### Correspondance avec le code actuel
+
+| Aujourd'hui | Demain |
+| --- | --- |
+| `src/village/*` (logique) | `packages/sim` (systèmes) et `packages/content` (tableaux en données) |
+| `src/village/navgrid.ts`, `placement.ts` | `packages/world` |
+| `src/village/store.ts` | `packages/save`, module par module |
+| `src/physics/*`, `src/sdf/*`, `src/engines/*` | `packages/jelly`, avec une API publique au lieu d'une règle de lecture seule |
+| `src/graphics/*` | `packages/render` ; `town-*` et la cuisson restent au Studio |
+| `src/runtime.ts` | Découpé : boucle de jeu (`apps/game`), boucle d'éditeur (`apps/studio`), ports vers `jelly` |
+| `src/ui/*` | `packages/ui` (partagé), HUD du jeu, panneaux du Studio |
+| `src/services/*` | Selon l'usage : capture et vidéo au Studio et au mode photo, défis et coach au jeu |
+
+## 4. Plan en huit phases
+
+Chaque phase se termine par un critère vérifiable. Les tailles sont relatives, comme au plan 017.
+
+### Phase 0 — Séparer le jeu de l'éditeur · moyen
+
+- Créer `apps/game`, `apps/studio`, `packages/sim`, `packages/content`, `packages/save` en déplaçant le code existant, sans le réécrire.
+- Sortir les tableaux de `economy.ts`, `catalogue.ts`, `lines.ts`, `residents.ts` en données validées.
+- Sauvegarde v2 en IndexedDB avec migration depuis `jelly-village-v1`.
+- Lanceur de tests et test d'architecture.
+- **Sortie** : le village actuel tourne dans `apps/game` sans chrome d'éditeur, avec toutes ses fonctions (herbier et givre compris) ; le Studio garde les siennes ; `npm run check` vert ; une sauvegarde v1 réelle est migrée sans perte.
+
+### Phase 1 — Dix habitants en gelée · grand
+
+- Gelée légère instanciée et niveaux de détail dans `packages/jelly`.
+- Pas de simulation à 30 Hz découplé du rendu.
+- **Sortie** : dix habitants dehors et le joueur, p95 ≤ 16,7 ms sur le Mac de référence, ≤ 33 ms sur un iPhone réel ; aucune différence visible de matière à moins de 1 m.
+
+### Phase 2 — L'île en tuiles · grand
+
+- Grille et chunks, terrain procédural habillé par le kit, plage et falaises, lumière temps réel, palettes de saison, caméra de jeu courbée, manette.
+- La ville actuelle est reconstruite comme un quartier de l'île à partir de `layout.json`.
+- **Sortie** : une île d'au moins quatre fois la ville actuelle, parcourue au clavier, au doigt et à la manette ; poser un meuble n'importe où sur la terre ferme ; quatre saisons visibles ; budget de la phase 1 tenu.
+
+### Phase 3 — Collecter et exposer · grand
+
+- Tables de créatures (poissons de sirop, insectes de sucre, fossiles de nougat, coquillages) par saison, heure et lieu ; ombres de taille ; plongée plus tard.
+- Arbres qui poussent, fruits, frapper les rochers ; jardin et croisement de fleurs (N08).
+- Usure des outils ; Bonbonthèque-musée avec salles et conservateur.
+- **Sortie** : une année simulée sans rendu remplit le musée sans espèce introuvable ; au moins 30 poissons, 30 insectes et 20 fossiles en données.
+
+### Phase 4 — Chez soi · grand
+
+- Maison du joueur sur `house-3` ou `house-4` (N06), puis intérieur en boîte à biscuits (N07), agrandissements payés en pépites.
+- Aménagement intérieur, murs et sols, catalogue des objets déjà possédés, variantes de couleur.
+- Intérieurs des habitants visitables.
+- **Sortie** : entrer, aménager, ressortir sans à-coup ; la maison survit à la migration et à la carte postale.
+
+### Phase 5 — Des voisins qui vivent · grand
+
+- Huit caractères, souvenirs et histoires (plan 017, N01 à N05), conversations entre voisins (N04).
+- Arrivées et départs, anniversaires, visiteurs (marchand de passage N14, et d'autres).
+- Fêtes saisonnières préparées ensemble (N16), concours de pêche classé (N15), musique.
+- **Sortie** : dix voisins avec au moins 80 répliques chacun et une histoire complète ; aucune réplique ne cite un fait absent de la sauvegarde.
+
+### Phase 6 — Le joueur et la progression · moyen
+
+- Accueil et tutoriel, déblocages progressifs (boutique qui grandit, musée, licence de terraformation), note du village.
+- Personnalisation de l'avatar compatible avec le plan 004 (visage sans accessoire) : forme, parfum, nappage, motifs de matière.
+- Éditeur de motifs, réactions, mode photo, Sucrophone.
+- **Sortie** : un nouveau joueur comprend la boucle en dix minutes, sans aide extérieure, au clavier comme au doigt.
+
+### Phase 7 — Visites · grand
+
+- Cartes postales visitables (N20), puis visites synchrones à deux par un petit serveur de relais (WebRTC ou WebSocket).
+- La simulation déterministe permet de n'échanger que des commandes.
+- **Sortie** : deux joueurs se promènent sur la même île, posent un objet chacun, et la sauvegarde de l'hôte reste cohérente après déconnexion.
+
+### Phase 8 — Plateformes · moyen
+
+- Application web installable, téléphone réel, manette ; version Steam dans une enveloppe Chromium (Tauri ou Electron) si le propriétaire le souhaite.
+- **Sortie** : mêmes recettes vertes sur Mac, Windows, iPhone et Android réels.
+
+Les plans 017 et 018 restent valides : leurs idées s'insèrent dans les phases 3, 5 et 6. L'herbier et le givre sont repris tels quels à la phase 0.
+
+## 5. Faut-il passer à l'Unreal Engine ? Non.
+
+| Critère | Rester sur TypeScript et Three.js WebGPU | Passer à Unreal |
+| --- | --- | --- |
+| Plateforme | Web, téléphone, lien de partage ; Steam possible par enveloppe | Plus d'export web depuis UE 4.24 ; le lien de partage disparaît |
+| Signature gelée | Elle existe, mesurée, optimisée | Tout à réécrire (XPBD, SDF par briques, polygonisation GPU) en C++ et HLSL |
+| Goulot réel | Architecture et coût par personnage : ce plan les traite | Les mêmes problèmes, dans un moteur nouveau |
+| Besoins visuels | Petit monde stylisé ; Three.js suffit | Nanite et Lumen inutiles ici, et coûteux sur téléphone et consoles légères |
+| Travail avec les agents | Code, données et scripts en texte, tests CPU, recettes Chrome | Blueprints et assets binaires, compilations C++, éditeur graphique : les agents y sont bien moins efficaces |
+| Poids | Quelques Mo de JS et d'assets | Plusieurs centaines de Mo sur mobile |
+| Ce qu'Unreal apporterait | — | Streaming de grands mondes, outillage d'animation et de niveaux pour une équipe d'artistes, chemin vers les consoles |
+
+Ce qu'Unreal apporterait ne correspond pas à ce projet : un petit monde stylisé, une équipe d'une personne avec des agents, une signature technique maison. Animal Crossing lui-même tourne sur un matériel modeste avec le moteur maison de Nintendo. Des jeux web ont d'ailleurs fini sur Steam et sur consoles (CrossCode, Vampire Survivors).
+
+**Critère de réexamen.** On rouvre la question seulement si l'une de ces deux conditions est vraie :
+- la cible prioritaire devient une sortie commerciale sur consoles plutôt que le web ;
+- à la fin de la phase 2, l'île et dix habitants ne tiennent pas 30 images par seconde sur un iPhone réel malgré les niveaux de détail.
+
+Même dans ce cas, comparer d'abord **Godot 4** (scènes en texte, léger, export mobile) et **Unity** (consoles, WebGPU en cours) : ils correspondent mieux à un jeu douillet stylisé qu'Unreal. La logique pure (`sim`, `content`, `world`, `save`) se porterait le plus facilement ; c'est une raison de plus de la séparer dès la phase 0.
+
+## 6. Décisions qui reviennent au propriétaire
+
+1. **Plateforme prioritaire** : web et téléphone (recommandé), ou Steam et consoles.
+2. **Identité du produit** : `AGENTS.md` décrit encore « un terrain de jeu de lettres en gelée ». Le jeu devient-il le produit, et le Studio un outil ? Faut-il un nouveau nom ?
+3. **Avatar** : quelle personnalisation, sachant que le plan 004 exclut les accessoires du visage.
+4. **Multijoueur** : cartes postales seulement, ou visites synchrones (qui demandent un serveur).
+5. **Règle de lecture seule** de la physique pour Codex : la remplacer par l'API publique de `packages/jelly`.
+
+## 7. Première étape
+
+Démarrer la phase 0 dans une branche dédiée, en lots d'un commit chacun : (1) paquets et test d'architecture, (2) contenu en données, (3) sauvegarde v2 et migration, (4) `apps/game` sans chrome d'éditeur, (5) `apps/studio`, (6) lanceur de tests. Aucun lot ne change le comportement visible du village ; les recettes `village` restent vertes à chaque commit.
+
+## État
+
+| Phase | État |
+| --- | --- |
+| 0 — Séparer le jeu de l'éditeur | Livrée le 25 octobre 2026 sur `claude/019-phase0`, un commit par lot (voir ci-dessous) |
+| 1 à 8 | Proposées |
+
+### Phase 0, lot par lot
+
+| Lot | Commit | Résultat |
+| --- | --- | --- |
+| 1 — Paquets et test d'architecture | `59548a3` | `packages/sim` et `packages/world` ; `verify-architecture` compile les paquets sans DOM et contrôle le sens des dépendances. Fuite `KeyboardEvent` corrigée dans `src/explore.ts` |
+| 2 — Contenu en données | `30852b8` | Objets, prix, meubles, recettes, habitants, répliques en JSON validés par `effect/Schema` ; tables dérivées identiques à l'octet près |
+| 3 — Sauvegarde v2 | `3613e11` | IndexedDB, un module versionné par système, migration de `jelly-village-v1` (laissée intacte), export et import d'un fichier |
+| 4 — `apps/game` | `b572ac8` | Village plein écran, joueur incarné, sans outils d'édition, sur `/apps/game/` ; recette `game` verte en développement et sur le build |
+| 5 — `apps/studio` | `ae295e8` | L'éditeur devient une application ; aucune application n'importe l'autre |
+| 6 — Lanceur de tests | ce commit | 103 tests CPU en parallèle : 12 s au lieu de 36 s |
+
+**Critères de sortie.** Le village tourne dans `apps/game` sans chrome d'éditeur ; le Studio garde ses fonctions ; `npm run check` est vert ; une vraie sauvegarde v1 est migrée sans perte (vérifié dans Chrome).
+
+**Écarts et limites.**
+- La racine reste l'éditeur : les recettes Chrome passent par ses outils. Ouvrir le jeu à la racine reste une décision à prendre.
+- Le jeu monte encore l'interface d'éditeur et la cache par son profil ; `src/runtime.ts` n'est pas découpé. Le découpage se fera avec la boucle de simulation à 30 Hz de la phase 1.
+- Les meubles posés vivent dans le brouillon de composition commun aux deux pages, pas dans la sauvegarde : ils la rejoindront avec l'île en tuiles (phase 2).
+- Les demandes du jour, le courrier et les ouvertures de réplique restent du code dans `sim`.
+- La recette `village-performance` échoue sur la nuit Équilibrée (p95 32 à 33 ms) ; le commit de départ `68a65b5` échoue de la même façon dans les mêmes conditions. Ce n'est pas une régression de la phase 0, mais le budget n'est pas tenu sur cette machine chargée : à reprendre en phase 1.

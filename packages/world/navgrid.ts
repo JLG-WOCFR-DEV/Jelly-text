@@ -1,8 +1,8 @@
-import type {SceneDocument} from "../app/types.ts";
-import {sceneSolids} from "../physics/scene-solids.ts";
-import {sceneWaters} from "../physics/scene-waters.ts";
-import {heightOnSolid} from "../physics/solids.ts";
-import {TOWN,TOWN_SCALE as K} from "../physics/town-layout.ts";
+import type {SceneDocument} from "../../src/app/types.ts";
+import {sceneSolids} from "../../src/physics/scene-solids.ts";
+import {sceneWaters} from "../../src/physics/scene-waters.ts";
+import {heightOnSolid} from "../../src/physics/solids.ts";
+import {TOWN,TOWN_SCALE as K} from "../../src/physics/town-layout.ts";
 export type Point = {x:number;z:number};
 export const NAV_STEP=.04;
 // Align the 4 cm cells with the narrow streets, rather than their fence edges.

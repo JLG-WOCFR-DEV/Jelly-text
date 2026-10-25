@@ -1,30 +1,67 @@
-import {dayKey, hash, villageHour} from "../src/village/clock.ts";
-import {initialVillage, VillageStore, VILLAGE_KEY, validateVillage} from "../src/village/store.ts";
+import {dayKey, hash, villageHour} from "#sim/clock.ts";
+import {initialVillage, validateVillage} from "#sim/store.ts";
+import {memoryBackend, VillageStore, type SaveBackend} from "#save/store.ts";
+import {decodeSave, encodeSave, LEGACY_VILLAGE_KEY, SAVE_FORMAT, SAVE_VERSION} from "#save/envelope.ts";
 import {createVillageDocument, encodeScene, decodeScene} from "../src/app/scene.ts";
 let assertions=0;
 function assert(value: unknown, message: string) {assertions++; if(!value)throw new Error(message);}
-let now=new Date(2026,9,22,4,59), value: string|null=null;
-const storage={getItem:()=>value,setItem:(_k:string,v:string)=>{value=v;}};
+let now=new Date(2026,9,22,4,59);
 assert(dayKey(now)==="2026-10-21","before five belongs to yesterday");
 now=new Date(2026,9,22,5);assert(dayKey(now)==="2026-10-22","five starts the next day");
 assert(dayKey(new Date(2026,0,1,1))==="2025-12-31","year boundary");
 assert(dayKey(new Date(2026,2,29,4,59))==="2026-03-28","DST date uses calendar arithmetic");
 assert(hash("jour:guimauve")===hash("jour:guimauve")&&hash("a")!==hash("b"),"stable independent seeds");
-const store=new VillageStore(storage,()=>now);assert(store.snapshot.realTime&&store.snapshot.pockets.length===0,"migration from nothing");
-store.change(s=>{s.nuggets=123;s.collected=["one"];});store.flush();
-const reload=new VillageStore(storage,()=>now);assert(reload.snapshot.nuggets===123,"reload keeps currency");
+const backend=memoryBackend();
+const store=await VillageStore.open(backend,()=>now);assert(store.snapshot.realTime&&store.snapshot.pockets.length===0,"migration from nothing");
+store.change(s=>{s.nuggets=123;s.collected=["one"];});await store.flush();
+const reload=await VillageStore.open(backend,()=>now);assert(reload.snapshot.nuggets===123,"reload keeps currency");
 now=new Date(2026,9,23,5);reload.rollover();assert(reload.snapshot.day==="2026-10-23"&&reload.snapshot.collected.length===0&&reload.snapshot.nuggets===123,"new day retains permanent progress");
 now=new Date(2026,9,22,5);assert(!reload.rollover(),"backward clock does not duplicate a day");
 const snap=reload.snapshot;snap.nuggets=0;assert(reload.snapshot.nuggets===123,"readers cannot edit the owner");
 let rejected=false;try{reload.change(s=>{s.nuggets=-1;});}catch{rejected=true;}assert(rejected&&reload.snapshot.nuggets===123,"invalid mutation is atomic");
-const blocked=new VillageStore({getItem(){throw Error();},setItem(){throw Error();}},()=>now);blocked.change(s=>{s.nuggets=8;});blocked.flush();assert(blocked.snapshot.nuggets===8&&!blocked.available,"blocked storage keeps the session playable");
-const corrupt=new VillageStore({getItem:()=>'{broken',setItem(){}},()=>now);assert(corrupt.snapshot.day===dayKey(now),"corrupt storage recovers");
-assert(validateVillage(undefined,now).version===1&&VILLAGE_KEY==="jelly-village-v1","versioned schema");
+const failing:SaveBackend={read:()=>Promise.reject(Error()),write:()=>Promise.reject(Error())};
+const blocked=await VillageStore.open(failing,()=>now);blocked.change(s=>{s.nuggets=8;});await blocked.flush();assert(blocked.snapshot.nuggets===8&&!blocked.available,"blocked storage keeps the session playable");
+const corrupt=await VillageStore.open(memoryBackend('{broken'),()=>now);assert(corrupt.snapshot.day===dayKey(now)&&corrupt.available,"corrupt storage recovers");
+const none=await VillageStore.open(null,()=>now);await none.flush();assert(!none.available,"no storage at all stays playable");
+assert(validateVillage(undefined,now).version===1&&LEGACY_VILLAGE_KEY==="jelly-village-v1","versioned schema");
+
+// Format 2: one versioned module per system.
+const envelope=JSON.parse(backend.text!);
+assert(envelope.format===SAVE_FORMAT&&envelope.version===SAVE_VERSION&&Number.isFinite(Date.parse(envelope.savedAt)),"save names its format, version and date");
+assert(Object.keys(envelope.modules).sort().join()==="frost,herbarium,village"&&envelope.modules.village.version===1&&envelope.modules.herbarium.version===1&&envelope.modules.frost.version===1,"village, herbarium and frost are separate versioned modules");
+assert(!("herbarium" in envelope.modules.village.data)&&!("version" in envelope.modules.village.data),"each module owns only its data");
+const full=initialVillage(now);full.nuggets=55;full.herbarium.started=true;full.frost.replay=true;
+assert(JSON.stringify(decodeSave(encodeSave(full,now),now).state)===JSON.stringify(validateVillage(full,now)),"encode then decode is lossless");
+
+// One-time migration from jelly-village-v1, which stays untouched as a way back.
+const legacySave={...initialVillage(now),nuggets:321,pockets:[{item:"bench",quantity:1}],friendship:{...initialVillage(now).friendship,reglisse:4}};
+const legacyText=JSON.stringify(legacySave),legacy={reads:0,getItem(key:string){this.reads++;return key===LEGACY_VILLAGE_KEY?legacyText:null;}};
+const fresh=memoryBackend(),migrated=await VillageStore.open(fresh,()=>now,legacy);
+assert(migrated.snapshot.nuggets===321&&migrated.snapshot.pockets[0]?.item==="bench"&&migrated.snapshot.friendship.reglisse===4,"a real v1 save migrates without loss");
+assert(fresh.writes===1&&decodeSave(fresh.text!,now).state.nuggets===321,"the migration is written at once");
+const second=await VillageStore.open(fresh,()=>now,{getItem:()=>JSON.stringify({...legacySave,nuggets:1})});
+assert(second.snapshot.nuggets===321,"once migrated, the new save wins over the old key");
+const futureLegacy=memoryBackend(),stale=await VillageStore.open(futureLegacy,()=>now,{getItem:()=>JSON.stringify({...legacySave,herbarium:{version:2}})});
+stale.change(s=>{s.nuggets=9;});await stale.flush();assert(!stale.available&&futureLegacy.writes===0,"an old key from a newer build is neither migrated nor overwritten");
+
+// Newer and unknown modules.
+const newer=JSON.parse(encodeSave(legacySave,now));newer.modules.herbarium.version=2;const newerText=JSON.stringify(newer),protectedBackend=memoryBackend(newerText);
+const guarded=await VillageStore.open(protectedBackend,()=>now);guarded.change(s=>{s.nuggets=1;});await guarded.flush();
+assert(!guarded.available&&protectedBackend.text===newerText&&protectedBackend.writes===0,"a module from a newer build is never overwritten");
+const later=JSON.parse(encodeSave(legacySave,now));later.modules.garden={version:3,data:{beds:[1,2]}};const laterBackend=memoryBackend(JSON.stringify(later));
+const keeper=await VillageStore.open(laterBackend,()=>now);keeper.change(s=>{s.nuggets=400;});await keeper.flush();
+const kept=JSON.parse(laterBackend.text!);assert(keeper.available&&kept.modules.garden.version===3&&kept.modules.garden.data.beds.length===2&&kept.modules.village.data.nuggets===400,"an unknown module is kept verbatim");
+
+// Export and import of a save file.
+const exported=keeper.exportText(),target=await VillageStore.open(memoryBackend(),()=>now);target.importText(exported);
+assert(target.snapshot.nuggets===400&&JSON.parse(target.exportText()).modules.garden.version===3,"an exported file imports elsewhere");
+for(const bad of ["{oops",JSON.stringify({format:"other"}),newerText]){let refused=false;try{target.importText(bad);}catch{refused=true;}assert(refused&&target.snapshot.nuggets===400,"a damaged or newer file leaves the village unchanged");}
+
 const doc=createVillageDocument(), before=encodeScene(doc);
 assert(doc.objects.filter(o=>o.villager).length===6&&doc.objects[0]!.mascotShape==="ghost"&&doc.objects[0]!.flavor==="blueberry","six residents and blueberry ghost");
 assert(decodeScene(before).objects.filter(o=>o.villager).length===6,"resident identities survive encoding");
 assert(villageHour(doc.light.hour,true,true,new Date(2026,9,22,10,30))===10.5,"real clock resolves to the minute");
 assert(villageHour(23,true,false,now)===23&&encodeScene(doc)===before,"exports retain authored light without mutation");
 assert(!JSON.stringify(initialVillage(now)).includes('position'),"save owns no scene positions");
-for(const s of [store,reload,blocked,corrupt])s.dispose();
+for(const s of [store,reload,blocked,corrupt,none,migrated,second,stale,guarded,keeper,target])await s.dispose();
 console.log(`verify-village-store: ${assertions} assertions passed`);

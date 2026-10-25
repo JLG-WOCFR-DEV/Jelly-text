@@ -30,6 +30,8 @@ export default defineConfig(({ command }) => {
     }],
     build: {
       rolldownOptions: {
+        // Two pages (plan 019): the editor at the root, the game under apps/game/.
+        input: { index: path.resolve("index.html"), game: path.resolve("apps/game/index.html") },
         output: {
           codeSplitting: {
             groups: [{ name: "three", test: /[\\/]node_modules[\\/]three[\\/]/ }],

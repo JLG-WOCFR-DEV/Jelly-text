@@ -1,0 +1,86 @@
+{
+  "bench": {
+    "sugar": 3,
+    "dragee": 1
+  },
+  "lamp": {
+    "sugar": 4,
+    "dragee": 2
+  },
+  "fence": {
+    "sugar": 5,
+    "dragee": 1
+  },
+  "flower": {
+    "sugar": 3,
+    "dragee": 2
+  },
+  "parasol": {
+    "sugar": 4,
+    "dragee": 1
+  },
+  "sign": {
+    "sugar": 5,
+    "dragee": 2
+  },
+  "jar": {
+    "sugar": 3,
+    "dragee": 1
+  },
+  "arch": {
+    "sugar": 4,
+    "dragee": 2
+  },
+  "fountain": {
+    "sugar": 5,
+    "dragee": 1
+  },
+  "bridge": {
+    "sugar": 3,
+    "dragee": 2
+  },
+  "stool": {
+    "sugar": 4,
+    "dragee": 1
+  },
+  "hut": {
+    "sugar": 5,
+    "dragee": 2
+  },
+  "bear": {
+    "sugar": 3,
+    "dragee": 1
+  },
+  "garland": {
+    "sugar": 4,
+    "dragee": 2
+  },
+  "rug": {
+    "sugar": 5,
+    "dragee": 1
+  },
+  "photo": {
+    "sugar": 3,
+    "dragee": 2
+  },
+  "leafstamp": {
+    "sugar": 4,
+    "dragee": 1
+  },
+  "frostlantern": {
+    "sugar": 5,
+    "dragee": 2
+  },
+  "rod": {
+    "sugar": 3,
+    "berlingot": 2
+  },
+  "net": {
+    "sugar": 3,
+    "dragee": 2
+  },
+  "shovel": {
+    "sugar": 4,
+    "berlingot": 1
+  }
+}

@@ -15,6 +15,6 @@
     "resolveJsonModule": true,
     "types": ["vite/client"]
   },
-  "include": ["src/**/*.ts", "scripts/**/*.ts"],
-  "exclude": ["scripts/verify-dist.ts"]
+  "include": ["src/**/*.ts", "packages/**/*.ts", "apps/**/*.ts", "scripts/**/*.ts"],
+  "exclude": ["scripts/verify-dist.ts", "packages/host.d.ts"]
 }

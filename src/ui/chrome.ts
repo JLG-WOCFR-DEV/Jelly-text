@@ -61,6 +61,8 @@ export type ChromeOptions = {
   onDiagnosticExport?: () => unknown;
   onMobileMeasure?: MobileMeasurementsOptions["run"];
   reportOcclusion?: ReportOcclusion;
+  /** `game` keeps the scene, the pad and the village; the toolbar and editor shortcuts stay out (CSS keys on `:root[data-profile]`). */
+  profile?: "studio" | "game";
 };
 type Gate = { control: HTMLButtonElement | HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement; command?: AppCommand["type"]; available?: (state: Readonly<AppState>, capabilities: Readonly<EngineCapabilities>) => boolean; allowBusy?: boolean | ((state: Readonly<AppState>) => boolean) };
 
@@ -538,7 +540,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const onVisibility = () => { if (document.hidden) draft.flush(); };
   document.addEventListener("visibilitychange", onVisibility);
   cleanups.push(() => { window.removeEventListener("pagehide", flushDraft); document.removeEventListener("visibilitychange", onVisibility); draft.dispose(); });
-  cleanups.push(mountEditorShortcuts(app, {
+  if (options.profile !== "game") cleanups.push(mountEditorShortcuts(app, {
     run,
     save: () => draft.flush(true),
     color: () => {

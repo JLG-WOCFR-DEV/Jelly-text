@@ -1,5 +1,5 @@
-import {HerbariumPlacement,WalkPlacement} from "./herbarium-placement.ts";
-import {FROST_APPROACHES} from "./frost.ts";
+import {HerbariumPlacement,WalkPlacement} from "#world/herbarium-placement.ts";
+import {FROST_APPROACHES} from "#sim/frost.ts";
 import type {HerbariumPlacementRequest,HerbariumPlacementReply} from "./herbarium-placement-client.ts";
 
 const scope=self as unknown as {
