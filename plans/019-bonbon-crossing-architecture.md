@@ -388,7 +388,7 @@ Lots, un commit chacun :
 | 2 — Dix habitants | `3b51efe` | Nougat, Pastille, Calisson et Chouquette : dix habitants, huit personnalités. Maisons 3 et 4 habitées, deux nouveaux venus logés à la mairie. Les anciens villages et sauvegardes les accueillent sans perte |
 | 3 — Dix dehors | `dd9cbab`, `e7d83aa` | Budget de dix (quatre en Éco), promenades réparties entre place, bancs et portes de boutiques. Voir ci-dessous |
 | 4 — Gelée légère au loin | `666a97a` | Peaux hors champ ni dessinées ni recalculées ; un habitant qui marche s'écarte au contact et ne bouscule plus l'enseigne |
-| 5 — Mesure de sortie | ce commit | Compteur `?diagnostics=1` sur la page du jeu, protocole iPhone, recettes complètes |
+| 5 — Mesure de sortie | `69ff4c4` | Compteur `?diagnostics=1` sur la page du jeu, protocole iPhone, recettes complètes |
 
 **Ce que le lot 3 a trouvé.** Lever le plafond à dix faisait tomber l'image à 50 ms de médiane. Deux causes, aucune liée à la gelée elle-même :
 - dès que deux boîtes englobantes se touchaient, les mascottes quittaient leur peau paramétrique pour la surface SDF commune, recalculée sur GPU (196 briques sales sur 241 à dix). Au village la fusion est coupée : l'union est dure et ce passage ne change rien à l'image. Une gelée garde maintenant sa peau tant que ni elle ni sa voisine ne peut se lisser (`src/sdf/mesher.ts`) ;
