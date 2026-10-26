@@ -4,7 +4,7 @@ Ces services TypeScript n'importent ni Three.js ni le moteur physique. Ils mesur
 
 ## Instrumentation C00
 
-`src/diagnostics/metrics.ts` fournit `DiagnosticsCollector`, `measureCPU`, `browserEnvironment` et `diagnosticsEnabled`. La collecte est activée quand le panneau Mesures est ouvert ou avec l’option URL `?diagnostics=1`. Hors de ces cas, le runtime ne conserve pas de frames de diagnostic, ne lance pas de requêtes de timestamp dédiées et ne sérialise pas le rapport dans un panneau masqué. La qualité Auto conserve uniquement ses fenêtres légères. Une comparaison possède son collecteur indépendant.
+`src/diagnostics/metrics.ts` fournit `DiagnosticsCollector`, `measureCPU`, `browserEnvironment` et `diagnosticsEnabled`. La collecte est activée quand le panneau Mesures est ouvert ou avec l’option URL `?diagnostics=1`. Hors de ces cas, le runtime ne conserve pas de frames de diagnostic, ne lance pas de requêtes de timestamp dédiées et ne sérialise pas le rapport dans un panneau masqué. La qualité Auto conserve uniquement ses fenêtres légères. Une comparaison possède son collecteur indépendant. Pendant la collecte, le canevas porte aussi `data-cpu-stages` (médiane et p95 par étape CPU, en JSON) et `data-gpu-frame` quand les requêtes de timestamp répondent ; `scripts/profile-village.mjs` les lit sans ouvrir le panneau.
 
 ```ts
 const collector = new DiagnosticsCollector(browserEnvironment({ engine: "hybrid" }));

@@ -40,7 +40,7 @@ import {HERBARIUM_TEA,type HerbariumLeaf} from "#world/herbarium-placement.ts";
 import {HerbariumPlacementClient} from "./services/herbarium-placement-client.ts";
 import {FROST_SITES,frostWalkAvailable,observeFrost,frostRitual,receiveFrostGift,frostHint,isFrostSite,type FrostSiteId,type FrostRitual} from "#sim/frost.ts";
 import {FrostWalk} from "./graphics/frost-walk.ts";
-import {outsideResidents} from "#sim/schedule.ts";
+import {outsideResidents,residentBudget} from "#sim/schedule.ts";
 import {VillageDriver,villageAuthoringPositions} from "./runtime/village-driver.ts";
 import {VILLAGERS,type VillagerId} from "#sim/residents.ts";
 import {nextLine,talk,acceptRequest,offer,dailyRequests,dailyMail} from "#sim/lines.ts";
@@ -470,7 +470,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const wanted=liveCompanion()&&!villageSuspended?outsideResidents(s.day,hour,eco):[];
     const controlled=input.mode==="explore"?explorer.objectId():null;
     const residents=doc.objects.filter(o=>o.villager),first=residents.find(o=>o.id===controlled);
-    const admitted=new Set([...(first?[first]:[]),...residents.filter(o=>o.id!==controlled&&wanted.includes(o.villager!))].slice(0,eco?2:3).map(o=>o.id));
+    const admitted=new Set([...(first?[first]:[]),...residents.filter(o=>o.id!==controlled&&wanted.includes(o.villager!))].slice(0,residentBudget(eco)).map(o=>o.id));
     return {...doc,objects:doc.objects.filter(o=>!o.villager||admitted.has(o.id))};
   };
   const syncVillagePresence=()=>{

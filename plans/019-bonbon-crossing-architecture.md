@@ -333,8 +333,9 @@ Démarrer la phase 0 dans une branche dédiée, en lots d'un commit chacun : (1)
 
 | Phase | État |
 | --- | --- |
-| 0 — Séparer le jeu de l'éditeur | Livrée le 25 octobre 2026 sur `claude/019-phase0`, un commit par lot (voir ci-dessous) |
-| 1 à 8 | Proposées |
+| 0 — Séparer le jeu de l'éditeur | Livrée le 25 octobre 2026 sur `claude/019-phase0`, un commit par lot (voir ci-dessous), fusionnée dans `codex/grok-g10-a11y` (`cd8abb7`) |
+| 1 — Dix habitants en gelée | En cours sur `claude/019-phase1` (voir ci-dessous) |
+| 2 à 8 | Proposées |
 
 ### Phase 0, lot par lot
 
@@ -345,7 +346,7 @@ Démarrer la phase 0 dans une branche dédiée, en lots d'un commit chacun : (1)
 | 3 — Sauvegarde v2 | `3613e11` | IndexedDB, un module versionné par système, migration de `jelly-village-v1` (laissée intacte), export et import d'un fichier |
 | 4 — `apps/game` | `b572ac8` | Village plein écran, joueur incarné, sans outils d'édition, sur `/apps/game/` ; recette `game` verte en développement et sur le build |
 | 5 — `apps/studio` | `ae295e8` | L'éditeur devient une application ; aucune application n'importe l'autre |
-| 6 — Lanceur de tests | ce commit | 103 tests CPU en parallèle : 12 s au lieu de 36 s |
+| 6 — Lanceur de tests | `75832b4` | 103 tests CPU en parallèle : 12 s au lieu de 36 s |
 
 **Critères de sortie.** Le village tourne dans `apps/game` sans chrome d'éditeur ; le Studio garde ses fonctions ; `npm run check` est vert ; une vraie sauvegarde v1 est migrée sans perte (vérifié dans Chrome).
 
@@ -355,3 +356,26 @@ Démarrer la phase 0 dans une branche dédiée, en lots d'un commit chacun : (1)
 - Les meubles posés vivent dans le brouillon de composition commun aux deux pages, pas dans la sauvegarde : ils la rejoindront avec l'île en tuiles (phase 2).
 - Les demandes du jour, le courrier et les ouvertures de réplique restent du code dans `sim`.
 - La recette `village-performance` échoue sur la nuit Équilibrée (p95 32 à 33 ms) ; le commit de départ `68a65b5` échoue de la même façon dans les mêmes conditions. Ce n'est pas une régression de la phase 0, mais le budget n'est pas tenu sur cette machine chargée : à reprendre en phase 1.
+
+### Phase 1, mesure de départ et lots
+
+Mesure du 26 octobre 2026 avec `scripts/profile-village.mjs` (village frais, qualité Équilibrée, 1280 × 860, Mac de référence chargé à 11-13 de charge moyenne). Les temps sont des temps CPU par image, médiane / p95, en millisecondes ; l'image est l'intervalle entre deux rafraîchissements.
+
+| Cas | Image | Physique | Surfaces | Caustiques | Composition |
+| --- | --- | --- | --- | --- | --- |
+| 3 habitants, jour | 16,7 / 17,4 | 1,7 / 2,4 | 1,2 / 2,0 | 0,4 / 0,6 | 1,5 / 2,0 |
+| 6 habitants, jour (plafond levé pour l'essai) | 16,7 / 17,6 | 2,9 / 3,8 | 1,4 / 2,6 | 0,4 / 0,6 | 1,8 / 2,3 |
+| 6 habitants, nuit de fête (plafond levé) | 16,7 / 17,7 | 2,7 / 3,4 | 0,6 / 2,1 | 0,4 / 0,6 | 1,8 / 2,2 |
+
+Ce que cela change au plan :
+- Le constat de la section 1 (« trois habitants tiennent tout juste ») date d'avant le masque par brique. Sur le Mac de référence, six habitants restent calés sur 60 images/s ; le CPU tient sous 10 ms et la physique coûte environ 0,4 ms par gelée. Le goulot de la phase 1 est le téléphone, pas le Mac.
+- La peau paramétrique des mascottes isolées existe déjà (`src/graphics/mascot-surface.ts`) : c'est elle qui rend la plupart des habitants. La surface SDF commune ne sert qu'aux gelées proches ou fusionnées.
+- Il n'existe que six habitants et huit maisons. Dix habitants demandent du contenu avant la performance.
+
+Lots, un commit chacun :
+
+1. **Mesurer** : sonde `profile-village`, temps CPU par étape sur le canevas en mode `?diagnostics=1`, budget de population à un seul endroit (`residentBudget`) au lieu des « 2 ou 3 » répétés.
+2. **Dix habitants** : quatre voisins de plus dans `packages/content` (huit types de personnalité), les maisons 3 et 4 habitées, deux nouveaux venus au camping en attendant l'île de la phase 2 ; les villages et sauvegardes existants reçoivent les nouveaux venus sans rien perdre.
+3. **Dix dehors** : plafond porté à dix en Auto et Équilibrée, destinations de promenade plus nombreuses pour que la foule se répartisse, recettes de population mises à jour.
+4. **Gelée légère** : les habitants loin du joueur et de la caméra passent sur une physique réduite (cage figée, ressort de squash), avec retour fluide à la gelée complète en approchant.
+5. **Mesure de sortie** : `village-performance` à dix habitants et le joueur, mesures de téléphone (émulation, et protocole pour l'iPhone réel), plan mis à jour.

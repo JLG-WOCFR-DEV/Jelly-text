@@ -115,6 +115,9 @@ export function createCanvasDiagnostics(ports:CanvasDiagnosticsPorts){
   };
   const reset=():void=>{frameSamples.length=0;delete dataset.p95;delete dataset.median;delete dataset.bodyEvent;};
   const report=(report:DiagnosticReport,metrics:ReturnType<EngineHost["metrics"]>):void=>{
+    // Median and p95 per CPU stage, readable by recipes without opening the Debug panel.
+    dataset.cpuStages=JSON.stringify(Object.fromEntries(Object.entries(report.cpu).filter(([,s])=>s.samples).map(([k,s])=>[k,[s.medianMs,s.p95Ms]])));
+    if(report.gpuFrame.samples)dataset.gpuFrame=JSON.stringify([report.gpuFrame.medianMs,report.gpuFrame.p95Ms]);
     ports.ui()?.setDiagnostics(JSON.stringify({engine:ports.state().document.engine,environment:report.environment,phases:{preparation:report.preparationFrames,paused:report.pausedFrames,steady:report.frame.samples},rendererTrackedResources:{...ports.memory()},frame:report.frame,cpu:report.cpu,gpu:report.gpu,resources:metrics},null,2));
   };
   return {paint,frame,reset,report};
