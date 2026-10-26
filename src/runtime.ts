@@ -74,6 +74,7 @@ import { verifyGpuField } from "./diagnostics/gpu-checks.ts";
 import { CAMERA } from "./constants.ts";
 import { bodyHalfHeight } from "./sdf/field.ts";
 import type { Bounds } from "./sdf/bricks.ts";
+import { GamepadInput } from "./services/gamepad.ts";
 import { MascotFaces } from "./graphics/mascot.ts";
 import { MascotBubbles } from "./graphics/bubbles.ts";
 import { FreeBubbles } from "./graphics/free-bubbles.ts";
@@ -362,6 +363,12 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const stopFurnishing=()=>{furnishing=null;props.preview(null);input.controls.enabled=true;ensureExplore();};
   const finishExplore=async()=>{if(input.mode==="explore"){explorer.leave();ui?.setToolMode("move");input.setMode("move");}for(let n=0;n<60;n++){await app.whenIdle();if(!app.getState().presentation.transaction)return;await new Promise<void>(r=>requestAnimationFrame(()=>r()));}throw Error("Termine le geste avant d’aménager.");};
   /** The game always plays as the player mascot: whatever leaves Incarner (furnishing, the pad, Escape) hands it back once idle. */
+  /** The game's camera, tilted like Animal Crossing's and looking north; zoom only, the view never swings round. */
+  const frameGameCamera=()=>{
+    const controls=input.controls,target=controls.target,pitch=THREE.MathUtils.degToRad(45),distance=1;
+    camera.position.set(target.x,target.y+Math.sin(pitch)*distance,target.z+Math.cos(pitch)*distance);
+    controls.enableRotate=false;controls.minDistance=.6;controls.maxDistance=1.6;controls.update();
+  };
   const ensureExplore=()=>{
     if(!game)return;
     void (async()=>{
@@ -370,7 +377,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       if(disposed||!player||furnishing||input.mode==="explore"||!liveCompanion()||app.getState().presentation.transaction)return;
       if(!app.getState().presentation.selection.includes(player.id))await app.dispatch({type:"select",ids:[player.id]});
       if(paused&&!simulationError)unpauseSim();
-      explorer.changeMode("explore");ui?.setToolMode("explore");
+      explorer.changeMode("explore");ui?.setToolMode("explore");frameGameCamera();
     })().catch(error=>ui?.setProgress(facadeErrorText(error)));
   };
   const paintFurnishing=()=>{
@@ -517,7 +524,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     mascotBody:explorer.mascotBody,transaction:()=>app.getState().presentation.transaction?.id??"",
     moods,ring,swallow,pokes,time:()=>simTime,recordChimera:kind=>{void chimera.record(kind);},vibrate:vibrateExplore});
   const onBodyEvent=companion.onBodyEvent;
-  const exploreKeys=explorer.keys;
+  const exploreKeys=explorer.keys,gamepad=new GamepadInput();
   input.explore=exploreKeys;
   renderer.domElement.tabIndex = -1;
   const quality=new AdaptiveQualityController(initialDocument.quality);
@@ -1098,6 +1105,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       const stalled=dt>.5&&!bootHitch;
       if(collectDiagnostics)beginGpuFrame(now);
       syncVillagePresence();
+      gamepad.poll({stick:(x,y)=>exploreKeys.setStick(x,y),control:(action,pressed)=>exploreKeys.control(action,pressed),panelOpen:()=>!!villageUi?.isOpen(),
+        key:key=>document.body.dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true,cancelable:true}))});
       if(playing&&replay.hasTransport()&&clip){liveTouch=null;clearStroke();if(await replay.advanceTransport(dt,clip)){playing=false;paused=true;}}
       else if(!paused&&!stalled)measureCPU(cpu,"physics",()=>{
         const grab=input.mode==="explore"?null:input.grab;

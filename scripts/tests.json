@@ -94,7 +94,8 @@
     "scripts/verify-daylight.ts",
     "scripts/export-town-art.mjs --check",
     "scripts/verify-town-art.ts",
-    "scripts/verify-town-art-asset.mjs"
+    "scripts/verify-town-art-asset.mjs",
+    "scripts/verify-gamepad.ts"
   ],
   "floor": [
     "scripts/verify-floor-textures.mjs"

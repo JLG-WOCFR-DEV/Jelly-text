@@ -58,7 +58,8 @@ export async function frameTownCamera(page, camera, hour) {
 
 /** Camera-relative real keyboard control, with feedback from the published mascot pose. */
 export async function walkTownTo(page, target, options={}) {
-  const axis=[.62,1.05], length=Math.hypot(...axis), up=[-axis[0]/length,-axis[1]/length], right=[axis[1]/length,-axis[0]/length];
+  // The camera's horizontal axis, from the target back to the eye: the studio's orbit by default; the game looks north (0, 1).
+  const axis=options.axis??[.62,1.05], length=Math.hypot(...axis), up=[-axis[0]/length,-axis[1]/length], right=[axis[1]/length,-axis[0]/length];
   const choices=[];
   for(const forward of [-1,0,1])for(const sideways of [-1,0,1]){
     if(!forward&&!sideways)continue;

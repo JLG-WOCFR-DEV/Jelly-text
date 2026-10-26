@@ -1,6 +1,8 @@
 // Plan 019, phase 2, lot 3: the player walks out of the town, across the meadow, down to the beach.
 import {review,assert,state,ready} from './review-012-helpers.mjs';
 import {walkTownTo} from './town-review-kit.mjs';
+/** The game camera looks north. */
+const GAME_AXIS=[0,1];
 import {installVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {NavGrid} from '#world/navgrid.ts';
@@ -25,7 +27,7 @@ await review('island',async({browser,base,report,shot})=>{
  report.walk=[];
  for(const [name,goal] of [['prairie',meadow],['plage',beach]]){
   const from=await position(page);
-  for(const p of nav.path({x:from.x,z:from.z},goal))await walkTownTo(page,[p.x/K,p.z/K],{maxSteps:220,tolerance:.012,hopOverObstacles:true});
+  for(const p of nav.path({x:from.x,z:from.z},goal))await walkTownTo(page,[p.x/K,p.z/K],{maxSteps:220,tolerance:.012,hopOverObstacles:true,axis:GAME_AXIS});
   const at=await position(page),s=await state(page);report.walk.push({name,at,grounded:s.grounded});
   assert(Math.hypot(at.x-goal.x,at.z-goal.z)<.06,`the player reaches the ${name} (${at.x.toFixed(2)}, ${at.z.toFixed(2)})`);
   assert(Math.abs(at.x)>TOWN.base.hx*K,`the ${name} lies beyond the town`);
