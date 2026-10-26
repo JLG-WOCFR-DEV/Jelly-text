@@ -379,3 +379,26 @@ Lots, un commit chacun :
 3. **Dix dehors** : plafond porté à dix en Auto et Équilibrée, destinations de promenade plus nombreuses pour que la foule se répartisse, recettes de population mises à jour.
 4. **Gelée légère** : les habitants loin du joueur et de la caméra passent sur une physique réduite (cage figée, ressort de squash), avec retour fluide à la gelée complète en approchant.
 5. **Mesure de sortie** : `village-performance` à dix habitants et le joueur, mesures de téléphone (émulation, et protocole pour l'iPhone réel), plan mis à jour.
+
+#### Avancement de la phase 1
+
+| Lot | Commit | Résultat |
+| --- | --- | --- |
+| 1 — Mesurer | `117ae4e` | Sonde `scripts/profile-village.mjs`, temps CPU par étape sur le canevas (`data-cpu-stages`), `residentBudget` à un seul endroit |
+| 2 — Dix habitants | `3b51efe` | Nougat, Pastille, Calisson et Chouquette : dix habitants, huit personnalités. Maisons 3 et 4 habitées, deux nouveaux venus logés à la mairie. Les anciens villages et sauvegardes les accueillent sans perte |
+| 3 — Dix dehors | `dd9cbab` + correctif | Budget de dix (quatre en Éco), promenades réparties entre place, bancs et portes de boutiques. Voir ci-dessous |
+
+**Ce que le lot 3 a trouvé.** Lever le plafond à dix faisait tomber l'image à 50 ms de médiane. Deux causes, aucune liée à la gelée elle-même :
+- dès que deux boîtes englobantes se touchaient, les mascottes quittaient leur peau paramétrique pour la surface SDF commune, recalculée sur GPU (196 briques sales sur 241 à dix). Au village la fusion est coupée : l'union est dure et ce passage ne change rien à l'image. Une gelée garde maintenant sa peau tant que ni elle ni sa voisine ne peut se lisser (`src/sdf/mesher.ts`) ;
+- la recherche d'escalade (`stepMascotControl`) cherchait l'empreinte SDF de la mascotte face à chacun des quelque 240 solides de la ville, à 240 Hz. Une borne déjà écrite pour les contacts (`maxBodyFootprint`) écarte les solides hors de portée : la physique de dix habitants passe d'environ 5 à 1,8 ms par image (banc Node, meilleur de trois).
+
+Le budget suit désormais la qualité choisie et non la qualité Auto du moment : sous un pic de charge, Auto passait en Éco et des habitants disparaissaient en pleine promenade.
+
+Mesures après le lot 3 (recette `village-performance`, Mac de référence partagé avec d'autres travaux GPU, charge moyenne 11 à 23) :
+
+| Qualité | Jour, médiane / p95 | Nuit de fête, médiane / p95 | Dehors |
+| --- | --- | --- | --- |
+| Équilibrée | 16,7 / 17,4 | 16,7 / 17,4 | 10 |
+| Éco | 16,7 / 17,3 | 16,7 / 17,4 | 4 |
+
+La nuit Équilibrée, en échec avant la phase 1 avec trois habitants (p95 32 à 33 ms), passe avec dix. Toutes les recettes du village passent, sauf `village-residents` sous forte charge : sa fenêtre de trois minutes a vu la charge monter à 50, et la même recette mesure aussi des p95 de 33 à 66 ms à 23 h, avec aucun habitant dehors. C'est la machine partagée, pas la population.

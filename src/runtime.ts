@@ -465,7 +465,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const lastVillageWalk=new Map<number,number>();
   const villageProjection = (doc: Readonly<SceneDocument>): Readonly<SceneDocument> => {
     if(doc.floor!=="town"||!doc.objects.some(o=>o.villager))return doc;
-    const s=villageSnapshot,eco=resolvedQuality(doc.quality,quality.getSettings())==="eco";
+    // The population follows the chosen quality only: Auto adapting to a load spike must not make residents vanish mid-walk.
+    const s=villageSnapshot,eco=doc.quality==="eco";
     const hour=villageHour(doc.light.hour,s.realTime,liveCompanion(),new Date())??15;
     const wanted=liveCompanion()&&!villageSuspended?outsideResidents(s.day,hour,eco):[];
     const controlled=input.mode==="explore"?explorer.objectId():null;
