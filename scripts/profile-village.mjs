@@ -17,7 +17,7 @@ await review('profile-village',async({browser,base,report})=>{
  const cpu=JSON.parse(canvas.cpuStages??'{}'),fmt=v=>v==null?'—':v.toFixed(2);
  console.log('frame median',canvas.median,'p95',canvas.p95,'gpuFrame',canvas.gpuFrame??'—');
  for(const [k,[m,p]] of Object.entries(cpu))console.log(k.padEnd(12),'median',fmt(m),'p95',fmt(p));
- console.log('outside',canvas.villageOutside,'bodies',canvas.bodies,'vertices',canvas.vertices,'isolated',canvas.isolatedMascots);
+ console.log('outside',canvas.villageOutside,'simulated',canvas.simulatedBodies,'bodyCount',canvas.bodyCount,'bricks',canvas.bricks,'dirty',canvas.dirtyBricks,'quality',canvas.quality,'caustic',canvas.caustic);
  report.profile={night,median:canvas.median,p95:canvas.p95,gpuFrame:canvas.gpuFrame,cpu,outside:canvas.villageOutside};
  assert(Object.keys(cpu).length,'CPU stages reported');
 });

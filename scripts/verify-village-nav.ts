@@ -1,7 +1,7 @@
 import {createVillageDocument} from "../src/app/scene.ts";
 import {NavGrid} from "#world/navgrid.ts";
 import {VillageDriver,villageAuthoringPositions} from "../src/runtime/village-driver.ts";
-import {outsideResidents} from "#sim/schedule.ts";
+import {outsideResidents,residentBudget} from "#sim/schedule.ts";
 import {JellyWorld} from "../src/physics/world.ts";
 import {sceneSolids} from "../src/physics/scene-solids.ts";
 import {sceneWaters} from "../src/physics/scene-waters.ts";
@@ -28,7 +28,7 @@ for(let i=0;i<Math.round(60/PHYS.step);i++){
  if(i%24===0)for(const o of doc.objects.filter(o=>o.villager)){const b=bodyOf(o.id);if(!b)continue;maxWet=Math.max(maxWet,world.wading(b));assert(world.wading(b)<.001,`${o.villager}: stays out of water at ${i*PHYS.step}s`);const old=last.get(o.id);if(old)distance.set(o.id,(distance.get(o.id)??0)+Math.hypot(old.x-b.px,old.z-b.pz));last.set(o.id,{x:b.px,z:b.pz});}
 }
 for(const id of active)assert((distance.get(`villager-${id}`)??0)>.05,`${id}: not stuck through sixty simulated seconds`);
-assert(world.bodies.length===4,"player and three residents in real physics");
+assert(world.bodies.length===1+active.length&&active.length===residentBudget(),"the player and a full village outside in real physics");
 assert(driver.recoveries===0,"no repeated blockage requiring a teleport during sixty seconds");
 const resident=doc.objects.find(o=>o.villager&&ids.has(o.id))!,actor=bodyOf(resident.id)!;
 const patrol=()=>{actor.control={x:.45,z:.2,jump:true,running:true};};

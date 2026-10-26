@@ -227,6 +227,14 @@ surface.update([separate, { ...separate, id: 2, px: .04 }]);
 assert.equal(surface.mesh.children.length, 0);
 surface.update([separate]);
 assert.equal(surface.mesh.children.length, 1);
+// Fusion off on both sides is a hard union: neighbours keep their own skins.
+const hard = { ...budgetSample, shapeBlend: 0 };
+surface.update([hard, { ...hard, id: 2, px: .04 }]);
+assert.equal(surface.mesh.children.length, 2);
+surface.update([hard, { ...separate, id: 2, px: .04 }]);
+assert.equal(surface.mesh.children.length, 0);
+surface.update([separate]);
+assert.equal(surface.mesh.children.length, 1);
 // A bridge between other bodies can cross the mascot too: it must join the union.
 surface.update([separate], [{ ...bridge, a: 4, b: 5, ax: -.2, bx: .2, ay: separate.py, by: separate.py }]);
 assert.equal(surface.mesh.children.length, 0);

@@ -29,11 +29,14 @@ export class JellySurface {
   async attachRenderer(renderer:THREE.WebGPURenderer):Promise<void>{await this.gpu.init(renderer);}
   update(bodies:readonly BodySample[],tethers:readonly Tether[]=NO_TETHERS):boolean {
     // Keep the existing union whenever a mascot can blend with a neighbour.
-    // The conservative padded bounds switch before visible contact.
+    // The conservative padded bounds switch before visible contact. A hard
+    // union (fusion off on both sides, as in the village) draws exactly the two
+    // shapes, so neighbours keep their own skins and a crowd stays cheap.
     const boxes=bodies.map(bodyBounds);
     const linkBoxes=tethers.map(t=>tetherBounds(t));
+    const blends=(a:BodySample,b:BodySample)=>(a.shapeBlend??1)>0||(b.shapeBlend??1)>0;
     const isolated=new Set(bodies.filter((body,i)=>body.mascot && !tethers.some((t,j)=>t.a===body.id||t.b===body.id||boundsOverlap(boxes[i]!,linkBoxes[j]!))
-      && !boxes.some((box,j)=>j!==i && bodies[j]!.slurp<.98 && boundsOverlap(box,boxes[i]!))).map(body=>body.id));
+      && !boxes.some((box,j)=>j!==i && bodies[j]!.slurp<.98 && blends(body,bodies[j]!) && boundsOverlap(box,boxes[i]!))).map(body=>body.id));
     const changed=this.gpu.update(bodies.filter(body=>!isolated.has(body.id)),tethers);
     this.isolatedMascots.clear();for(const id of isolated)this.isolatedMascots.add(id);
     const skins=bodies.filter(body=>isolated.has(body.id));

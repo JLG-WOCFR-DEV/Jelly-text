@@ -13,7 +13,14 @@ export class VillageDriver {
   recoveries=0;
   readonly nav:NavGrid;
   private journeys=new Map<string,Journey>();
-  constructor(doc:Readonly<SceneDocument>){this.nav=new NavGrid(doc);}
+  /** Walk goals on dry land: the plaza, two corners, the benches and the shop doors, so ten residents spread out. */
+  readonly goals:readonly Point[];
+  constructor(doc:Readonly<SceneDocument>){
+    this.nav=new NavGrid(doc);
+    const door=(id:string)=>{const b=TOWN.buildings.find(b=>b.id===id)!;return {x:b.x*K,z:(b.z+b.d/2+.05)*K};};
+    this.goals=[{x:(TOWN.plaza.x+.15)*K,z:(TOWN.plaza.z+.12)*K},{x:-.36*K,z:-.32*K},{x:.49*K,z:-.30*K},
+      ...TOWN.benches.map(([x,z])=>({x:x*K,z:(z+.04)*K})),...["bakery","patisserie","tea","hall"].map(door)].map(p=>this.nav.nearest(p));
+  }
   step(doc:Readonly<SceneDocument>,bodyOf:(id:string)=>JellyBody|null,seconds:number,time:number,day:string,live:boolean,controlled:number|null,held:number|null,stopped:ReadonlySet<string>=new Set()):void{
     for(const object of doc.objects){
       if(!object.villager)continue;const body=bodyOf(object.id);if(!body)continue;
@@ -24,10 +31,10 @@ export class VillageDriver {
       if(!j){j={route:[],goal:-1,pause:1,check:0,last:{x:body.px,z:body.pz},stuck:0,failures:0};this.journeys.set(object.id,j);}
       j.pause=Math.max(0,j.pause-seconds);
       if(j.pause>0){body.control={x:0,z:0,jump:false,running:false};continue;}
-      const destination=(hash(`${day}:${object.id}`)+Math.floor(time/30))%4;
+      // Each resident goes home one walk in four, otherwise to one of the shared goals.
+      const turn=hash(`${day}:${object.id}`)+Math.floor(time/30),destination=turn%4===3?this.goals.length:hash(`${day}:${object.id}:${Math.floor(time/30)}`)%this.goals.length;
       if(j.goal!==destination||!j.route.length){
-        const goals=[{x:(TOWN.plaza.x+.15)*K,z:(TOWN.plaza.z+.12)*K},{x:-.36*K,z:-.32*K},{x:.49*K,z:-.30*K},{x:object.position[0],z:object.position[2]}];
-        j.route=this.nav.path({x:body.px,z:body.pz},goals[destination]!);j.goal=destination;
+        j.route=this.nav.path({x:body.px,z:body.pz},this.goals[destination]??{x:object.position[0],z:object.position[2]});j.goal=destination;
       }
       while(j.route.length&&Math.hypot(j.route[0]!.x-body.px,j.route[0]!.z-body.pz)<.008)j.route.shift();
       const target=j.route[0];
