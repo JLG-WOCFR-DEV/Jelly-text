@@ -2,7 +2,8 @@ import * as THREE from "three/webgpu";
 import { islandRivers, landBlocks, TILE, WATER_LEVEL, LEVEL_TOP, type Island } from "#world/island.ts";
 import { TOWN, TOWN_SCALE as K } from "../physics/town-layout.ts";
 import { riverMaterial, seaMaterial } from "./water-material.ts";
-import { mx_noise_float, positionWorld, vertexColor } from "three/tsl";
+import { attribute, color, mix, mx_noise_float, positionWorld, uniform, vertexColor } from "three/tsl";
+import { SEASON_PALETTE, type Season } from "./seasons.ts";
 
 type Scalar = THREE.Node<"float">;
 /** Island colours, matched to the town's cream fondant and rose syrup (scripts/candy_kit.py). */
@@ -16,11 +17,17 @@ export const ISLAND_PALETTE = { grass: "#cfe3a6", sand: "#f8e6c9", cliff: "#e6c1
 export class IslandLand {
   readonly group = new THREE.Group();
   private readonly owned: THREE.Mesh[] = [];
+  private readonly grass = uniform(new THREE.Color(SEASON_PALETTE.strawberry.grass));
+  private readonly sand = uniform(new THREE.Color(SEASON_PALETTE.strawberry.sand));
+  /** Repaints meadows and beaches for the season; cliffs keep their biscuit. */
+  setSeason(season: Season): void { this.grass.value.set(SEASON_PALETTE[season].grass); this.sand.value.set(SEASON_PALETTE[season].sand); }
   constructor(island: Island, time: Scalar) {
     this.group.name = "jelly-island";
     const land = new THREE.MeshStandardNodeMaterial({ roughness: .9 });
     // A soft mottle keeps wide meadows from reading as flat paint.
-    land.colorNode = vertexColor().mul(mx_noise_float(positionWorld.xz.mul(7)).mul(.05).add(mx_noise_float(positionWorld.xz.mul(23)).mul(.025)).add(1));
+    // `ground` marks grass tops (x) and sand tops (y): those take the season's colours.
+    const ground = attribute("ground", "vec2"), painted = mix(mix(vertexColor(), color(this.grass), ground.x), color(this.sand), ground.y);
+    land.colorNode = painted.mul(mx_noise_float(positionWorld.xz.mul(7)).mul(.05).add(mx_noise_float(positionWorld.xz.mul(23)).mul(.025)).add(1));
     this.add(landGeometry(island), land, "island-land", 0, true);
     const rivers = islandRivers(island);
     const channels = rivers.map(r => new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0).rotateX(-Math.PI / 2).translate((r.x0 + r.x1) / 2, WATER_LEVEL, (r.z0 + r.z1) / 2));
@@ -58,10 +65,10 @@ function mergeAll(geometries: THREE.BufferGeometry[]): THREE.BufferGeometry {
 
 /** Every land block as a box without a bottom: coloured top, cliff or shore sides down to the sea bed. */
 function landGeometry(island: Island): THREE.BufferGeometry {
-  const positions: number[] = [], normals: number[] = [], colors: number[] = [], indices: number[] = [];
-  const quad = (corners: readonly (readonly [number, number, number])[], normal: readonly [number, number, number], tint: THREE.Color) => {
+  const positions: number[] = [], normals: number[] = [], colors: number[] = [], grounds: number[] = [], indices: number[] = [];
+  const quad = (corners: readonly (readonly [number, number, number])[], normal: readonly [number, number, number], tint: THREE.Color, ground: readonly [number, number] = [0, 0]) => {
     const base = positions.length / 3;
-    for (const c of corners) { positions.push(...c); normals.push(...normal); colors.push(tint.r, tint.g, tint.b); }
+    for (const c of corners) { positions.push(...c); normals.push(...normal); colors.push(tint.r, tint.g, tint.b); grounds.push(...ground); }
     indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   };
   const tint = (hex: string) => new THREE.Color(hex);
@@ -71,7 +78,7 @@ function landGeometry(island: Island): THREE.BufferGeometry {
   const { i0, i1, j0, j1 } = island.district, corner = (i: number, j: number) => ({ x0: island.x0 + i * TILE, x1: island.x0 + (i + 1) * TILE, z0: island.z0 + j * TILE, z1: island.z0 + (j + 1) * TILE, top: LEVEL_TOP[1] - .001, ground: "grass" as const, level: 1 as const });
   for (const b of [...blocks, corner(i0, j0), corner(i1 - 1, j0), corner(i0, j1 - 1), corner(i1 - 1, j1 - 1)]) {
     const { x0, x1, z0, z1, top: y } = b, side = b.ground === "sand" ? shore : cliff;
-    quad([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], top[b.ground]);
+    quad([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], top[b.ground], b.ground === "grass" ? [1, 0] : [0, 1]);
     quad([[x0, 0, z1], [x1, 0, z1], [x1, y, z1], [x0, y, z1]], [0, 0, 1], side);
     quad([[x1, 0, z0], [x0, 0, z0], [x0, y, z0], [x1, y, z0]], [0, 0, -1], side);
     quad([[x1, 0, z1], [x1, 0, z0], [x1, y, z0], [x1, y, z1]], [1, 0, 0], side);
@@ -81,6 +88,7 @@ function landGeometry(island: Island): THREE.BufferGeometry {
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("ground", new THREE.Float32BufferAttribute(grounds, 2));
   geometry.setIndex(indices);
   return geometry;
 }

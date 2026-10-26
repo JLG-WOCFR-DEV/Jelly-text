@@ -10,6 +10,7 @@ import { TownNight, TOWN_NIGHT_PALETTE, townLampTint } from "./town-night.ts";
 import { TOWN_ART } from "../physics/town-art.ts";
 import { trimTownLegacy, prepareTownArt, lightTownArt, type TownArtLight } from "./town-art.ts";
 import { IslandLand } from "./island-land.ts";
+import { SEASON_PALETTE, type Season } from "./seasons.ts";
 import { townIsland } from "#world/island.ts";
 
 /** Baked irradiance is stored at half scale (scripts/bake-town.py); this restores it and sets its weight against the live lights. */
@@ -152,6 +153,7 @@ export class TownLand {
           for (const m of [node.material].flat()) {
             if (!(m instanceof THREE.MeshStandardMaterial)) continue;
             if (baked) { m.lightMap = map; m.lightMapIntensity = LIGHTMAP_GAIN; m.needsUpdate = true; this.baked.push(m); }
+            if (m.name === "Cotton candy") { m.color.set(SEASON_PALETTE[this.season].canopy); this.canopies.push(m); }
             if (m.name === "Shop window") { m.emissive.set(this.frost?"#ffd3a1":TOWN_NIGHT_PALETTE.window); this.windows.push(m); }
           }
         });
@@ -192,6 +194,11 @@ export class TownLand {
     for (const pool of this.lampPools) pool.visible = visible;
   }
   setEco(eco: boolean): void { if (eco !== this.eco) { this.eco=eco; this.atmosphere.setEco(eco); this.applyNightCost(); } }
+  private season:Season="strawberry";
+  private readonly canopies:THREE.MeshStandardMaterial[]=[];
+  /** The island's meadows and the town's cotton-candy canopies take the season's colours. */
+  setSeason(season:Season):void{if(this.season===season)return;this.season=season;this.island.setSeason(season);for(const m of this.canopies)m.color.set(SEASON_PALETTE[season].canopy);}
+  get currentSeason():Season{return this.season;}
   setFrost(active:boolean):void{if(this.frost===active)return;this.frost=active;for(const m of this.windows)m.emissive.set(active?"#ffd3a1":TOWN_NIGHT_PALETTE.window);}
   nightAtmosphere(): { swarms: number; fireflies: number; chimneys: number } {
     return this.group.visible ? this.atmosphere.state() : { swarms: 0, fireflies: 0, chimneys: 0 };

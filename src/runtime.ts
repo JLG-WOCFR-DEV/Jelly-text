@@ -35,7 +35,7 @@ import { mountVillage } from "./ui/village.ts";
 import {dailyPickups, fallenCotton, collect, countItem, itemName, takeItem, dryPoint, ITEMS, type Pickup, type ItemId} from "#sim/items.ts";
 import {VillagePickups} from "./graphics/village-pickups.ts";
 import {PralineLeaves} from "./graphics/praline-leaf.ts";
-import {PRALINE_LEAVES,observeLeaf,gatherLeaf,pralineWalkAvailable,herbariumComplete,herbariumHint,leafComment,serveHerbariumTea,receiveHerbariumGift,isPralineLeafId,type PralineLeafId,type TeaFlavor} from "#sim/herbarium.ts";
+import {PRALINE_LEAVES,observeLeaf,gatherLeaf,pralineWalkAvailable,herbariumComplete,herbariumHint,leafComment,serveHerbariumTea,receiveHerbariumGift,isPralineLeafId,type PralineLeafId,type TeaFlavor,villageSeason} from "#sim/herbarium.ts";
 import {HERBARIUM_TEA,type HerbariumLeaf} from "#world/herbarium-placement.ts";
 import {HerbariumPlacementClient} from "./services/herbarium-placement-client.ts";
 import {FROST_SITES,frostWalkAvailable,observeFrost,frostRitual,receiveFrostGift,frostHint,isFrostSite,type FrostSiteId,type FrostRitual} from "#sim/frost.ts";
@@ -590,6 +590,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const villageState=villageSnapshot;
     const events=dayEvents(villageState.day),ecoVillage=resolvedQuality(liveDocument.quality,quality.getSettings())==="eco";
     town.setFestival(inVillage&&liveCompanion()&&events.festival);
+    town.setSeason(villageSeason(villageState.day));renderer.domElement.dataset.season=town.currentSeason;
     villageEvents.group.visible=inVillage&&liveCompanion();
     villageEvents.update(villageState.day,simTime,ecoVillage,reduced,host.hybrid?.world.bodies.filter(b=>liveDocument.objects.some(o=>o.villager&&host.physicalId(o.id)===b.id)).map(b=>({x:b.px,y:b.py,z:b.pz}))??[]);
     villageAmbience.update(simTime,hour??15,villageState.ambience??(reduced?0:.05),inVillage&&liveCompanion()&&!paused&&!hidden,cue=>voice.play(cue));
