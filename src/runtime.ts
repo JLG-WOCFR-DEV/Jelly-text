@@ -635,6 +635,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       const style=moods.breath(id),body=raw.find(body=>body.id===id);
       return style&&body?{...style,lean:readingLean(readingAttention(id),body)}:style;
     };
+    // On the island the sun's shadow map follows what the camera looks at; elsewhere it stays on the decor.
+    if(inVillage)lighting.follow(input.controls.target.x,input.controls.target.z);else lighting.follow(0,0);
     // In the village, residents beyond the camera's view (with a margin for shadows and reflections) are not skinned.
     let view:((bounds:Bounds)=>boolean)|undefined;
     if(inVillage){

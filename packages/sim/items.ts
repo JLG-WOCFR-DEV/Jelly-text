@@ -27,12 +27,14 @@ export function takeItem(pockets: readonly Pocket[], item: string, quantity=1): 
 export type Pickup = {id: string; item: ItemId; x: number; z: number};
 /** Same scene solids/waters as floor-seating, including footprint clearance. */
 export function dryPoint(doc: Readonly<SceneDocument>, x: number, z: number, radius=.015): boolean {
-  if(Math.abs(x)>TOWN.base.hx*K-radius||Math.abs(z)>TOWN.base.hz*K-radius)return false;
   const waters=sceneWaters(doc),solids=sceneSolids(doc),base=TOWN.base.top*K;
   for(const dx of [-radius,0,radius])for(const dz of [-radius,0,radius]){
     const px=x+dx,pz=z+dz;
     if(waters.some(w=>w.kind==="reach"?px>=w.x0&&px<=w.x1&&pz>=w.z0&&pz<=w.z1:Math.hypot(px-w.x,pz-w.z)<=w.radius))return false;
-    if(solids.some(s=>{const h=heightOnSolid(s,px,pz);return h!==null&&h>base+.012;}))return false;
+    let ground=false;
+    for(const s of solids){const h=heightOnSolid(s,px,pz);if(h===null)continue;if(h>base+.012)return false;if(Math.abs(h-base)<.004)ground=true;}
+    // Something must carry the find at the town's level: a bank of the town or the island's beach and meadows.
+    if(!ground)return false;
   }
   return true;
 }

@@ -1,8 +1,10 @@
 import {NavGrid,type Point} from "#world/navgrid.ts";
+import {TILE,townIsland} from "#world/island.ts";
 import {hash} from "#sim/clock.ts";
 import type {SceneDocument} from "../app/types.ts";
 import type {JellyBody} from "../physics/world.ts";
 import {TOWN,TOWN_SCALE as K} from "../physics/town-layout.ts";
+const ISLAND_SPOTS=[[-.75,.05],[.78,.15],[-.35,.82],[.5,.75],[-.6,-.5],[.3,-.55]] as const;
 type Journey={route:Point[];goal:number;pause:number;check:number;last:Point;stuck:number;failures:number};
 /** Patrols never replace a resident's authored doorstep when another character finishes playing. */
 export function villageAuthoringPositions<T extends {id:string}>(doc:Readonly<SceneDocument>,positions:readonly T[],controlled:string|null=null):T[]{
@@ -13,13 +15,15 @@ export class VillageDriver {
   recoveries=0;
   readonly nav:NavGrid;
   private journeys=new Map<string,Journey>();
-  /** Walk goals on dry land: the plaza, two corners, the benches and the shop doors, so ten residents spread out. */
+  /** Walk goals on dry land: the plaza, two corners, the benches, the shop doors and the island beyond, so ten residents spread out. */
   readonly goals:readonly Point[];
   constructor(doc:Readonly<SceneDocument>){
-    this.nav=new NavGrid(doc);
+    this.nav=new NavGrid(doc);const island=townIsland();
     const door=(id:string)=>{const b=TOWN.buildings.find(b=>b.id===id)!;return {x:b.x*K,z:(b.z+b.d/2+.05)*K};};
     this.goals=[{x:(TOWN.plaza.x+.15)*K,z:(TOWN.plaza.z+.12)*K},{x:-.36*K,z:-.32*K},{x:.49*K,z:-.30*K},
-      ...TOWN.benches.map(([x,z])=>({x:x*K,z:(z+.04)*K})),...["bakery","patisserie","tea","hall"].map(door)].map(p=>this.nav.nearestClear(p));
+      ...TOWN.benches.map(([x,z])=>({x:x*K,z:(z+.04)*K})),...["bakery","patisserie","tea","hall"].map(door),
+      // Beyond the town: meadows and beaches all round the island, as fractions of its half extents.
+      ...ISLAND_SPOTS.map(([fx,fz])=>({x:fx*island.width*TILE/2,z:fz*island.depth*TILE/2}))].map(p=>this.nav.nearestClear(p));
   }
   step(doc:Readonly<SceneDocument>,bodyOf:(id:string)=>JellyBody|null,seconds:number,time:number,day:string,live:boolean,controlled:number|null,held:number|null,stopped:ReadonlySet<string>=new Set()):void{
     for(const object of doc.objects){

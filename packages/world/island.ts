@@ -12,8 +12,12 @@ export const CHUNK=16;
 export const ISLAND_WIDTH=72,ISLAND_DEPTH=52;
 export type Ground="sea"|"sand"|"grass"|"river"|"town";
 const GROUNDS:readonly Ground[]=["sea","sand","grass","river","town"];
-/** Walking heights per level: the beach, the town's plateau, the cliff top. The sea and rivers share the town river's level. */
-export const LEVEL_TOP=[.09,TOWN.base.top*K,TOWN.base.top*K+.09] as const;
+/**
+ * Walking heights per level: the beach, the town's plateau, the cliff top. The beach meets the meadow
+ * flush: a mascot has no step-up, so even a few centimetres would stop every walk to the sea. The sea
+ * and rivers share the town river's level.
+ */
+export const LEVEL_TOP=[TOWN.base.top*K,TOWN.base.top*K,TOWN.base.top*K+.09] as const;
 export const WATER_LEVEL=TOWN.river.level*K;
 export type Level=0|1|2;
 /** Water reaching beyond the town, in world metres, flowing like the town reaches it continues. */
