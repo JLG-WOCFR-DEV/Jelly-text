@@ -334,7 +334,7 @@ Démarrer la phase 0 dans une branche dédiée, en lots d'un commit chacun : (1)
 | Phase | État |
 | --- | --- |
 | 0 — Séparer le jeu de l'éditeur | Livrée le 25 octobre 2026 sur `claude/019-phase0`, un commit par lot (voir ci-dessous), fusionnée dans `codex/grok-g10-a11y` (`cd8abb7`) |
-| 1 — Dix habitants en gelée | En cours sur `claude/019-phase1` (voir ci-dessous) |
+| 1 — Dix habitants en gelée | Livrée sur Mac le 26 octobre 2026 sur `claude/019-phase1` ; mesure sur iPhone réel à faire par le propriétaire (voir ci-dessous) |
 | 2 à 8 | Proposées |
 
 ### Phase 0, lot par lot
@@ -386,7 +386,9 @@ Lots, un commit chacun :
 | --- | --- | --- |
 | 1 — Mesurer | `117ae4e` | Sonde `scripts/profile-village.mjs`, temps CPU par étape sur le canevas (`data-cpu-stages`), `residentBudget` à un seul endroit |
 | 2 — Dix habitants | `3b51efe` | Nougat, Pastille, Calisson et Chouquette : dix habitants, huit personnalités. Maisons 3 et 4 habitées, deux nouveaux venus logés à la mairie. Les anciens villages et sauvegardes les accueillent sans perte |
-| 3 — Dix dehors | `dd9cbab` + correctif | Budget de dix (quatre en Éco), promenades réparties entre place, bancs et portes de boutiques. Voir ci-dessous |
+| 3 — Dix dehors | `dd9cbab`, `e7d83aa` | Budget de dix (quatre en Éco), promenades réparties entre place, bancs et portes de boutiques. Voir ci-dessous |
+| 4 — Gelée légère au loin | `666a97a` | Peaux hors champ ni dessinées ni recalculées ; un habitant qui marche s'écarte au contact et ne bouscule plus l'enseigne |
+| 5 — Mesure de sortie | ce commit | Compteur `?diagnostics=1` sur la page du jeu, protocole iPhone, recettes complètes |
 
 **Ce que le lot 3 a trouvé.** Lever le plafond à dix faisait tomber l'image à 50 ms de médiane. Deux causes, aucune liée à la gelée elle-même :
 - dès que deux boîtes englobantes se touchaient, les mascottes quittaient leur peau paramétrique pour la surface SDF commune, recalculée sur GPU (196 briques sales sur 241 à dix). Au village la fusion est coupée : l'union est dure et ce passage ne change rien à l'image. Une gelée garde maintenant sa peau tant que ni elle ni sa voisine ne peut se lisser (`src/sdf/mesher.ts`) ;
@@ -402,3 +404,27 @@ Mesures après le lot 3 (recette `village-performance`, Mac de référence parta
 | Éco | 16,7 / 17,3 | 16,7 / 17,4 | 4 |
 
 La nuit Équilibrée, en échec avant la phase 1 avec trois habitants (p95 32 à 33 ms), passe avec dix. Toutes les recettes du village passent, sauf `village-residents` sous forte charge : sa fenêtre de trois minutes a vu la charge monter à 50, et la même recette mesure aussi des p95 de 33 à 66 ms à 23 h, avec aucun habitant dehors. C'est la machine partagée, pas la population.
+
+**Ce que le lot 4 a changé par rapport au plan.** La « gelée légère » prévue (cage figée et ressort de squash au loin) n'a pas été écrite : après le lot 3, la cage ne pèse que 2 % de la physique (`stepCage`), et le gain aurait été invisible. Les coûts restants étaient ailleurs :
+- les peaux des habitants hors champ étaient recalculées et dessinées à chaque image ; elles ne le sont plus (marge de 15 cm autour du champ pour les ombres et reflets proches du bord) ;
+- les habitants bousculaient l'enseigne JELLY de plusieurs centimètres par minute, ce qui la déformait et recalculait sa surface SDF (70 briques par image). Un habitant qui marche s'écarte désormais : au contact d'un corps qui ne s'écarte pas (lettre, joueur), lui seul recule. Le joueur garde le droit de pousser l'enseigne.
+
+#### Mesure de sortie
+
+Page du jeu, dix habitants dehors et le joueur, qualité Équilibrée, Mac de référence partagé (charge moyenne 9 à 20), temps CPU par image en millisecondes :
+
+| Cas | Image médiane / p95 | Physique | Peaux | Composition | Briques SDF recalculées |
+| --- | --- | --- | --- | --- | --- |
+| Départ, 3 habitants (studio) | 16,7 / 17,4 | 1,7 | 1,2 | 1,5 | 0 |
+| 10 habitants, avant les lots 3 et 4 | 50,1 / 100,1 | 12,4 | 1,6 | 2,4 | 196 |
+| 10 habitants, jeu, après le lot 4 | 16,7 / 18,2 | 2,0 | 1,9 | 2,0 | 0 |
+| 10 habitants, jeu, format téléphone émulé | 16,7 / 18,4 | 1,9 | 2,4 | 2,1 | 0 |
+
+Recettes : les 26 recettes (salon, ville, village) passent au premier essai, après mise à jour de `village-demo` pour dix habitants. La page du jeu n'ouvre plus l'aide de l'éditeur au premier lancement (fuite de la phase 0, masquée jusqu'ici par les recettes qui fermaient l'aide d'office).
+
+**Critères de sortie.**
+- Dix habitants dehors et le joueur sur le Mac de référence : tenu, l'image reste calée sur 60 images/s. Le p95 mesuré par intervalles de rafraîchissement est de 17,4 à 18,5 ms, pas ≤ 16,7 ms : à 60 Hz, le moindre retard d'un rafraîchissement compte double. Les recettes gardent leur seuil de 20 ms.
+- ≤ 33 ms sur un iPhone réel : **non mesuré**, à faire par le propriétaire avec le protocole ci-dessous. Le format téléphone émulé tourne sur le GPU du Mac et ne qualifie aucun téléphone.
+- Aucune différence de matière à moins de 1 m : la peau paramétrique était déjà celle des mascottes isolées ; avec la fusion coupée, l'union dure de la surface SDF dessinait les mêmes formes. Seul un contact franc entre deux gelées montre désormais deux surfaces au lieu d'une, sans lissage dans les deux cas.
+
+**Protocole iPhone.** Compiler et servir `dist/` en HTTPS sur le réseau local comme dans [le banc mobile](../docs/verification/mobile-banc-2026-10-16.md) (certificat compris), puis ouvrir `https://<adresse du Mac>:5274/apps/game/?diagnostics=1`. Un compteur en haut à droite affiche médiane, p95, nombre d'habitants dehors et qualité effective, sur les 180 dernières images. Relever trois cas, téléphone posé, après une minute de jeu chacun : 10 h en marchant sur la place, 10 h immobile près de la fontaine, et la nuit de fête si elle tombe (sinon 21 h). Si le p95 dépasse 33 ms, choisir la qualité Éco (quatre habitants) dans les réglages de l'éditeur, section Studio, sur la même adresse sans `apps/game/` : il partage le village avec le jeu. Refaire alors la mesure, et noter modèle, iOS et chauffe.
