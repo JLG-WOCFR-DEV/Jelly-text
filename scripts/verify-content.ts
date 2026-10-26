@@ -42,11 +42,16 @@ for(const id of DECOR_IDS)assert(RECIPE_DEFS[id],`meuble ${id} : pas de recette 
 
 const shapes=new Set<string>(MASCOT_SHAPES.map(s=>s.id)), flavors=new Set<string>(FLAVOR_ORDER), houses=new Set(TOWN.buildings.filter(b=>b.kind==="house").map(b=>b.id));
 assert(VILLAGER_DEFS.map(v=>v.id).join()===VILLAGER_IDS.join(),"villagers.json et VILLAGER_IDS diffèrent");
-assert(new Set(VILLAGER_DEFS.map(v=>v.house)).size===VILLAGER_DEFS.length,"deux habitants partagent une maison");
+// Eight houses for ten residents until the tiled island (phase 2): the town hall lodges the newcomers.
+const homed=VILLAGER_DEFS.filter(v=>v.house!=="hall");
+assert(new Set(homed.map(v=>v.house)).size===homed.length,"deux habitants partagent une maison");
+assert(VILLAGER_DEFS.length-homed.length<=2,"la mairie n'héberge que deux nouveaux venus");
+assert(new Set(VILLAGER_DEFS.map(v=>`${v.shape}:${v.flavor}`)).size===VILLAGER_DEFS.length,"deux habitants ont la même forme et le même parfum");
+assert(new Set(VILLAGER_DEFS.map(v=>v.personality)).size>=8,"moins de huit types de personnalité");
 for(const v of VILLAGER_DEFS){
   assert(shapes.has(v.shape),`${v.id} : forme ${v.shape} inconnue du moteur`);
   assert(flavors.has(v.flavor),`${v.id} : parfum ${v.flavor} inconnu`);
-  assert(houses.has(v.house),`${v.id} : maison ${v.house} absente du plan de ville`);
+  assert(houses.has(v.house)||v.house==="hall",`${v.id} : maison ${v.house} absente du plan de ville`);
   assert(items.has(v.likes),`${v.id} : aime ${v.likes}, objet inconnu`);
   assert(v.lines.length>=5&&v.lines.every(line=>line.trim()===line&&line.length>0),`${v.id} : répliques vides ou trop peu nombreuses`);
   assert(new Set(v.lines).size===v.lines.length,`${v.id} : réplique en double`);

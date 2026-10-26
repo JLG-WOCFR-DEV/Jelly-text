@@ -29,10 +29,12 @@ export function validateVillage(raw: unknown, now: Date): VillageState {
   if (!Array.isArray(v.pockets) || v.pockets.length > 20 || !v.pockets.every(p => p && id(p.item) && integer(p.quantity, 10) && p.quantity > 0)) throw new Error("Poches invalides.");
   if (!Array.isArray(v.pending??[]) || (v.pending??[]).length>200 || !(v.pending??[]).every(p=>p&&id(p.item)&&integer(p.quantity,10)&&p.quantity>0))throw new Error("Cadeaux en attente invalides.");
   const counts = (o: unknown, max: number): boolean => !!o && typeof o === "object" && !Array.isArray(o) && Object.entries(o).length <= 2000 && Object.entries(o).every(([k, n]) => id(k) && integer(n, max));
-  if (!counts(v.friendship, 5) || !VILLAGERS.every(r => integer(v.friendship[r.id], 5)) || !counts(v.requests, 1000) || !counts(v.daily ?? {}, 9999999)) throw new Error("Progression invalide.");
+  // A newcomer missing from an older save starts as a stranger, like in a fresh village.
+  const friendship = {...Object.fromEntries(VILLAGERS.map(r => [r.id, 0])), ...(counts(v.friendship, 5) ? v.friendship : {})} as Record<VillagerId, number>;
+  if (!counts(v.friendship, 5) || !VILLAGERS.every(r => integer(friendship[r.id], 5)) || !counts(v.requests, 1000) || !counts(v.daily ?? {}, 9999999)) throw new Error("Progression invalide.");
   if (!v.collection || typeof v.collection !== "object" || Array.isArray(v.collection) || !Object.entries(v.collection).every(([k, d]) => id(k) && validDay(d))) throw new Error("Collection invalide.");
   if (![v.recipes, v.collected ?? []].every(a => Array.isArray(a) && a.length <= 2000 && a.every(id))) throw new Error("Liste invalide.");
   if (!Array.isArray(v.mail) || v.mail.length > 60 || !v.mail.every(m => m && validDay(m.day) && typeof m.text === "string" && m.text.length <= 800 && typeof m.read === "boolean")) throw new Error("Courrier invalide.");
-  return structuredClone({version: 1, day: v.day, nuggets: v.nuggets, ambience:v.ambience, pockets: v.pockets, pending:v.pending??[], collection: v.collection, friendship: v.friendship,
+  return structuredClone({version: 1, day: v.day, nuggets: v.nuggets, ambience:v.ambience, pockets: v.pockets, pending:v.pending??[], collection: v.collection, friendship,
     requests: v.requests, recipes: [...new Set([...v.recipes,"rod","net","shovel"])], mail: v.mail, realTime: v.realTime, collected: v.collected ?? [], daily: v.daily ?? {}, lessReflex: v.lessReflex === true,herbarium:validateHerbarium(v.herbarium),frost:validateFrost(v.frost)});
 }

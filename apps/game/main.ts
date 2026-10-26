@@ -3,7 +3,7 @@
 import { startGame } from "../../src/runtime.ts";
 import type { SceneDocument } from "../../src/app/types.ts";
 import { readDraft } from "../../src/services/draft.ts";
-import { createVillageDocument } from "../../src/app/scene.ts";
+import { createVillageDocument, withAllResidents } from "../../src/app/scene.ts";
 
 const status = document.querySelector<HTMLElement>("#status");
 const viewport = document.querySelector<HTMLElement>("#viewport");
@@ -34,7 +34,7 @@ function fatal(error: Error): void {
 /** The draft is the village only when it still is one; another composition from the editor is left alone. */
 function villageDocument(): SceneDocument {
   const draft = readDraft();
-  return draft?.floor === "town" && draft.objects.some(object => object.villager) ? draft : createVillageDocument();
+  return draft?.floor === "town" && draft.objects.some(object => object.villager) ? withAllResidents(draft) : createVillageDocument();
 }
 
 async function launch(): Promise<void> {

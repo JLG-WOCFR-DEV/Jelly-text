@@ -6,8 +6,8 @@ import {outsideResidents} from '#sim/schedule.ts';
 import {setVillageDate} from './village-date-clock.mjs';
 await review('village-dialogue',async({browser,base,report,shot})=>{
  const doc=createVillageDocument();let day;
- for(let n=1;n<=31;n++){const d=`2026-10-${String(n).padStart(2,'0')}`,ids=outsideResidents(d,10,false);if(ids.includes('guimauve')&&ids.includes('reglisse')&&dailyPickups(d,doc).filter(p=>p.item==='berlingot').length>=3){day=d;break;}}
- assert(day,'day with both request residents');const date=new Date(`${day}T10:00:00+02:00`),g=doc.objects.find(o=>o.villager==='guimauve');doc.objects[0].position=[g.position[0],.22,g.position[2]+.08];
+ for(let n=0;n<365;n++){const t=new Date(Date.UTC(2026,9,1+n)),d=t.toISOString().slice(0,10),ids=outsideResidents(d,10,false);if(ids.includes('guimauve')&&ids.includes('reglisse')&&dailyPickups(d,doc).filter(p=>p.item==='berlingot').length>=3){day=d;break;}}
+ assert(day,'day with both request residents');const date=new Date(`${day}T10:00:00`),g=doc.objects.find(o=>o.villager==='guimauve');doc.objects[0].position=[g.position[0],.22,g.position[2]+.08];
  const page=await freshVillage(browser,base,report,{doc,date});await page.getByTestId('tool-explore').click();
  async function approach(id){const pose=JSON.parse((await state(page)).villagers).find(v=>v.id===id);assert(pose,`${id} is outside`);await moveVillagePlayer(page,pose.x,pose.z+.075);await page.getByTestId('village-target').filter({hasText:`Parler · ${id==='reglisse'?'Réglisse':'Guimauve'}`}).waitFor();await page.keyboard.press('e');}
  await approach('guimauve');await page.getByRole('button',{name:'Discuter',exact:true}).focus();await page.keyboard.press('Enter');assert((await page.getByTestId('village-panel').textContent()).includes('♥'),'friendship heart visible');await shot(page,'01-guimauve');await page.keyboard.press('Escape');

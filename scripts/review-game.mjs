@@ -39,6 +39,8 @@ await review('game',async({browser,base,report,shot})=>{
  await page.keyboard.press('Escape');await page.waitForTimeout(400);
  assert(!(await visible(page,'village-panel'))&&(await state(page)).tool==='explore','Escape closes the pockets and play resumes');
 
+ // One live WebGPU page at a time: a second village starting beside the first can starve on a loaded machine.
+ await page.close();
  const phone=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});phone.setDefaultTimeout(90000);phone.on('pageerror',e=>report.errors.push(String(e)));
  await installVillageDate(phone,date);await phone.goto(new URL('apps/game/',base).href);await ready(phone);
  await phone.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.tool==='explore');
