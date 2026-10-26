@@ -3,7 +3,7 @@
 import { startGame } from "../../src/runtime.ts";
 import type { SceneDocument } from "../../src/app/types.ts";
 import { readDraft } from "../../src/services/draft.ts";
-import { createVillageDocument } from "../../src/app/scene.ts";
+import { createVillageDocument, withAllResidents } from "../../src/app/scene.ts";
 
 const status = document.querySelector<HTMLElement>("#status");
 const viewport = document.querySelector<HTMLElement>("#viewport");
@@ -34,7 +34,7 @@ function fatal(error: Error): void {
 /** The draft is the village only when it still is one; another composition from the editor is left alone. */
 function villageDocument(): SceneDocument {
   const draft = readDraft();
-  return draft?.floor === "town" && draft.objects.some(object => object.villager) ? draft : createVillageDocument();
+  return draft?.floor === "town" && draft.objects.some(object => object.villager) ? withAllResidents(draft) : createVillageDocument();
 }
 
 async function launch(): Promise<void> {
@@ -52,5 +52,20 @@ async function launch(): Promise<void> {
     if (!cancelled && current === generation) fatal(error instanceof Error ? error : new Error(String(error)));
   }
 }
+
+/** With ?diagnostics=1, a small readout lets a phone report what the village costs it, without the editor's panel. */
+function mountMeasureReadout(): () => void {
+  if (new URLSearchParams(location.search).get("diagnostics") !== "1") return () => {};
+  const readout = document.createElement("output");
+  readout.className = "game-measure"; readout.dataset.testid = "game-measure";
+  document.body.append(readout);
+  const timer = setInterval(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>("canvas[data-engine]")?.dataset;
+    if (!canvas?.p95) return;
+    readout.textContent = `médiane ${canvas.median} ms · p95 ${canvas.p95} ms · ${canvas.villageOutside ?? 0} dehors · ${canvas.quality ?? ""}`;
+  }, 1000);
+  return () => { clearInterval(timer); readout.remove(); };
+}
+const unmountReadout = mountMeasureReadout();
 void launch();
-if (import.meta.hot) import.meta.hot.dispose(() => { cancelled = true; ++generation; stop?.(); });
+if (import.meta.hot) import.meta.hot.dispose(() => { cancelled = true; ++generation; stop?.(); unmountReadout(); });

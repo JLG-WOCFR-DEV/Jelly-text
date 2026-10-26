@@ -499,34 +499,37 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   cleanups.push(() => { clearInterval(cueTimer); stopCoachPreference(); window.removeEventListener("keydown", onAnyKey, true); coachBubble.dispose(); });
   shell.root.append(shareUi.element,announcer.element,explorePad.element,mascotSelection.element,colorMenu.element,coachBubble.element,videoPill);
 
-  let helpStorage: Pick<Storage, "getItem" | "setItem"> | null = null;
-  try {
-    if (typeof localStorage !== "undefined") {
-      localStorage.getItem(HELP_STORAGE_KEY);
-      helpStorage = localStorage;
+  // The game page has its own pad hints; the editor's gesture help never opens there.
+  if (options.profile !== "game") {
+    let helpStorage: Pick<Storage, "getItem" | "setItem"> | null = null;
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.getItem(HELP_STORAGE_KEY);
+        helpStorage = localStorage;
+      }
+    } catch {
+      helpStorage = null;
     }
-  } catch {
-    helpStorage = null;
+    helpUi = mountHelp({
+      storage: helpStorage,
+      laboratory: app.getCapabilities().availableEngines.includes("volumetric"),
+      developer,
+      onDeveloperToggle: on => {
+        if (!writeDevMode(browserDevStorage(), on)) return false;
+        (options.reload ?? (() => location.reload()))();
+        return true;
+      },
+    });
+    shell.root.append(helpUi.element);
+    helpUi.attach();
+    const helpButton = createIconButton("Aide", "help", () => {
+      toolbarUi.closeAdd();
+      helpUi?.open(helpButton);
+    }, reportError);
+    helpButton.dataset.testid = "open-help";
+    settings.parentElement?.insertBefore(helpButton, settings);
+    cleanups.push(() => { helpUi?.dispose(); });
   }
-  helpUi = mountHelp({
-    storage: helpStorage,
-    laboratory: app.getCapabilities().availableEngines.includes("volumetric"),
-    developer,
-    onDeveloperToggle: on => {
-      if (!writeDevMode(browserDevStorage(), on)) return false;
-      (options.reload ?? (() => location.reload()))();
-      return true;
-    },
-  });
-  shell.root.append(helpUi.element);
-  helpUi.attach();
-  const helpButton = createIconButton("Aide", "help", () => {
-    toolbarUi.closeAdd();
-    helpUi?.open(helpButton);
-  }, reportError);
-  helpButton.dataset.testid = "open-help";
-  settings.parentElement?.insertBefore(helpButton, settings);
-  cleanups.push(() => { helpUi?.dispose(); });
 
   announce = (text, kind) => { shell.setLocalMessage(text, kind); };
   capture.setAttribute("aria-describedby", `jelly-add-text-hint ${shell.status.id}`);

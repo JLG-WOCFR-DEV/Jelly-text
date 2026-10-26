@@ -2,7 +2,7 @@ import {dayKey, hash, villageHour} from "#sim/clock.ts";
 import {initialVillage, validateVillage} from "#sim/store.ts";
 import {memoryBackend, VillageStore, type SaveBackend} from "#save/store.ts";
 import {decodeSave, encodeSave, LEGACY_VILLAGE_KEY, SAVE_FORMAT, SAVE_VERSION} from "#save/envelope.ts";
-import {createVillageDocument, encodeScene, decodeScene} from "../src/app/scene.ts";
+import {createVillageDocument, encodeScene, decodeScene, withAllResidents} from "../src/app/scene.ts";
 let assertions=0;
 function assert(value: unknown, message: string) {assertions++; if(!value)throw new Error(message);}
 let now=new Date(2026,9,22,4,59);
@@ -58,10 +58,21 @@ assert(target.snapshot.nuggets===400&&JSON.parse(target.exportText()).modules.ga
 for(const bad of ["{oops",JSON.stringify({format:"other"}),newerText]){let refused=false;try{target.importText(bad);}catch{refused=true;}assert(refused&&target.snapshot.nuggets===400,"a damaged or newer file leaves the village unchanged");}
 
 const doc=createVillageDocument(), before=encodeScene(doc);
-assert(doc.objects.filter(o=>o.villager).length===6&&doc.objects[0]!.mascotShape==="ghost"&&doc.objects[0]!.flavor==="blueberry","six residents and blueberry ghost");
-assert(decodeScene(before).objects.filter(o=>o.villager).length===6,"resident identities survive encoding");
+assert(doc.objects.filter(o=>o.villager).length===10&&doc.objects[0]!.mascotShape==="ghost"&&doc.objects[0]!.flavor==="blueberry","ten residents and blueberry ghost");
+assert(decodeScene(before).objects.filter(o=>o.villager).length===10,"resident identities survive encoding");
 assert(villageHour(doc.light.hour,true,true,new Date(2026,9,22,10,30))===10.5,"real clock resolves to the minute");
 assert(villageHour(23,true,false,now)===23&&encodeScene(doc)===before,"exports retain authored light without mutation");
 assert(!JSON.stringify(initialVillage(now)).includes('position'),"save owns no scene positions");
+// Phase 1: four newcomers. A save and a village from the six-resident days keep everything and gain them.
+const sixResidents=["guimauve","reglisse","praline","berlingot","caramel","dragee"];
+const oldSave={...initialVillage(now),friendship:{guimauve:4,reglisse:2,praline:0,berlingot:5,caramel:1,dragee:3}};
+const grown=validateVillage(JSON.parse(JSON.stringify(oldSave)),now);
+assert(grown.friendship.guimauve===4&&grown.friendship.berlingot===5&&grown.friendship.nougat===0&&grown.friendship.chouquette===0,"older save keeps its friendships, newcomers start at zero");
+const oldVillage=createVillageDocument();oldVillage.objects=oldVillage.objects.filter(o=>!o.villager||sixResidents.includes(o.villager));
+oldVillage.objects.find(o=>o.villager==="guimauve")!.position=[.1,.2,.3];
+const welcomed=withAllResidents(oldVillage);
+assert(welcomed.objects.filter(o=>o.villager).length===10&&JSON.stringify(welcomed.objects.find(o=>o.villager==="guimauve")!.position)==="[0.1,0.2,0.3]","older village gains the four newcomers and keeps its residents where they were");
+assert(withAllResidents(welcomed)===welcomed&&withAllResidents(createVillageDocument()).objects.length===createVillageDocument().objects.length,"a complete village is left alone");
+assert(new Set(createVillageDocument().objects.map(o=>o.id)).size===createVillageDocument().objects.length,"resident ids stay unique");
 for(const s of [store,reload,blocked,corrupt,none,migrated,second,stale,guarded,keeper,target])await s.dispose();
 console.log(`verify-village-store: ${assertions} assertions passed`);

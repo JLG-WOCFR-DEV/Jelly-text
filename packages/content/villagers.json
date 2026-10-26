@@ -94,5 +94,69 @@
       "Les lucioles connaissent-elles nos noms ?",
       "Viens, on regarde derrière cet arbre."
     ]
+  },
+  {
+    "id": "nougat",
+    "name": "Nougat",
+    "shape": "bunny",
+    "flavor": "tofu",
+    "house": "house-3",
+    "personality": "chic",
+    "likes": "firefly",
+    "lines": [
+      "Une gelée bien tenue, c’est tout un art.",
+      "J’ai lustré mes oreilles ce matin.",
+      "Les lucioles ont un goût exquis pour la décoration.",
+      "On reconnaît un village à ses bancs.",
+      "Ne marche pas trop vite, on te regarde."
+    ]
+  },
+  {
+    "id": "pastille",
+    "name": "Pastille",
+    "shape": "star",
+    "flavor": "lime",
+    "house": "house-4",
+    "personality": "grande sœur",
+    "likes": "lost-lollipop",
+    "lines": [
+      "Si quelqu’un t’embête, tu viens me voir.",
+      "Tu as mangé quelque chose ce matin ?",
+      "J’ai retrouvé une sucette dans la rivière, comme d’habitude.",
+      "Les nouveaux, je les ai à l’œil.",
+      "Allez, on se bouge, la journée n’attend pas."
+    ]
+  },
+  {
+    "id": "calisson",
+    "name": "Calisson",
+    "shape": "mochi",
+    "flavor": "lemon",
+    "house": "hall",
+    "personality": "grognon",
+    "likes": "biscuit-leaf",
+    "lines": [
+      "La mairie, ça grince la nuit.",
+      "Je ne suis pas d’humeur, mais reste un peu.",
+      "Une maison à moi, ça viendra. Un jour.",
+      "Les feuilles de biscuit, c’est le seul bon souvenir de l’automne.",
+      "Hmpf. Bonjour quand même."
+    ]
+  },
+  {
+    "id": "chouquette",
+    "name": "Chouquette",
+    "shape": "ghost",
+    "flavor": "cassis",
+    "house": "hall",
+    "personality": "sportive",
+    "likes": "sugar",
+    "lines": [
+      "Trois tours de la place avant le goûter !",
+      "Je dors à la mairie, mais je cours partout.",
+      "Le sucre, c’est mon carburant.",
+      "Tu sautes plus haut qu’hier, je l’ai vu.",
+      "On fait la course jusqu’au pont ?"
+    ]
   }
 ]

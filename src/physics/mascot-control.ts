@@ -1,7 +1,7 @@
 import { applyWalk, EXPLORE_JUMP, EXPLORE_RUN, EXPLORE_SPEED, faceYaw, lerpAngle } from "../explore.ts";
 import { PHYS } from "../constants.ts";
 import { bodyHalfHeight } from "../sdf/field.ts";
-import { bodyFootprint, solidSide } from "./solid-contact.ts";
+import { bodyFootprint, maxBodyFootprint, solidSide } from "./solid-contact.ts";
 import { heightOnSolid, type SolidBody } from "./solids.ts";
 import { BASIN, basinFootprint, basinRadius, inBasin } from "./water.ts";
 import type { JellyBody } from "./world.ts";
@@ -65,11 +65,14 @@ export function stepMascotControl(body: JellyBody, solids: readonly SolidBody[],
   const sample = body.toSample(), half = bodyHalfHeight(sample);
   let contact: (ClimbContact & { top: number; distance: number; extent: number; wall: boolean }) | null = null;
   if (!swimming && body.config.adhesion > .05 && body.climbCooldown === 0) {
+    // A solid beyond the widest footprint cannot be in reach: skip its shape search.
+    const widest = maxBodyFootprint(sample);
     for (const solid of solids) {
       if (solid.kind === "ramp" || solid.surface === "furniture") continue;
       const top = solid.py + solid.hy;
       if (body.py - half >= top + .002 || body.py + half <= solid.py - solid.hy) continue;
       const side = solidSide(solid, body.px, body.pz);
+      if (side.distance > widest + REACH) continue;
       const extent = bodyFootprint(sample, side.nx, side.nz);
       if (side.distance > extent + REACH || side.distance < -REACH) continue;
       const held = body.climbing?.id === solid.id;

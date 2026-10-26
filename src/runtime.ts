@@ -40,7 +40,7 @@ import {HERBARIUM_TEA,type HerbariumLeaf} from "#world/herbarium-placement.ts";
 import {HerbariumPlacementClient} from "./services/herbarium-placement-client.ts";
 import {FROST_SITES,frostWalkAvailable,observeFrost,frostRitual,receiveFrostGift,frostHint,isFrostSite,type FrostSiteId,type FrostRitual} from "#sim/frost.ts";
 import {FrostWalk} from "./graphics/frost-walk.ts";
-import {outsideResidents} from "#sim/schedule.ts";
+import {outsideResidents,residentBudget} from "#sim/schedule.ts";
 import {VillageDriver,villageAuthoringPositions} from "./runtime/village-driver.ts";
 import {VILLAGERS,type VillagerId} from "#sim/residents.ts";
 import {nextLine,talk,acceptRequest,offer,dailyRequests,dailyMail} from "#sim/lines.ts";
@@ -73,6 +73,7 @@ import { createComparisonClip } from "./services/app-scenarios.ts";
 import { verifyGpuField } from "./diagnostics/gpu-checks.ts";
 import { CAMERA } from "./constants.ts";
 import { bodyHalfHeight } from "./sdf/field.ts";
+import type { Bounds } from "./sdf/bricks.ts";
 import { MascotFaces } from "./graphics/mascot.ts";
 import { MascotBubbles } from "./graphics/bubbles.ts";
 import { FreeBubbles } from "./graphics/free-bubbles.ts";
@@ -170,6 +171,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const welcomes=new Map<number,{kind:Welcome;start:number}>();
   const reader=new SceneReader();
   const readingPoint=new THREE.Vector3();
+  /** Margin around the view, in metres, so shadows and reflections near the edge keep their resident. */
+  const VIEW_MARGIN=.15,viewFrustum=new THREE.Frustum(),viewMatrix=new THREE.Matrix4(),viewBox=new THREE.Box3();
   let cueTime=0,cueDt=0,lastMemorySave=-5;
   let evening=isEvening(new Date());
   let videoCapturing=false;
@@ -465,12 +468,13 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const lastVillageWalk=new Map<number,number>();
   const villageProjection = (doc: Readonly<SceneDocument>): Readonly<SceneDocument> => {
     if(doc.floor!=="town"||!doc.objects.some(o=>o.villager))return doc;
-    const s=villageSnapshot,eco=resolvedQuality(doc.quality,quality.getSettings())==="eco";
+    // The population follows the chosen quality only: Auto adapting to a load spike must not make residents vanish mid-walk.
+    const s=villageSnapshot,eco=doc.quality==="eco";
     const hour=villageHour(doc.light.hour,s.realTime,liveCompanion(),new Date())??15;
     const wanted=liveCompanion()&&!villageSuspended?outsideResidents(s.day,hour,eco):[];
     const controlled=input.mode==="explore"?explorer.objectId():null;
     const residents=doc.objects.filter(o=>o.villager),first=residents.find(o=>o.id===controlled);
-    const admitted=new Set([...(first?[first]:[]),...residents.filter(o=>o.id!==controlled&&wanted.includes(o.villager!))].slice(0,eco?2:3).map(o=>o.id));
+    const admitted=new Set([...(first?[first]:[]),...residents.filter(o=>o.id!==controlled&&wanted.includes(o.villager!))].slice(0,residentBudget(eco)).map(o=>o.id));
     return {...doc,objects:doc.objects.filter(o=>!o.villager||admitted.has(o.id))};
   };
   const syncVillagePresence=()=>{
@@ -631,7 +635,13 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       const style=moods.breath(id),body=raw.find(body=>body.id===id);
       return style&&body?{...style,lean:readingLean(readingAttention(id),body)}:style;
     };
-    host.hybrid?.surface.setPresentation(simTime,reduced,{breath,tint:id=>moods.look(id)?.tint});
+    // In the village, residents beyond the camera's view (with a margin for shadows and reflections) are not skinned.
+    let view:((bounds:Bounds)=>boolean)|undefined;
+    if(inVillage){
+      camera.updateMatrixWorld();viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);viewFrustum.setFromProjectionMatrix(viewMatrix,camera.coordinateSystem);
+      view=b=>{viewBox.min.set(b.min[0]-VIEW_MARGIN,b.min[1]-VIEW_MARGIN,b.min[2]-VIEW_MARGIN);viewBox.max.set(b.max[0]+VIEW_MARGIN,b.max[1]+VIEW_MARGIN,b.max[2]+VIEW_MARGIN);return viewFrustum.intersectsBox(viewBox);};
+    }
+    host.hybrid?.surface.setPresentation(simTime,reduced,{breath,tint:id=>moods.look(id)?.tint,view});
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
     const isolated=host.hybrid?.surface.isolatedMascots;
     const samples=breathingSamples(host.samples(),simTime,reduced,id=>!!isolated?.has(id),breath);

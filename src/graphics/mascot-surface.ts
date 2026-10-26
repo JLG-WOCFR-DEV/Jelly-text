@@ -53,8 +53,9 @@ export class MascotSurfaces {
     return skin;
   }
 
-  /** `tintOf` multiplies the gel pigment per body: the mood worn by the material. */
-  update(bodies: readonly BodySample[], tintOf?: (id: number) => readonly [number, number, number] | undefined): boolean {
+  /** `tintOf` multiplies the gel pigment per body: the mood worn by the material.
+   * A skin `inView` rejects is hidden and left as it was; it catches up when it comes back. */
+  update(bodies: readonly BodySample[], tintOf?: (id: number) => readonly [number, number, number] | undefined, inView?: (body: BodySample) => boolean): boolean {
     let changed = false;
     const live = new Set(bodies.filter(b => b.mascot && b.slurp < .98).map(b => b.id));
     for (const [id, skin] of this.skins) if (!live.has(id)) {
@@ -66,6 +67,9 @@ export class MascotSurfaces {
       let skin = this.skins.get(body.id);
       if (skin && skin.shape !== shape) { skin.mesh.removeFromParent(); skin.mesh.geometry.dispose(); this.skins.delete(body.id); skin = undefined; }
       skin ??= this.create(body.id, shape);
+      const shown = inView?.(body) ?? true;
+      if (skin.mesh.visible !== shown) { skin.mesh.visible = shown; changed = true; }
+      if (!shown) continue;
       // The cage is non-affine; translation, yaw and squash are affine. Cache
       // the costly cage evaluation and local normals across ordinary rebounds.
       // Compare values: physics mutates cage displacements in place.

@@ -85,16 +85,26 @@ export function parseText(raw: unknown): { text: string; unsupported: string[] }
 export function createVillageDocument(): SceneDocument {
   const doc = createWelcomeDocument(); doc.name = "Mon village bonbon"; doc.fusionMode = "off";
   doc.objects[0]!.flavor = "blueberry";
+  const lodged = VILLAGERS.filter(v => v.house === "hall");
   for (const resident of VILLAGERS) {
     const house = TOWN.buildings.find(b => b.id === resident.house)!;
     const gate = TOWN.fences.find(f => f.house === resident.house);
+    // Newcomers lodged at the town hall wait side by side at its door, clear of the mailbox.
+    const x = resident.house === "hall" ? house.x - .03 + lodged.indexOf(resident) * .07 : gate?.gateX ?? house.x;
     doc.objects.push({...clone(doc.objects[0]!), id: `villager-${resident.id}`, companionId: `village-${resident.id}`, villager: resident.id,
       mascotShape: resident.shape, flavor: resident.flavor,
-      position: [(gate?.gateX ?? house.x) * TOWN_SCALE, TOWN.base.top * TOWN_SCALE + .045, (house.z + house.d / 2 + .036) * TOWN_SCALE]});
+      position: [x * TOWN_SCALE, TOWN.base.top * TOWN_SCALE + .045, (house.z + house.d / 2 + .036) * TOWN_SCALE]});
   }
   const hall=TOWN.buildings.find(b=>b.id==="hall")!;
   doc.objects.push({...clone(doc.objects[0]!),id:"village-mailbox",mascot:undefined,mascotShape:undefined,companionId:undefined,prop:"post",geometry:{...doc.objects[0]!.geometry,size:.55},position:[(hall.x-.12)*TOWN_SCALE,TOWN.base.top*TOWN_SCALE+.033,(hall.z+hall.d/2+.08)*TOWN_SCALE]});
   return doc;
+}
+
+/** A village saved before newcomers arrived gains them at their doorstep; everything else is kept. */
+export function withAllResidents(doc: SceneDocument): SceneDocument {
+  if (doc.floor !== "town" || !doc.objects.some(o => o.villager)) return doc;
+  const missing = createVillageDocument().objects.filter(o => o.villager && !doc.objects.some(p => p.villager === o.villager || p.id === o.id));
+  return missing.length ? {...doc, objects: [...doc.objects, ...missing]} : doc;
 }
 
 export function allocateObjectId(document: SceneDocument): string {
