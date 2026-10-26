@@ -9,6 +9,8 @@ import { daylight, type Daylight } from "./daylight.ts";
 import { TownNight, TOWN_NIGHT_PALETTE, townLampTint } from "./town-night.ts";
 import { TOWN_ART } from "../physics/town-art.ts";
 import { trimTownLegacy, prepareTownArt, lightTownArt, type TownArtLight } from "./town-art.ts";
+import { IslandLand } from "./island-land.ts";
+import { townIsland } from "#world/island.ts";
 
 /** Baked irradiance is stored at half scale (scripts/bake-town.py); this restores it and sets its weight against the live lights. */
 const LIGHTMAP_GAIN = 2 * 1.1;
@@ -28,6 +30,7 @@ export class TownLand {
   private readonly detailLights: TownArtLight[] = [];
   private loading: Promise<void> | null = null;
   private readonly flowTime = floatUniform();
+  private readonly island = new IslandLand(townIsland(), this.flowTime);
   private readonly owned: THREE.Mesh[] = [];
   private readonly droplets: THREE.InstancedMesh;
   private readonly matrix = new THREE.Matrix4();
@@ -71,6 +74,8 @@ export class TownLand {
     // Everything below is authored in plan units (like the Blender model); the group makes it playable size.
     this.group.name = "jelly-town"; this.group.visible = false; this.group.scale.setScalar(TOWN_SCALE);
     this.group.add(this.atmosphere.group);
+    // Plan 019, phase 2: the town is the central district of an island, drawn in world metres.
+    this.island.group.scale.setScalar(1 / TOWN_SCALE); this.group.add(this.island.group);
     const plan = positionWorld.div(TOWN_SCALE);
     const { river, fountain, base } = TOWN;
     // The continuous shader lets all three unchanged reaches share one draw call.
@@ -214,7 +219,7 @@ export class TownLand {
     if (this.disposed) return;
     this.disposed = true;
     probeField.setActive(false);
-    this.atmosphere.dispose();
+    this.atmosphere.dispose(); this.island.dispose();
     this.decor?.dispose(); this.details?.dispose(); this.lightmap?.dispose(); this.nightLightmap?.dispose();
     this.detailLights.length = 0;
     for (const mesh of this.owned) { mesh.geometry.dispose(); for (const m of [mesh.material].flat()) m.dispose(); }

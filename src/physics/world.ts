@@ -52,6 +52,7 @@ export type WaterRegion =
   | { kind: "reach"; x0: number; x1: number; z0: number; z1: number; level: number; fx: number; fz: number }
   | { kind: "pool"; x: number; z: number; radius: number; level: number };
 const RIVER_DRAG = 1.6;
+const NO_SOLIDS: readonly SolidBody[] = [];
 /** A part grafted within this angle of the face slides to the nearest side, never covering it. */
 export const FACE_CLEAR = 55 * Math.PI / 180;
 const SIDE_SEAT = 72 * Math.PI / 180, SEAT_RATE = 8;
@@ -221,6 +222,24 @@ export class JellyWorld {
   private topologyTime = 0;
   private contactCache = new Map<string,{ signature: string; contact: SurfaceContact }>();
   solids: SolidBody[] = [];
+  /** Solids bucketed on a 25 cm grid, padded by a hop's reach, rebuilt whenever `solids` is replaced. */
+  private solidCells: { source: SolidBody[]; count: number; cells: Map<string, SolidBody[]> } | null = null;
+  /** Solids that can touch, support or be climbed by a body at (x, z) this step, in their original order. */
+  solidsNear(x: number, z: number): readonly SolidBody[] {
+    const size = .25, pad = .2;
+    if (this.solidCells?.source !== this.solids || this.solidCells.count !== this.solids.length) {
+      const cells = new Map<string, SolidBody[]>();
+      for (const solid of this.solids) {
+        for (let i = Math.floor((solid.px - solid.hx - pad) / size); i <= Math.floor((solid.px + solid.hx + pad) / size); i++)
+          for (let j = Math.floor((solid.pz - solid.hz - pad) / size); j <= Math.floor((solid.pz + solid.hz + pad) / size); j++) {
+            const key = `${i},${j}`, list = cells.get(key);
+            if (list) list.push(solid); else cells.set(key, [solid]);
+          }
+      }
+      this.solidCells = { source: this.solids, count: this.solids.length, cells };
+    }
+    return this.solidCells.cells.get(`${Math.floor(x / size)},${Math.floor(z / size)}`) ?? NO_SOLIDS;
+  }
   basin = false;
   water: WaterField | null = null;
   waveMachine = new WaveMachine();
@@ -489,7 +508,7 @@ export class JellyWorld {
     const half = bodyHalfHeight(body.toSample());
     if (body.py - half <= (this.basin ? basinFloor(body.px, body.pz) : PHYS.floor) + 0.004) return true;
     if (this.basin && Math.abs(body.py - half - BASIN.rim) < .006 && overCoping(body.px, body.pz, basinFootprint(body.toSample()))) return true;
-    for (const solid of this.solids) {
+    for (const solid of this.solidsNear(body.px, body.pz)) {
       const top = heightOnSolid(solid, body.px, body.pz);
       if (top !== null && Math.abs(body.py - half - top) < 0.006) return true;
     }
@@ -573,7 +592,7 @@ export class JellyWorld {
       // A grafted part moves with its mascot (below), unless a hand is pulling it off.
       if (carried.has(body.id) && !(grab && grab.bodyId === body.id)) { this.integrateSquash(body, dt, reduced); continue; }
       const poked = !!touch && touch.bodyId === body.id && !(grab && grab.bodyId === body.id);
-      if (body.control) stepMascotControl(body, this.solids, this.grounded(body), this.swimming(body), dt, this.basin);
+      if (body.control) stepMascotControl(body, this.solidsNear(body.px, body.pz), this.grounded(body), this.swimming(body), dt, this.basin);
       // A finger poke has to wake a sleeper, otherwise the cage never leans and never relaxes.
       // No poke keeps the previous sleep skip.
       if (body.asleep && !(grab && grab.bodyId === body.id)) {
@@ -602,7 +621,7 @@ export class JellyWorld {
       if (this.basin) resolveBasin(body, previousX, previousZ, previousBottom);
       this.floorContact(body, dt);
       const beforeVy = body.vy;
-      for (const solid of this.solids) {
+      for (const solid of this.solidsNear(body.px, body.pz)) {
         if (resolveSolid(body, bodyHalfHeight(body.toSample()), solid,previousBottom) && beforeVy < -.035 && body.impactAge > 0.04) {
           body.squashV += -beforeVy * 3.4;
           body.impactAge = 0;
@@ -625,7 +644,7 @@ export class JellyWorld {
         point: [body.grabLocalX,body.grabLocalY,body.grabLocalZ],
         displacement: [body.grabDispX,body.grabDispY,body.grabDispZ],
       } : poked && touch ? { point: touch.point, displacement: touch.displacement } : undefined);
-      updateSolidContacts(body,this.solids,dt,reduced);
+      updateSolidContacts(body,this.solidsNear(body.px, body.pz),dt,reduced);
       this.sleepCheck(body, grab);
     }
 
@@ -662,7 +681,7 @@ export class JellyWorld {
     guest.yaw = host.yaw + graft.yaw;
     guest.asleep = host.asleep; guest.sleepTimer = host.sleepTimer;
     // One rigid creature: a wall or a sofa pushing the part pushes the mascot just as much.
-    updateSolidContacts(guest, this.solids, dt, reduced);
+    updateSolidContacts(guest, this.solidsNear(guest.px, guest.pz), dt, reduced);
     const dx = guest.px - x, dz = guest.pz - z, push = Math.hypot(dx, dz);
     if (push > 1e-7) {
       host.px += dx; host.pz += dz;

@@ -1,5 +1,5 @@
 // Plan 019, phase 2, lot 1: the island grid around the baked town.
-import {CHUNK,TILE,chunks,generateIsland,groundAt,inside,isLand,levelAt,reachableLand,tileCenter,tileOf,type Island} from "#world/island.ts";
+import {CHUNK,LEVEL_TOP,TILE,chunks,generateIsland,groundAt,inside,isLand,islandRivers,landBlocks,levelAt,reachableLand,seaRects,tileCenter,tileOf,type Island} from "#world/island.ts";
 import {TOWN,TOWN_SCALE as K} from "../src/physics/town-layout.ts";
 let assertions=0;
 function assert(value:unknown,message:string){assertions++;if(!value)throw new Error(message);}
@@ -52,6 +52,21 @@ for(const c of chunks(island)){assert(c.i1-c.i0<=CHUNK&&c.j1-c.j0<=CHUNK,"a chun
 assert(covered.every(n=>n===1),"every tile is in exactly one chunk");
 each((i,j)=>{const c=tileCenter(island,i,j),t=tileOf(island,c.x,c.z);assert(t?.i===i&&t.j===j,"a tile's centre maps back to it");});
 assert(tileOf(island,island.x0-.01,0)===null&&!inside(island,-1,0)&&groundAt(island,-1,0)==="sea","outside the grid is open sea");
+
+// Land blocks: every land tile under exactly one block at its level, none over the town, a river or another block.
+const blocks=landBlocks(island),rivers=islandRivers(island),seas=seaRects(island);
+const within=(r:{x0:number;x1:number;z0:number;z1:number},x:number,z:number)=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1;
+const overlap=(a:{x0:number;x1:number;z0:number;z1:number},b:typeof a)=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>1e-9&&Math.min(a.z1,b.z1)-Math.max(a.z0,b.z0)>1e-9;
+each((i,j)=>{const g=groundAt(island,i,j),c=tileCenter(island,i,j),over=blocks.filter(b=>within(b,c.x,c.z));
+  if(isLand(g))assert(over.length===1&&over[0]!.ground===g&&over[0]!.top===LEVEL_TOP[levelAt(island,i,j)],`tile ${i},${j}: one block of its ground at its level`);
+  else assert(over.length===0,`tile ${i},${j}: no land block over ${g}`);
+  assert(seas.filter(r=>within(r,c.x,c.z)).length===(g==="sea"?1:0),`tile ${i},${j}: open sea exactly over the sea`);});
+blocks.forEach((a,n)=>{for(const b of blocks.slice(n+1))assert(!overlap(a,b),"land blocks never overlap");
+  for(const r of rivers)assert(!overlap(a,r),"land blocks stop at the river banks");
+  assert(!overlap(a,{x0:island.x0+i0*TILE,x1:island.x0+i1*TILE,z0:island.z0+j0*TILE,z1:island.z0+j1*TILE}),"land blocks leave the town to its model");});
+for(const r of rivers){const banks=blocks.filter(b=>b.z0<r.z1-1e-9&&b.z1>r.z0+1e-9);
+  assert(banks.some(b=>Math.abs(b.x1-r.x0)<1e-9)&&banks.some(b=>Math.abs(b.x0-r.x1)<1e-9),"both banks of each island river meet its channel exactly");}
+assert(blocks.length<=120&&seas.length<=60,`the island stays a few dozen solids (${blocks.length} blocks, ${seas.length} sea rectangles)`);
 
 const counts=(island:Island)=>{const c:Record<string,number>={};each((i,j)=>{const g=groundAt(island,i,j);c[g]=(c[g]??0)+1;});return c;};
 console.log(`verify-island: ${assertions} assertions passed`,JSON.stringify({tiles:counts(island),landSquareMetres:+(land*TILE*TILE).toFixed(1),towns:+(land*TILE*TILE/townArea).toFixed(2),plateau}));

@@ -74,7 +74,8 @@ const still = walk([f.x + .075, f.z + .02], idle, 2);
 assert(Math.hypot(still.trace.at(-1)!.x - still.trace[60]!.x, still.trace.at(-1)!.z - still.trace[60]!.z) < .01, "the fountain's water is still");
 // Five gardens: actual collision spans and visible picket caps leave a 7 cm door corridor.
 const townSupports = townPlanSolids();
-assert(sceneSolids(doc).length === townSupports.length, "the playable town has every planned support");
+assert(sceneSolids(doc).filter(s => s.id.startsWith("town:")).length === townSupports.length, "the playable town has every planned support");
+assert(sceneSolids(doc).every(s => s.id.startsWith("town:") || s.id.startsWith("island:")), "the town scene adds only the island around it");
 assert(TOWN.fences.length === 5 && TOWN.lamps.length === 4 && TOWN.baskets.length === 3, "five gardens, four lamps and three baskets come from the shared plan");
 TOWN.fences.forEach((f, i) => {
   const b = TOWN.buildings.find(b => b.id === f.house)!;

@@ -2,6 +2,8 @@
 // the origin). The baked town stays the central district; everything around it is tiles.
 import {hash} from "#sim/clock.ts";
 import {TOWN,TOWN_SCALE as K,type Rect} from "../../src/physics/town-layout.ts";
+import type {SolidBody} from "../../src/physics/solids.ts";
+import type {WaterRegion} from "../../src/physics/world.ts";
 
 /** One tile is one furniture slot, about a mascot wide. The town's base spans exactly 28 × 20 tiles. */
 export const TILE=.09;
@@ -104,4 +106,93 @@ export function reachableLand(island:Island):Set<number>{
     for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]] as const){const a=i+di,b=j+dj;if(!inside(island,a,b))continue;const m=index(island,a,b);if(seen.has(m))continue;
       const g=groundAt(island,a,b);if(g!=="town"&&!isLand(g))continue;seen.add(m);queue.push(m);}}
   return seen;
+}
+
+/** A block of land outside the town: its top and its ground; its sides are cliffs or shores. */
+export type LandBlock=Rect&{top:number;ground:"sand"|"grass";level:Level};
+
+/** Greedy merge of tiles sharing a key into rectangles, row runs first, then equal runs stacked. */
+function mergeTiles<T extends string>(island:Island,key:(i:number,j:number)=>T|null):{key:T;i0:number;i1:number;j0:number;j1:number}[]{
+  const open=new Map<string,{key:T;i0:number;i1:number;j0:number;j1:number}>(),done:{key:T;i0:number;i1:number;j0:number;j1:number}[]=[];
+  for(let j=0;j<island.depth;j++){
+    const runs:{key:T;i0:number;i1:number}[]=[];
+    for(let i=0;i<island.width;i++){const k=key(i,j);if(k===null)continue;const last=runs.at(-1);if(last&&last.key===k&&last.i1===i)last.i1=i+1;else runs.push({key:k,i0:i,i1:i+1});}
+    const next=new Map<string,{key:T;i0:number;i1:number;j0:number;j1:number}>();
+    for(const run of runs){const id=`${run.key}:${run.i0}:${run.i1}`,rect=open.get(id);if(rect){rect.j1=j+1;next.set(id,rect);open.delete(id);}else next.set(id,{...run,j0:j,j1:j+1});}
+    done.push(...open.values());open.clear();for(const [id,rect] of next)open.set(id,rect);
+  }
+  return [...done,...open.values()];
+}
+
+/** River reaches outside the town, cut where their channel meets the sea. */
+export function islandRivers(island:Island):IslandRiver[]{
+  return island.rivers.map(r=>{
+    const column=Math.floor(((r.x0+r.x1)/2-island.x0)/TILE);let j0=island.depth,j1=0;
+    for(let j=0;j<island.depth;j++)if(groundAt(island,column,j)==="river"){j0=Math.min(j0,j);j1=Math.max(j1,j+1);}
+    return {...r,z0:Math.max(r.z0,island.z0+j0*TILE),z1:Math.min(r.z1,island.z0+j1*TILE)};
+  });
+}
+
+/**
+ * Land outside the town as blocks rising from the sea bed. Tiles are merged, then cut exactly
+ * along the river banks so the channel continues the town's reaches without a step.
+ */
+export function landBlocks(island:Island):LandBlock[]{
+  const rivers=islandRivers(island);
+  const merged=mergeTiles(island,(i,j)=>{const g=groundAt(island,i,j);return g==="sand"||g==="grass"?`${g}:${levelAt(island,i,j)}` as const:null;});
+  const blocks:LandBlock[]=[];
+  for(const m of merged){
+    const [ground,level]=m.key.split(":") as ["sand"|"grass",string];
+    let pieces:Rect[]=[{x0:island.x0+m.i0*TILE,x1:island.x0+m.i1*TILE,z0:island.z0+m.j0*TILE,z1:island.z0+m.j1*TILE}];
+    for(const r of rivers)pieces=pieces.flatMap(p=>{
+      if(p.x1<=r.x0||p.x0>=r.x1||p.z1<=r.z0||p.z0>=r.z1)return [p];
+      const out:Rect[]=[];if(p.x0<r.x0)out.push({...p,x1:r.x0});if(p.x1>r.x1)out.push({...p,x0:r.x1});
+      if(p.z0<r.z0)out.push({x0:Math.max(p.x0,r.x0),x1:Math.min(p.x1,r.x1),z0:p.z0,z1:r.z0});
+      if(p.z1>r.z1)out.push({x0:Math.max(p.x0,r.x0),x1:Math.min(p.x1,r.x1),z0:r.z1,z1:p.z1});
+      return out;
+    });
+    const l=Number(level) as Level;
+    for(const p of pieces)if(p.x1-p.x0>1e-9&&p.z1-p.z0>1e-9)blocks.push({...p,top:LEVEL_TOP[l],ground,level:l});
+  }
+  // A river tile straddling a bank leaves a strip between the bank and its land neighbour: that strip is the neighbour's land.
+  const strips:LandBlock[]=[];
+  for(let j=0;j<island.depth;j++)for(let i=0;i<island.width;i++){
+    if(groundAt(island,i,j)!=="river")continue;
+    const x0=island.x0+i*TILE,x1=x0+TILE,z0=island.z0+j*TILE,z1=z0+TILE,r=rivers.find(r=>x1>r.x0&&x0<r.x1&&z1>r.z0&&z0<r.z1);if(!r)continue;
+    for(const [side,a,b] of [[i-1,x0,r.x0],[i+1,r.x1,x1]] as const){
+      const g=groundAt(island,side,j);if(b-a<=1e-9||(g!=="sand"&&g!=="grass"))continue;
+      const l=levelAt(island,side,j),last=strips.find(s=>s.x0===a&&s.x1===b&&s.ground===g&&s.level===l&&Math.abs(s.z1-z0)<1e-9);
+      if(last)last.z1=z1;else strips.push({x0:a,x1:b,z0,z1,top:LEVEL_TOP[l],ground:g,level:l});
+    }
+  }
+  return [...blocks,...strips];
+}
+
+/** Open sea as rectangles over sea tiles only, so no land ever reads as water. */
+export function seaRects(island:Island):Rect[]{
+  return mergeTiles(island,(i,j)=>groundAt(island,i,j)==="sea"?"sea":null).map(m=>({x0:island.x0+m.i0*TILE,x1:island.x0+m.i1*TILE,z0:island.z0+m.j0*TILE,z1:island.z0+m.j1*TILE}));
+}
+
+let shared:Island|null=null;
+/** The island every town scene stands on, drawn once. */
+export function townIsland():Island{return shared??=generateIsland();}
+
+/** Physical land: each block from the sea bed to its top, and walls at the grid's edge so nobody swims away. */
+export function islandSolids(island:Island):SolidBody[]{
+  const solids:SolidBody[]=landBlocks(island).map((b,n)=>({id:`island:${b.ground}-${n}`,kind:"block",px:(b.x0+b.x1)/2,py:b.top/2,pz:(b.z0+b.z1)/2,hx:(b.x1-b.x0)/2,hy:b.top/2,hz:(b.z1-b.z0)/2}));
+  const w=island.width*TILE,d=island.depth*TILE,h=.6,t=.05;
+  solids.push(
+    {id:"island:edge-north",kind:"block",px:0,py:h/2,pz:island.z0-t,hx:w/2+2*t,hy:h/2,hz:t,surface:"wall"},
+    {id:"island:edge-south",kind:"block",px:0,py:h/2,pz:island.z0+d+t,hx:w/2+2*t,hy:h/2,hz:t,surface:"wall"},
+    {id:"island:edge-west",kind:"block",px:island.x0-t,py:h/2,pz:0,hx:t,hy:h/2,hz:d/2+2*t,surface:"wall"},
+    {id:"island:edge-east",kind:"block",px:island.x0+w+t,py:h/2,pz:0,hx:t,hy:h/2,hz:d/2+2*t,surface:"wall"});
+  return solids;
+}
+
+/** The island's water after the town's own: its rivers keep the town's current, the sea lies still. */
+export function islandWaters(island:Island):WaterRegion[]{
+  return [
+    ...islandRivers(island).map(r=>({kind:"reach" as const,x0:r.x0,x1:r.x1,z0:r.z0,z1:r.z1,level:WATER_LEVEL,fx:r.flow[0]*TOWN.river.speed,fz:r.flow[1]*TOWN.river.speed})),
+    ...seaRects(island).map(r=>({kind:"reach" as const,...r,level:WATER_LEVEL,fx:0,fz:0})),
+  ];
 }
