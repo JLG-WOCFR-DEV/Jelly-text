@@ -454,7 +454,7 @@ Choix de départ : la ville cuite reste le quartier central de l'île. Elle est 
 | 4 — Caméra et manette | `9c1eed8` | Caméra de jeu inclinée vers le nord, zoom seul ; manette standard |
 | 5 — Meubles | `d4016a2` | Pose sur toute terre ferme ; meubles dans le module `world` de la sauvegarde, migration depuis le brouillon |
 | 6 — Saisons | `7661c9c` | Prairies, plages et arbres de la ville aux couleurs de la saison |
-| 7 — Mesure de sortie | ce commit | Parcours au doigt sur l'île, recettes complètes, mesures |
+| 7 — Mesure de sortie | `57fbb47` | Parcours au doigt sur l'île, recettes complètes, mesures |
 
 **Critères de sortie.**
 - Île d'au moins quatre fois la ville : 23 m² de terre, 5,1 fois la ville (`verify-island`).
