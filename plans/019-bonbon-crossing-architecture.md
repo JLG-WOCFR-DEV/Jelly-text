@@ -334,8 +334,9 @@ Démarrer la phase 0 dans une branche dédiée, en lots d'un commit chacun : (1)
 | Phase | État |
 | --- | --- |
 | 0 — Séparer le jeu de l'éditeur | Livrée le 25 octobre 2026 sur `claude/019-phase0`, un commit par lot (voir ci-dessous), fusionnée dans `codex/grok-g10-a11y` (`cd8abb7`) |
-| 1 — Dix habitants en gelée | Livrée sur Mac le 26 octobre 2026 sur `claude/019-phase1` ; mesure sur iPhone réel à faire par le propriétaire (voir ci-dessous) |
-| 2 à 8 | Proposées |
+| 1 — Dix habitants en gelée | Livrée sur Mac le 26 octobre 2026 sur `claude/019-phase1`, fusionnée dans `codex/grok-g10-a11y` (`55c4507`) ; mesure sur iPhone réel à faire par le propriétaire (voir ci-dessous) |
+| 2 — L'île en tuiles | En cours sur `claude/019-phase2` (voir ci-dessous) |
+| 3 à 8 | Proposées |
 
 ### Phase 0, lot par lot
 
@@ -428,3 +429,17 @@ Recettes : les 26 recettes (salon, ville, village) passent au premier essai, apr
 - Aucune différence de matière à moins de 1 m : la peau paramétrique était déjà celle des mascottes isolées ; avec la fusion coupée, l'union dure de la surface SDF dessinait les mêmes formes. Seul un contact franc entre deux gelées montre désormais deux surfaces au lieu d'une, sans lissage dans les deux cas.
 
 **Protocole iPhone.** Compiler et servir `dist/` en HTTPS sur le réseau local comme dans [le banc mobile](../docs/verification/mobile-banc-2026-10-16.md) (certificat compris), puis ouvrir `https://<adresse du Mac>:5274/apps/game/?diagnostics=1`. Un compteur en haut à droite affiche médiane, p95, nombre d'habitants dehors et qualité effective, sur les 180 dernières images. Relever trois cas, téléphone posé, après une minute de jeu chacun : 10 h en marchant sur la place, 10 h immobile près de la fontaine, et la nuit de fête si elle tombe (sinon 21 h). Si le p95 dépasse 33 ms, choisir la qualité Éco (quatre habitants) dans les réglages de l'éditeur, section Studio, sur la même adresse sans `apps/game/` : il partage le village avec le jeu. Refaire alors la mesure, et noter modèle, iOS et chauffe.
+
+### Phase 2, lots
+
+Point de départ (26 octobre 2026) : la ville est un diorama Blender construit depuis `assets/town/layout.json` (`town.glb`, cartes de lumière jour et nuit cuites par Cycles), posé comme un plateau de 2,52 × 1,80 m. La physique en tire ses solides (`townSolids`), la navigation les sonde case par case, et l'ombre du soleil couvre le plateau seul.
+
+Choix de départ : la ville cuite reste le quartier central de l'île. Elle est déjà construite depuis `layout.json`, et sa lumière cuite est la meilleure image du jeu aujourd'hui. Le reste de l'île est en tuiles, éclairé en temps réel, avec des couleurs accordées à la ville. Reconstruire la ville elle-même en tuiles éclairées en temps réel se décidera quand l'île tiendra la comparaison.
+
+1. **Grille de l'île** (`packages/world/island.ts`, pur) : tuiles de 9 cm (la largeur d'une mascotte), niveaux d'altitude, sol (mer, sable, herbe, rivière, ville), tranches de 16 × 16. Île déterministe d'au moins quatre fois la ville, ville au centre, rivières prolongées jusqu'à la mer, plage tout autour, un plateau en falaise.
+2. **Terrain** : maillage par tranche (dessus, falaises, plage, mer), éclairé en temps réel, autour de la ville ; solides physiques regroupés en rectangles ; mer nageable.
+3. **Parcourir l'île** : navigation sur la grille, habitants et joueur sur toute l'île, ombre du soleil qui suit le joueur.
+4. **Caméra de jeu et manette** : caméra inclinée qui suit le joueur, courbure du monde, Gamepad API.
+5. **Meubles sur toute l'île** : pose sur n'importe quelle tuile de terre ferme, meubles dans la sauvegarde (module `world`) au lieu du brouillon, migration.
+6. **Saisons** : palettes de l'île et de la ville par saison.
+7. **Mesure de sortie** : budget de la phase 1 sur l'île, recettes.

@@ -12,6 +12,7 @@
     "scripts/verify-village-economy.ts",
     "scripts/verify-village-dialogue.ts",
     "scripts/verify-village-schedule.ts",
+    "scripts/verify-island.ts",
     "scripts/verify-village-nav.ts",
     "scripts/verify-village-items.ts",
     "scripts/verify-village-store.ts",
