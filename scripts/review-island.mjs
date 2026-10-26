@@ -53,4 +53,21 @@ await review('island',async({browser,base,report,shot})=>{
  }
  const settled=await position(page);await page.waitForTimeout(3000);const later=await position(page);
  assert(Math.hypot(later.x-settled.x,later.z-settled.z)<.03,'nothing sends the player back to the town from the beach');
+ await page.close();
+
+ // By finger: on a phone, the touch stick walks the meadow north, then east, like the keyboard.
+ const phone=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});phone.setDefaultTimeout(90000);phone.on('pageerror',e=>report.errors.push(String(e)));
+ const meadowDoc=structuredClone(doc);meadowDoc.objects[0].position=[meadow.x,.22,meadow.z];
+ await installVillageDate(phone,date);await phone.addInitScript(doc=>{if(!sessionStorage.getItem('phone-seeded')){localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));indexedDB.deleteDatabase('jelly-save');sessionStorage.setItem('phone-seeded','1');}},meadowDoc);
+ await phone.goto(new URL('apps/game/',base).href);
+ await phone.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});
+ await phone.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.tool==='explore'&&document.querySelector('canvas[data-engine]').dataset.grounded==='1');
+ const touch=await phone.context().newCDPSession(phone),stick=await phone.getByTestId('explore-stick').boundingBox(),cx=stick.x+60,cy=stick.y+60;
+ const drag=async(dx,dy)=>{await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx,y:cy,id:1}]});await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:cx+dx,y:cy+dy,id:1}]});
+  await phone.waitForTimeout(1200);await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await phone.waitForTimeout(700);};
+ report.touch={start:await position(phone)};await drag(0,-45);report.touch.north=await position(phone);await drag(45,0);report.touch.east=await position(phone);
+ const {start:t0,north:t1,east:t2}=report.touch;
+ assert(t0.z-t1.z>.05&&t2.x-t1.x>.05,`the touch stick walks north then east on the island (${JSON.stringify(report.touch)})`);
+ assert(Math.abs(t2.x)>TOWN.base.hx*K&&t2.y>.13,'still on the island\'s meadow, beyond the town');
+ await shot(phone,'05-au-doigt');
 });

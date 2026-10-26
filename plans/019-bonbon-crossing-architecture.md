@@ -335,7 +335,7 @@ Démarrer la phase 0 dans une branche dédiée, en lots d'un commit chacun : (1)
 | --- | --- |
 | 0 — Séparer le jeu de l'éditeur | Livrée le 25 octobre 2026 sur `claude/019-phase0`, un commit par lot (voir ci-dessous), fusionnée dans `codex/grok-g10-a11y` (`cd8abb7`) |
 | 1 — Dix habitants en gelée | Livrée sur Mac le 26 octobre 2026 sur `claude/019-phase1`, fusionnée dans `codex/grok-g10-a11y` (`55c4507`) ; mesure sur iPhone réel à faire par le propriétaire (voir ci-dessous) |
-| 2 — L'île en tuiles | En cours sur `claude/019-phase2` (voir ci-dessous) |
+| 2 — L'île en tuiles | Livrée le 27 octobre 2026 sur `claude/019-phase2` (voir ci-dessous) |
 | 3 à 8 | Proposées |
 
 ### Phase 0, lot par lot
@@ -443,3 +443,31 @@ Choix de départ : la ville cuite reste le quartier central de l'île. Elle est 
 5. **Meubles sur toute l'île** : pose sur n'importe quelle tuile de terre ferme, meubles dans la sauvegarde (module `world`) au lieu du brouillon, migration.
 6. **Saisons** : palettes de l'île et de la ville par saison.
 7. **Mesure de sortie** : budget de la phase 1 sur l'île, recettes.
+
+#### Phase 2, lot par lot
+
+| Lot | Commit | Résultat |
+| --- | --- | --- |
+| 1 — Grille de l'île | `9ca82cf` | `packages/world/island.ts` : tuiles de 9 cm, sol, niveaux, tranches de 16 × 16 ; 23 m² de terre, 5,1 fois la ville |
+| 2 — Terrain | `77ae1a0` | Blocs de terre (rendu et solides), mer en rectangles sur les seules tuiles de mer, rivières de l'île avec le matériau de la ville ; chaque gelée ne consulte que les solides proches |
+| 3 — Parcourir l'île | `0cba204` | Navigation sur toute l'île (A* sur indices, de 0 à 19 ms par chemin), habitants qui sortent de la ville, plage au niveau de la prairie, ombre qui suit la caméra |
+| 4 — Caméra et manette | `9c1eed8` | Caméra de jeu inclinée vers le nord, zoom seul ; manette standard |
+| 5 — Meubles | `d4016a2` | Pose sur toute terre ferme ; meubles dans le module `world` de la sauvegarde, migration depuis le brouillon |
+| 6 — Saisons | `7661c9c` | Prairies, plages et arbres de la ville aux couleurs de la saison |
+| 7 — Mesure de sortie | ce commit | Parcours au doigt sur l'île, recettes complètes, mesures |
+
+**Critères de sortie.**
+- Île d'au moins quatre fois la ville : 23 m² de terre, 5,1 fois la ville (`verify-island`).
+- Parcourue au clavier, au doigt et à la manette : recettes `island` (clavier jusqu'à la plage, puis joystick tactile sur téléphone émulé) et `gamepad` (manette simulée).
+- Un meuble sur n'importe quelle terre ferme : `verify-village-placement` sur toute l'île, recette `island` (banc posé dans la prairie, retrouvé après rechargement).
+- Quatre saisons visibles : recette `seasons`, quatre dates photographiées.
+- Budget de la phase 1 tenu : `village-performance` sur l'île, dix habitants, p95 18,3 à 18,5 ms dans les six cas. La page du jeu mesure 1,0 ms de physique et 0,9 ms de peaux par image (contre 2,0 et 1,9 avant la phase 2, grâce aux solides rangés par case).
+- Recettes : 30 sur 30 (salon, ville, village). `village-events` a échoué une fois sur la fête (p95 34 ms) sous charge, puis passé deux fois de suite.
+
+**Écarts et limites.**
+- La ville reste le diorama cuit, au centre de l'île ; elle n'est pas reconstruite en tuiles éclairées en temps réel. L'île est en lumière temps réel : le raccord se voit peu de jour, davantage la nuit.
+- L'île n'est pas encore habillée : ni arbres, ni rochers, ni fleurs hors de la ville. Les prairies sont des aplats légèrement marbrés et la côte suit l'escalier des tuiles. C'est le prochain chantier visuel.
+- Pas de courbure du monde : elle demande de déformer les sommets de tous les matériaux, gelée transmissive comprise.
+- Le terrain est un seul maillage ; la reconstruction par tranche (terraformation) n'est pas écrite.
+- La plage est au niveau de la prairie : une mascotte ne monte aucune marche. Les plateaux se gravissent en grimpant (gelée collante) ; les habitants n'y vont pas.
+- Les meubles s'alignent sur une grille de 9 cm décalée d'une demi-tuile par rapport aux centres des tuiles, pour garder les positions déjà posées en ville.
