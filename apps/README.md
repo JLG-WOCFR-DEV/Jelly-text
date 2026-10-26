@@ -11,8 +11,8 @@ Avec `?diagnostics=1`, la page du jeu affiche un compteur d'images (médiane, p9
 
 Chaque page fixe son profil sur `<html data-profile>` et le passe à `startGame(…, {profile})`. Le profil `game` masque la barre d'outils, garde le joueur incarné et ignore les raccourcis d'édition. `scripts/verify-architecture.mjs` interdit qu'une application importe l'autre.
 
-## Ce qui reste partagé en phase 0
+## Ce qui reste partagé
 
 - `startGame` (`src/runtime.ts`) sert les deux pages ; il monte encore l'interface d'éditeur, que le profil `game` cache.
-- Le monde du village (meubles posés) vit dans le brouillon de composition `jelly-text-draft-v1`, commun aux deux pages. Il rejoindra la sauvegarde avec l'île en tuiles (phase 2).
+- Les meubles posés vivent dans la sauvegarde (module `world`, phase 2). Une sauvegarde plus ancienne adopte une fois ceux du brouillon `jelly-text-draft-v1` ; ensuite la sauvegarde fait foi pour les deux pages.
 - La racine reste l'éditeur pour que les recettes Chrome existantes, qui passent par ses outils, restent valables. Ouvrir le jeu à la racine est une décision à prendre ensuite.

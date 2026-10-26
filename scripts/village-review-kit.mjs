@@ -16,7 +16,7 @@ export function readVillageSave(page){
   open.onsuccess=()=>{const db=open.result;if(!db.objectStoreNames.contains('saves')){db.close();resolve(null);return;}
    const get=db.transaction('saves').objectStore('saves').get('village');
    get.onerror=()=>{db.close();reject(get.error);};
-   get.onsuccess=()=>{db.close();if(typeof get.result!=='string')return resolve(null);const m=JSON.parse(get.result).modules;resolve({...m.village.data,version:1,herbarium:m.herbarium?.data,frost:m.frost?.data});};};
+   get.onsuccess=()=>{db.close();if(typeof get.result!=='string')return resolve(null);const m=JSON.parse(get.result).modules;resolve({...m.village.data,version:1,herbarium:m.herbarium?.data,frost:m.frost?.data,world:m.world?.data});};};
  }));
 }
 /** Waits until the saved village satisfies `test`: writes reach IndexedDB asynchronously. */

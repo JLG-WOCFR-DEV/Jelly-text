@@ -2,7 +2,7 @@ import {dayKey, hash, villageHour} from "#sim/clock.ts";
 import {initialVillage, validateVillage} from "#sim/store.ts";
 import {memoryBackend, VillageStore, type SaveBackend} from "#save/store.ts";
 import {decodeSave, encodeSave, LEGACY_VILLAGE_KEY, SAVE_FORMAT, SAVE_VERSION} from "#save/envelope.ts";
-import {createVillageDocument, encodeScene, decodeScene, withAllResidents} from "../src/app/scene.ts";
+import {createVillageDocument, encodeScene, decodeScene, withAllResidents, withFurniture} from "../src/app/scene.ts";
 let assertions=0;
 function assert(value: unknown, message: string) {assertions++; if(!value)throw new Error(message);}
 let now=new Date(2026,9,22,4,59);
@@ -74,5 +74,15 @@ const welcomed=withAllResidents(oldVillage);
 assert(welcomed.objects.filter(o=>o.villager).length===10&&JSON.stringify(welcomed.objects.find(o=>o.villager==="guimauve")!.position)==="[0.1,0.2,0.3]","older village gains the four newcomers and keeps its residents where they were");
 assert(withAllResidents(welcomed)===welcomed&&withAllResidents(createVillageDocument()).objects.length===createVillageDocument().objects.length,"a complete village is left alone");
 assert(new Set(createVillageDocument().objects.map(o=>o.id)).size===createVillageDocument().objects.length,"resident ids stay unique");
+// Phase 2: the island's furniture is the save's `world` module.
+const furnished={...initialVillage(now),world:{version:1 as const,furniture:[{item:"bench:1" as const,position:[-2.1,.13,.1] as [number,number,number]}]}};
+const roundTrip=decodeSave(encodeSave(furnished,now),now).state;
+assert(roundTrip.world?.furniture[0]?.item==="bench:1"&&roundTrip.world.furniture[0].position[0]===-2.1,"furniture survives the save file");
+assert(JSON.parse(encodeSave(furnished,now)).modules.world.version===1,"furniture is its own module");
+assert(decodeSave(encodeSave(initialVillage(now),now),now).state.world===undefined&&!("world" in JSON.parse(encodeSave(initialVillage(now),now)).modules),"a save from before has no furniture module yet, so the draft's is adopted once");
+let badFurniture=false;try{validateVillage({...furnished,world:{version:1,furniture:[{item:"throne",position:[0,0,0]}]}},now);}catch{badFurniture=true;}assert(badFurniture,"unknown furniture is refused");
+const scene=createVillageDocument(),moved=withFurniture(scene,furnished.world.furniture);
+assert(moved.objects.filter(o=>o.decorItem).length===1&&moved.objects.find(o=>o.decorItem)!.position[0]===-2.1&&new Set(moved.objects.map(o=>o.id)).size===moved.objects.length,"the save's furniture replaces the document's, with fresh ids");
+assert(withFurniture(moved,[]).objects.every(o=>!o.decorItem)&&withFurniture(moved,[]).objects.length===scene.objects.length,"an empty save clears the document's furniture");
 for(const s of [store,reload,blocked,corrupt,none,migrated,second,stale,guarded,keeper,target])await s.dispose();
 console.log(`verify-village-store: ${assertions} assertions passed`);
