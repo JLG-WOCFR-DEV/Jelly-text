@@ -185,6 +185,15 @@ const beforeColorPositions = (cachedMesh.geometry.attributes.position as THREE.B
 cachedBody.flavor = "strawberry";
 skins.update([cachedBody]);
 assert.equal((cachedMesh.geometry.attributes.position as THREE.BufferAttribute).version, beforeColorPositions);
+// Out of view: hidden and left alone, even while it walks; back in view it catches up at once.
+const hiddenPositions = (cachedMesh.geometry.attributes.position as THREE.BufferAttribute).version;
+assert.equal(skins.update([{ ...cachedBody, px: cachedBody.px + .2 }], undefined, () => false), true);
+assert.equal(cachedMesh.visible, false);
+assert.equal((cachedMesh.geometry.attributes.position as THREE.BufferAttribute).version, hiddenPositions);
+assert.equal(skins.update([{ ...cachedBody, px: cachedBody.px + .3 }], undefined, () => false), false);
+assert.equal(skins.update([{ ...cachedBody, px: cachedBody.px + .3 }], undefined, () => true), true);
+assert.equal(cachedMesh.visible, true);
+assert.ok((cachedMesh.geometry.attributes.position as THREE.BufferAttribute).version > hiddenPositions);
 const budgetSample = { ...body, px: 0, py: .04, pz: 0, geometry: { size: 1, thickness: 1, roundness: 1 }, squash: 1, scale: 1, slurp: 0 };
 let fineBricks: number | string;
 try { fineBricks = new BrickPlanner(.0027).update([budgetSample], []).active.length; } catch { fineBricks = "over 384-brick budget"; }

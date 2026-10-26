@@ -100,6 +100,8 @@ export class JellyBody {
   slurp = 0;
   slurping = false;
   grabbing = false;
+  /** A walking resident yields: in a contact with a body that does not yield, only the resident moves. */
+  yielding = false;
   grabLocalX = 0;
   grabLocalY = 0;
   grabLocalZ = 0;
@@ -1026,7 +1028,7 @@ export class JellyWorld {
   private resolveContact(a:JellyBody,b:JellyBody,contact:SurfaceContact,allowed:number):void {
     const depth=Math.min(.006,contact.penetration-allowed);if(depth<.0004)return;
     const dx=b.px-a.px,dy=b.py-a.py,dz=b.pz-a.pz,len=Math.hypot(dx,dy,dz)||1;
-    const wa=a.grabbing?0:1/a.mass,wb=b.grabbing?0:1/b.mass,total=wa+wb;if(total===0)return;
+    const wa=a.grabbing||b.yielding&&!a.yielding?0:1/a.mass,wb=b.grabbing||a.yielding&&!b.yielding?0:1/b.mass,total=wa+wb;if(total===0)return;
     a.px-=dx/len*depth*wa/total;a.py-=dy/len*depth*wa/total;a.pz-=dz/len*depth*wa/total;
     b.px+=dx/len*depth*wb/total;b.py+=dy/len*depth*wb/total;b.pz+=dz/len*depth*wb/total;
     const speed=((b.vx-a.vx)*dx+(b.vy-a.vy)*dy+(b.vz-a.vz)*dz)/len;

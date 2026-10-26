@@ -19,13 +19,14 @@ export class VillageDriver {
     this.nav=new NavGrid(doc);
     const door=(id:string)=>{const b=TOWN.buildings.find(b=>b.id===id)!;return {x:b.x*K,z:(b.z+b.d/2+.05)*K};};
     this.goals=[{x:(TOWN.plaza.x+.15)*K,z:(TOWN.plaza.z+.12)*K},{x:-.36*K,z:-.32*K},{x:.49*K,z:-.30*K},
-      ...TOWN.benches.map(([x,z])=>({x:x*K,z:(z+.04)*K})),...["bakery","patisserie","tea","hall"].map(door)].map(p=>this.nav.nearest(p));
+      ...TOWN.benches.map(([x,z])=>({x:x*K,z:(z+.04)*K})),...["bakery","patisserie","tea","hall"].map(door)].map(p=>this.nav.nearestClear(p));
   }
   step(doc:Readonly<SceneDocument>,bodyOf:(id:string)=>JellyBody|null,seconds:number,time:number,day:string,live:boolean,controlled:number|null,held:number|null,stopped:ReadonlySet<string>=new Set()):void{
     for(const object of doc.objects){
       if(!object.villager)continue;const body=bodyOf(object.id);if(!body)continue;
-      if(body.id===controlled)continue;
-      if(body.id===held||object.graftedTo){body.control={x:0,z:0,jump:false,running:false};continue;}
+      if(body.id===controlled){body.yielding=false;continue;}
+      if(body.id===held||object.graftedTo){body.yielding=false;body.control={x:0,z:0,jump:false,running:false};continue;}
+      body.yielding=true;
       if(!live||stopped.has(object.id)){body.control={x:0,z:0,jump:false,running:false};continue;}
       let j=this.journeys.get(object.id);
       if(!j){j={route:[],goal:-1,pause:1,check:0,last:{x:body.px,z:body.pz},stuck:0,failures:0};this.journeys.set(object.id,j);}

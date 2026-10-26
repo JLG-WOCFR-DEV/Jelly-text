@@ -45,6 +45,11 @@ export class NavGrid {
     if(!this.points.length)throw Error("Aucun point de marche disponible.");
     return this.points.reduce((best,q)=>(q.x-p.x)**2+(q.z-p.z)**2<(best.x-p.x)**2+(best.z-p.z)**2?q:best);
   }
+  /** Nearest walking point clear of the gel letters: a place where residents gather must not shove the sign. */
+  nearestClear(p:Point):Point{
+    const clear=this.points.filter(q=>!this.nearLetter(q));
+    return (clear.length?clear:this.points).reduce((best,q)=>(q.x-p.x)**2+(q.z-p.z)**2<(best.x-p.x)**2+(best.z-p.z)**2?q:best);
+  }
   private key(p:Point):string{return `${Math.round((p.x-this.origin.x)/NAV_STEP)},${Math.round((p.z-this.origin.z)/NAV_STEP)}`;}
   private nearLetter(p:Point):boolean{return this.letters.some(l=>Math.abs(p.x-l.x)<.075&&Math.abs(p.z-l.z)<.05);}
   private straight(a:Point,b:Point,avoidLetters=false):boolean{
