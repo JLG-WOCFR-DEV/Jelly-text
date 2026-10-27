@@ -3,7 +3,7 @@ import {sceneSolids} from "../../src/physics/scene-solids.ts";
 import {sceneWaters} from "../../src/physics/scene-waters.ts";
 import {heightOnSolid} from "../../src/physics/solids.ts";
 import {TOWN,TOWN_SCALE as K} from "../../src/physics/town-layout.ts";
-import {groundAt,isLand,islandRivers,levelAt,tileOf,townIsland,TILE,type Island,type IslandRiver} from "./island.ts";
+import {DECOR_SIZE,groundAt,isLand,islandDecor,islandRivers,levelAt,tileOf,townIsland,TILE,type Island,type IslandDecor,type IslandRiver} from "./island.ts";
 export type Point = {x:number;z:number};
 export const NAV_STEP=.04;
 // Align the 4 cm cells with the narrow streets, rather than their fence edges.
@@ -28,8 +28,9 @@ export class NavGrid {
   private clearance:number;
   private island:Island;
   private rivers:IslandRiver[];
+  private decor:IslandDecor[];
   constructor(doc:Readonly<SceneDocument>,options:{origin?:Point;clearance?:number}={}){
-    this.origin=options.origin??NAV_ORIGIN;this.clearance=options.clearance??.030;this.island=townIsland();this.rivers=islandRivers(this.island);
+    this.origin=options.origin??NAV_ORIGIN;this.clearance=options.clearance??.030;this.island=townIsland();this.rivers=islandRivers(this.island);this.decor=islandDecor(this.island);
     // The island's cliffs are read from its grid; only the town's own obstacles are probed as solids.
     const all=sceneSolids(doc).filter(s=>!s.id.startsWith("island:"));this.solids=all.filter(s=>s.thickness===undefined&&s.py+s.hy>TOWN.base.top*K+.012);
     // Gel letters are a soft routing cost, not a wall that can seal the square.
@@ -84,6 +85,8 @@ export class NavGrid {
         const tile=tileOf(this.island,x,z);if(!tile||!isLand(groundAt(this.island,tile.i,tile.j))||levelAt(this.island,tile.i,tile.j)>1)return false;
         // A land tile beside a river can reach into its channel by a few centimetres.
         if(this.rivers.some(w=>x>=w.x0&&x<=w.x1&&z>=w.z0&&z<=w.z1))return false;
+        // Trunks and gumdrops stand in the way, as the town's do.
+        if(this.decor.some(d=>Math.hypot(x-d.x,z-d.z)<(d.kind==="tree"?DECOR_SIZE.trunk:DECOR_SIZE.gumdrop)*d.scale+.005))return false;
         continue;
       }
       const deck=this.decks.reduce<number|null>((top,s)=>{const h=heightOnSolid(s,x,z);return h===null?top:Math.max(top??base,h);},null);

@@ -157,6 +157,11 @@ export class TownLand {
             if (m.name === "Shop window") { m.emissive.set(this.frost?"#ffd3a1":TOWN_NIGHT_PALETTE.window); this.windows.push(m); }
           }
         });
+        // The island's trees and gumdrops wear the town's own materials, found here once it has loaded.
+        const named = new Map<string, THREE.MeshStandardMaterial>();
+        decor.group.traverse(node => { if (node instanceof THREE.Mesh) for (const m of [node.material].flat()) if (m instanceof THREE.MeshStandardMaterial && !named.has(m.name)) named.set(m.name, m); });
+        const islandCanopy = this.island.dress(townIsland(), name => named.get(name) ?? null);
+        if (islandCanopy) { islandCanopy.color.set(SEASON_PALETTE[this.season].canopy); this.canopies.push(islandCanopy); }
         decor.setActive(true); this.decor = decor; this.group.add(decor.group); this.setDaylight(this.day); this.onLoaded();
       }).catch(() => { this.loading = null; });
     }

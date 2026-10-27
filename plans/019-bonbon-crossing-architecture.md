@@ -466,7 +466,7 @@ Choix de départ : la ville cuite reste le quartier central de l'île. Elle est 
 
 **Écarts et limites.**
 - La ville reste le diorama cuit, au centre de l'île ; elle n'est pas reconstruite en tuiles éclairées en temps réel. L'île est en lumière temps réel : le raccord se voit peu de jour, davantage la nuit.
-- L'île n'est pas encore habillée : ni arbres, ni rochers, ni fleurs hors de la ville. Les prairies sont des aplats légèrement marbrés et la côte suit l'escalier des tuiles. C'est le prochain chantier visuel.
+- L'île n'était pas habillée à la sortie de la phase 2. C'est fait sur `claude/019-habillage` (27 octobre 2026) : 35 arbres en barbe à papa et 9 gommes, refaits aux mesures de la ville (`scripts/candy_kit.py`) et vêtus de ses matériaux, semés de façon déterministe sur les prairies et les plateaux (solides, contournés par la navigation, aux couleurs de la saison) ; des plages qui plongent dans la mer, aux coins arrondis, à la place de l'escalier des tuiles. Les fleurs et les rochers restent à faire.
 - Pas de courbure du monde : elle demande de déformer les sommets de tous les matériaux, gelée transmissive comprise.
 - Le terrain est un seul maillage ; la reconstruction par tranche (terraformation) n'est pas écrite.
 - La plage est au niveau de la prairie : une mascotte ne monte aucune marche. Les plateaux se gravissent en grimpant (gelée collante) ; les habitants n'y vont pas.
