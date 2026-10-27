@@ -54,6 +54,7 @@ export function createCanvasDiagnostics(ports:CanvasDiagnosticsPorts){
     dataset.waveAmplitude=String(waveState?.amplitude??0);
     dataset.waterEnergy=String(host.hybrid?.world.water?.energy()??0);
     dataset.decorMeshes=String(salon.group.visible?salon.meshCount:0);
+    dataset.furniture=String(ports.state().document.objects.filter(o=>o.decorItem).length);
     dataset.contactShadows=String(contactShadows.mesh.count);
     const pose=ports.mascotBody();
     const facePose=pose?mascotFaces.pose(host.objectId(pose.id)??""):undefined;

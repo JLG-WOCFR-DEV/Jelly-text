@@ -87,6 +87,14 @@ export function riverMaterial(time: Scalar, options: { scale?: number; speed: nu
   return roseWater(normalize(vec3(slope.x.negate(), 1, slope.y.negate())), crest, shore);
 }
 
+/** The open sea: the same rose syrup in long, slow swells that flatten with distance, so far water never shimmers. */
+export function seaMaterial(time: Scalar, options: { scale: number; speed: number }) {
+  const p = positionWorld.xz.div(options.scale), waves = currentWaves(p, float(time).mul(options.speed));
+  const calm = float(1).sub(smoothstep(1.2, 4.5, cameraPosition.sub(positionWorld).length()));
+  const slope = waves.slope.mul(calm.mul(.85).add(.15));
+  return roseWater(normalize(vec3(slope.x.negate(), 1, slope.y.negate())), smoothstep(-.004, .006, waves.height).mul(calm), float(0));
+}
+
 /** Droplet impacts launch expanding rings instead of painting stripes on flat glass. */
 export function fountainMaterial(time: Scalar, options: { scale: number; x: number; z: number; radius: number }) {
   const delta = positionWorld.xz.div(options.scale).sub(vec2(options.x, options.z));

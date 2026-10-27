@@ -334,8 +334,9 @@ Démarrer la phase 0 dans une branche dédiée, en lots d'un commit chacun : (1)
 | Phase | État |
 | --- | --- |
 | 0 — Séparer le jeu de l'éditeur | Livrée le 25 octobre 2026 sur `claude/019-phase0`, un commit par lot (voir ci-dessous), fusionnée dans `codex/grok-g10-a11y` (`cd8abb7`) |
-| 1 — Dix habitants en gelée | Livrée sur Mac le 26 octobre 2026 sur `claude/019-phase1` ; mesure sur iPhone réel à faire par le propriétaire (voir ci-dessous) |
-| 2 à 8 | Proposées |
+| 1 — Dix habitants en gelée | Livrée sur Mac le 26 octobre 2026 sur `claude/019-phase1`, fusionnée dans `codex/grok-g10-a11y` (`55c4507`) ; mesure sur iPhone réel à faire par le propriétaire (voir ci-dessous) |
+| 2 — L'île en tuiles | Livrée le 27 octobre 2026 sur `claude/019-phase2` (voir ci-dessous) |
+| 3 à 8 | Proposées |
 
 ### Phase 0, lot par lot
 
@@ -428,3 +429,45 @@ Recettes : les 26 recettes (salon, ville, village) passent au premier essai, apr
 - Aucune différence de matière à moins de 1 m : la peau paramétrique était déjà celle des mascottes isolées ; avec la fusion coupée, l'union dure de la surface SDF dessinait les mêmes formes. Seul un contact franc entre deux gelées montre désormais deux surfaces au lieu d'une, sans lissage dans les deux cas.
 
 **Protocole iPhone.** Compiler et servir `dist/` en HTTPS sur le réseau local comme dans [le banc mobile](../docs/verification/mobile-banc-2026-10-16.md) (certificat compris), puis ouvrir `https://<adresse du Mac>:5274/apps/game/?diagnostics=1`. Un compteur en haut à droite affiche médiane, p95, nombre d'habitants dehors et qualité effective, sur les 180 dernières images. Relever trois cas, téléphone posé, après une minute de jeu chacun : 10 h en marchant sur la place, 10 h immobile près de la fontaine, et la nuit de fête si elle tombe (sinon 21 h). Si le p95 dépasse 33 ms, choisir la qualité Éco (quatre habitants) dans les réglages de l'éditeur, section Studio, sur la même adresse sans `apps/game/` : il partage le village avec le jeu. Refaire alors la mesure, et noter modèle, iOS et chauffe.
+
+### Phase 2, lots
+
+Point de départ (26 octobre 2026) : la ville est un diorama Blender construit depuis `assets/town/layout.json` (`town.glb`, cartes de lumière jour et nuit cuites par Cycles), posé comme un plateau de 2,52 × 1,80 m. La physique en tire ses solides (`townSolids`), la navigation les sonde case par case, et l'ombre du soleil couvre le plateau seul.
+
+Choix de départ : la ville cuite reste le quartier central de l'île. Elle est déjà construite depuis `layout.json`, et sa lumière cuite est la meilleure image du jeu aujourd'hui. Le reste de l'île est en tuiles, éclairé en temps réel, avec des couleurs accordées à la ville. Reconstruire la ville elle-même en tuiles éclairées en temps réel se décidera quand l'île tiendra la comparaison.
+
+1. **Grille de l'île** (`packages/world/island.ts`, pur) : tuiles de 9 cm (la largeur d'une mascotte), niveaux d'altitude, sol (mer, sable, herbe, rivière, ville), tranches de 16 × 16. Île déterministe d'au moins quatre fois la ville, ville au centre, rivières prolongées jusqu'à la mer, plage tout autour, un plateau en falaise.
+2. **Terrain** : maillage par tranche (dessus, falaises, plage, mer), éclairé en temps réel, autour de la ville ; solides physiques regroupés en rectangles ; mer nageable.
+3. **Parcourir l'île** : navigation sur la grille, habitants et joueur sur toute l'île, ombre du soleil qui suit le joueur.
+4. **Caméra de jeu et manette** : caméra inclinée qui suit le joueur, courbure du monde, Gamepad API.
+5. **Meubles sur toute l'île** : pose sur n'importe quelle tuile de terre ferme, meubles dans la sauvegarde (module `world`) au lieu du brouillon, migration.
+6. **Saisons** : palettes de l'île et de la ville par saison.
+7. **Mesure de sortie** : budget de la phase 1 sur l'île, recettes.
+
+#### Phase 2, lot par lot
+
+| Lot | Commit | Résultat |
+| --- | --- | --- |
+| 1 — Grille de l'île | `9ca82cf` | `packages/world/island.ts` : tuiles de 9 cm, sol, niveaux, tranches de 16 × 16 ; 23 m² de terre, 5,1 fois la ville |
+| 2 — Terrain | `77ae1a0` | Blocs de terre (rendu et solides), mer en rectangles sur les seules tuiles de mer, rivières de l'île avec le matériau de la ville ; chaque gelée ne consulte que les solides proches |
+| 3 — Parcourir l'île | `0cba204` | Navigation sur toute l'île (A* sur indices, de 0 à 19 ms par chemin), habitants qui sortent de la ville, plage au niveau de la prairie, ombre qui suit la caméra |
+| 4 — Caméra et manette | `9c1eed8` | Caméra de jeu inclinée vers le nord, zoom seul ; manette standard |
+| 5 — Meubles | `d4016a2` | Pose sur toute terre ferme ; meubles dans le module `world` de la sauvegarde, migration depuis le brouillon |
+| 6 — Saisons | `7661c9c` | Prairies, plages et arbres de la ville aux couleurs de la saison |
+| 7 — Mesure de sortie | `57fbb47` | Parcours au doigt sur l'île, recettes complètes, mesures |
+
+**Critères de sortie.**
+- Île d'au moins quatre fois la ville : 23 m² de terre, 5,1 fois la ville (`verify-island`).
+- Parcourue au clavier, au doigt et à la manette : recettes `island` (clavier jusqu'à la plage, puis joystick tactile sur téléphone émulé) et `gamepad` (manette simulée).
+- Un meuble sur n'importe quelle terre ferme : `verify-village-placement` sur toute l'île, recette `island` (banc posé dans la prairie, retrouvé après rechargement).
+- Quatre saisons visibles : recette `seasons`, quatre dates photographiées.
+- Budget de la phase 1 tenu : `village-performance` sur l'île, dix habitants, p95 18,3 à 18,5 ms dans les six cas. La page du jeu mesure 1,0 ms de physique et 0,9 ms de peaux par image (contre 2,0 et 1,9 avant la phase 2, grâce aux solides rangés par case).
+- Recettes : 30 sur 30 (salon, ville, village). `village-events` a échoué une fois sur la fête (p95 34 ms) sous charge, puis passé deux fois de suite.
+
+**Écarts et limites.**
+- La ville reste le diorama cuit, au centre de l'île ; elle n'est pas reconstruite en tuiles éclairées en temps réel. L'île est en lumière temps réel : le raccord se voit peu de jour, davantage la nuit.
+- L'île n'est pas encore habillée : ni arbres, ni rochers, ni fleurs hors de la ville. Les prairies sont des aplats légèrement marbrés et la côte suit l'escalier des tuiles. C'est le prochain chantier visuel.
+- Pas de courbure du monde : elle demande de déformer les sommets de tous les matériaux, gelée transmissive comprise.
+- Le terrain est un seul maillage ; la reconstruction par tranche (terraformation) n'est pas écrite.
+- La plage est au niveau de la prairie : une mascotte ne monte aucune marche. Les plateaux se gravissent en grimpant (gelée collante) ; les habitants n'y vont pas.
+- Les meubles s'alignent sur une grille de 9 cm décalée d'une demi-tuile par rapport aux centres des tuiles, pour garder les positions déjà posées en ville.

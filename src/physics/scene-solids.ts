@@ -4,6 +4,7 @@ import { hasCandy, hasSalon, hasTown, salonShiftZ } from "../app/floor.ts";
 import { bridgeDeckTop, CANDY } from "./candy-layout.ts";
 import { TOWN, TOWN_SCALE, townBanks, townDeckTop } from "./town-layout.ts";
 import { TOWN_ART } from "./town-art.ts";
+import { islandSolids, townIsland } from "#world/island.ts";
 
 type BridgeSpec = { hx: number; hz: number; thickness: number; railLift: number };
 /** An arched licorice deck along x (four ramps, open underneath) and its two rails. */
@@ -167,7 +168,7 @@ export function townPlanSolids(): SolidBody[] {
 export function sceneSolids(document: Readonly<SceneDocument>): SolidBody[] {
   const props = document.objects.filter(object => object.prop).map(object => solidFromPosition(object.id, object.prop!, object.position, object.geometry.size));
   if (hasCandy(document.floor)) return [...props, ...candySolids()];
-  if (hasTown(document.floor)) return [...props, ...townSolids()];
+  if (hasTown(document.floor)) return [...props, ...townSolids(), ...islandSolids(townIsland())];
   if (!hasSalon(document.floor)) return props;
   const dz = salonShiftZ(document.floor);
   return [

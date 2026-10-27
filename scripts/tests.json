@@ -12,6 +12,7 @@
     "scripts/verify-village-economy.ts",
     "scripts/verify-village-dialogue.ts",
     "scripts/verify-village-schedule.ts",
+    "scripts/verify-island.ts",
     "scripts/verify-village-nav.ts",
     "scripts/verify-village-items.ts",
     "scripts/verify-village-store.ts",
@@ -93,7 +94,8 @@
     "scripts/verify-daylight.ts",
     "scripts/export-town-art.mjs --check",
     "scripts/verify-town-art.ts",
-    "scripts/verify-town-art-asset.mjs"
+    "scripts/verify-town-art-asset.mjs",
+    "scripts/verify-gamepad.ts"
   ],
   "floor": [
     "scripts/verify-floor-textures.mjs"

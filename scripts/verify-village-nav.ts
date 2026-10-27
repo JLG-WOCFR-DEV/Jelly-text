@@ -31,6 +31,8 @@ for(let i=0;i<Math.round(60/PHYS.step);i++){
 }
 for(const id of active)assert((distance.get(`villager-${id}`)??0)>.05,`${id}: not stuck through sixty simulated seconds`);
 assert(world.bodies.length===1+active.length+letters.length&&active.length===residentBudget(),"the player and a full village outside in real physics");
+const outside=doc.objects.filter(o=>o.villager&&ids.has(o.id)).filter(o=>{const b=bodyOf(o.id)!;return Math.abs(b.px)>TOWN.base.hx*K||Math.abs(b.pz)>TOWN.base.hz*K;});
+assert(outside.length>0,"residents walk out of the town onto the island within a minute");
 for(const {o,b} of letters)assert(Math.hypot(b.px-o.position[0],b.pz-o.position[2])<.002,`letter ${o.char} stays where it was set`);
 assert(driver.recoveries===0,"no repeated blockage requiring a teleport during sixty seconds");
 const resident=doc.objects.find(o=>o.villager&&ids.has(o.id))!,actor=bodyOf(resident.id)!;

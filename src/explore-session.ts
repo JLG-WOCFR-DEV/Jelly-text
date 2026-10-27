@@ -1,5 +1,5 @@
 import type { FloorKind } from "./app/types.ts";
-import { TOWN, TOWN_SCALE } from "./physics/town-layout.ts";
+import { ISLAND_DEPTH, ISLAND_WIDTH, TILE } from "#world/island.ts";
 export const EXPLORE_RECOVER_RADIUS = 0.92;
 export const EXPLORE_RECOVER_FLOOR = -0.05;
 export const EXPLORE_SAFE_HEIGHT = 0.18;
@@ -17,7 +17,8 @@ export type ExploreOrigin = { px: number; py: number; pz: number };
 
 /** How far an embodied mascot may roam before it counts as escaped: the larger town reaches further. */
 export function exploreRecoverRadius(floor: FloorKind): number {
-  return floor === "town" ? Math.hypot(TOWN.base.hx, TOWN.base.hz) * TOWN_SCALE + .15 : EXPLORE_RECOVER_RADIUS;
+  // The town stands on its island: the whole grid is playable.
+  return floor === "town" ? Math.hypot(ISLAND_WIDTH, ISLAND_DEPTH) * TILE / 2 + .15 : EXPLORE_RECOVER_RADIUS;
 }
 
 /** Teleport a fallen or escaped mascot back to the explore start. Mutates and returns whether it recovered. */

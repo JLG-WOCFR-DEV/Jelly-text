@@ -28,14 +28,14 @@ import { createComposite } from "./graphics/composite.ts";
 import { CausticField } from "./graphics/caustics.ts";
 import { SceneLighting } from "./graphics/lighting.ts";
 import { daylight } from "./graphics/daylight.ts";
-import { createVillageDocument } from "./app/scene.ts";
+import { createVillageDocument, withFurniture } from "./app/scene.ts";
 import { villageHour, hash as hashVillage } from "#sim/clock.ts";
 import { openVillageStore } from "./services/village.ts";
 import { mountVillage } from "./ui/village.ts";
 import {dailyPickups, fallenCotton, collect, countItem, itemName, takeItem, dryPoint, ITEMS, type Pickup, type ItemId} from "#sim/items.ts";
 import {VillagePickups} from "./graphics/village-pickups.ts";
 import {PralineLeaves} from "./graphics/praline-leaf.ts";
-import {PRALINE_LEAVES,observeLeaf,gatherLeaf,pralineWalkAvailable,herbariumComplete,herbariumHint,leafComment,serveHerbariumTea,receiveHerbariumGift,isPralineLeafId,type PralineLeafId,type TeaFlavor} from "#sim/herbarium.ts";
+import {PRALINE_LEAVES,observeLeaf,gatherLeaf,pralineWalkAvailable,herbariumComplete,herbariumHint,leafComment,serveHerbariumTea,receiveHerbariumGift,isPralineLeafId,type PralineLeafId,type TeaFlavor,villageSeason} from "#sim/herbarium.ts";
 import {HERBARIUM_TEA,type HerbariumLeaf} from "#world/herbarium-placement.ts";
 import {HerbariumPlacementClient} from "./services/herbarium-placement-client.ts";
 import {FROST_SITES,frostWalkAvailable,observeFrost,frostRitual,receiveFrostGift,frostHint,isFrostSite,type FrostSiteId,type FrostRitual} from "#sim/frost.ts";
@@ -74,6 +74,8 @@ import { verifyGpuField } from "./diagnostics/gpu-checks.ts";
 import { CAMERA } from "./constants.ts";
 import { bodyHalfHeight } from "./sdf/field.ts";
 import type { Bounds } from "./sdf/bricks.ts";
+import { GamepadInput } from "./services/gamepad.ts";
+import { furnitureOf, sameFurniture } from "#sim/furniture.ts";
 import { MascotFaces } from "./graphics/mascot.ts";
 import { MascotBubbles } from "./graphics/bubbles.ts";
 import { FreeBubbles } from "./graphics/free-bubbles.ts";
@@ -241,6 +243,13 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   };
   let liveDocument:Readonly<SceneDocument>=initialDocument;
   const village = await villageOpening; void village.flush();
+  // Plan 019, phase 2: the island's furniture lives in the save. A save from before adopts the draft's furniture once.
+  if(initialDocument.floor==="town"&&initialDocument.objects.some(o=>o.villager)){
+    const world=village.snapshot.world;
+    if(world)initialDocument=withFurniture(initialDocument,world.furniture);
+    else village.change(s=>{s.world={version:1,furniture:furnitureOf(initialDocument.objects)};});
+    liveDocument=initialDocument;
+  }
   let villageSnapshot=village.snapshot;const stopVillageSnapshot=village.subscribe(()=>{villageSnapshot=village.snapshot;});
   let villageUi: ReturnType<typeof mountVillage> | null = null;
   let pickupStamp="",pickupCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0,pickupDay="",cottonStamp="",cottonCache:Pickup[]=[],pickupProps="";
@@ -362,6 +371,12 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const stopFurnishing=()=>{furnishing=null;props.preview(null);input.controls.enabled=true;ensureExplore();};
   const finishExplore=async()=>{if(input.mode==="explore"){explorer.leave();ui?.setToolMode("move");input.setMode("move");}for(let n=0;n<60;n++){await app.whenIdle();if(!app.getState().presentation.transaction)return;await new Promise<void>(r=>requestAnimationFrame(()=>r()));}throw Error("Termine le geste avant d’aménager.");};
   /** The game always plays as the player mascot: whatever leaves Incarner (furnishing, the pad, Escape) hands it back once idle. */
+  /** The game's camera, tilted like Animal Crossing's and looking north; zoom only, the view never swings round. */
+  const frameGameCamera=()=>{
+    const controls=input.controls,target=controls.target,pitch=THREE.MathUtils.degToRad(45),distance=1;
+    camera.position.set(target.x,target.y+Math.sin(pitch)*distance,target.z+Math.cos(pitch)*distance);
+    controls.enableRotate=false;controls.minDistance=.6;controls.maxDistance=1.6;controls.update();
+  };
   const ensureExplore=()=>{
     if(!game)return;
     void (async()=>{
@@ -370,7 +385,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       if(disposed||!player||furnishing||input.mode==="explore"||!liveCompanion()||app.getState().presentation.transaction)return;
       if(!app.getState().presentation.selection.includes(player.id))await app.dispatch({type:"select",ids:[player.id]});
       if(paused&&!simulationError)unpauseSim();
-      explorer.changeMode("explore");ui?.setToolMode("explore");
+      explorer.changeMode("explore");ui?.setToolMode("explore");frameGameCamera();
     })().catch(error=>ui?.setProgress(facadeErrorText(error)));
   };
   const paintFurnishing=()=>{
@@ -386,8 +401,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const startFurnishing=async(id:DecorBaseId)=>{
     if(!liveCompanion()||!inVillage()||!countItem(villageSnapshot,id))return;const player=explorer.mascotBody();villageUi?.close();await finishExplore();
     let best={x:player?.px??0,z:(player?.pz??0)+.12};
-    // Search in stable distance order around the player's proposed position.
-    const candidates=[];for(let x=-1.2;x<=1.2;x+=PLACEMENT_STEP)for(let z=-.8;z<=.8;z+=PLACEMENT_STEP)if(!placement(liveDocument,id,x,z).reason)candidates.push({x,z,d:Math.hypot(x-best.x,z-best.z)});
+    // Search in stable distance order around the player's proposed position, anywhere on the island.
+    const candidates=[],cx=Math.round(best.x/PLACEMENT_STEP),cz=Math.round(best.z/PLACEMENT_STEP);
+    for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++){const x=(cx+i)*PLACEMENT_STEP,z=(cz+j)*PLACEMENT_STEP;if(!placement(liveDocument,id,x,z).reason)candidates.push({x,z,d:Math.hypot(x-best.x,z-best.z)});}
     candidates.sort((a,b)=>a.d-b.d);best=candidates[0]??best;furnishing={id,...best};input.controls.enabled=false;paintFurnishing();
   };
   const rangeFurnishing=async(id:string)=>{villageUi?.close();await finishExplore();await app.dispatch({type:"select",ids:[id]});const result=await app.dispatch({type:"deleteSelection"});ui?.announce(result.ok?"Objet rangé. Si les poches sont pleines, il attend dans le courrier.":result.message);ensureExplore();};
@@ -517,7 +533,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     mascotBody:explorer.mascotBody,transaction:()=>app.getState().presentation.transaction?.id??"",
     moods,ring,swallow,pokes,time:()=>simTime,recordChimera:kind=>{void chimera.record(kind);},vibrate:vibrateExplore});
   const onBodyEvent=companion.onBodyEvent;
-  const exploreKeys=explorer.keys;
+  const exploreKeys=explorer.keys,gamepad=new GamepadInput();
   input.explore=exploreKeys;
   renderer.domElement.tabIndex = -1;
   const quality=new AdaptiveQualityController(initialDocument.quality);
@@ -574,6 +590,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const villageState=villageSnapshot;
     const events=dayEvents(villageState.day),ecoVillage=resolvedQuality(liveDocument.quality,quality.getSettings())==="eco";
     town.setFestival(inVillage&&liveCompanion()&&events.festival);
+    town.setSeason(villageSeason(villageState.day));renderer.domElement.dataset.season=town.currentSeason;
     villageEvents.group.visible=inVillage&&liveCompanion();
     villageEvents.update(villageState.day,simTime,ecoVillage,reduced,host.hybrid?.world.bodies.filter(b=>liveDocument.objects.some(o=>o.villager&&host.physicalId(o.id)===b.id)).map(b=>({x:b.px,y:b.py,z:b.pz}))??[]);
     villageAmbience.update(simTime,hour??15,villageState.ambience??(reduced?0:.05),inVillage&&liveCompanion()&&!paused&&!hidden,cue=>voice.play(cue));
@@ -635,6 +652,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       const style=moods.breath(id),body=raw.find(body=>body.id===id);
       return style&&body?{...style,lean:readingLean(readingAttention(id),body)}:style;
     };
+    // On the island the sun's shadow map follows what the camera looks at; elsewhere it stays on the decor.
+    if(inVillage)lighting.follow(input.controls.target.x,input.controls.target.z);else lighting.follow(0,0);
     // In the village, residents beyond the camera's view (with a margin for shadows and reflections) are not skinned.
     let view:((bounds:Bounds)=>boolean)|undefined;
     if(inVillage){
@@ -878,7 +897,11 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const app=createJellyApp(adapter,initialDocument);
   // Local facade edits (name, frame-all) also belong to the document. A temporary
   // replay owns its own document until the interactive checkpoint is restored.
-  const unsubscribeDocument=app.subscribe(state=>{if(!manual)liveDocument=state.document;});
+  const unsubscribeDocument=app.subscribe(state=>{
+    if(manual)return;liveDocument=state.document;
+    // Whatever moves the village's furniture (a pose, putting away, undo) is saved with the village.
+    if(inVillage()&&liveCompanion()){const furniture=furnitureOf(state.document.objects);if(!sameFurniture(furniture,villageSnapshot.world?.furniture??[]))village.change(s=>{s.world={version:1,furniture};});}
+  });
   const unpauseSim=():void=>{
     paused=false;
     simulationError=null;
@@ -1096,6 +1119,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       const stalled=dt>.5&&!bootHitch;
       if(collectDiagnostics)beginGpuFrame(now);
       syncVillagePresence();
+      gamepad.poll({stick:(x,y)=>exploreKeys.setStick(x,y),control:(action,pressed)=>exploreKeys.control(action,pressed),panelOpen:()=>!!villageUi?.isOpen(),
+        key:key=>document.body.dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true,cancelable:true}))});
       if(playing&&replay.hasTransport()&&clip){liveTouch=null;clearStroke();if(await replay.advanceTransport(dt,clip)){playing=false;paused=true;}}
       else if(!paused&&!stalled)measureCPU(cpu,"physics",()=>{
         const grab=input.mode==="explore"?null:input.grab;

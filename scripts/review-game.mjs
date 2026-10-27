@@ -1,6 +1,8 @@
 // Plan 019, lot 4: apps/game plays the village as the player mascot, without the editor's tools.
 import {review,assert,state,ready,hold} from './review-012-helpers.mjs';
 import {walkTownTo} from './town-review-kit.mjs';
+/** The game camera looks north. */
+const GAME_AXIS=[0,1];
 import {installVillageDate} from './village-date-clock.mjs';
 import {readVillageSave} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
@@ -30,7 +32,7 @@ await review('game',async({browser,base,report,shot})=>{
  await page.keyboard.press('Backspace');await page.waitForTimeout(500);
  assert((await state(page)).tool==='explore'&&(await state(page)).mascot,'Backspace never deletes the player');
 
- for(const p of nav.path(nav.nearest({x:Number((await state(page)).mascot.split(',')[0]),z:Number((await state(page)).mascot.split(',')[2])}),{x:item.x,z:item.z}))await walkTownTo(page,[p.x/K,p.z/K],{maxSteps:100,tolerance:.013,hopOverObstacles:true});
+ for(const p of nav.path(nav.nearest({x:Number((await state(page)).mascot.split(',')[0]),z:Number((await state(page)).mascot.split(',')[2])}),{x:item.x,z:item.z}))await walkTownTo(page,[p.x/K,p.z/K],{maxSteps:100,tolerance:.013,hopOverObstacles:true,axis:GAME_AXIS});
  await page.getByTestId('village-target').filter({hasText:'Ramasser'}).waitFor();await page.keyboard.press('e');
  await page.waitForFunction(()=>Number(document.querySelector('canvas[data-engine]').dataset.villagePickups)===15);
  const save=await (async()=>{for(let n=0;n<50;n++){const s=await readVillageSave(page);if(s?.pockets.length)return s;await page.waitForTimeout(100);}return null;})();

@@ -2,6 +2,7 @@ import { dayKey } from "./clock.ts";
 import { VILLAGERS, type VillagerId } from "./residents.ts";
 import {initialHerbarium,validateHerbarium,type HerbariumState} from "./herbarium.ts";
 import {initialFrost,validateFrost,type FrostState} from "./frost.ts";
+import {validateFurniture,type FurnitureState} from "./furniture.ts";
 
 export type Pocket = { item: string; quantity: number };
 export type VillageState = {
@@ -13,6 +14,8 @@ export type VillageState = {
   collected: string[]; daily: Record<string, number>; lessReflex: boolean;
   herbarium:HerbariumState;
   frost:FrostState;
+  /** Furniture on the island; absent until the village has adopted the draft's (plan 019, phase 2). */
+  world?:FurnitureState;
 };
 const validDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value));
 const id = (value: unknown): value is string => typeof value === "string" && /^[a-z0-9:_-]{1,100}$/.test(value);
@@ -36,5 +39,5 @@ export function validateVillage(raw: unknown, now: Date): VillageState {
   if (![v.recipes, v.collected ?? []].every(a => Array.isArray(a) && a.length <= 2000 && a.every(id))) throw new Error("Liste invalide.");
   if (!Array.isArray(v.mail) || v.mail.length > 60 || !v.mail.every(m => m && validDay(m.day) && typeof m.text === "string" && m.text.length <= 800 && typeof m.read === "boolean")) throw new Error("Courrier invalide.");
   return structuredClone({version: 1, day: v.day, nuggets: v.nuggets, ambience:v.ambience, pockets: v.pockets, pending:v.pending??[], collection: v.collection, friendship,
-    requests: v.requests, recipes: [...new Set([...v.recipes,"rod","net","shovel"])], mail: v.mail, realTime: v.realTime, collected: v.collected ?? [], daily: v.daily ?? {}, lessReflex: v.lessReflex === true,herbarium:validateHerbarium(v.herbarium),frost:validateFrost(v.frost)});
+    requests: v.requests, recipes: [...new Set([...v.recipes,"rod","net","shovel"])], mail: v.mail, realTime: v.realTime, collected: v.collected ?? [], daily: v.daily ?? {}, lessReflex: v.lessReflex === true,herbarium:validateHerbarium(v.herbarium),frost:validateFrost(v.frost),...(v.world!==undefined?{world:validateFurniture(v.world)}:{})});
 }

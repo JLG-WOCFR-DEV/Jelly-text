@@ -1,10 +1,10 @@
 import { LIGHT_PRESETS, PARAMETERS } from "./registry.ts";
-import {isDecorItem,decorSpec} from "#sim/catalogue.ts";
+import {isDecorItem} from "#sim/catalogue.ts";
 import { isMascotShape } from "../sdf/mascot-shapes.ts";
 import {isWelcomeDocument, seatObjectsForFloor} from "./floor-seating.ts";
 import {createWelcomeDocument} from "./scene.ts";
 import { hasBasin, hasCandy, hasSalon, hasTown } from "./floor.ts";
-import { allocateObjectId, appendText, clone, createDefaultDocument, decodeScene, encodeScene, freeze, getParameter, getRecipe, isFlavor, MAX_SCENE_OBJECTS, parseText, validateScene } from "./scene.ts";
+import { allocateObjectId, appendText, decorObject, clone, createDefaultDocument, decodeScene, encodeScene, freeze, getParameter, getRecipe, isFlavor, MAX_SCENE_OBJECTS, parseText, validateScene } from "./scene.ts";
 import { MAX_EATEN, type AppCommand, type AppState, type CommandResult, type EngineCapabilities, type JellyApp, type JellyRuntimeAdapter, type MaterialParameters, type ObjectId, type RuntimeAction, type SceneDocument, type SimulationState, type TransactionId } from "./types.ts";
 
 type Snapshot = { document: SceneDocument; initial: SceneDocument; selection: ObjectId[]; simulation: SimulationState; checkpoint: unknown; welcomeIntact: boolean };
@@ -318,7 +318,7 @@ export class JellyAppController implements JellyApp {
         if (command.mascotShape !== undefined && (!command.mascot || !isMascotShape(command.mascotShape))) return failure("invalid-value", "Forme de mascotte invalide.");
         const id = allocateObjectId(next);
         next.objects.push({ id, char: "blob", ...(command.mascot ? { mascot: true as const } : {}), ...(command.mascotShape ? { mascotShape: command.mascotShape } : {}), ...(command.prop ? { prop: command.prop } : {}), flavor: next.defaults.flavor, recipeId: next.defaults.recipeId, position: [next.cursorX, command.prop === "post" ? .06 : command.prop === "ramp" ? 0.03 : command.prop ? 0.04 : 0.18, 0], geometry: clone(next.defaults.geometry), parameters: clone(next.defaults.parameters) });
-        if(command.decorItem){const o=next.objects.at(-1)!,spec=decorSpec(command.decorItem);o.prop=spec.prop;o.decorItem=command.decorItem;o.geometry.size=spec.size;o.position=clone(command.position!);}
+        if(command.decorItem)next.objects[next.objects.length-1]=decorObject(next,id,command.decorItem,command.position!);
         next.cursorX += command.prop ? 0.12 : 0.09; resultData = { ids: [id] }; break;
       }
       case "setMascotShape": {

@@ -8,7 +8,7 @@ import { DEFAULT_MASCOT_SHAPE, MASCOT_SHAPES, isMascotShape } from "../sdf/masco
 import { TOWN, TOWN_SCALE } from "../physics/town-layout.ts";
 import { CANDY } from "../physics/candy-layout.ts";
 import { VILLAGERS, isVillagerId } from "#sim/residents.ts";
-import {isDecorItem,decorSpec} from "#sim/catalogue.ts";
+import {isDecorItem,decorSpec,type DecorItemId} from "#sim/catalogue.ts";
 
 export const MAX_SCENE_OBJECTS = 128;
 export const MAX_TEXT_LENGTH = 4096;
@@ -105,6 +105,21 @@ export function withAllResidents(doc: SceneDocument): SceneDocument {
   if (doc.floor !== "town" || !doc.objects.some(o => o.villager)) return doc;
   const missing = createVillageDocument().objects.filter(o => o.villager && !doc.objects.some(p => p.villager === o.villager || p.id === o.id));
   return missing.length ? {...doc, objects: [...doc.objects, ...missing]} : doc;
+}
+
+/** A piece of furniture as the scene stores it: a prop sized by its catalogue entry, in the document's defaults. */
+export function decorObject(document: Readonly<SceneDocument>, id: string, item: DecorItemId, position: Vec3): SceneObject {
+  const spec = decorSpec(item);
+  return { id, char: "blob", prop: spec.prop, decorItem: item, flavor: document.defaults.flavor, recipeId: document.defaults.recipeId, position: clone(position),
+    geometry: { ...clone(document.defaults.geometry), size: spec.size }, parameters: clone(document.defaults.parameters) };
+}
+
+/** The village with the save's furniture in place of whatever furniture the document carried. */
+export function withFurniture(document: Readonly<SceneDocument>, furniture: readonly { item: DecorItemId; position: Vec3 }[]): SceneDocument {
+  const next = clone(document) as SceneDocument;
+  next.objects = next.objects.filter(o => !o.decorItem);
+  for (const f of furniture) next.objects.push(decorObject(next, allocateObjectId(next), f.item, f.position));
+  return next;
 }
 
 export function allocateObjectId(document: SceneDocument): string {
