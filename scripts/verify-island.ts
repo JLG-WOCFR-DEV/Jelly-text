@@ -1,5 +1,5 @@
 // Plan 019, phase 2, lot 1: the island grid around the baked town.
-import {CHUNK,LEVEL_TOP,TILE,chunks,generateIsland,groundAt,inside,isLand,islandRivers,landBlocks,levelAt,reachableLand,seaRects,tileCenter,tileOf,type Island} from "#world/island.ts";
+import {CHUNK,DECOR_SIZE,LEVEL_TOP,TILE,chunks,generateIsland,islandDecor,islandSolids,groundAt,inside,isLand,islandRivers,landBlocks,levelAt,reachableLand,seaRects,tileCenter,tileOf,type Island} from "#world/island.ts";
 import {TOWN,TOWN_SCALE as K} from "../src/physics/town-layout.ts";
 let assertions=0;
 function assert(value:unknown,message:string){assertions++;if(!value)throw new Error(message);}
@@ -67,6 +67,19 @@ blocks.forEach((a,n)=>{for(const b of blocks.slice(n+1))assert(!overlap(a,b),"la
 for(const r of rivers){const banks=blocks.filter(b=>b.z0<r.z1-1e-9&&b.z1>r.z0+1e-9);
   assert(banks.some(b=>Math.abs(b.x1-r.x0)<1e-9)&&banks.some(b=>Math.abs(b.x0-r.x1)<1e-9),"both banks of each island river meet its channel exactly");}
 assert(blocks.length<=120&&seas.length<=60,`the island stays a few dozen solids (${blocks.length} blocks, ${seas.length} sea rectangles)`);
+
+// Dressing: trees and gumdrops on meadows, clear of the town, the shore and each other, each one a solid post.
+const decor=islandDecor(island),solids=islandSolids(island);
+assert(decor.length>=40&&decor.filter(d=>d.kind==="tree").length>=30,`the island is dressed (${decor.length} pieces)`);
+assert(decor.some(d=>d.ground===LEVEL_TOP[2]),"some trees grow on the cliff tops");
+for(const d of decor){const t=tileOf(island,d.x,d.z)!;
+  assert(groundAt(island,t.i,t.j)==="grass"&&d.ground===LEVEL_TOP[levelAt(island,t.i,t.j)],`${d.id} stands on a meadow at its level`);
+  assert(t.i<i0-3||t.i>=i1+3||t.j<j0-3||t.j>=j1+3,`${d.id} leaves the town's edge clear`);
+  for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++)assert(!["sea","sand","river"].includes(groundAt(island,t.i+di,t.j+dj)),`${d.id} keeps two tiles from the shore and the rivers`);
+  assert(decor.every(o=>o===d||Math.hypot(o.x-d.x,o.z-d.z)>=2*TILE),`${d.id} has room around it`);
+  assert(solids.filter(s=>s.id.endsWith(d.id)&&s.kind==="post").length===1,`${d.id} is a solid post`);}
+assert(JSON.stringify(islandDecor(island))===JSON.stringify(decor),"the dressing is the same every time");
+void DECOR_SIZE;
 
 const counts=(island:Island)=>{const c:Record<string,number>={};each((i,j)=>{const g=groundAt(island,i,j);c[g]=(c[g]??0)+1;});return c;};
 console.log(`verify-island: ${assertions} assertions passed`,JSON.stringify({tiles:counts(island),landSquareMetres:+(land*TILE*TILE).toFixed(1),towns:+(land*TILE*TILE/townArea).toFixed(2),plateau}));

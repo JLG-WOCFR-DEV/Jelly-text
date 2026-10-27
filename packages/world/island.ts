@@ -177,6 +177,36 @@ export function seaRects(island:Island):Rect[]{
   return mergeTiles(island,(i,j)=>groundAt(island,i,j)==="sea"?"sea":null).map(m=>({x0:island.x0+m.i0*TILE,x1:island.x0+m.i1*TILE,z0:island.z0+m.j0*TILE,z1:island.z0+m.j1*TILE}));
 }
 
+/** A cotton-candy tree or a gumdrop standing on the island, as the town's own (scripts/candy_kit.py). */
+export type IslandDecor={id:string;kind:"tree"|"gumdrop";x:number;z:number;ground:number;yaw:number;scale:number;puffs:3|5;flavor:"red"|"pink"};
+/** Trunk and gumdrop footprints in world metres at scale 1, from the town's layout. */
+export const DECOR_SIZE={trunk:TOWN.tree.trunkBottom*K,trunkHeight:TOWN.tree.trunkHeight*K,gumdrop:TOWN.gumdrop.radius*K,gumdropHeight:TOWN.gumdrop.height*K} as const;
+
+/**
+ * The island's trees and gumdrops, sown on a jittered grid of 4 × 4 tiles: on meadows clear of the
+ * town by three tiles, of rivers and the beach by two, and of cliff edges, so every walk and every
+ * shore stays open.
+ */
+export function islandDecor(island:Island):IslandDecor[]{
+  const out:IslandDecor[]=[],step=4,{i0,i1,j0,j1}=island.district;
+  const clear=(i:number,j:number,level:number)=>{
+    if(i>=i0-3&&i<i1+3&&j>=j0-3&&j<j1+3)return false;
+    for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const g=groundAt(island,i+di,j+dj);
+      if(g==="sea"||g==="sand"||g==="river")return false;
+      if(Math.abs(di)<=1&&Math.abs(dj)<=1&&(g!=="grass"||levelAt(island,i+di,j+dj)!==level))return false;}
+    return true;
+  };
+  for(let bj=0;bj<island.depth;bj+=step)for(let bi=0;bi<island.width;bi+=step){
+    const h=hash(`${island.seed}:decor:${bi}:${bj}`),roll=h%100;if(roll>=80)continue;
+    const i=bi+(h>>>8)%step,j=bj+(h>>>12)%step;if(groundAt(island,i,j)!=="grass")continue;
+    const level=levelAt(island,i,j);if(!clear(i,j,level))continue;
+    const c=tileCenter(island,i,j),kind=roll<64?"tree":"gumdrop";
+    if(out.some(d=>Math.hypot(d.x-c.x,d.z-c.z)<2.5*TILE))continue;
+    out.push({id:`${kind}-${i}-${j}`,kind,x:c.x+((h>>>16)%9-4)*.005,z:c.z+((h>>>20)%9-4)*.005,ground:LEVEL_TOP[level],yaw:((h>>>4)%360)*Math.PI/180,scale:.88+((h>>>24)%28)/100,puffs:(h>>>6)%3===0?3:5,flavor:(h>>>10)%2?"red":"pink"});
+  }
+  return out;
+}
+
 let shared:Island|null=null;
 /** The island every town scene stands on, drawn once. */
 export function townIsland():Island{return shared??=generateIsland();}
@@ -190,6 +220,11 @@ export function islandSolids(island:Island):SolidBody[]{
     {id:"island:edge-south",kind:"block",px:0,py:h/2,pz:island.z0+d+t,hx:w/2+2*t,hy:h/2,hz:t,surface:"wall"},
     {id:"island:edge-west",kind:"block",px:island.x0-t,py:h/2,pz:0,hx:t,hy:h/2,hz:d/2+2*t,surface:"wall"},
     {id:"island:edge-east",kind:"block",px:island.x0+w+t,py:h/2,pz:0,hx:t,hy:h/2,hz:d/2+2*t,surface:"wall"});
+  // Trunks and gumdrops are furniture-like posts, as in the town: hopped onto, never climbed.
+  for(const d of islandDecor(island)){
+    if(d.kind==="tree")solids.push({id:`island:trunk-${d.id}`,kind:"post",px:d.x,py:d.ground+DECOR_SIZE.trunkHeight*d.scale/2,pz:d.z,hx:DECOR_SIZE.trunk*d.scale,hy:DECOR_SIZE.trunkHeight*d.scale/2,hz:DECOR_SIZE.trunk*d.scale,surface:"furniture"});
+    else solids.push({id:`island:gumdrop-${d.id}`,kind:"post",px:d.x,py:d.ground+DECOR_SIZE.gumdropHeight*d.scale/2,pz:d.z,hx:DECOR_SIZE.gumdrop*.9*d.scale,hy:DECOR_SIZE.gumdropHeight*d.scale/2,hz:DECOR_SIZE.gumdrop*.9*d.scale,surface:"furniture"});
+  }
   return solids;
 }
 
