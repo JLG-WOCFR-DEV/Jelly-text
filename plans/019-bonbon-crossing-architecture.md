@@ -353,7 +353,7 @@ Démarrer la phase 0 dans une branche dédiée, en lots d'un commit chacun : (1)
 
 **Écarts et limites.**
 - La racine reste l'éditeur : les recettes Chrome passent par ses outils. Ouvrir le jeu à la racine reste une décision à prendre.
-- Le jeu monte encore l'interface d'éditeur et la cache par son profil ; `src/runtime.ts` n'est pas découpé. Le découpage se fera avec la boucle de simulation à 30 Hz de la phase 1.
+- Le jeu monte encore l'interface d'éditeur et la cache par son profil ; `src/runtime.ts` n'est pas découpé. Le découpage se fera avec la boucle de simulation à 30 Hz de la phase 1. *Mise à jour : `runtime.ts` est découpé en partie le 27 octobre 2026 ; voir « Découpage de `src/runtime.ts` » après la phase 2.*
 - Les meubles posés vivent dans le brouillon de composition commun aux deux pages, pas dans la sauvegarde : ils la rejoindront avec l'île en tuiles (phase 2).
 - Les demandes du jour, le courrier et les ouvertures de réplique restent du code dans `sim`.
 - La recette `village-performance` échoue sur la nuit Équilibrée (p95 32 à 33 ms) ; le commit de départ `68a65b5` échoue de la même façon dans les mêmes conditions. Ce n'est pas une régression de la phase 0, mais le budget n'est pas tenu sur cette machine chargée : à reprendre en phase 1.
@@ -471,3 +471,21 @@ Choix de départ : la ville cuite reste le quartier central de l'île. Elle est 
 - Le terrain est un seul maillage ; la reconstruction par tranche (terraformation) n'est pas écrite.
 - La plage est au niveau de la prairie : une mascotte ne monte aucune marche. Les plateaux se gravissent en grimpant (gelée collante) ; les habitants n'y vont pas.
 - Les meubles s'alignent sur une grille de 9 cm décalée d'une demi-tuile par rapport aux centres des tuiles, pour garder les positions déjà posées en ville.
+
+### Découpage de `src/runtime.ts`
+
+Fait sur `claude/019-runtime` le 27 octobre 2026, sans changer le comportement. `runtime.ts` passe de 1 170 lignes (105 Ko) à 631 lignes (54 Ko). Il garde la composition de la scène, la boucle d'image, l'adaptateur de l'application et le câblage des entrées.
+
+| Lot | Commit | Module | Contenu |
+| --- | --- | --- | --- |
+| 1 | `236fcb9` | `src/runtime/village-session.ts` | Sauvegarde du village, trouvailles, promenades de l'herbier et du givre, activités, boutiques, habitants, courrier, aménagement, population dehors et marche des habitants |
+| 2 | `56a7622` | `src/runtime/editor-gestures.ts` | Sélection, prise, lancer, pose précise et rebond, chacun une transaction du document |
+| 3 | `56a7622` | `src/runtime/frame-all.ts` | Cadrage « tout voir » |
+| 4 | `56a7622` | `src/runtime/companion-cues.ts` | Mémoire des compagnons, accueil, lecture des mots et horloge des signaux |
+
+**Vérification.** Types, 96 tests CPU et 29 recettes Chrome (salon, ville, village) verts après chaque étape, au premier passage.
+
+**Ce qui reste.**
+- Le Studio et le jeu partagent encore la même fonction `startGame` : les gestes de l'éditeur sont installés dans le jeu, où le mode Incarner les neutralise.
+- Les commandes du Studio (enregistrement, lecture, export, comparaison) et l'adaptateur restent dans `runtime.ts`, liés à l'état de la boucle (pause, horloge, opération en cours).
+- La simulation suit toujours l'image ; la boucle à 30 Hz n'est pas écrite.
