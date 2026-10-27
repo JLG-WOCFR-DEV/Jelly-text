@@ -5,12 +5,10 @@ import { createEnvironment } from "./graphics/environment.ts";
 import { createTable } from "./graphics/table.ts";
 import { nextWaveMode } from "./physics/wave-machine.ts";
 import { Basin } from "./graphics/basin.ts";
-import { BASIN } from "./physics/water.ts";
 import { deferredFloorTextures } from "./graphics/floor-textures.ts";
 import { FLOOR_TEXTURE_URLS } from "./graphics/floor-assets.ts";
 import { DeferredSalon } from "./graphics/salon.ts";
 import { hasBasin, hasCandy, hasSalon, hasTown, salonShiftZ } from "./app/floor.ts";
-import { CANDY } from "./physics/candy-layout.ts";
 import { SalonContactShadows } from "./graphics/contact-shadows.ts";
 import salonUrl from "./assets/salon.glb?url";
 import candyUrl from "./assets/candy.glb?url";
@@ -22,7 +20,7 @@ import townDetailsUrl from "./assets/town-details.glb?url";
 import townLightmapUrl from "./assets/town-lightmap.webp?url";
 import townNightLightmapUrl from "./assets/town-lightmap-night.webp?url";
 import { TownLand } from "./graphics/town-land.ts";
-import { TOWN, TOWN_SCALE } from "./physics/town-layout.ts";
+import { TOWN_SCALE } from "./physics/town-layout.ts";
 import { createJellyMaterial } from "./graphics/jelly-material.ts";
 import { createComposite } from "./graphics/composite.ts";
 import { CausticField } from "./graphics/caustics.ts";
@@ -32,15 +30,16 @@ import { createVillageDocument } from "./app/scene.ts";
 import { villageHour } from "#sim/clock.ts";
 import { openVillageStore } from "./services/village.ts";
 import {villageAuthoringPositions} from "./runtime/village-driver.ts";
+import { frameAll as frameCamera } from "./runtime/frame-all.ts";
+import { createCompanionCues } from "./runtime/companion-cues.ts";
+import { installEditorGestures } from "./runtime/editor-gestures.ts";
 import { createVillageGraphics, createVillageSession, withSavedFurniture } from "./runtime/village-session.ts";
 import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
 import { PlayInput } from "./input.ts";
-import { admitObjectTransaction, facadeErrorText } from "./gestures.ts";
-import { bounceTargetIds, movedPosition, restingHeight } from "./object-gestures.ts";
-import { sceneSolids } from "./physics/scene-solids.ts";
+import { facadeErrorText } from "./gestures.ts";
 import { vibrateExplore } from "./ui/explore-pad.ts";
 import { mountChrome } from "./ui/chrome.ts";
-import { createJellyApp, captureRecordedCommand, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument, type TransactionId } from "./app/index.ts";
+import { createJellyApp, captureRecordedCommand, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument } from "./app/index.ts";
 import { glassMode } from "./services/glass-mode.ts";
 import { AdaptiveQualityController, resolvedQuality } from "./services/quality.ts";
 import { DiagnosticsCollector, diagnosticsEnabled, measureCPU, type FrameMeasurement, type StageDurations } from "./diagnostics/metrics.ts";
@@ -50,7 +49,6 @@ import { seedLaboratory } from "./lab/seed.ts";
 import { createComparisonClip } from "./services/app-scenarios.ts";
 import { verifyGpuField } from "./diagnostics/gpu-checks.ts";
 import { CAMERA } from "./constants.ts";
-import { bodyHalfHeight } from "./sdf/field.ts";
 import type { Bounds } from "./sdf/bricks.ts";
 import { GamepadInput } from "./services/gamepad.ts";
 import { MascotFaces } from "./graphics/mascot.ts";
@@ -72,9 +70,7 @@ import { createChimeraSync } from "./runtime/chimera-sync.ts";
 import { surfaceTouch, type SurfaceTouch } from "./gel-touch.ts";
 import { JellyVoice, jellyCue, soundEnabled, type JellyCueKind } from "./jelly-sound.ts";
 import { MoodTracker, type Bath } from "./graphics/mascot-mood.ts";
-import { CompanionMemory, companionEnabled, isEvening, type Welcome } from "./services/companion-memory.ts";
-import type { FaceCues } from "./graphics/expression.ts";
-import { SceneReader, readingLean } from "./services/scene-reading.ts";
+import { readingLean } from "./services/scene-reading.ts";
 
 const BASE_COMMANDS=["setEngine","setLabProfile","setColor","applyRecipe","setLight","setFloor","setCamera","setQuality","setPaused","frameAll","reset","loadScene","exportImage","compare","cancelOperation","startRecording","stopRecording","playRecording","stopPlayback","rewindRecording","exportAnimation"] as const;
 const HYBRID_COMMANDS=[...BASE_COMMANDS,"setWaveMachine","addText","applyText","addBlob","setMascotShape","deleteSelection","swallowLetter","duplicateSelection","setParameter","setFusionMode","moveObjects","syncGrafts","alignSelection","recenter"] as const;
@@ -141,50 +137,11 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   // Private memory is consulted only in live mode, outside deterministic clips.
   const moods=new MoodTracker();
   let moodTime=0;
-  const memory=new CompanionMemory();
-  const seeded=new Set<number>();
-  const welcomes=new Map<number,{kind:Welcome;start:number}>();
-  const reader=new SceneReader();
-  const readingPoint=new THREE.Vector3();
   /** Margin around the view, in metres, so shadows and reflections near the edge keep their resident. */
   const VIEW_MARGIN=.15,viewFrustum=new THREE.Frustum(),viewMatrix=new THREE.Matrix4(),viewBox=new THREE.Box3();
-  let cueTime=0,cueDt=0,lastMemorySave=-5;
-  let evening=isEvening(new Date());
   let videoCapturing=false;
   const liveCompanion=()=>!operation&&!playing&&!recording&&!videoCapturing;
-  const saveCompanions=()=>{
-    if(!liveCompanion())return;
-    const now=Date.now();evening=isEvening(new Date(now));
-    for(const object of liveDocument.objects){
-      const id=host.physicalId(object.id),mood=id===null?undefined:moods.mood(id);
-      if(object.companionId&&mood)memory.remember(object.companionId,mood,now);
-    }
-    memory.flush();lastMemorySave=cueTime;
-  };
-  const readingAttention=(id:number)=>{
-    if(!liveCompanion()||!companionEnabled("reading"))return undefined;
-    const object=liveDocument.objects.find(object=>object.mascot&&host.physicalId(object.id)===id);
-    return object?reader.attention(object.mascotShape??"drop",cueTime):undefined;
-  };
-  const welcomeCue=(id:number):FaceCues["companion"]=>{
-    if(!liveCompanion()||!companionEnabled("welcome"))return undefined;
-    const welcome=welcomes.get(id);if(!welcome)return undefined;
-    const age=cueTime-welcome.start;
-    if(age>=4){welcomes.delete(id);return undefined;}
-    return welcome.kind==="yawn"&&age<2?{kind:"yawn",progress:age/2}:{kind:"hello",progress:Math.min(1,age/4)};
-  };
-  const companionCue=(id:number):FaceCues["companion"]=>{
-    const attention=readingAttention(id);
-    if(!attention)return welcomeCue(id);
-    const body=host.hybrid?.world.bodies.find(body=>body.id===id);
-    if(!body)return undefined;
-    const center=readingPoint.set(body.px,body.py,body.pz).project(camera);
-    const cx=center.x,cy=center.y;
-    let x=0,y=0;
-    if(attention.world){const p=readingPoint.fromArray(attention.world).project(camera);x=p.x;y=p.y;}
-    else if(attention.screen){const rect=renderer.domElement.getBoundingClientRect();x=(attention.screen.x-rect.left)/rect.width*2-1;y=1-(attention.screen.y-rect.top)/rect.height*2;}
-    return {kind:attention.kind,progress:attention.progress,look:{x:(x-cx)*2.2,y:(y-cy)*2.2}};
-  };
+  const cues=createCompanionCues({host,camera,canvas:renderer.domElement,document:()=>liveDocument,live:liveCompanion,moods});
   // The world keeps a swallowed letter hidden until the document removes it.
   // A refused command after retries gives the letter back instead of losing it.
   const swallow=async(mascot:number,letter:number)=>{
@@ -245,16 +202,11 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let operation:AbortController|null=null,recording:GestureRecorder<SceneDocument>|null=null,clip:RecordedClip<SceneDocument>|null=null;
   let recordingTimeline=new RecordingTimeline();
   let playing=false,framePending=false;
-  let gesture:TransactionId|null=null,grabObject:string|null=null;
-  let moveOrigin: [number, number, number] | null = null;
-  let pauseBeforeMove = false;
-  let moveLatest: AppCommand | null = null;
-  let moveFlush: Promise<void> = Promise.resolve();
   const explorer=createExplorerSession({host,input,camera,canvas:renderer.domElement,
     app:()=>app,ui:()=>ui,document:()=>liveDocument,reduced:()=>reducedQuery.matches,
     recording:()=>!!recording,record:intent=>record(intent),
     entered:()=>{companion.entered();paused=false;simulationError=null;app.reportSimulation({paused:false,status:"running",error:null});}});
-  const chimera=createChimeraSync({host:{get hybrid(){const h=host.hybrid;return h?{positions:()=>villageAuthoringPositions(liveDocument,h.positions(),explorer.objectId()??grabObject),grafts:()=>h.grafts()}:null;}},app:()=>app,live:liveCompanion,exploring:()=>input.mode==="explore",gesturing:()=>!!gesture,progress:text=>ui?.setProgress(text)});
+  const chimera=createChimeraSync({host:{get hybrid(){const h=host.hybrid;return h?{positions:()=>villageAuthoringPositions(liveDocument,h.positions(),explorer.objectId()??gestures.held()),grafts:()=>h.grafts()}:null;}},app:()=>app,live:liveCompanion,exploring:()=>input.mode==="explore",gesturing:()=>!!gestures.gesture(),progress:text=>ui?.setProgress(text)});
   const companion=createCompanionSession({host,ui:()=>ui,document:()=>village.inVillage()&&liveCompanion()?{...liveDocument,light:{...liveDocument.light,hour:villageHour(liveDocument.light.hour,village.snapshot().realTime,true,new Date())}}:liveDocument,live:liveCompanion,
     playing:()=>playing,operating:()=>!!operation,exploring:()=>input.mode==="explore",reduced:()=>reducedQuery.matches,
     mascotBody:explorer.mascotBody,transaction:()=>app.getState().presentation.transaction?.id??"",
@@ -263,7 +215,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const village=createVillageSession({store:villageStore,initial:initialDocument,graphics:villageGraphics,host,input,explorer,camera,canvas:renderer.domElement,town,props,moods,
     app:()=>app,ui:()=>ui,document:()=>liveDocument,live:liveCompanion,paused:()=>paused,hidden:()=>hidden,time:()=>simTime,reduced:()=>reducedQuery.matches,
     eco:()=>resolvedQuality(liveDocument.quality,quality.getSettings())==="eco",ring,play:cue=>voice.play(cue),
-    welcome:id=>welcomes.set(id,{kind:welcomes.get(id)?.kind??"hello",start:cueTime}),ensureExplore});
+    welcome:cues.welcome,ensureExplore});
   const exploreKeys=explorer.keys,gamepad=new GamepadInput();
   input.explore=exploreKeys;
   renderer.domElement.tabIndex = -1;
@@ -319,17 +271,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     village.show(hour,reduced);
     if(host.hybrid&&host.hybrid.world.onBodyEvent!==onBodyEvent)host.hybrid.world.onBodyEvent=onBodyEvent;
     const raw=host.samples();
-    if(liveCompanion()){
-      const ids=new Set(raw.filter(body=>body.mascot).map(body=>body.id));
-      for(const id of seeded)if(!ids.has(id)){seeded.delete(id);welcomes.delete(id);}
-      for(const object of liveDocument.objects){
-        const id=host.physicalId(object.id);
-        if(!object.mascot||!object.companionId||id===null||seeded.has(id))continue;
-        const visit=memory.enter(object.companionId,Date.now());moods.seed(id,visit.mood);seeded.add(id);
-        if(visit.welcome)welcomes.set(id,{kind:visit.welcome,start:cueTime});
-      }
-      if(cueTime-lastMemorySave>=5)saveCompanions();
-    }
+    cues.visit(raw);
     const caressing=liveTouch?.caress&&raw.some(body=>body.id===liveTouch!.bodyId&&body.mascot)?liveTouch.bodyId:null;
     const world=host.hybrid?.world;
     const bathOf=(id:number):Bath|null=>{
@@ -338,10 +280,10 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       const waves=world.waveMachine.state.effective;
       return waves==="storm"?"storm":waves==="swell"?"swell":"calm";
     };
-    moods.step(raw.filter(body=>body.mascot).map(body=>body.id),Math.min(.1,Math.max(0,simTime-moodTime)),caressing,bathOf,liveCompanion()&&evening);moodTime=simTime;
+    moods.step(raw.filter(body=>body.mascot).map(body=>body.id),Math.min(.1,Math.max(0,simTime-moodTime)),caressing,bathOf,liveCompanion()&&cues.evening());moodTime=simTime;
     const breath=(id:number)=>{
       const style=moods.breath(id),body=raw.find(body=>body.id===id);
-      return style&&body?{...style,lean:readingLean(readingAttention(id),body)}:style;
+      return style&&body?{...style,lean:readingLean(cues.readingAttention(id),body)}:style;
     };
     // On the island the sun's shadow map follows what the camera looks at; elsewhere it stays on the decor.
     if(inVillage)lighting.follow(input.controls.target.x,input.controls.target.z);else lighting.follow(0,0);
@@ -363,7 +305,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     town.update(simTime,reduced,keyLight.copy(lighting.light.position).sub(lighting.light.target.position));
     if(basin.update(samples,simTime,reduced,resolvedQuality(liveDocument.quality,quality.getSettings()),host.hybrid?.world.water,host.hybrid?.world.waveMachine.state))lighting.invalidateShadow();
     if(caressing!==null&&!paused&&performance.now()-lastPurr>900){lastPurr=performance.now();ring(caressing,"purr");}
-    presentMascotGraphics({faces:mascotFaces,bubbles:mascotBubbles},liveDocument,samples,id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:liveCompanion()?cueDt:paused?0:undefined,caressing,pokes,moodOf:id=>moods.mood(id),companionOf:companionCue},quality.getSettings(),id=>moods.rise(id));
+    presentMascotGraphics({faces:mascotFaces,bubbles:mascotBubbles},liveDocument,samples,id=>host.physicalId(id),simTime,reducedQuery.matches,{camera,hover:input.hoverNdc,dt:liveCompanion()?cues.dt():paused?0:undefined,caressing,pokes,moodOf:id=>moods.mood(id),companionOf:cues.companionCue},quality.getSettings(),id=>moods.rise(id));
     freeBubbles.update(host.hybrid?.world.freeBubbles.states??[],reduced,resolvedQuality(liveDocument.quality,quality.getSettings())==="eco");
     inclusions.update(liveDocument,samples,id=>host.physicalId(id));
     eatenLetters.update(liveDocument,samples,id=>host.physicalId(id));
@@ -376,12 +318,12 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     measureCPU(cpu,"composition",()=>composite.render());
   };
   const canvasDiagnostics=createCanvasDiagnostics({dataset:renderer.domElement.dataset,host,input,salon,contactShadows,mascotFaces,mascotBubbles,freeBubbles,inclusions,eatenLetters,quality,pokes,
-    mascotBody:explorer.mascotBody,readingAttention,welcomeCue,memory:()=>renderer.info.memory,
+    mascotBody:explorer.mascotBody,readingAttention:cues.readingAttention,welcomeCue:cues.welcomeCue,memory:()=>renderer.info.memory,
     state:()=>({document:liveDocument,time:simTime,paused,touch:liveTouch}),ui:()=>ui});
   const currentCheckpoint=():Checkpoint=>({engine:host.capture(),paused,time:simTime,moods:moods.snapshot()});
   const restore=async(checkpoint:Checkpoint,document:Readonly<SceneDocument>):Promise<void>=>{
     input.grab=null;input.controls.enabled=true;replay.reset();
-    await host.restore(checkpoint.engine,document);simulationError=null;liveDocument=document;paused=checkpoint.paused;simTime=checkpoint.time;moods.restore(checkpoint.moods);moodTime=simTime;seeded.clear();for(const [id] of checkpoint.moods)seeded.add(id);applyPresentation(document);caustics.updateBounds(host.bounds());last=performance.now();
+    await host.restore(checkpoint.engine,document);simulationError=null;liveDocument=document;paused=checkpoint.paused;simTime=checkpoint.time;moods.restore(checkpoint.moods);moodTime=simTime;cues.restored([...checkpoint.moods].map(([id])=>id));applyPresentation(document);caustics.updateBounds(host.bounds());last=performance.now();
   };
   const runExclusive=async<T>(label:string,fn:(signal:AbortSignal)=>Promise<T>,retainEngine=false):Promise<T>=>{
     if(operation)throw new Error("Une opération est déjà en cours.");
@@ -390,52 +332,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     try{return await fn(controller.signal);}finally{try{if(!disposed){if(retainEngine){liveDocument=document;paused=checkpoint.paused;simTime=checkpoint.time;rendererHandle.resize();caustics.invalidate();}else await restore(checkpoint,document);}}finally{operation=null;manual=false;playing=false;if(!disposed){input.controls.enabled=true;rendererHandle.suspendResize(false);}last=performance.now();if(!disposed)app.reportSimulation({paused,status:paused?"paused":"running"});ui?.setProgress("");}}
   };
   const frameAll=()=>{
-    // Playable objects only. The GPU bbox is the brick volume; the salon remains background decor.
-    const b=host.bounds();
-    const min=new THREE.Vector3(...b.min),max=new THREE.Vector3(...b.max);
-    if(hasTown(liveDocument.floor)){
-      min.min(new THREE.Vector3(-TOWN.base.hx,0,-TOWN.base.hz).multiplyScalar(TOWN_SCALE));
-      max.max(new THREE.Vector3(TOWN.base.hx,TOWN.base.top+.25,TOWN.base.hz).multiplyScalar(TOWN_SCALE));
-    }
-    if(hasCandy(liveDocument.floor)){
-      // The whole diorama, banks and trees, frames the view.
-      min.min(new THREE.Vector3(-CANDY.base.hx,0,-CANDY.base.hz));
-      max.max(new THREE.Vector3(CANDY.base.hx,CANDY.base.top+CANDY.tree.trunkHeight+CANDY.tree.canopy*2,CANDY.base.hz));
-    }
-    if(hasBasin(liveDocument.floor)){
-      min.min(new THREE.Vector3(-BASIN.rx*BASIN.outer,0,-BASIN.rz*BASIN.outer));
-      max.max(new THREE.Vector3(BASIN.rx*BASIN.outer,BASIN.rim,BASIN.rz*BASIN.outer));
-    }
-    for(const solid of props.solids(liveDocument)){
-      min.min(new THREE.Vector3(solid.px-solid.hx,solid.py-solid.hy,solid.pz-solid.hz));
-      max.max(new THREE.Vector3(solid.px+solid.hx,solid.py+solid.hy,solid.pz+solid.hz));
-    }
-    min.addScalar(-0.018);max.addScalar(0.018);
-    const center=min.clone().add(max).multiplyScalar(.5);
-    const angle=THREE.MathUtils.degToRad(camera.fov)*.5;
-    const direction=camera.position.clone().sub(input.controls.target).normalize();
-    const right=new THREE.Vector3().crossVectors(camera.up,direction).normalize();
-    const up=new THREE.Vector3().crossVectors(direction,right).normalize();
-    const margin=hasBasin(liveDocument.floor)?.93:.82;
-    const tanY=Math.tan(angle)*margin,tanX=tanY*Math.max(.25,camera.aspect);
-    // The salon keeps a room-sized view for words, but a lone mascot gets a hero close-up.
-    const extent=Math.max(max.x-min.x,max.y-min.y,max.z-min.z);
-    const room=Math.min(camera.aspect<.8?.78:.72,Math.max(.3,extent*3.2));
-    let fitted=hasSalon(liveDocument.floor)?Math.max(input.controls.minDistance,room):input.controls.minDistance;
-    const points:THREE.Vector3[]=[];
-    const boxPoints=(lo:readonly number[],hi:readonly number[])=>{for(const x of [lo[0]!,hi[0]!])for(const y of [lo[1]!,hi[1]!])for(const z of [lo[2]!,hi[2]!])points.push(new THREE.Vector3(x,y,z));};
-    if(hasBasin(liveDocument.floor)){
-      boxPoints(b.min,b.max);
-      for(const solid of props.solids(liveDocument))boxPoints([solid.px-solid.hx,solid.py-solid.hy,solid.pz-solid.hz],[solid.px+solid.hx,solid.py+solid.hy,solid.pz+solid.hz]);
-      for(let i=0;i<64;i++){const theta=i/64*Math.PI*2;for(const y of [0,BASIN.rim])points.push(new THREE.Vector3(Math.cos(theta)*BASIN.rx*BASIN.outer,y,Math.sin(theta)*BASIN.rz*BASIN.outer));}
-    }else boxPoints(min.toArray(),max.toArray());
-    for(const point of points){
-      const offset=point.sub(center),depth=offset.dot(direction);
-      fitted=Math.max(fitted,depth+Math.abs(offset.dot(right))/tanX,depth+Math.abs(offset.dot(up))/tanY);
-    }
-    const clamped=Math.min(input.controls.maxDistance,Math.max(input.controls.minDistance,fitted));
-    camera.position.copy(center).addScaledVector(direction,clamped);input.controls.target.copy(center);input.controls.update();
-    const framedCamera={position:camera.position.toArray() as [number,number,number],target:input.controls.target.toArray() as [number,number,number]};
+    const framedCamera=frameCamera(camera,input.controls,host.bounds(),liveDocument.floor,props.solids(liveDocument));
     if(recording)record({type:"command",command:{type:"setCamera",...framedCamera},selection:[]});
     return {camera:framedCamera};
   };
@@ -464,7 +361,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       if(manual)return {ok:false,code:"busy",message:"Une mesure ou une capture est en cours."};
       const adoptFurniture=command.type==="loadScene"||command.type==="reset",furniture=liveCompanion()&&!adoptFurniture?village.planFurniture(next,command.type==="addBlob"&&!!command.decorItem):null;
       const recordedCommand=recording?captureRecordedCommand(command,{document:previous,selection:app.getState().presentation.selection,nextDocument:next}):null;
-      if(["loadScene","reset","setEngine","deleteSelection"].includes(command.type))saveCompanions();
+      if(["loadScene","reset","setEngine","deleteSelection"].includes(command.type))cues.save();
       manual=true;
       try{
         await ensureDecor(next.floor);
@@ -477,14 +374,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
           host.refresh();
         }
         applyPresentation(next,previous);liveDocument=next;
-        if(command.type==="loadScene"||command.type==="reset")reader.clear();
-        if((command.type==="addText"||command.type==="applyText")&&liveCompanion()&&companionEnabled("reading")){
-          const previousIds=new Set(previous.objects.map(object=>object.id));
-          const letters=next.objects.filter(object=>object.char!=="blob"&&!previousIds.has(object.id));
-          const physical=new Set(letters.map(object=>host.physicalId(object.id)));
-          const samples=host.samples().filter(body=>physical.has(body.id));
-          if(samples.length)reader.submit(command.text,[samples.reduce((sum,b)=>sum+b.px,0)/samples.length,samples.reduce((sum,b)=>sum+b.py,0)/samples.length,samples.reduce((sum,b)=>sum+b.pz,0)/samples.length],cueTime);
-        }
+        if(command.type==="loadScene"||command.type==="reset")cues.clearReading();
+        if(command.type==="addText"||command.type==="applyText")cues.readLetters(command.text,previous,next);
         const frameDecor=command.type==="setFloor"&&!isWelcomeDocument(next);
         if(frameDecor&&next.floor==="salon"&&previous.floor!=="salon"){
           camera.position.copy(input.controls.target).add(new THREE.Vector3(.38,.265,.84));input.controls.update();
@@ -599,41 +490,15 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     last=performance.now();
     app.reportSimulation({paused:false,status:"running",error:null});
   };
-  const bounceSelection=async():Promise<void>=>{
-    if(input.mode==="explore"||manual||playing||input.ownsPointer()||gesture)return;
-    if(!host.hybrid){ui?.setProgress("Le rebond utilise le moteur hybride.");return;}
-    const selection=app.getState().presentation.selection;
-    const ids=bounceTargetIds(selection,liveDocument.objects,id=>host.physicalId(id));
-    if(!ids.length)return;
-    try{
-      let transaction:TransactionId|null=null;
-      const admitted=await admitObjectTransaction({
-        whenIdle:()=>app.whenIdle(),
-        stillHeld:()=>input.mode!=="explore"&&!manual&&!playing&&!input.ownsPointer()&&!gesture,
-        begin:()=>{
-          transaction=app.beginTransaction("Faire rebondir");
-          return transaction;
-        },
-      });
-      if(!admitted||!transaction)return;
-      host.hybrid.world.bounce(ids);
-      if(recording)for(const id of ids){
-        const objectId=host.objectId(id);
-        if(objectId)record({type:"bounce",objectId});
-      }
-      unpauseSim();
-      await app.commitTransaction(transaction);
-    }catch(error){ui?.setProgress(facadeErrorText(error));}
-  };
   ui=mountChrome(chromeRoot,app,{
     onVillageAction: village.action,
     onVideoReady:companion.videoReady,
     onVideoRecordingChange:active=>{videoCapturing=active;realLightStamp="";if(active)for(const o of liveDocument.objects.filter(o=>o.villager)){const b=host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(o.id));if(b){b.control={x:0,z:0,running:false,jump:false};b.vx=0;b.vz=0;}}},
     videoCanvas:()=>renderer.domElement,
-    onSceneTextInput:signal=>{if(liveCompanion()&&companionEnabled("reading"))reader.input(signal,cueTime);},
+    onSceneTextInput:cues.typing,
     profile:options.profile,
     onModeChange:mode=>{explorer.changeMode(mode);if(mode!=="explore")ensureExplore();},
-    onBounce:()=>{void bounceSelection();},
+    onBounce:()=>{void gestures.bounce();},
     onStick:(x,y)=>{exploreKeys.setStick(...(!paused&&!manual&&!playing&&input.mode==="explore"?[x,y] as const:[0,0] as const));},
     onExploreControl:(action,pressed)=>{
       const admitted=pressed&&!paused&&!manual&&!playing&&input.mode==="explore";
@@ -656,16 +521,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   village.mount(chromeRoot);
   input.setFieldSource(()=>host.samples(),()=>host.tethers(),()=>props.solids(liveDocument));
   const dispatch=(command:AppCommand)=>{void app.dispatch(command).then(result=>{if(!result.ok)ui?.setProgress(result.message);});};
-  const queueMove=(command:AppCommand)=>{
-    moveLatest=command;
-    moveFlush=moveFlush.then(async()=>{
-      if(!moveLatest)return;
-      const next=moveLatest;moveLatest=null;
-      const result=await app.dispatch(next);
-      if(!result.ok)ui?.setProgress(result.message);
-    });
-  };
-  const settleMoves=()=>moveFlush;
+  const gestures=installEditorGestures({host,input,props,app:()=>app,ui:()=>ui,document:()=>liveDocument,companion,explorer,game,
+    manual:()=>manual,playing:()=>playing,operating:()=>!!operation,recording:()=>!!recording,furnishing:village.furnishing,
+    paused:()=>paused,setPaused:value=>{paused=value;},unpause:unpauseSim,record,syncChimera:()=>{void chimera.sync();},dispatch});
   input.setMode("move");
   // Backspace deletes the selection in the editor; in the game the selection is the player.
   input.slurp=game?null:()=>dispatch({type:"deleteSelection"});input.undo=()=>dispatch({type:"undo"});input.redo=()=>dispatch({type:"redo"});
@@ -677,115 +535,28 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(input.mode==="explore"){if(game)return;explorer.leave();ui?.setToolMode("move");input.setMode("move");return;}
     const transaction=app.getState().presentation.transaction;if(transaction)void app.cancelTransaction(transaction.id);else dispatch({type:"openPanel",panel:null});
   };
-  input.onBounce=()=>{void bounceSelection();};
+  input.onBounce=()=>{void gestures.bounce();};
   // A direction key outside Incarner takes control of the selected (or first) mascot at once.
   input.onExploreKey=()=>{
     if(village.furnishing()||village.panelOpen())return false;
-    if(manual||playing||operation||recording||!host.hybrid||input.ownsPointer()||gesture||app.getState().presentation.transaction)return false;
+    if(manual||playing||operation||recording||!host.hybrid||input.ownsPointer()||gestures.gesture()||app.getState().presentation.transaction)return false;
     if(!exploreMascotId(liveDocument.objects,app.getState().presentation.selection))return false;
     if(paused&&!simulationError)unpauseSim();
     explorer.changeMode("explore");ui?.setToolMode("explore");
     return input.mode==="explore";
   };
   input.onExploreTouch=()=>{if(game)return;explorer.leave();ui?.setToolMode("move");input.setMode("move");};
-  // Right click on a shape: select it, then offer its colours at the pointer.
-  input.onContextPick=({bodyId,solidId},clientX,clientY)=>{
-    if(game)return;
-    const objectId=solidId??(bodyId===null?null:host.objectId(bodyId));
-    if(!objectId||manual||playing||operation){ui?.closeColorMenu();return;}
-    if(input.mode==="explore"){explorer.leave();ui?.setToolMode("move");input.setMode("move");}
-    void app.whenIdle().then(()=>app.dispatch({type:"select",ids:[objectId]})).then(result=>{if(result.ok)ui?.openColorMenu(objectId,clientX,clientY);}).catch(error=>ui?.setProgress(facadeErrorText(error)));
-  };
   input.pickDecoration=raycaster=>hasBasin(liveDocument.floor)&&basin.machine.hit(raycaster)?"wave-machine":null;
   input.onDecorationTap=()=>{if(!manual&&!playing&&!operation)dispatch({type:"setWaveMachine",mode:nextWaveMode(liveDocument.waveMachine?.mode??"off",reducedQuery.matches)});};
-  input.onTap=id=>{if(input.mode!=="explore")companion.poke(id);};
-  input.onSelect=(id,additive,objectId)=>{
-    if(village.furnishing())return;
-    const selected=objectId??(id===null||id<0?null:host.objectId(id));
-    if(selected&&input.mode!=="explore")companion.cue({type:"select",mascot:!!liveDocument.objects.find(object=>object.id===selected)?.mascot});
-    const current=app.getState().presentation.selection;
-    dispatch({type:"select",ids:selected?additive?(current.includes(selected)?current.filter(x=>x!==selected):[...current,selected]):[selected]:[]});
-  };
-  input.onGrabBegin=(id,x,y,z,precise)=>{
-    if(village.furnishing())return false;
-    if(manual||playing||input.mode==="explore")return false;
-    const generation=input.admissionGeneration();
-    const solidId=input.pickedSolidId;
-    if(solidId&&(input.mode!=="move"||!host.hybrid))return false;
-    // One touch tool: a drag grabs and can throw; obstacles, a paused scene, a long press or Alt place precisely.
-    const placing=input.mode==="move"&&!!host.hybrid&&(!!solidId||precise||paused);
-    ui?.setProgress("");
-    return admitObjectTransaction({
-      whenIdle:()=>app.whenIdle(),
-      stillHeld:()=>input.ownsAdmission(generation,id),
-      begin:()=>{
-        gesture=app.beginTransaction(placing?"Déplacer un objet":"Attraper la gelée");
-        return gesture;
-      },
-    }).then(admitted=>{
-      if(!admitted)return false;
-      if(!input.ownsAdmission(generation,id)){
-        const transaction=gesture;gesture=null;
-        if(transaction)void app.cancelTransaction(transaction).catch(error=>ui?.setProgress(facadeErrorText(error)));
-        return false;
-      }
-      ui?.setProgress("");
-      void app.dispatch({type:"dismissMessage"});
-      if(solidId){
-        const solid=props.solids(liveDocument).find(item=>item.id===solidId);
-        if(!solid){const transaction=gesture;gesture=null;if(transaction)void app.cancelTransaction(transaction);return false;}
-        grabObject=solidId;moveOrigin=[solid.px,solid.py,solid.pz];pauseBeforeMove=paused;paused=true;
-        return true;
-      }
-      grabObject=host.objectId(id);
-      if(placing) {
-        const body=host.samples().find(b=>b.id===id);if(!body){const transaction=gesture;gesture=null;grabObject=null;if(transaction)void app.cancelTransaction(transaction);return false;}
-        moveOrigin=[body.px,body.py,body.pz];pauseBeforeMove=paused;paused=true;
-        return true;
-      }
-      host.beginGrab(id,x,y,z);
-      unpauseSim();
-      const b=host.samples().find(b=>b.id===id);if(grabObject&&b)record({type:"grab-start",objectId:grabObject,localPoint:[x-b.px,y-b.py,z-b.pz],target:[x,y,z]});return true;
-    }).catch(error=>{ui?.setProgress(facadeErrorText(error));return false;});
-  };
-  input.onDragMove=(_id,delta)=>{
-    if(!moveOrigin||!grabObject)return;
-    const solid=props.solids(liveDocument).find(item=>item.id===grabObject);
-    // Dropping onto the sofa, the table or a block rests on it instead of sinking into it.
-    const supports=sceneSolids(liveDocument),x=moveOrigin[0]+delta[0],z=moveOrigin[2]+delta[2];
-    if(solid){
-      queueMove({type:"moveObjects",positions:[{id:grabObject,position:movedPosition(moveOrigin,delta,restingHeight(x,z,solid.hy,supports,grabObject))}]});
-      return;
-    }
-    const body=host.samples().find(b=>host.objectId(b.id)===grabObject);if(!body)return;
-    queueMove({type:"moveObjects",positions:[{id:grabObject,position:movedPosition(moveOrigin,delta,restingHeight(x,z,bodyHalfHeight(body),supports,grabObject))}]});
-  };
-  input.onGrabEnd=cancelled=>{
-    if(!cancelled&&grabObject)companion.cue({type:"gesture",kind:moveOrigin?"place":"grab"});
-    const restorePause=moveOrigin?pauseBeforeMove:null;
-    if(moveOrigin){
-      moveOrigin=null;grabObject=null;
-      const transaction=gesture;gesture=null;
-      void settleMoves().then(()=>{
-        if(transaction)return cancelled?app.cancelTransaction(transaction):app.commitTransaction(transaction);
-      }).catch(error=>ui?.setProgress(facadeErrorText(error)));
-      if(restorePause!==null)queueMicrotask(()=>{paused=restorePause;});
-      return;
-    }
-    host.endGrab(input.grab,cancelled);if(grabObject)record({type:"grab-end",objectId:grabObject});grabObject=null;
-    const transaction=gesture;gesture=null;if(!transaction)return;
-    if(cancelled)void app.cancelTransaction(transaction).catch(error=>ui?.setProgress(facadeErrorText(error)));
-    else {if(!recording)void chimera.sync();void app.commitTransaction(transaction).catch(error=>ui?.setProgress(facadeErrorText(error)));}
-  };
-  const onCameraEnd=()=>{if(!manual&&!playing&&input.mode!=="explore"&&!input.ownsPointer()&&!gesture&&!app.getState().presentation.transaction)dispatch({type:"setCamera",position:camera.position.toArray(),target:input.controls.target.toArray()});};input.controls.addEventListener("end",onCameraEnd);
-  const onVisibility=()=>{hidden=document.hidden;last=performance.now();quality.resetMeasurements();if(hidden){saveCompanions();exploreKeys.clear();input.escape();}};document.addEventListener("visibilitychange",onVisibility);
-  window.addEventListener("pagehide",saveCompanions);
+  const onCameraEnd=()=>{if(!manual&&!playing&&input.mode!=="explore"&&!input.ownsPointer()&&!gestures.gesture()&&!app.getState().presentation.transaction)dispatch({type:"setCamera",position:camera.position.toArray(),target:input.controls.target.toArray()});};input.controls.addEventListener("end",onCameraEnd);
+  const onVisibility=()=>{hidden=document.hidden;last=performance.now();quality.resetMeasurements();if(hidden){cues.save();exploreKeys.clear();input.escape();}};document.addEventListener("visibilitychange",onVisibility);
+  window.addEventListener("pagehide",cues.save);
   const saveVillage=()=>village.flush();window.addEventListener("pagehide",saveVillage);
   const onReduced=()=>{if(input.mode!=="explore")input.controls.enableDamping=!reducedQuery.matches;};reducedQuery.addEventListener("change",onReduced);
   function documentHidden(){return document.hidden;}
   const stop=()=>{
     if(disposed)return;
-    saveCompanions();window.removeEventListener("pagehide",saveCompanions);
+    cues.save();window.removeEventListener("pagehide",cues.save);
     window.removeEventListener("pagehide",saveVillage);
     village.dispose();
     disposed=true;running=false;operation?.abort();renderer.setAnimationLoop(null);document.removeEventListener("visibilitychange",onVisibility);reducedQuery.removeEventListener("change",onReduced);
@@ -825,9 +596,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         }
       });
       else {liveTouch=null;clearStroke();}
-      if(recording&&grabObject&&input.grab)record({type:"grab-move",objectId:grabObject,target:[input.grab.targetX,input.grab.targetY,input.grab.targetZ]});
+      {const held=gestures.held();if(recording&&held&&input.grab)record({type:"grab-move",objectId:held,target:[input.grab.targetX,input.grab.targetY,input.grab.targetZ]});}
       if(recording&&recordingTimeline.complete){explorer.flushRecordedWalk();clip=recording.finish(120000);recording=null;ui?.setProgress("Enregistrement arrêté à 120 s.");}
-      cueDt=liveCompanion()?Math.min(.1,dt):0;cueTime+=cueDt;
+      cues.advance(dt);
       measuredTimestamp=now;input.update();render(cpu);
       const queuedMetrics=host.metrics();
       const measurement:FrameMeasurement={timestampMs:now,frameMs,cpuMs:cpu,simulation,phase:paused?"paused":"steady",allocatedBufferBytes:queuedMetrics?.allocatedBufferBytes,vertices:queuedMetrics?.vertices??undefined,bricks:queuedMetrics?.bricks,particles:queuedMetrics?.particles};
