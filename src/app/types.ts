@@ -167,7 +167,8 @@ export type AppCommand =
   | { type: "redo" }
   | { type: "openPanel"; panel: string | null }
   | { type: "dismissMessage" }
-  | { type: "loadScene"; scene: unknown }
+  /** `freshHistory`: the scene starts a history of its own that undo cannot cross, like a village imported from a save file. */
+  | { type: "loadScene"; scene: unknown; freshHistory?: boolean }
   | { type: "renameScene"; name: string }
   | { type: "exportScene" }
   | RuntimeAction;

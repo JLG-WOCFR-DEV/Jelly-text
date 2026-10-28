@@ -488,7 +488,7 @@ export class JellyAppController implements JellyApp {
       if (["reset", "setEngine", "setLabProfile", "loadScene"].includes(command.type)) this.simulation.time = 0;
       if (command.type === "loadScene") this.initial = clone(next);
       this.objectSequence = Math.max(this.objectSequence, next.nextObjectId);
-      if (command.type === "setEngine") { this.undoStack.length = 0; this.redoStack.length = 0; }
+      if (command.type === "setEngine" || command.type === "loadScene" && command.freshHistory) { this.undoStack.length = 0; this.redoStack.length = 0; }
       else if (!this.transaction) this.pushHistory({ label: command.type === "addBlob" && command.decorItem ? "Installer un objet" : command.type === "addBlob" && command.mascot ? "Ajouter une mascotte" : command.type === "addBlob" && command.prop === "post" ? "Ajouter un poteau" : command.type === "addBlob" && command.prop === "block" ? "Ajouter un bloc" : command.type === "addBlob" && command.prop === "ramp" ? "Ajouter une rampe" : labels[command.type] ?? "Modifier la scène", before, after: this.capture() });
       this.revision += 1;
       this.publish();

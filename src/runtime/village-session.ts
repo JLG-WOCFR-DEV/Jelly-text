@@ -387,8 +387,30 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(talking){const screen=new Vector3(talking.px,talking.py+.07,talking.pz).project(camera),box=canvas.getBoundingClientRect();villageUi?.anchor(box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.anchor();
     if(aim){const screen=new Vector3(aim.x,aim.y,aim.z).project(camera),box=canvas.getBoundingClientRect();villageUi?.target(aim.label,box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.target(null);
   };
+  /**
+   * Audit of 28 October, B1: a save file replaces the village and the scene's furniture together. Meanwhile the scene
+   * left behind cannot write its furniture back; the new scene starts its own history, so undo cannot bring the old village back.
+   * Throws, with the village unchanged, when the file or the scene refuses; resolves whether the save was written.
+   */
+  let importing=false;
+  const importVillage=async(text:string):Promise<boolean>=>{
+    if(importing)throw new Error("Un import est déjà en cours.");
+    if(furnishing)stopFurnishing();
+    const before=store.exportText(),running=!app().getState().simulation.paused;
+    importing=true;
+    try{
+      store.importText(text);
+      if(inVillage()){
+        const result=await app().dispatch({type:"loadScene",scene:withSavedFurniture(store,doc()),freshHistory:true});
+        if(!result.ok){store.importText(before);throw new Error(result.message);}
+        if(running)await app().dispatch({type:"setPaused",paused:false});
+      }
+    }finally{importing=false;}
+    await store.flush();
+    return store.available;
+  };
   const mount=(root:HTMLElement)=>{
-    villageUi=mountVillage(root, store, {drop:dropVillageItem,action:villageAction,mail:readVillageMail,onOpen:()=>{ui()?.closeHelp();ui()?.closeDecor();},onClose:()=>{conversationId=null;stopFurnishing();},install:id=>{void startFurnishing(id);},installed:()=>doc().objects.filter(o=>o.decorItem).map(o=>({id:o.id,name:itemName(decorBase(o.decorItem!))})),range:id=>{void rangeFurnishing(id);},key:e=>{if(!furnishing)return false;if(e.key==="Escape"){stopFurnishing();villageUi?.close();return true;}if(e.key.toLowerCase()==="r"){furnishing.id=decorId(decorBase(furnishing.id),decorTurn(furnishing.id)+1);paintFurnishing();return true;}if(e.key==="Enter"){void poseFurnishing();return true;}const shift:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};const v=shift[e.key];if(v){furnishing.x+=v[0]*PLACEMENT_STEP;furnishing.z+=v[1]*PLACEMENT_STEP;paintFurnishing();return true;}return false;}});
+    villageUi=mountVillage(root, store, {importSave:importVillage,drop:dropVillageItem,action:villageAction,mail:readVillageMail,onOpen:()=>{ui()?.closeHelp();ui()?.closeDecor();},onClose:()=>{conversationId=null;stopFurnishing();},install:id=>{void startFurnishing(id);},installed:()=>doc().objects.filter(o=>o.decorItem).map(o=>({id:o.id,name:itemName(decorBase(o.decorItem!))})),range:id=>{void rangeFurnishing(id);},key:e=>{if(!furnishing)return false;if(e.key==="Escape"){stopFurnishing();villageUi?.close();return true;}if(e.key.toLowerCase()==="r"){furnishing.id=decorId(decorBase(furnishing.id),decorTurn(furnishing.id)+1);paintFurnishing();return true;}if(e.key==="Enter"){void poseFurnishing();return true;}const shift:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};const v=shift[e.key];if(v){furnishing.x+=v[0]*PLACEMENT_STEP;furnishing.z+=v[1]*PLACEMENT_STEP;paintFurnishing();return true;}return false;}});
   };
   return {
     snapshot:()=>snapshot,
@@ -411,7 +433,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     adoptFurniture:(next:Readonly<SceneDocument>)=>furnishingLedger.adopt(next),
     /** Whatever moves the village's furniture (a pose, putting away, undo) is saved with the village. */
     saveFurniture:(next:Readonly<SceneDocument>)=>{
-      if(!inVillage()||!live())return;
+      if(importing||!inVillage()||!live())return;
       const furniture=furnitureOf(next.objects);if(!sameFurniture(furniture,snapshot.world?.furniture??[]))store.change(s=>{s.world={version:1,furniture};});
     },
     flush:()=>{void store.flush();},

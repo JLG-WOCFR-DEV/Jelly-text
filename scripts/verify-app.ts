@@ -251,6 +251,14 @@ equal(autoApp.getState().document.camera, loaded.camera, "loadScene keeps the do
 const framesBeforeReset = autoRuntime.frames;
 accepted(await autoApp.dispatch({ type: "reset" }), "reset after loadScene is accepted");
 equal(autoRuntime.frames, framesBeforeReset, "reset does not auto-frame");
+// Audit of 28 October, B1: an imported village starts its own history; undo cannot bring the previous village back.
+assert(autoApp.getState().history.canUndo, "an ordinary loadScene stays undoable");
+const imported = structuredClone(autoApp.getState().document);
+accepted(await autoApp.dispatch({ type: "loadScene", scene: imported, freshHistory: true }), "a loadScene with a fresh history is accepted");
+assert(!autoApp.getState().history.canUndo && !autoApp.getState().history.canRedo, "a fresh history has nothing to undo or redo");
+accepted(await autoApp.dispatch({ type: "addBlob" }), "editing after a fresh history is accepted");
+accepted(await autoApp.dispatch({ type: "undo" }), "the edit after the import can be undone");
+assert(!autoApp.getState().history.canUndo, "undo stops at the imported scene");
 
 let operationStarted!: () => void;
 const operationReady = new Promise<void>((resolve) => { operationStarted = resolve; });
