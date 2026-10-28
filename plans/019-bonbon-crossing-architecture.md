@@ -515,4 +515,4 @@ Choix de départ : les créatures vivent dans leur propre fichier de contenu, à
 
 | Lot | Commit | Résultat |
 | --- | --- | --- |
-| 1 — Tables de créatures | à venir | 34 poissons, 35 insectes, 22 fossiles et 8 coquillages dans `critters.json`. `sim/critters.ts` fait le tirage pondéré par la rareté selon le mois, l'heure et le lieu, et enterre quatre fossiles distincts par jour. `verify-critters` : la mer, la rivière et l'embouchure ont une prise à toute heure de tous les mois. En jouant chaque jour, un joueur scripté complète les fossiles en mars, les coquillages en juin, et les poissons et insectes début septembre. |
+| 1 — Tables de créatures | `cccd7db` | 34 poissons, 35 insectes, 22 fossiles et 8 coquillages dans `critters.json`. `sim/critters.ts` fait le tirage pondéré par la rareté selon le mois, l'heure et le lieu, et enterre quatre fossiles distincts par jour. `verify-critters` : la mer, la rivière et l'embouchure ont une prise à toute heure de tous les mois. En jouant chaque jour, un joueur scripté complète les fossiles en mars, les coquillages en juin, et les poissons et insectes début septembre. |
