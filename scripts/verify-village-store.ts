@@ -40,6 +40,22 @@ assert(emptyAfter.writes===1&&decodeSave(emptyAfter.text!,now).state.nuggets===7
 const chosen=flaky(keptText,Infinity),chosenStore=await VillageStore.open(chosen,()=>now);
 chosenStore.importText(encodeSave({...initialVillage(now),nuggets:42},now));await chosenStore.flush();
 assert(decodeSave(chosen.text!,now).state.nuggets===42&&chosenStore.available,"importing a file is an explicit choice to replace the unread save");
+// Two pages own the same save: neither puts back an older village (audit of 28 October, B2).
+const nuggetsIn=(b:{text:string|null})=>decodeSave(b.text!,now).state.nuggets;
+const shared=memoryBackend(keptText),tabA=await VillageStore.open(shared,()=>now),tabB=await VillageStore.open(shared,()=>now);
+await tabA.flush();await tabB.flush();assert(shared.writes===0,"a page with nothing new writes nothing");
+tabA.change(s=>{s.nuggets+=10;});await tabA.flush();await tabB.flush();
+assert(nuggetsIn(shared)===133&&!tabB.elsewhere,"an idle page leaving does not restore the save it read");
+tabB.change(s=>{s.nuggets+=1;});await tabB.flush();
+assert(nuggetsIn(shared)===133&&tabB.elsewhere&&!tabB.available,"a page behind another one does not overwrite it and says so");
+tabB.change(s=>{s.nuggets+=1;});await tabB.flush();assert(nuggetsIn(shared)===133,"once behind, a page stays out of the save");
+tabA.change(s=>{s.nuggets+=5;});await tabA.flush();assert(nuggetsIn(shared)===138&&tabA.available,"the page that saved first keeps saving");
+assert((await VillageStore.open(shared,()=>now)).snapshot.nuggets===138,"reloading the page behind finds the latest village");
+tabB.importText(encodeSave({...initialVillage(now),nuggets:77},now));await tabB.flush();
+assert(nuggetsIn(shared)===77&&!tabB.elsewhere&&tabB.available,"importing a file replaces the save explicitly, even from a page behind");
+const steady=memoryBackend(),steadyStore=await VillageStore.open(steady,()=>now);
+steadyStore.change(s=>{s.nuggets=1;});const writing=steadyStore.flush();steadyStore.change(s=>{s.nuggets=2;});await writing;await steadyStore.flush();
+assert(nuggetsIn(steady)===2&&steady.writes===2&&steadyStore.available,"a change made during a write is written next");
 
 // Format 2: one versioned module per system.
 const envelope=JSON.parse(backend.text!);
@@ -100,5 +116,5 @@ let badFurniture=false;try{validateVillage({...furnished,world:{version:1,furnit
 const scene=createVillageDocument(),moved=withFurniture(scene,furnished.world.furniture);
 assert(moved.objects.filter(o=>o.decorItem).length===1&&moved.objects.find(o=>o.decorItem)!.position[0]===-2.1&&new Set(moved.objects.map(o=>o.id)).size===moved.objects.length,"the save's furniture replaces the document's, with fresh ids");
 assert(withFurniture(moved,[]).objects.every(o=>!o.decorItem)&&withFurniture(moved,[]).objects.length===scene.objects.length,"an empty save clears the document's furniture");
-for(const s of [store,reload,blocked,corrupt,none,unreadStore,recoveredStore,emptyStore,chosenStore,migrated,second,stale,guarded,keeper,target])await s.dispose();
+for(const s of [store,reload,blocked,corrupt,none,unreadStore,recoveredStore,emptyStore,chosenStore,tabA,tabB,steadyStore,migrated,second,stale,guarded,keeper,target])await s.dispose();
 console.log(`verify-village-store: ${assertions} assertions passed`);

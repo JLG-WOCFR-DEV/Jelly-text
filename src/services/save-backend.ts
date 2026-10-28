@@ -26,6 +26,18 @@ export function indexedDbSaveBackend(factory: IDBFactory | undefined = globalThi
   };
   return {
     async read() { const value = await run("readonly", store => store.get(SAVE_KEY)); return typeof value === "string" ? value : null; },
-    async write(text) { await run("readwrite", store => store.put(text, SAVE_KEY)); },
+    // Readwrite transactions on one store run one after another, across tabs too: the check and the write cannot be split.
+    async write(text, expected) {
+      const db = await open();
+      return new Promise<boolean>((resolve, reject) => {
+        const transaction = db.transaction(SAVE_STORE, "readwrite"), store = transaction.objectStore(SAVE_STORE);
+        let written = false;
+        const put = () => { store.put(text, SAVE_KEY); written = true; };
+        if (expected === undefined) put();
+        else { const current = store.get(SAVE_KEY); current.onsuccess = () => { if ((typeof current.result === "string" ? current.result : null) === expected) put(); }; }
+        transaction.oncomplete = () => resolve(written);
+        transaction.onerror = transaction.onabort = () => reject(transaction.error);
+      });
+    },
   };
 }
