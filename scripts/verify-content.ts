@@ -1,7 +1,8 @@
 // Plan 019, lot 2: the content files decode against their schemas and agree with each other and with the code.
 import * as Schema from "effect/Schema";
-import {Dialogue, Items, Recipes, Villagers} from "#content/schema.ts";
-import {DIALOGUE, ITEM_DEFS, RECIPE_DEFS, VILLAGER_DEFS} from "#content/index.ts";
+import {Critters, Dialogue, Items, Recipes, Villagers} from "#content/schema.ts";
+import {CRITTER_DEFS, DIALOGUE, ITEM_DEFS, RECIPE_DEFS, VILLAGER_DEFS} from "#content/index.ts";
+import {KIND_PLACES} from "#sim/critters.ts";
 import {DECOR_IDS} from "#sim/catalogue.ts";
 import {VILLAGER_IDS} from "#sim/residents.ts";
 import {MASCOT_SHAPES} from "../src/sdf/mascot-shapes.ts";
@@ -18,6 +19,7 @@ decodes(Items,ITEM_DEFS,"items.json");
 decodes(Recipes,RECIPE_DEFS,"recipes.json");
 decodes(Villagers,VILLAGER_DEFS,"villagers.json");
 decodes(Dialogue,DIALOGUE,"dialogue.json");
+decodes(Critters,CRITTER_DEFS,"critters.json");
 
 const ID=/^[a-z][a-z0-9-]*$/, PRICE=(n: unknown)=>Number.isInteger(n)&&(n as number)>0;
 const items=new Map(ITEM_DEFS.map(i=>[i.id,i]));
@@ -57,5 +59,20 @@ for(const v of VILLAGER_DEFS){
   assert(new Set(v.lines).size===v.lines.length,`${v.id} : réplique en double`);
 }
 assert(DIALOGUE.endings.length>0&&DIALOGUE.endings.every(end=>end===""||end.startsWith(" ")),"chaque fin de réplique commence par une espace");
+
+// Creatures share the pockets with items: their ids must never collide.
+const critterIds=new Set(CRITTER_DEFS.map(c=>c.id));
+assert(critterIds.size===CRITTER_DEFS.length,"critters.json : identifiants en double");
+for(const c of CRITTER_DEFS){
+  assert(ID.test(c.id)&&!items.has(c.id),`créature ${c.id} : identifiant invalide ou déjà pris par un objet`);
+  assert(c.name.trim()&&c.description.trim(),`créature ${c.id} : nom ou description vide`);
+  assert(KIND_PLACES[c.kind].includes(c.place),`créature ${c.id} : lieu ${c.place} interdit aux ${c.kind}`);
+  assert(Number.isInteger(c.rarity)&&c.rarity>=1&&c.rarity<=5,`créature ${c.id} : rareté ${c.rarity}`);
+  assert(PRICE(c.sell),`créature ${c.id} : prix ${c.sell}`);
+  assert((c.kind==="fish")===(c.shadow!==undefined)&&(c.shadow===undefined||Number.isInteger(c.shadow)&&c.shadow>=1&&c.shadow<=6),`créature ${c.id} : ombre ${c.shadow}`);
+  assert(c.months===undefined||c.months.length>0&&c.months.length<12&&c.months.every(n=>Number.isInteger(n)&&n>=1&&n<=12)&&new Set(c.months).size===c.months.length,`créature ${c.id} : mois`);
+  assert(c.hours===undefined||c.hours.length>0&&c.hours.every(([a,b])=>Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&a<24&&b>=0&&b<=24&&a!==b),`créature ${c.id} : heures`);
+  assert(c.kind!=="fossil"||!c.months&&!c.hours,`fossile ${c.id} : un fossile se déterre toute l'année`);
+}
 
 console.log(`verify-content: ${assertions} assertions passed`);

@@ -489,3 +489,30 @@ Fait sur `claude/019-runtime` le 27 octobre 2026, sans changer le comportement. 
 - Le Studio et le jeu partagent encore la même fonction `startGame` : les gestes de l'éditeur sont installés dans le jeu, où le mode Incarner les neutralise.
 - Les commandes du Studio (enregistrement, lecture, export, comparaison) et l'adaptateur restent dans `runtime.ts`, liés à l'état de la boucle (pause, horloge, opération en cours).
 - La simulation suit toujours l'image ; la boucle à 30 Hz n'est pas écrite.
+
+### Phase 3, lots
+
+Point de départ (28 octobre 2026) :
+- La pêche tire l'une de quatre prises, sans saison ni lieu.
+- Les lucioles sortent la nuit, et la pelle déterre un trésor par jour.
+- On secoue les arbres de la ville.
+- La Bonbonthèque note le premier jour où chaque objet a été trouvé (`collection`), sans rien exposer.
+
+Choix de départ : les créatures vivent dans leur propre fichier de contenu, à côté des objets. La table dit quand et où chaque espèce paraît. Le monde dit seulement quel lieu se trouve sous une tuile.
+
+1. **Tables de créatures** (`packages/content/critters.json`, `packages/sim/critters.ts`, pur) : poissons de sirop, insectes de sucre, fossiles de nougat et coquillages. Pour chacun : mois, heures, lieu, rareté, taille d'ombre et prix. Le tirage est déterministe. Une année simulée par un joueur scripté prouve qu'aucune espèce n'est introuvable.
+2. **Lieux de l'île** (`packages/world/habitats.ts`) : chaque tuile donne son lieu (mer, rivière, embouchure, plage, prairie, plateau, ville), et chaque arbre le sien.
+3. **Pêche** : des ombres de taille visible dans l'eau, et la prise tirée dans la table du lieu et de l'heure. Les quatre prises actuelles deviennent des rebuts rares.
+4. **Insectes** : posés ou en vol selon le lieu et l'heure, attrapés au filet. Les lucioles deviennent une espèce de la table.
+5. **Fossiles et coquillages** : des fossiles enterrés chaque jour sous des marques au sol, expertisés au musée, et des coquillages sur la plage.
+6. **Bonbonthèque-musée** : dons, une salle par famille, un conservateur, et un module `museum` dans la sauvegarde.
+7. **Arbres et rochers** : les arbres de l'île donnent des fruits, et des rochers se frappent à la pelle.
+8. **Jardin** : planter, faire pousser et croiser les fleurs (N08), avec un rattrapage des jours d'absence.
+9. **Usure des outils.**
+10. **Mesure de sortie** : une année simulée sans rendu remplit le musée, et les recettes passent.
+
+#### Phase 3, lot par lot
+
+| Lot | Commit | Résultat |
+| --- | --- | --- |
+| 1 — Tables de créatures | à venir | 34 poissons, 35 insectes, 22 fossiles et 8 coquillages dans `critters.json`. `sim/critters.ts` fait le tirage pondéré par la rareté selon le mois, l'heure et le lieu, et enterre quatre fossiles distincts par jour. `verify-critters` : la mer, la rivière et l'embouchure ont une prise à toute heure de tous les mois. En jouant chaque jour, un joueur scripté complète les fossiles en mars, les coquillages en juin, et les poissons et insectes début septembre. |

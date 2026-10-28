@@ -13,7 +13,7 @@ On importe un paquet par son alias : `import {hash} from "#sim/clock.ts"` (champ
 
 ## Contenu
 
-Les objets, prix, meubles, recettes, habitants et répliques vivent dans `content/*.json`. Leur forme est décrite dans [`content/schema.ts`](content/schema.ts) avec `effect/Schema`. On y ajoute un objet ou une réplique sans toucher au code.
+Les objets, prix, meubles, recettes, habitants, répliques et créatures (`critters.json` : poissons, insectes, fossiles et coquillages, avec leurs mois, heures, lieu et rareté) vivent dans `content/*.json`. Leur forme est décrite dans [`content/schema.ts`](content/schema.ts) avec `effect/Schema`. On y ajoute un objet ou une réplique sans toucher au code.
 
 `scripts/verify-content.ts` décode chaque fichier (une clé inconnue est une erreur) et contrôle les références croisées : ingrédients connus, recette pour chaque meuble, formes et parfums connus du moteur, maisons présentes dans le plan de ville. Le jeu n'importe que les types des schémas : la validation n'alourdit pas le bundle.
 

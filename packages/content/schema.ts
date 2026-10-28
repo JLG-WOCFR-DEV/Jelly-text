@@ -38,5 +38,27 @@ export const Villager = Schema.Struct({
 export type Villager = typeof Villager.Type;
 export const Villagers = Schema.Array(Villager);
 
+/** Where a creature is found; `verify-content` checks each kind keeps to its own places. */
+export const CRITTER_PLACES = ["river", "mouth", "sea", "meadow", "tree", "water", "beach", "plateau", "town", "ground"] as const;
+export const Critter = Schema.Struct({
+  id: Schema.String,
+  kind: Schema.Literals(["fish", "bug", "fossil", "shell"]),
+  name: Schema.String,
+  description: Schema.String,
+  place: Schema.Literals(CRITTER_PLACES),
+  /** Months it shows, 1 to 12; absent: all year. */
+  months: Schema.optionalKey(Schema.Array(Schema.Number)),
+  /** Village hours [from, to), wrapping past midnight when from > to; absent: all day. */
+  hours: Schema.optionalKey(Schema.Array(Schema.Tuple([Schema.Number, Schema.Number]))),
+  /** 1 (common) to 5 (very rare): the weight of each draw. */
+  rarity: Schema.Number,
+  /** Fish only: the shadow seen in the water, 1 (tiny) to 6 (huge). */
+  shadow: Schema.optionalKey(Schema.Number),
+  /** Pâtisserie counter price, in pépites. */
+  sell: Schema.Number,
+});
+export type Critter = typeof Critter.Type;
+export const Critters = Schema.Array(Critter);
+
 export const Dialogue = Schema.Struct({endings: Schema.Array(Schema.String)});
 export type Dialogue = typeof Dialogue.Type;
