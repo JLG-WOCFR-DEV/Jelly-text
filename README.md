@@ -4,9 +4,18 @@ Playground WebGPU de caractères en gelée. TypeScript 7.1 bêta, Vite 8 et Thre
 
 La [mise à jour des dépendances](docs/dependencies.md) détaille les versions, les usages des nouveaux types ES2026/WebGPU et les pistes restantes. TypeScript est fixé à `7.1.0-beta`, la version 7.1 publiée au moment de cette migration.
 
+## État courant (28 octobre 2026)
+
+Deux entrées : le **Studio** à **/** et le **jeu** à **/apps/game/**. Le [plan 019](plans/019-bonbon-crossing-architecture.md) (section « État ») suit l'avancement ; ses premières sections décrivent le point de départ du 24 octobre.
+
+- **Livré et fusionné dans `codex/grok-g10-a11y`** : phases 0 à 2 du plan 019 (jeu et Studio séparés, sauvegarde IndexedDB, dix habitants, île en tuiles autour de la ville) et découpage partiel de `src/runtime.ts`.
+- **En cours sur `claude/019-collecte`** : phase 3, lot 1. Les tables de 99 créatures (34 poissons, 35 insectes, 22 fossiles, 8 coquillages) sont en données et testées, mais **ne pilotent pas encore la pêche ni les captures** : le jeu pêche toujours l'une de quatre prises. Les corrections des trois défauts de sauvegarde relevés par l'audit du 28 octobre sont sur la même branche (import avec les meubles, onglet en retard, lecture en échec).
+- **Vérifié le 28 octobre** : `npm run check` vert (106 tests CPU, types, build, `verify-dist`) ; recettes `game`, `island`, `gamepad`, `village-keyboard`, `village-economy`, `village-furnishing`, `village-tabs` et `village-import` vertes ; `village-performance --balanced` sous 20 ms au p95, jour et nuit, avec dix habitants dehors.
+- **Pas encore fait** : boucle de simulation indépendante à 30 Hz, habitats et captures de la phase 3, musée, jardin, maison, multijoueur. Tactile et manette ne sont vérifiés qu'en simulation : pas de mesure sur iPhone réel, manette réelle ni lecteur d'écran.
+
 ## Lancer et vérifier
 
-Depuis la racine du worktree, utiliser Portly conformément à `AGENTS.md`. Commencer par `portly status` et réutiliser le serveur sain sur **http://127.0.0.1:5286/**. S’il faut une nouvelle session temporaire :
+Depuis la racine du worktree, utiliser Portly conformément à `AGENTS.md`. Commencer par `portly status` et réutiliser le serveur sain `Jelly Text/dev` (**http://127.0.0.1:5273/** le 28 octobre 2026 ; vérifier le port dans Portly). S’il faut une nouvelle session temporaire :
 
 ```sh
 portly temp 'npm run dev -- --port 5286 --strictPort' --name jelly-codex-017 --path "$PWD" --port 5286 --timeout 1440m
@@ -35,18 +44,20 @@ portly wait "$job_id"
 
 Les tests CPU sont listés par groupe dans `scripts/tests.json` et lancés en parallèle par `scripts/run-tests.mjs` (un processus Node par test) : `npm test` pour le groupe principal, `node scripts/run-tests.mjs all --filter village` pour un sous-ensemble, `--serial` pour retrouver l'ordre d'avant. Un nouveau test s'ajoute dans `tests.json`.
 
-La vérification des pixels des atlas demande `python3` avec Pillow ; la cuisson demande Blender. Rejouer les neuf parcours dans Chrome installé visible (ensembles `salon`, `ville` ou `tout`) :
+La vérification des pixels des atlas demande `python3` avec Pillow ; la cuisson demande Blender. Rejouer les 31 parcours dans Chrome installé visible (ensembles `salon` : 6, `ville` : 4, `village` : 21, ou `tout`) :
 
 ```sh
-job_id="$(portly temp 'node scripts/run-recettes.mjs http://127.0.0.1:5286/ --set tout --retry-failed' --path "$PWD" --timeout 30m)"
+job_id="$(portly temp 'node scripts/run-recettes.mjs http://127.0.0.1:5273/ --set tout --retry-failed' --path "$PWD" --timeout 120m)"
 portly wait "$job_id"
 ```
+
+Les recettes chargent `playwright-core` depuis `~/.grok/tools/node_modules` (`scripts/review-012-helpers.mjs`), pas depuis les dépendances du projet : après un simple clone, ce chemin est à fournir.
 
 Les sorties vont par défaut dans un dossier unique sous `/tmp/jelly-recettes/`, avec captures, journaux et `results.json`. Passer `--out <dossier>` pour conserver explicitement une recette. Le [bilan des finitions](docs/verification/finitions-bilan-2026-10-18/README.md) réunit les commits, les mesures et les limites.
 
 ## Jouer au village
 
-**Le jeu seul** s'ouvre sur **/apps/game/** (plan 019) : le village plein écran, joué directement avec le fantôme bleu, sans la barre d'outils de l'éditeur. Échap ferme les panneaux sans quitter le personnage, et Retour arrière ne supprime rien. La racine **/** reste l'éditeur pendant la phase 0. Les deux pages partagent la même sauvegarde et le même brouillon de composition (les meubles posés).
+**Le jeu seul** s'ouvre sur **/apps/game/** (plan 019) : le village plein écran, joué directement avec le fantôme bleu, sans la barre d'outils de l'éditeur. Échap ferme les panneaux sans quitter le personnage, et Retour arrière ne supprime rien. La racine **/** reste l'éditeur. Les deux pages partagent la même sauvegarde, meubles posés compris (module `world`), et le même brouillon de composition.
 
 Le premier lancement ouvre le village bonbon : incarne le fantôme bleu, ramasse des trouvailles, parle aux voisins, vends à la pâtisserie et achète à la boulangerie. La halle permet de fabriquer meubles et outils. Canne face à la rivière, filet près des lucioles nocturnes et pelle sur un éclat choisissent leur action selon le contexte. Le marché du dimanche et les lettres annoncent la vie du village.
 
@@ -56,11 +67,11 @@ Le premier lancement ouvre le village bonbon : incarne le fantôme bleu, ramasse
 
 **E ou Entrée** pendant Incarner : Action. **I** : Poches. Au doigt, le bouton Action indique le geste. Depuis un meuble des poches, Installer ouvre la grille : flèches ou boutons, **R** pour tourner, **Entrée** pour poser, **Échap** pour annuler. Ranger rend le meuble ; annuler/refaire conserve les quantités. Les seize meubles ont des enveloppes de collision simples ; l'arche n'a pas d'ouverture physique.
 
-Les pépites, poches, amitiés, recettes, carnet et courrier restent dans ce navigateur, dans la base IndexedDB `jelly-save`. Au premier lancement, une ancienne sauvegarde `jelly-village-v1` y est reprise ; l'ancienne clé reste intacte. **Village → Exporter ma sauvegarde** donne un fichier à garder ou à importer dans un autre navigateur. La journée change à **5 h locale**. **Heure réelle**, dans Décor, suit l'heure locale en direct ; l'heure enregistrée dans la composition sert aux exports. Village règle l'ambiance et **Moins de réflexes**, qui élargit la fenêtre de pêche. Les boules tombées des arbres survivent au rechargement ; les objets volontairement jetés restent dans la session.
+Les pépites, poches, amitiés, recettes, carnet, courrier et meubles posés restent dans ce navigateur, dans la base IndexedDB `jelly-save`. Au premier lancement, une ancienne sauvegarde `jelly-village-v1` y est reprise ; l'ancienne clé reste intacte. **Village → Exporter ma sauvegarde** donne un fichier à garder ; **Importer une sauvegarde** remplace tout le village par celui du fichier, meubles compris, et l'annulation ne revient pas en deçà de l'import. Si le navigateur ne peut pas enregistrer (lecture du stockage en échec, stockage bloqué, sauvegarde d'une version plus récente), la bannière affiche **Non sauvegardé** et rien n'est écrasé. Avec deux onglets ouverts, l'onglet qui enregistre le premier continue ; l'autre affiche **Modifié dans un autre onglet** et n'enregistre plus jusqu'à son rechargement. La journée change à **5 h locale**. **Heure réelle**, dans Décor, suit l'heure locale en direct ; l'heure enregistrée dans la composition sert aux exports. Village règle l'ambiance et **Moins de réflexes**, qui élargit la fenêtre de pêche. Les boules tombées des arbres survivent au rechargement ; les objets volontairement jetés restent dans la session.
 
 Le brouillon, les fichiers et le **lien de partage** emportent les meubles installés et les habitants. La progression privée du propriétaire n'est pas transférée. Enregistrement, relecture et export suspendent les actions du village ; la vidéo conserve les habitants présents à l'arrêt.
 
-Le téléphone simulé et le parcours continu au clavier sont vérifiés. **Mesures du 24 octobre :** p95 de 18,3 à 18,7 ms, jour et nuit, avec trois habitants en Auto/Équilibrée et deux en Éco. Le placement de l'herbier utilise un Worker : le village s'affiche et répond pendant le calcul, puis les feuilles apparaissent à leurs positions validées. Les entrées/sorties animées par les portes et les portraits des ressources restent à compléter. État, captures et limites : [placement en arrière-plan](docs/verification/herbier-placement-2026-10-24/README.md) ; [qualification de l'herbier](docs/verification/herbier-praline-2026-10-23/README.md) ; [bilan historique du village](docs/verification/village-bilan-2026-10-22/README.md).
+Le téléphone simulé et le parcours continu au clavier sont vérifiés. **Mesure du 28 octobre** (`review-village-performance --balanced`, Chrome visible sur Mac, machine chargée) : dix habitants dehors, p95 de 17,7 ms de jour et 17,6 ms de nuit, sous le seuil de 20 ms ; pas de mesure sur téléphone réel. *Historique, 24 octobre, avant la phase 1 :* p95 de 18,3 à 18,7 ms avec trois habitants en Auto/Équilibrée et deux en Éco. Le placement de l'herbier utilise un Worker : le village s'affiche et répond pendant le calcul, puis les feuilles apparaissent à leurs positions validées. Les entrées/sorties animées par les portes et les portraits des ressources restent à compléter. État, captures et limites : [placement en arrière-plan](docs/verification/herbier-placement-2026-10-24/README.md) ; [qualification de l'herbier](docs/verification/herbier-praline-2026-10-23/README.md) ; [bilan historique du village](docs/verification/village-bilan-2026-10-22/README.md).
 
 ## Utilisation
 

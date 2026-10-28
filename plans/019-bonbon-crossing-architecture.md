@@ -4,6 +4,8 @@
 
 Lecture du dépôt à `68a65b5` : plans 013 à 018, bilan du village (V0–V9), recettes de l'herbier et du givre, `src/village/*`, `src/runtime.ts`, `src/sdf/gpu-field.ts`, `docs/hybrid-physics.md`. Les mesures citées sont celles des recettes consignées, pas une nouvelle mesure.
 
+> **État au 28 octobre 2026.** « En bref » et les sections 1 à 7 décrivent le point de départ du 24 octobre : six habitants dont trois dehors, un diorama unique, un jeu greffé sur l'éditeur. Les phases 0 à 2 ont changé cela. Pour l'état courant, lire la section [État](#état).
+
 ## En bref
 
 1. **Ce qui existe est une bonne maquette de la boucle quotidienne**, pas encore un Animal Crossing. Presque tous les verbes sont là (ramasser, pêcher, secouer, vendre, fabriquer, installer, parler, courrier), dans un seul diorama, avec six habitants dont trois dehors au plus. En systèmes, on couvre environ un tiers du jeu de référence ; en contenu, quelques pour cent.
@@ -335,8 +337,11 @@ Démarrer la phase 0 dans une branche dédiée, en lots d'un commit chacun : (1)
 | --- | --- |
 | 0 — Séparer le jeu de l'éditeur | Livrée le 25 octobre 2026 sur `claude/019-phase0`, un commit par lot (voir ci-dessous), fusionnée dans `codex/grok-g10-a11y` (`cd8abb7`) |
 | 1 — Dix habitants en gelée | Livrée sur Mac le 26 octobre 2026 sur `claude/019-phase1`, fusionnée dans `codex/grok-g10-a11y` (`55c4507`) ; mesure sur iPhone réel à faire par le propriétaire (voir ci-dessous) |
-| 2 — L'île en tuiles | Livrée le 27 octobre 2026 sur `claude/019-phase2` (voir ci-dessous) |
-| 3 à 8 | Proposées |
+| 2 — L'île en tuiles | Livrée le 27 octobre 2026 sur `claude/019-phase2` (voir ci-dessous), fusionnée dans `codex/grok-g10-a11y` (`5796032`) ; habillage de l'île fusionné (`eb0d1e5`) |
+| 3 — Collecter et exposer | En cours sur `claude/019-collecte` : lot 1 livré (`cccd7db`). Les tables de créatures ne pilotent pas encore la pêche ni les captures |
+| 4 à 8 | Proposées |
+
+Hors phases : `src/runtime.ts` est découpé en partie et fusionné (`196972e`). Les trois défauts de sauvegarde relevés par l'audit du 28 octobre sont corrigés sur `claude/019-collecte` (voir « Audit du 28 octobre 2026 », en fin de document).
 
 ### Phase 0, lot par lot
 
@@ -474,7 +479,7 @@ Choix de départ : la ville cuite reste le quartier central de l'île. Elle est 
 
 ### Découpage de `src/runtime.ts`
 
-Fait sur `claude/019-runtime` le 27 octobre 2026, sans changer le comportement. `runtime.ts` passe de 1 170 lignes (105 Ko) à 631 lignes (54 Ko). Il garde la composition de la scène, la boucle d'image, l'adaptateur de l'application et le câblage des entrées.
+Fait sur `claude/019-runtime` le 27 octobre 2026, sans changer le comportement, et fusionné dans `codex/grok-g10-a11y` (`196972e`). `runtime.ts` passe de 1 170 lignes (105 Ko) à 631 lignes (54 Ko). Il garde la composition de la scène, la boucle d'image, l'adaptateur de l'application et le câblage des entrées.
 
 | Lot | Commit | Module | Contenu |
 | --- | --- | --- | --- |
@@ -516,3 +521,23 @@ Choix de départ : les créatures vivent dans leur propre fichier de contenu, à
 | Lot | Commit | Résultat |
 | --- | --- | --- |
 | 1 — Tables de créatures | `cccd7db` | 34 poissons, 35 insectes, 22 fossiles et 8 coquillages dans `critters.json`. `sim/critters.ts` fait le tirage pondéré par la rareté selon le mois, l'heure et le lieu, et enterre quatre fossiles distincts par jour. `verify-critters` : la mer, la rivière et l'embouchure ont une prise à toute heure de tous les mois. En jouant chaque jour, un joueur scripté complète les fossiles en mars, les coquillages en juin, et les poissons et insectes début septembre. |
+
+### Audit du 28 octobre 2026
+
+Un audit de la branche `claude/019-collecte` (commit `c6d0976`) a rejoué `npm run check` et six recettes : tout était vert. Il a aussi trouvé trois façons de perdre de la progression, qu'aucun test ne couvrait. Chacune est corrigée dans son propre commit, avec un test qui échoue sur le code d'avant.
+
+| Défaut | Commit | Correction et preuve |
+| --- | --- | --- |
+| B3 — Une lecture en échec suivie d'un écrasement | `b7389ff` | Après une lecture en échec, le store relit avant d'écrire : un stockage vide reçoit le village, une sauvegarde trouvée est gardée pour le prochain lancement. La bannière affiche « Non sauvegardé ». Quatre cas dans `verify-village-store` |
+| B2 — Un onglet en retard écrase un autre | `4b542a6` | Un store n'écrit que ses propres changements, et seulement par-dessus la sauvegarde qu'il a vue ; IndexedDB vérifie et écrit dans une même transaction. L'onglet en retard cesse d'enregistrer et affiche « Modifié dans un autre onglet ». Huit cas dans `verify-village-store` et une recette `village-tabs` à deux pages d'un même contexte Chrome |
+| B1 — L'import d'une sauvegarde efface ses meubles | `3304842` | L'import remplace le village et le mobilier de la scène en une opération : `loadScene` avec `freshHistory`, qui empêche l'annulation de revenir avant l'import, et pas de réécriture du module `world` par la scène précédente. Succès annoncé après l'écriture. Test dans `verify-app` et recette `village-import`, avec le vrai sélecteur de fichier, dans un village vide puis meublé |
+
+**Vérification.** `npm run check` vert (106 tests CPU, types, build, `verify-dist`) ; recettes `village-import`, `village-tabs`, `game`, `island`, `gamepad`, `village-keyboard`, `village-economy` et `village-furnishing` vertes. Lors d'un passage, `village-furnishing` a échoué sur la hauteur d'un saut, sur une machine chargée (p95 34,5 ms), puis est passée seule.
+
+**Limites.**
+- Une sauvegarde corrompue (illisible au décodage) est toujours remplacée par un nouveau village au lancement, comme avant ; ses octets ne sont pas mis de côté.
+- Dans l'onglet en retard, les changements faits depuis le conflit ne sont pas enregistrés : ils sont signalés, pas fusionnés.
+- Un rechargement moins de 200 ms après une action pourrait, en théorie, afficher un faux conflit. Rien n'est perdu ; il faut recharger. Non observé.
+- Comme tout `loadScene`, l'import replace les habitants et le joueur aux positions du document.
+
+**Dette relevée par l'audit, non traitée ici.** Le jeu et le Studio appellent toujours `startGame` ; la boucle à 30 Hz n'est pas écrite ; les recettes chargent `playwright-core` depuis `~/.grok/tools`, hors des dépendances du projet ; Vite signale des morceaux de plus de 500 Ko (`runtime`, `three`) et un import dynamique inefficace de `library-store.ts`. La suite de la phase 3 reprend au lot 2, les lieux de l'île.
