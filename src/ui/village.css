@@ -1,6 +1,8 @@
 .village-banner { position: fixed; left: 16px; top: 96px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; max-width: calc(100vw - 32px); color: #2a2218; font: 12px/1.4 ui-sans-serif, system-ui, sans-serif; pointer-events: auto; z-index: 5; background: #faf7f0e8; padding: 6px 10px; border-radius: 9px; }
 .village-banner[hidden] { display: none; }
 .village-banner .chrome-button {min-height:44px;font-size:12px;padding:0 10px;}
+.village-unsaved {color:#8a3b12;font-weight:650;}
+.village-unsaved[hidden] {display:none;}
 .village-panel {position:fixed;right:16px;top:160px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;z-index:40;pointer-events:auto;background:#faf7f0f5;color:#2a2218;border:1px solid #fff9;border-radius:14px;padding:20px;box-shadow:0 3px 8px #30201418,0 20px 60px #30201426;font:13px/1.4 ui-sans-serif,system-ui,sans-serif;}
 .village-panel[hidden],.village-target[hidden]{display:none;}
 .village-panel h2 {font-size:17px;margin:0 0 14px;}

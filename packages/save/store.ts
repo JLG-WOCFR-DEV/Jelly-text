@@ -24,14 +24,16 @@ export class VillageStore {
   private readonly now: () => Date;
   private readonly delay: number;
   private protectedSave: boolean;
+  /** The last read failed: what the backend holds is unknown, so nothing is written over it. */
+  private unread = false;
   private extra: Record<string, SaveModule>;
   available: boolean;
 
   /** Loads the save; on first launch with this format, migrates `jelly-village-v1` and writes it at once. */
   static async open(backend: SaveBackend | null, now: () => Date, legacy: LegacyStorage | null = null, delay = 200): Promise<VillageStore> {
-    let loaded: LoadedSave | null = null, text: string | null | undefined = null, available = !!backend, migrated = false;
+    let loaded: LoadedSave | null = null, text: string | null | undefined = null, available = !!backend, migrated = false, unread = false;
     // An unreadable store keeps the session playable without persistence; a damaged save starts a new village, as before.
-    try { text = await backend?.read(); } catch { available = false; }
+    try { text = await backend?.read(); } catch { available = false; unread = true; }
     try {
       if (text) loaded = decodeSave(text, now());
       else {
@@ -40,6 +42,7 @@ export class VillageStore {
       }
     } catch { loaded = null; }
     const store = new VillageStore(backend, now, loaded ?? {state: initialVillage(now()), protected: false, extra: {}}, available, delay);
+    store.unread = unread;
     if (migrated) await store.flush();
     store.rollover();
     return store;
@@ -66,12 +69,19 @@ export class VillageStore {
     this.change(s => { s.day = today; s.collected = []; s.daily = {}; s.requests = {}; });
     return true;
   }
-  /** Writes the current state now. Resolves once the backend has it; `available` tells whether it did. */
+  /**
+   * Writes the current state now. Resolves once the backend has it; `available` tells whether it did.
+   * After a failed read, it first reads again: an empty backend can be written, an existing save is kept for the next launch.
+   */
   flush(): Promise<void> {
     if (this.timer !== undefined) clearTimeout(this.timer); this.timer = undefined;
     const text = encodeSave(this.state, this.now(), this.extra);
     this.writing = this.writing.then(async () => {
-      try { if (!this.backend || this.protectedSave) throw new Error("Stockage bloqué"); await this.backend.write(text); this.available = true; }
+      try {
+        if (!this.backend || this.protectedSave) throw new Error("Stockage bloqué");
+        if (this.unread) { const existing = await this.backend.read(); this.unread = false; if (existing) { this.protectedSave = true; throw new Error("Sauvegarde non lue"); } }
+        await this.backend.write(text); this.available = true;
+      }
       catch { this.available = false; }
     });
     return this.writing;
@@ -82,7 +92,8 @@ export class VillageStore {
   importText(text: string): void {
     const loaded = decodeSave(text, this.now());
     if (loaded.protected) throw new Error("Cette sauvegarde vient d'une version plus récente du jeu.");
-    this.extra = loaded.extra; this.protectedSave = false;
+    // Importing is the player's explicit choice to replace whatever the backend holds.
+    this.extra = loaded.extra; this.protectedSave = false; this.unread = false;
     this.change(s => Object.assign(s, loaded.state));
     this.rollover();
   }

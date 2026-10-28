@@ -24,6 +24,22 @@ const blocked=await VillageStore.open(failing,()=>now);blocked.change(s=>{s.nugg
 const corrupt=await VillageStore.open(memoryBackend('{broken'),()=>now);assert(corrupt.snapshot.day===dayKey(now)&&corrupt.available,"corrupt storage recovers");
 const none=await VillageStore.open(null,()=>now);await none.flush();assert(!none.available,"no storage at all stays playable");
 assert(validateVillage(undefined,now).version===1&&LEGACY_VILLAGE_KEY==="jelly-village-v1","versioned schema");
+// A failed read never authorizes replacing the save it could not read (audit of 28 October, B3).
+const kept123={...initialVillage(now),nuggets:123},keptText=encodeSave(kept123,now);
+const flaky=(text:string|null,failures:number)=>{const b=memoryBackend(text),read=b.read.bind(b);b.read=async()=>{if(failures-->0)throw Error("lecture simulée en échec");return read();};return b;};
+const unreadBackend=flaky(keptText,Infinity),unreadStore=await VillageStore.open(unreadBackend,()=>now);
+unreadStore.change(s=>{s.nuggets=5;});await unreadStore.flush();await unreadStore.flush();
+assert(unreadBackend.text===keptText&&unreadBackend.writes===0&&!unreadStore.available,"a failed read leaves the existing bytes untouched while writes are possible");
+const recovered=flaky(keptText,1),recoveredStore=await VillageStore.open(recovered,()=>now);
+recoveredStore.change(s=>{s.nuggets=6;});await recoveredStore.flush();await recoveredStore.flush();
+assert(recovered.text===keptText&&recovered.writes===0&&!recoveredStore.available,"once reads work again, the save found is kept rather than replaced");
+assert((await VillageStore.open(recovered,()=>now)).snapshot.nuggets===123,"the next launch finds the save it could not read");
+const emptyAfter=flaky(null,1),emptyStore=await VillageStore.open(emptyAfter,()=>now);
+emptyStore.change(s=>{s.nuggets=7;});await emptyStore.flush();
+assert(emptyAfter.writes===1&&decodeSave(emptyAfter.text!,now).state.nuggets===7&&emptyStore.available,"once reads work again and find nothing, the new village is saved");
+const chosen=flaky(keptText,Infinity),chosenStore=await VillageStore.open(chosen,()=>now);
+chosenStore.importText(encodeSave({...initialVillage(now),nuggets:42},now));await chosenStore.flush();
+assert(decodeSave(chosen.text!,now).state.nuggets===42&&chosenStore.available,"importing a file is an explicit choice to replace the unread save");
 
 // Format 2: one versioned module per system.
 const envelope=JSON.parse(backend.text!);
@@ -84,5 +100,5 @@ let badFurniture=false;try{validateVillage({...furnished,world:{version:1,furnit
 const scene=createVillageDocument(),moved=withFurniture(scene,furnished.world.furniture);
 assert(moved.objects.filter(o=>o.decorItem).length===1&&moved.objects.find(o=>o.decorItem)!.position[0]===-2.1&&new Set(moved.objects.map(o=>o.id)).size===moved.objects.length,"the save's furniture replaces the document's, with fresh ids");
 assert(withFurniture(moved,[]).objects.every(o=>!o.decorItem)&&withFurniture(moved,[]).objects.length===scene.objects.length,"an empty save clears the document's furniture");
-for(const s of [store,reload,blocked,corrupt,none,migrated,second,stale,guarded,keeper,target])await s.dispose();
+for(const s of [store,reload,blocked,corrupt,none,unreadStore,recoveredStore,emptyStore,chosenStore,migrated,second,stale,guarded,keeper,target])await s.dispose();
 console.log(`verify-village-store: ${assertions} assertions passed`);
