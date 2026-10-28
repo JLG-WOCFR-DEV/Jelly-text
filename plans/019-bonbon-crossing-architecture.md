@@ -338,7 +338,7 @@ Démarrer la phase 0 dans une branche dédiée, en lots d'un commit chacun : (1)
 | 0 — Séparer le jeu de l'éditeur | Livrée le 25 octobre 2026 sur `claude/019-phase0`, un commit par lot (voir ci-dessous), fusionnée dans `codex/grok-g10-a11y` (`cd8abb7`) |
 | 1 — Dix habitants en gelée | Livrée sur Mac le 26 octobre 2026 sur `claude/019-phase1`, fusionnée dans `codex/grok-g10-a11y` (`55c4507`) ; mesure sur iPhone réel à faire par le propriétaire (voir ci-dessous) |
 | 2 — L'île en tuiles | Livrée le 27 octobre 2026 sur `claude/019-phase2` (voir ci-dessous), fusionnée dans `codex/grok-g10-a11y` (`5796032`) ; habillage de l'île fusionné (`eb0d1e5`) |
-| 3 — Collecter et exposer | En cours sur `claude/019-collecte` : lot 1 livré (`cccd7db`). Les tables de créatures ne pilotent pas encore la pêche ni les captures |
+| 3 — Collecter et exposer | En cours sur `claude/019-collecte` : lots 1 et 2 livrés (`cccd7db`, `3eab14a`). Les tables de créatures et les lieux ne pilotent pas encore la pêche ni les captures |
 | 4 à 8 | Proposées |
 
 Hors phases : `src/runtime.ts` est découpé en partie et fusionné (`196972e`). Les trois défauts de sauvegarde relevés par l'audit du 28 octobre sont corrigés sur `claude/019-collecte` (voir « Audit du 28 octobre 2026 », en fin de document).
@@ -521,6 +521,7 @@ Choix de départ : les créatures vivent dans leur propre fichier de contenu, à
 | Lot | Commit | Résultat |
 | --- | --- | --- |
 | 1 — Tables de créatures | `cccd7db` | 34 poissons, 35 insectes, 22 fossiles et 8 coquillages dans `critters.json`. `sim/critters.ts` fait le tirage pondéré par la rareté selon le mois, l'heure et le lieu, et enterre quatre fossiles distincts par jour. `verify-critters` : la mer, la rivière et l'embouchure ont une prise à toute heure de tous les mois. En jouant chaque jour, un joueur scripté complète les fossiles en mars, les coquillages en juin, et les poissons et insectes début septembre. |
+| 2 — Lieux de l'île | `3eab14a` | `world/habitats.ts` donne le lieu de chaque tuile : mer, rivière (celle de la ville comprise), embouchure, plage, prairie, plateau, ville. Deux embouchures de 36 tuiles, une à chaque bout de la rivière. Chaque arbre garde son lieu : les 11 de la ville dans l'ordre de `shakeTree`, puis les 35 de l'île, tous sur l'herbe. `CRITTER_PLACES` relie ces lieux à ceux des tables : les insectes « eau » volent au-dessus de la rivière et de l'embouchure, et les fossiles sont sous l'herbe. `verify-habitats` : chaque lieu nommé par une espèce s'atteint à pied, et la mer, la rivière et l'embouchure se pêchent depuis la rive. |
 
 ### Audit du 28 octobre 2026
 
@@ -540,4 +541,4 @@ Un audit de la branche `claude/019-collecte` (commit `c6d0976`) a rejoué `npm r
 - Un rechargement moins de 200 ms après une action pourrait, en théorie, afficher un faux conflit. Rien n'est perdu ; il faut recharger. Non observé.
 - Comme tout `loadScene`, l'import replace les habitants et le joueur aux positions du document.
 
-**Dette relevée par l'audit, non traitée ici.** Le jeu et le Studio appellent toujours `startGame` ; la boucle à 30 Hz n'est pas écrite ; les recettes chargent `playwright-core` depuis `~/.grok/tools`, hors des dépendances du projet ; Vite signale des morceaux de plus de 500 Ko (`runtime`, `three`) et un import dynamique inefficace de `library-store.ts`. La suite de la phase 3 reprend au lot 2, les lieux de l'île.
+**Dette relevée par l'audit, non traitée ici.** Le jeu et le Studio appellent toujours `startGame` ; la boucle à 30 Hz n'est pas écrite ; les recettes chargent `playwright-core` depuis `~/.grok/tools`, hors des dépendances du projet ; Vite signale des morceaux de plus de 500 Ko (`runtime`, `three`) et un import dynamique inefficace de `library-store.ts`. La phase 3 a repris au lot 2, les lieux de l'île (`3eab14a`).
