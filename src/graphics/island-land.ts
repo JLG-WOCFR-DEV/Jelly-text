@@ -1,5 +1,5 @@
 import * as THREE from "three/webgpu";
-import { groundAt, islandDecor, islandRivers, landBlocks, levelAt, TILE, WATER_LEVEL, LEVEL_TOP, type Island } from "#world/island.ts";
+import { groundAt, islandDecor, islandRivers, landBlocks, levelAt, SHELF, TILE, WATER_LEVEL, LEVEL_TOP, type Island } from "#world/island.ts";
 import { TOWN, TOWN_SCALE as K } from "../physics/town-layout.ts";
 import { riverMaterial, seaMaterial } from "./water-material.ts";
 import { attribute, color, mix, mx_noise_float, positionWorld, uniform, vertexColor } from "three/tsl";
@@ -8,8 +8,6 @@ import { SEASON_PALETTE, type Season } from "./seasons.ts";
 type Scalar = THREE.Node<"float">;
 /** Island colours, matched to the town's cream fondant and rose syrup (scripts/candy_kit.py). */
 export const ISLAND_PALETTE = { grass: "#cfe3a6", sand: "#f8e6c9", cliff: "#e6c193", shore: "#efd2ab", wet: "#d7b48c" } as const;
-/** How far a beach runs out under the sea, from the edge of the walkable sand down to the sea bed. */
-const SHELF = .3;
 
 /**
  * The island around the baked town, in world metres: land blocks (tops and cliffs in one draw),

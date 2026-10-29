@@ -2,6 +2,7 @@ import { el, createButton, bindSceneIsolation } from "./controls.ts";
 import type { VillageStore } from "#save/store.ts";
 import type { SceneDocument } from "../app/types.ts";
 import {ITEMS, itemName} from "#sim/items.ts";
+import {critter} from "#sim/critters.ts";
 import {DECOR_IDS,type DecorBaseId} from "#sim/catalogue.ts";
 import "./village.css";
 import {herbariumPage,leafDrawing,pralinePortrait} from "./herbarium.ts";
@@ -55,7 +56,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
       if(custom.crystal)panel.append(crystalDrawing(custom.crystal));
       custom.choices.forEach((choice,i)=>{const b=createButton(choice.label,choice.run);b.dataset.testid=choice.testid??`village-choice-${i}`;b.disabled=!!choice.disabled;const image=choice.item?portrait(choice.item):null;if(image)b.prepend(image);panel.append(b);});restoreFocus();return;
     }
-    const title=el("h2",undefined,tab==="pockets"?`Poches · ${s.pockets.length} / 20`:`Bonbonthèque · ${Object.keys(s.collection).length} / ${ITEMS.length}`);
+    const title=el("h2",undefined,tab==="pockets"?`Poches · ${s.pockets.length} / 20`:`Bonbonthèque · ${ITEMS.filter(i=>s.collection[i.id]).length} / ${ITEMS.length}`);
     panel.replaceChildren(title,close);
     const list=el("div","village-grid");
     if(tab==="pockets"){
@@ -65,7 +66,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
         const image=portrait(p.item)??el("span","village-portrait",itemName(p.item).slice(0,1));
         row.append(image,el("strong",undefined,itemName(p.item)),el("span",undefined,`× ${p.quantity}`));
         if(DECOR_IDS.includes(p.item as DecorBaseId)){const install=createButton("Installer",()=>ports.install?.(p.item as DecorBaseId));install.dataset.testid=`village-install-${p.item}`;row.append(install);}
-        const drop=createButton("Jeter",()=>ports.drop?.(p.item));drop.setAttribute("aria-label",`Jeter : ${itemName(p.item).toLocaleLowerCase("fr")}`);drop.dataset.testid=`village-drop-${i}`;row.append(drop);list.append(row);
+        const verb=critter(p.item)?"Relâcher":"Jeter",drop=createButton(verb,()=>ports.drop?.(p.item));drop.setAttribute("aria-label",`${verb} : ${itemName(p.item).toLocaleLowerCase("fr")}`);drop.dataset.testid=`village-drop-${i}`;row.append(drop);list.append(row);
       });
     }else for(const {id,name,description} of ITEMS){const row=el("article","village-item");const image=s.collection[id]?portrait(id):null;if(image)row.append(image);row.append(el("strong",undefined,s.collection[id]?name:"À découvrir"),el("p",undefined,s.collection[id]?description:""));if(s.collection[id])row.append(el("small",undefined,`Trouvé le ${s.collection[id]}`));list.append(row);}
     panel.append(list);

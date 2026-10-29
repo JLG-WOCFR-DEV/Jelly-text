@@ -1,4 +1,5 @@
 import {hash} from "./clock.ts";
+import {critter} from "./critters.ts";
 import {dayEvents} from "./events.ts";
 import {DECOR_IDS} from "./catalogue.ts";
 import {ITEMS,putItem,takeItem} from "./items.ts";
@@ -6,7 +7,8 @@ import type {VillageState} from "./store.ts";
 export const PRICES:Readonly<Record<string,number>>=Object.fromEntries(ITEMS.flatMap(i=>i.sell===undefined?[]:[[i.id,i.sell]]));
 export const BUY_PRICES:Readonly<Record<string,number>>=Object.fromEntries(ITEMS.flatMap(i=>i.buy===undefined?[]:[[i.id,i.buy]]));
 export const itemOfDay=(day:string):string=>Object.keys(PRICES)[hash(`${day}:special`)%Object.keys(PRICES).length]!;
-export const sellPrice=(day:string,item:string):number=>Math.round((PRICES[item]??0)*(item===itemOfDay(day)?1.2:1));
+/** The counter's price; critters sell at their table price and are never the item of the day. */
+export const sellPrice=(day:string,item:string):number=>Math.round((PRICES[item]??critter(item)?.sell??0)*(item===itemOfDay(day)?1.2:1));
 export type ShopItem={id:string;price:number;recipe?:true};
 export function shopStock(day:string,extra=dayEvents(day).market?2:0):ShopItem[]{
   const others=Object.keys(BUY_PRICES).filter(id=>id!=="bench").sort((a,b)=>hash(`${day}:${a}`)-hash(`${day}:${b}`));

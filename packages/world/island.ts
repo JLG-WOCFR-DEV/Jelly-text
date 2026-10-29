@@ -19,6 +19,8 @@ const GROUNDS:readonly Ground[]=["sea","sand","grass","river","town"];
  */
 export const LEVEL_TOP=[TOWN.base.top*K,TOWN.base.top*K,TOWN.base.top*K+.09] as const;
 export const WATER_LEVEL=TOWN.river.level*K;
+/** How far a beach runs out under the sea, from the edge of the walkable sand down to the sea bed. */
+export const SHELF=.3;
 export type Level=0|1|2;
 /** Water reaching beyond the town, in world metres, flowing like the town reaches it continues. */
 export type IslandRiver=Rect&{flow:readonly [number,number]};
@@ -41,6 +43,19 @@ export function tileOf(island:Island,x:number,z:number):{i:number;j:number}|null
   const i=Math.floor((x-island.x0)/TILE),j=Math.floor((z-island.z0)/TILE);return inside(island,i,j)?{i,j}:null;
 }
 export function tileCenter(island:Island,i:number,j:number):{x:number;z:number}{return {x:island.x0+(i+.5)*TILE,z:island.z0+(j+.5)*TILE};}
+/**
+ * Height of the beach shelf (drawn by graphics/island-land) over a point: each sand tile slopes from its top at its
+ * edge down to the sea bed SHELF beyond, along its sides and round its corners. Never lower than the drawn slope.
+ */
+export function shelfTop(island:Island,x:number,z:number):number{
+  const i=Math.floor((x-island.x0)/TILE),j=Math.floor((z-island.z0)/TILE),n=Math.ceil(SHELF/TILE);let top=0;
+  for(let b=j-n;b<=j+n;b++)for(let a=i-n;a<=i+n;a++){
+    if(groundAt(island,a,b)!=="sand")continue;
+    const x0=island.x0+a*TILE,z0=island.z0+b*TILE,d=Math.hypot(Math.max(x0-x,0,x-x0-TILE),Math.max(z0-z,0,z-z0-TILE));
+    if(d<SHELF)top=Math.max(top,LEVEL_TOP[levelAt(island,a,b)]*(1-d/SHELF));
+  }
+  return top;
+}
 /** Land a mascot walks on outside the town: sand and grass. The town's own walking surface is its solids. */
 export const isLand=(ground:Ground):boolean=>ground==="sand"||ground==="grass";
 /** Chunks covering the island, row by row; the last row and column may be partial. */

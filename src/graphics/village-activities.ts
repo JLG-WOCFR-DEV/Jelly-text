@@ -1,13 +1,35 @@
 import * as THREE from "three/webgpu";
+import {float,smoothstep,uv} from "three/tsl";
+/** A fish shadow as the village draws it: where it swims, its heading and its length; `hooked` closes in on the bobber. */
+export type ShadowMark={x:number;y:number;z:number;heading:number;length:number;hooked:boolean};
+const SHADOWS=64;
+/** A dark oval with a soft rim, as a fish seen through syrup. */
+function shadowMaterial(){
+ const material=new THREE.MeshBasicNodeMaterial({color:"#4e2142",transparent:true,depthWrite:false});
+ material.opacityNode=float(.62).mul(smoothstep(.5,.2,uv().sub(.5).length()));
+ return material;
+}
 export class VillageActivities {
  readonly group=new THREE.Group();
  private bobber=new THREE.Mesh(new THREE.SphereGeometry(.009,12,8),new THREE.MeshStandardNodeMaterial({color:"#f05e89",roughness:.3}));
- private shadow=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicNodeMaterial({color:"#6b3358",transparent:true,opacity:.35,depthWrite:false}));
+ private shadows=new THREE.InstancedMesh(new THREE.CircleGeometry(.5,24).rotateX(-Math.PI/2),shadowMaterial(),SHADOWS);
  private treasure=new THREE.Mesh(new THREE.OctahedronGeometry(.009),new THREE.MeshBasicNodeMaterial({color:"#f2cb73"}));
- constructor(){this.group.add(this.bobber,this.shadow,this.treasure);}
- update(fish:{x:number;y:number;z:number;bite:boolean;age:number;fx:number;fz:number}|null,treasure:{x:number;y:number;z:number}|null,time:number,reduced:boolean){
-  this.bobber.visible=this.shadow.visible=!!fish;this.treasure.visible=!!treasure;
-  if(fish){const drift=Math.min(.025,fish.age*.004),x=fish.x+fish.fx*drift,z=fish.z+fish.fz*drift;this.bobber.position.set(x,fish.y+(fish.bite?-.004:0)+(reduced?0:Math.sin(time*3)*.002),z);this.shadow.position.set(x+.02*Math.exp(-fish.age),fish.y-.005,z);this.shadow.scale.set(.018,.001,.01);}
+ private mark=new THREE.Object3D();
+ // Shadows draw after the syrup (order 2), which would otherwise hide what swims under it.
+ constructor(){this.shadows.frustumCulled=false;this.shadows.renderOrder=3;this.group.add(this.bobber,this.shadows,this.treasure);}
+ update(fish:{x:number;y:number;z:number;bite:boolean;age:number;wait:number;fx:number;fz:number}|null,shadows:readonly ShadowMark[],treasure:{x:number;y:number;z:number}|null,time:number,reduced:boolean){
+  this.bobber.visible=!!fish;this.treasure.visible=!!treasure;
+  let bx=0,bz=0;
+  if(fish){const drift=Math.min(.025,fish.age*.004);bx=fish.x+fish.fx*drift;bz=fish.z+fish.fz*drift;this.bobber.position.set(bx,fish.y+(fish.bite?-.004:0)+(reduced?0:Math.sin(time*3)*.002),bz);}
+  const count=Math.min(SHADOWS,shadows.length);
+  for(let n=0;n<count;n++){
+   const s=shadows[n]!;let {x,z,heading}=s;
+   // The hooked shadow closes in on the bobber over the wait, nose first.
+   if(fish&&s.hooked){const k=Math.min(1,fish.age/Math.max(.1,fish.wait)),ease=k*k*(3-2*k);heading=Math.atan2(bx-x,bz-z);x+=(bx-x)*ease;z+=(bz-z)*ease;}
+   this.mark.position.set(x,s.y+.0015,z);this.mark.rotation.set(0,heading,0);this.mark.scale.set(s.length*.55,1,s.length);this.mark.updateMatrix();
+   this.shadows.setMatrixAt(n,this.mark.matrix);
+  }
+  this.shadows.count=count;this.shadows.instanceMatrix.needsUpdate=true;
   if(treasure){this.treasure.position.set(treasure.x,treasure.y,treasure.z);this.treasure.rotation.y=reduced?0:time*.7;}
  }
  dispose(){this.group.traverse(n=>{if(n instanceof THREE.Mesh){n.geometry.dispose();(n.material as THREE.Material).dispose();}});this.group.removeFromParent();}

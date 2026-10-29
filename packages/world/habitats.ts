@@ -2,7 +2,7 @@
 // (#sim/critters.ts) name them. Pure data over the island grid; the tables say who lives where, this says where is what.
 import type {CritterPlace} from "#sim/critters.ts";
 import {TOWN,TOWN_SCALE as K} from "../../src/physics/town-layout.ts";
-import {groundAt,inside,islandDecor,levelAt,tileCenter,tileOf,type Island} from "./island.ts";
+import {WATER_LEVEL,groundAt,inside,islandDecor,islandRivers,levelAt,shelfTop,tileCenter,tileOf,type Island} from "./island.ts";
 
 export type Habitat="sea"|"mouth"|"river"|"beach"|"meadow"|"plateau"|"town";
 const HABITATS:readonly Habitat[]=["sea","mouth","river","beach","meadow","plateau","town"];
@@ -41,6 +41,20 @@ export function habitats(island:Island):Habitats{
 export function habitatAt(map:Habitats,i:number,j:number):Habitat{return inside(map.island,i,j)?HABITATS[map.habitat[j*map.island.width+i]!]!:"sea";}
 /** The place under a point of the world, in metres. */
 export function habitatOf(map:Habitats,x:number,z:number):Habitat{const t=tileOf(map.island,x,z);return t?habitatAt(map,t.i,t.j):"sea";}
+/** Below this depth a shadow shows through the syrup. */
+const SHOWING=.004;
+/**
+ * Open water under a point, deep enough to see a shadow in: the town's river only where it flows, not on the banks
+ * of its tiles, an island river within its banks, and the sea only past the beach shelf.
+ */
+export function inWater(map:Habitats,x:number,z:number):boolean{
+  const t=tileOf(map.island,x,z);if(!t||!isWater(habitatAt(map,t.i,t.j)))return false;
+  const ground=groundAt(map.island,t.i,t.j);
+  if(ground==="town")return townRiver(x,z);
+  // An island river is narrower than its tiles: the strip beside it is its neighbour's land (landBlocks).
+  if(ground==="river")return islandRivers(map.island).some(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1);
+  return shelfTop(map.island,x,z)<WATER_LEVEL-SHOWING;
+}
 
 /**
  * Where creatures are looked for on a tile of each place. Bugs over water fly above the river and the mouth;

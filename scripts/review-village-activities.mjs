@@ -4,6 +4,9 @@ import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
 import {dailyPickups,dryPoint} from '#sim/items.ts';
 import {hash} from '#sim/clock.ts';
+import {CAST_REACH,fishShadows} from '#world/shadows.ts';
+import {habitats} from '#world/habitats.ts';
+import {townIsland,tileOf,groundAt} from '#world/island.ts';
 import {TOWN,TOWN_SCALE as K} from '../src/physics/town-layout.ts';
 import {setVillageDate} from './village-date-clock.mjs';
 await review('village-activities',async({browser,base,report,shot})=>{
@@ -12,8 +15,25 @@ await review('village-activities',async({browser,base,report,shot})=>{
  for(let d=22;d<=31;d++){date=new Date(2026,9,d,10);save=initialVillage(date);const items=dailyPickups(save.day,doc);marker=items[hash(save.day)%items.length];if(clear(marker))break;}
  save.pockets=[{item:'rod',quantity:1},{item:'net',quantity:1},{item:'shovel',quantity:1}];save.collected=dailyPickups(save.day,doc).map(p=>p.id);doc.objects[0].position=[tree[0]*K+.09,.22,tree[1]*K];
  const page=await freshVillage(browser,base,report,{doc,date,save});await page.getByTestId('tool-explore').click();await page.getByTestId('village-target').filter({hasText:'Secouer'}).waitFor();await page.keyboard.press('e');await page.waitForTimeout(250);assert(Number((await state(page)).villagePickups)>=1,'cotton fell from tree');await shot(page,'01-arbre-secoue');
- await moveVillagePlayer(page,.16*K,-.02*K-.065);await page.getByTestId('village-target').filter({hasText:'Pêcher'}).waitFor();await page.keyboard.press('e');await page.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.villageFishing==='bite');await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'02-prise-reussie');let bag=await readVillageSave(page);assert(bag.pockets.some(p=>['marshmallow','soft-caramel','lost-lollipop','licorice-boot'].includes(p.item)),'real timed catch entered pockets');
- await page.keyboard.press('e');await page.getByTestId('announcer').filter({hasText:'La prise est repartie'}).waitFor();await shot(page,'03-prise-ratee');
- const night=new Date(date);night.setHours(23);await setVillageDate(page,night);await page.waitForTimeout(1000);const fly=JSON.parse((await state(page)).villageFireflies).find(f=>dryPoint(doc,f.x,f.z,.02)&&clear(f));assert(fly,'visible firefly above dry approach');await moveVillagePlayer(page,fly.x,fly.z);await page.getByTestId('village-target').filter({hasText:'Attraper'}).waitFor();await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'04-luciole-attrapee');bag=await readVillageSave(page);assert(bag.pockets.some(p=>p.item==='firefly'),'caught visible firefly');
- await moveVillagePlayer(page,marker.x,marker.z);await page.getByTestId('village-target').filter({hasText:'Déterrer'}).waitFor();await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'05-tresor');bag=await readVillageSave(page);assert(bag.pockets.some(p=>p.item==='treasure'),'daily treasure');report.day=save.day;
+ // Fishing at a shadow, from the bank behind it.
+ const fishState=async()=>{const d=await state(page);return {shadows:JSON.parse(d.villageShadows||'[]'),yaw:Number(d.mascot.split(',')[3])};};
+ const {shadows,yaw}=await fishState();report.shadows=shadows.length;
+ assert(shadows.length>=12&&['sea','mouth','river'].every(p=>shadows.some(s=>s.place===p)),`shadows swim in the sea, the mouths and the river (${shadows.length})`);
+ // The town's river first, then any shore: the bank must lie behind the shadow as the mascot faces.
+ const island=townIsland(),inTown=s=>{const t=tileOf(island,s.x,s.z);return groundAt(island,t.i,t.j)==='town';};
+ const ranked=[...fishShadows(habitats(island),save.day,10)].sort((a,b)=>Number(inTown(b))-Number(inTown(a)));
+ let spot=null;for(const s of ranked)for(let r=.05;r<=CAST_REACH-.05&&!spot;r+=.005){const x=s.x-Math.sin(yaw)*r,z=s.z-Math.cos(yaw)*r;if(dryPoint(doc,x,z,.02))spot={shadow:s,x,z};}
+ assert(spot,'a shadow can be fished from its bank');report.shadow={id:spot.shadow.id,place:spot.shadow.place,size:spot.shadow.size,catch:spot.shadow.catch};
+ await moveVillagePlayer(page,spot.x,spot.z);
+ const cast=page.getByTestId('village-target').filter({hasText:'Pêcher ·'});await cast.waitFor();report.label=await cast.textContent();
+ assert(/ombre/.test(report.label),`the target names the shadow's size (${report.label})`);await shot(page,'02-ombre-en-vue');
+ await page.keyboard.press('e');await page.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.villageFishing==='bite');await shot(page,'03-touche');
+ await page.getByTestId('announcer').filter({hasText:'La prise est repartie'}).waitFor();
+ assert((await fishState()).shadows.some(s=>s.id===spot.shadow.id),'a missed strike leaves the shadow');
+ await cast.waitFor();await page.keyboard.press('e');await page.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.villageFishing==='bite');await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'04-prise-reussie');
+ let bag=await readVillageSave(page);
+ assert(bag.pockets.some(p=>p.item===spot.shadow.catch)&&bag.collection[spot.shadow.catch],`the shadow's catch entered the pockets (${spot.shadow.catch})`);
+ assert(!(await fishState()).shadows.some(s=>s.id===spot.shadow.id),'the caught shadow is gone');
+ const night=new Date(date);night.setHours(23);await setVillageDate(page,night);await page.waitForTimeout(1000);const fly=JSON.parse((await state(page)).villageFireflies).find(f=>dryPoint(doc,f.x,f.z,.02)&&clear(f));assert(fly,'visible firefly above dry approach');await moveVillagePlayer(page,fly.x,fly.z);await page.getByTestId('village-target').filter({hasText:'Attraper'}).waitFor();await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'05-luciole-attrapee');bag=await readVillageSave(page);assert(bag.pockets.some(p=>p.item==='firefly'),'caught visible firefly');
+ await moveVillagePlayer(page,marker.x,marker.z);await page.getByTestId('village-target').filter({hasText:'Déterrer'}).waitFor();await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'06-tresor');bag=await readVillageSave(page);assert(bag.pockets.some(p=>p.item==='treasure'),'daily treasure');report.day=save.day;
 });

@@ -16,7 +16,11 @@ import {claimReward} from "#sim/rewards.ts";
 import {RECIPES,craft,decorBase,decorId,decorTurn,type DecorBaseId,type DecorItemId} from "#sim/catalogue.ts";
 import {placement,PLACEMENT_STEP} from "#world/placement.ts";
 import {FurnishingLedger} from "#sim/furnishing.ts";
-import {shakeTree,castLine,fishingPhase,reelIn,catchFirefly,digTreasure,type Fishing} from "#sim/activities.ts";
+import {shakeTree,castLine,caughtShadow,fishingPhase,reelIn,catchFirefly,digTreasure,type Fishing} from "#sim/activities.ts";
+import {critter} from "#sim/critters.ts";
+import {habitats} from "#world/habitats.ts";
+import {townIsland} from "#world/island.ts";
+import {CAST_REACH,fishShadows,shadowLength,shadowName,swimAt} from "#world/shadows.ts";
 import {dayEvents,eventLabel,rainEnabled} from "#sim/events.ts";
 import {furnitureOf,sameFurniture} from "#sim/furniture.ts";
 import {VillageDriver} from "./village-driver.ts";
@@ -200,16 +204,25 @@ export function createVillageSession(ports:VillageSessionPorts){
     const p=explorer.mascotBody()!;return Math.hypot(p.px-frost.x,p.pz-frost.z)<=Math.hypot(p.px-praline.x,p.pz-praline.z)?frost:praline;
   };
   let fishing:(Fishing&{x:number;y:number;z:number;fx:number;fz:number})|null=null,fishCue="";
+  /** The hour's shadows not yet reeled in today, where they swim now (still under reduced motion). */
+  const swimmingShadows=(s:Readonly<VillageState>,hour:number,still:boolean)=>fishShadows(habitats(townIsland()),s.day,hour).filter(f=>!caughtShadow(s,f.id)).map(f=>({f,...swimAt(f,still?0:time())}));
   const activityTarget=()=>{
     if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
     const player=explorer.mascotBody();if(!player)return null;const s=snapshot,hour=villageHour(doc().light.hour,s.realTime,true,new Date())??15;
-    if(fishing)return {verb:fishingPhase(fishing,time(),s.lessReflex)==="bite"?"Ferrer":"Pêcher",label:fishingPhase(fishing,time(),s.lessReflex)==="bite"?"Plouf ! E pour ferrer":"Le bouchon attend…",x:fishing.x,z:fishing.z,run:()=>{let ok=false;store.change(s=>{ok=reelIn(s,fishing!,time());});ui()?.announce(ok?`Prise réussie : ${itemName(fishing!.item)} !`:"La prise est repartie. Tu peux réessayer.");fishing=null;}};
+    if(fishing)return {verb:fishingPhase(fishing,time(),s.lessReflex)==="bite"?"Ferrer":"Pêcher",label:fishingPhase(fishing,time(),s.lessReflex)==="bite"?"Plouf ! E pour ferrer":"Le bouchon attend…",x:fishing.x,z:fishing.z,run:()=>{let ok=false;const bite=fishingPhase(fishing!,time(),s.lessReflex)==="bite";store.change(s=>{ok=reelIn(s,fishing!,time());});ui()?.announce(ok?`Prise réussie : ${itemName(fishing!.item)} !`:bite?"Tes poches sont pleines : la prise est repartie.":"La prise est repartie. Tu peux réessayer.");fishing=null;}};
     const tree=TOWN.trees.map((t,i)=>({i,x:t[0]*TOWN_SCALE,z:t[1]*TOWN_SCALE})).find(t=>!s.daily[`tree:${t.i}`]&&Math.hypot(player.px-t.x,player.pz-t.z)<.12);
     if(tree)return {verb:"Secouer",label:"Secouer l’arbre",...tree,run:()=>{let count=0;store.change(s=>{count=shakeTree(s,tree.i);});if(!reduced())town.shakeCanopy(tree.i,time());ui()?.announce(`${count} boule${count>1?"s":""} de barbe à papa tombée${count>1?"s":""}.`);}};
     if(countItem(s,"net")){const fly=town.fireflies().find(f=>Math.hypot(f.x-player.px,f.z-player.pz)<.14);if(fly)return {verb:"Attraper",label:"Attraper une luciole",...fly,run:()=>{let ok=false;store.change(s=>{ok=catchFirefly(s,fly.id,hour);});ui()?.announce(ok?"Luciole de sucre attrapée.":"Tes poches sont pleines.");}};}
     groundPickups();const treasure=pickupCache[hashVillage(s.day)%Math.max(1,pickupCache.length)];
     if(treasure&&countItem(s,"shovel")&&!s.daily.treasure&&Math.hypot(treasure.x-player.px,treasure.z-player.pz)<.08)return {verb:"Déterrer",label:"Déterrer le trésor",x:treasure.x,z:treasure.z,run:()=>{let ok=false;store.change(s=>{ok=digTreasure(s);});ui()?.announce(ok?"Trésor praliné déterré.":"Tes poches sont pleines.");}};
-    if(countItem(s,"rod")&&dryPoint(doc(),player.px,player.pz,.005))for(const water of sceneWaters(doc())){if(water.kind!=="reach")continue;const x=Math.max(water.x0,Math.min(water.x1,player.px)),z=Math.max(water.z0,Math.min(water.z1,player.pz)),d=Math.hypot(x-player.px,z-player.pz);if(d>.025&&d<.15&&(Math.sin(player.yaw)*(x-player.px)+Math.cos(player.yaw)*(z-player.pz))>d*.25)return {verb:"Pêcher",label:"Pêcher dans la rivière",x,z,run:()=>{const attempt=s.daily.fishing??0;fishing={...castLine(s.day,attempt,time()),x,y:water.level+.004,z,fx:water.fx/Math.max(.001,Math.hypot(water.fx,water.fz)),fz:water.fz/Math.max(.001,Math.hypot(water.fx,water.fz))};store.change(s=>{s.daily.fishing=attempt+1;});ui()?.announce("Attends le plouf pour ferrer.");}};}
+    if(countItem(s,"rod")&&dryPoint(doc(),player.px,player.pz,.005)){
+      // The nearest shadow ahead, within a line's reach from the bank.
+      const ahead=swimmingShadows(s,hour,reduced()).map(o=>({...o,d:Math.hypot(o.x-player.px,o.z-player.pz)})).filter(o=>o.d>.025&&o.d<CAST_REACH&&(Math.sin(player.yaw)*(o.x-player.px)+Math.cos(player.yaw)*(o.z-player.pz))>o.d*.25).sort((a,b)=>a.d-b.d)[0];
+      if(ahead)return {verb:"Pêcher",label:`Pêcher · ${shadowName(ahead.f.size).toLocaleLowerCase("fr")}`,x:ahead.x,z:ahead.z,run:()=>{
+        const attempt=s.daily.fishing??0,reach=sceneWaters(doc()).find(w=>w.kind==="reach"&&ahead.x>=w.x0&&ahead.x<=w.x1&&ahead.z>=w.z0&&ahead.z<=w.z1),fx=reach?.kind==="reach"?reach.fx:0,fz=reach?.kind==="reach"?reach.fz:0,flow=Math.max(.001,Math.hypot(fx,fz));
+        fishing={...castLine(s.day,attempt,time(),ahead.f),x:ahead.x,y:ahead.f.y+.004,z:ahead.z,fx:fx/flow,fz:fz/flow};store.change(s=>{s.daily.fishing=attempt+1;});ui()?.announce("Attends le plouf pour ferrer.");
+      }};
+    }
     return null;
   };
   const furnishingLedger=new FurnishingLedger(ports.initial);
@@ -301,7 +314,10 @@ export function createVillageSession(ports:VillageSessionPorts){
     else{ui()?.announce("Tes poches sont pleines.");if(body)ring(body.id,"purr");}
   };
   const dropVillageItem=(item:string)=>{
-    if(!inVillage()||!live()||!ITEMS.some(i=>i.id===item))return;
+    if(!inVillage()||!live())return;
+    // A critter goes back where it came from rather than onto the ground.
+    if(critter(item)){const next=takeItem(snapshot.pockets,item);if(!next)return;store.change(s=>{s.pockets=next;});ui()?.announce(`Relâché : ${itemName(item)}.`);return;}
+    if(!ITEMS.some(i=>i.id===item))return;
     const body=explorer.mascotBody();if(!body||!dryPoint(doc(),body.px,body.pz)){ui()?.announce("Reviens sur la terre ferme pour poser ta trouvaille.");return;}
     const next=takeItem(snapshot.pockets,item);if(!next)return;
     store.change(s=>{s.pockets=next;});loosePickups.push({id:`drop-${++dropSequence}`,item:item as ItemId,x:body.px,z:body.pz});
@@ -363,7 +379,9 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(phase!==fishCue){fishCue=phase;if(phase==="bite"){ui()?.announce("Plouf ! Appuie sur E ou Action.");const body=explorer.mascotBody();if(body)ring(body.id,"purr");}if(phase==="escaped"){ui()?.announce("La prise est repartie. Tu peux réessayer.");fishing=null;}}
     const treasureMarker=pickupCache[hashVillage(villageState.day)%Math.max(1,pickupCache.length)];
     villageActivities.group.visible=here&&live();
-    villageActivities.update(fishing?{...fishing,bite:phase==="bite",age:time()-fishing.start}:null,countItem(villageState,"shovel")&&!villageState.daily.treasure&&treasureMarker?{...treasureMarker,y:TOWN.base.top*TOWN_SCALE+.014}:null,time(),still);
+    const shadows=here&&live()?swimmingShadows(villageState,hour??15,still):[];
+    canvas.dataset.villageShadows=JSON.stringify(shadows.map(o=>({id:o.f.id,place:o.f.place,size:o.f.size,x:+o.x.toFixed(4),z:+o.z.toFixed(4)})));
+    villageActivities.update(fishing?{...fishing,bite:phase==="bite",age:time()-fishing.start,wait:fishing.bite-fishing.start}:null,shadows.map(o=>({x:o.x,y:o.f.y,z:o.z,heading:o.heading,length:shadowLength(o.f.size),hooked:o.f.id===fishing?.shadow})),countItem(villageState,"shovel")&&!villageState.daily.treasure&&treasureMarker?{...treasureMarker,y:TOWN.base.top*TOWN_SCALE+.014}:null,time(),still);
     canvas.dataset.villageFireflies=JSON.stringify(town.fireflies());
     canvas.dataset.villageHour=String(hour??"");
     villagePickups.group.visible=here&&live();
