@@ -5,10 +5,10 @@ import {initialVillage} from '#sim/store.ts';
 import {dailyPickups,dryPoint} from '#sim/items.ts';
 import {hash} from '#sim/clock.ts';
 import {CAST_REACH,fishShadows} from '#world/shadows.ts';
+import {NET_REACH} from '#world/bugs.ts';
 import {habitats} from '#world/habitats.ts';
 import {townIsland,tileOf,groundAt} from '#world/island.ts';
 import {TOWN,TOWN_SCALE as K} from '../src/physics/town-layout.ts';
-import {setVillageDate} from './village-date-clock.mjs';
 await review('village-activities',async({browser,base,report,shot})=>{
  const doc=createVillageDocument(),tree=TOWN.trees[6];let date,save,marker;
  const clear=p=>!TOWN.trees.some(t=>Math.hypot(p.x-t[0]*K,p.z-t[1]*K)<.13)&&!TOWN.buildings.filter(b=>['hall','bakery','patisserie'].includes(b.id)).some(b=>Math.hypot(p.x-(b.x+b.w*.3)*K,p.z-(b.z+b.d/2+.04)*K)<.2);
@@ -34,6 +34,14 @@ await review('village-activities',async({browser,base,report,shot})=>{
  let bag=await readVillageSave(page);
  assert(bag.pockets.some(p=>p.item===spot.shadow.catch)&&bag.collection[spot.shadow.catch],`the shadow's catch entered the pockets (${spot.shadow.catch})`);
  assert(!(await fishState()).shadows.some(s=>s.id===spot.shadow.id),'the caught shadow is gone');
- const night=new Date(date);night.setHours(23);await setVillageDate(page,night);await page.waitForTimeout(1000);const fly=JSON.parse((await state(page)).villageFireflies).find(f=>dryPoint(doc,f.x,f.z,.02)&&clear(f));assert(fly,'visible firefly above dry approach');await moveVillagePlayer(page,fly.x,fly.z);await page.getByTestId('village-target').filter({hasText:'Attraper'}).waitFor();await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'05-luciole-attrapee');bag=await readVillageSave(page);assert(bag.pockets.some(p=>p.item==='firefly'),'caught visible firefly');
+ // A bug of the hour, netted from dry ground within the net's reach: in October at 10 h, ants and gnats wait by the town's benches.
+ const bugs=JSON.parse((await state(page)).villageBugs||'[]');report.bugs=bugs.length;
+ assert(bugs.length>=8&&bugs.some(b=>b.place==='town'),`bugs are out in the morning (${bugs.length})`);
+ let net=null;for(const b of bugs.filter(b=>b.pose==='resting'&&b.place==='town'))for(let r=.04;r<=NET_REACH-.02&&!net;r+=.01)for(let a=0;a<16&&!net;a++){const x=b.x+Math.cos(a*Math.PI/8)*r,z=b.z+Math.sin(a*Math.PI/8)*r;if(dryPoint(doc,x,z,.02)&&clear({x,z}))net={bug:b,x,z};}
+ assert(net,'a town bug can be reached from dry ground');report.bug={id:net.bug.id,catch:net.bug.catch};
+ await moveVillagePlayer(page,net.x,net.z);await page.getByTestId('village-target').filter({hasText:'Attraper'}).waitFor();await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'05-insecte-attrape');
+ bag=await readVillageSave(page);const netted=bag.pockets.find(p=>bugs.some(b=>b.catch===p.item));
+ assert(netted&&bag.collection[netted.item],'a netted bug entered the pockets and the collection');
+ assert(Object.keys(bag.daily).some(k=>k.startsWith('bug:')),'the netted bug is gone for the day');
  await moveVillagePlayer(page,marker.x,marker.z);await page.getByTestId('village-target').filter({hasText:'Déterrer'}).waitFor();await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'06-tresor');bag=await readVillageSave(page);assert(bag.pockets.some(p=>p.item==='treasure'),'daily treasure');report.day=save.day;
 });

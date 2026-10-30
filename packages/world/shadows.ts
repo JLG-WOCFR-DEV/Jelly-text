@@ -42,7 +42,7 @@ export const CAST_REACH=.3;
 /** Farthest a shadow's anchor lies from the bank it is fished from, leaving room for its swim and a step back. */
 const BANK_REACH=CAST_REACH-.06;
 /** Under a town bridge, or close enough that a shadow would swim beneath it, out of sight and out of reach. */
-const underBridge=(x:number,z:number)=>TOWN.bridges.some(b=>Math.abs(x-b.x*K)<TOWN.bridge.hx*K+.04&&Math.abs(z-b.z*K)<TOWN.bridge.hz*K+.04);
+export const underBridge=(x:number,z:number):boolean=>TOWN.bridges.some(b=>Math.abs(x-b.x*K)<TOWN.bridge.hx*K+.04&&Math.abs(z-b.z*K)<TOWN.bridge.hz*K+.04);
 type Shore=Readonly<{i:number;j:number;place:FishPlace;x:number;z:number;reach:number}>;
 const shores=new WeakMap<Habitats,readonly Shore[]>();
 /**

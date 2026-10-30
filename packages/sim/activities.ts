@@ -13,6 +13,8 @@ export const fishingPhase=(fish:Fishing,time:number,lessReflex=false):"waiting"|
 function reward(s:VillageState,item:string):boolean{const bag=putItem(s.pockets,item);if(!bag)return false;s.pockets=bag;s.collection[item]??=s.day;return true;}
 /** A strike in the bite window brings the catch in, and its shadow leaves for the day; a missed one stays to try again. */
 export function reelIn(s:VillageState,fish:Fishing,time:number):boolean{const key=`fish-reward:${fish.attempt}`;if(s.daily[key]||caughtShadow(s,fish.shadow)||fishingPhase(fish,time,s.lessReflex)!=="bite"||!reward(s,fish.item))return false;s.daily[key]=1;s.daily[`fish:${fish.shadow}`]=1;return true;}
-export const nightActivity=(hour:number):boolean=>hour>=20||hour<5;
-export function catchFirefly(s:VillageState,id:string,hour:number):boolean{const key=`fly:${id}`;if(!nightActivity(hour)||s.daily[key]||!reward(s,"firefly"))return false;s.daily[key]=1;return true;}
+/** A bug (#world/bugs.ts) already netted today. */
+export const caughtBug=(s:Pick<VillageState,"daily">,id:string):boolean=>!!s.daily[`bug:${id}`];
+/** A swing of the net brings the bug in once; with full pockets it stays where it is. */
+export function catchBug(s:VillageState,bug:{id:string;catch:string}):boolean{if(caughtBug(s,bug.id)||!reward(s,bug.catch))return false;s.daily[`bug:${bug.id}`]=1;return true;}
 export function digTreasure(s:VillageState):boolean{if(s.daily.treasure||!reward(s,"treasure"))return false;s.daily.treasure=1;return true;}

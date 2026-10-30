@@ -54,7 +54,7 @@ for(const v of VILLAGER_DEFS){
   assert(shapes.has(v.shape),`${v.id} : forme ${v.shape} inconnue du moteur`);
   assert(flavors.has(v.flavor),`${v.id} : parfum ${v.flavor} inconnu`);
   assert(houses.has(v.house)||v.house==="hall",`${v.id} : maison ${v.house} absente du plan de ville`);
-  assert(items.has(v.likes),`${v.id} : aime ${v.likes}, objet inconnu`);
+  assert(items.has(v.likes)||CRITTER_DEFS.some(c=>c.id===v.likes),`${v.id} : aime ${v.likes}, objet ou créature inconnus`);
   assert(v.lines.length>=5&&v.lines.every(line=>line.trim()===line&&line.length>0),`${v.id} : répliques vides ou trop peu nombreuses`);
   assert(new Set(v.lines).size===v.lines.length,`${v.id} : réplique en double`);
 }
@@ -73,6 +73,7 @@ for(const c of CRITTER_DEFS){
   assert(c.months===undefined||c.months.length>0&&c.months.length<12&&c.months.every(n=>Number.isInteger(n)&&n>=1&&n<=12)&&new Set(c.months).size===c.months.length,`créature ${c.id} : mois`);
   assert(c.hours===undefined||c.hours.length>0&&c.hours.every(([a,b])=>Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&a<24&&b>=0&&b<=24&&a!==b),`créature ${c.id} : heures`);
   assert(c.kind!=="fossil"||!c.months&&!c.hours,`fossile ${c.id} : un fossile se déterre toute l'année`);
+  assert(c.pose===undefined||c.kind==="bug",`créature ${c.id} : seuls les insectes ont une pose`);
 }
 
 console.log(`verify-content: ${assertions} assertions passed`);

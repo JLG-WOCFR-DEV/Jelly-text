@@ -58,12 +58,6 @@
     "sell": 120
   },
   {
-    "id": "firefly",
-    "name": "Luciole de sucre",
-    "description": "Une lumière à admirer, puis à libérer.",
-    "sell": 25
-  },
-  {
     "id": "treasure",
     "name": "Trésor praliné",
     "description": "Un cœur doré sous la terre crème.",

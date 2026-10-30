@@ -5,6 +5,7 @@
     "scripts/verify-critters.ts",
     "scripts/verify-habitats.ts",
     "scripts/verify-fishing.ts",
+    "scripts/verify-bugs.ts",
     "scripts/verify-village-frost.ts",
     "scripts/verify-herbarium-loading.ts",
     "scripts/verify-village-herbarium.ts",

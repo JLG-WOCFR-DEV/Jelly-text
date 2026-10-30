@@ -65,10 +65,12 @@ export const CRITTER_PLACES:Readonly<Record<Habitat,readonly CritterPlace[]>>={
 };
 
 /** A tree to shake and to search for bugs: the town's (`town` is its index, as `shakeTree` counts) and the island's. */
-export type IslandTree=Readonly<{id:string;x:number;z:number;habitat:Habitat;town?:number}>;
+export type IslandTree=Readonly<{id:string;x:number;z:number;habitat:Habitat;town?:number;
+  /** The ground it stands on and its size against the town's trees, for what rests on its trunk. */
+  ground:number;scale:number}>;
 /** Every tree of the island, the town's first, each with the place it stands in. */
 export function islandTrees(map:Habitats):IslandTree[]{
-  const town=TOWN.trees.map(([x,z],n)=>({id:`town-tree-${n}`,x:x*K,z:z*K,habitat:"town" as Habitat,town:n}));
-  const island=islandDecor(map.island).filter(d=>d.kind==="tree").map(d=>({id:d.id,x:d.x,z:d.z,habitat:habitatOf(map,d.x,d.z)}));
+  const town=TOWN.trees.map(([x,z],n)=>({id:`town-tree-${n}`,x:x*K,z:z*K,habitat:"town" as Habitat,town:n,ground:TOWN.base.top*K,scale:1}));
+  const island=islandDecor(map.island).filter(d=>d.kind==="tree").map(d=>({id:d.id,x:d.x,z:d.z,habitat:habitatOf(map,d.x,d.z),ground:d.ground,scale:d.scale}));
   return [...town,...island];
 }

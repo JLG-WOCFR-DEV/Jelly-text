@@ -16,11 +16,12 @@ import {claimReward} from "#sim/rewards.ts";
 import {RECIPES,craft,decorBase,decorId,decorTurn,type DecorBaseId,type DecorItemId} from "#sim/catalogue.ts";
 import {placement,PLACEMENT_STEP} from "#world/placement.ts";
 import {FurnishingLedger} from "#sim/furnishing.ts";
-import {shakeTree,castLine,caughtShadow,fishingPhase,reelIn,catchFirefly,digTreasure,type Fishing} from "#sim/activities.ts";
+import {shakeTree,castLine,caughtShadow,fishingPhase,reelIn,catchBug,caughtBug,digTreasure,type Fishing} from "#sim/activities.ts";
 import {critter} from "#sim/critters.ts";
 import {habitats} from "#world/habitats.ts";
 import {townIsland} from "#world/island.ts";
 import {CAST_REACH,fishShadows,shadowLength,shadowName,swimAt} from "#world/shadows.ts";
+import {NET_REACH,bugAt,islandBugs} from "#world/bugs.ts";
 import {dayEvents,eventLabel,rainEnabled} from "#sim/events.ts";
 import {furnitureOf,sameFurniture} from "#sim/furniture.ts";
 import {VillageDriver} from "./village-driver.ts";
@@ -30,6 +31,7 @@ import {VillagePickups} from "../graphics/village-pickups.ts";
 import {PralineLeaves} from "../graphics/praline-leaf.ts";
 import {FrostWalk} from "../graphics/frost-walk.ts";
 import {VillageActivities} from "../graphics/village-activities.ts";
+import {VillageBugs} from "../graphics/village-bugs.ts";
 import {VillageEvents} from "../graphics/village-events.ts";
 import {sceneWaters} from "../physics/scene-waters.ts";
 import {TOWN,TOWN_SCALE} from "../physics/town-layout.ts";
@@ -51,8 +53,9 @@ export function createVillageGraphics(scene:Scene){
   const pralineLeaves=new PralineLeaves();scene.add(pralineLeaves.group);
   const frostWalk=new FrostWalk();scene.add(frostWalk.group);
   const villageActivities=new VillageActivities();scene.add(villageActivities.group);
+  const villageBugs=new VillageBugs();scene.add(villageBugs.group);
   const villageEvents=new VillageEvents();scene.add(villageEvents.group);const villageAmbience=new VillageAmbience();
-  return {villagePickups,pralineLeaves,frostWalk,villageActivities,villageEvents,villageAmbience};
+  return {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageEvents,villageAmbience};
 }
 
 /** Plan 019, phase 2: the island's furniture lives in the save. A save from before adopts the draft's furniture once. */
@@ -97,7 +100,7 @@ export type VillageSessionPorts={
 /** Owns the village save and everything the player can do with it on the island. */
 export function createVillageSession(ports:VillageSessionPorts){
   const {store,host,input,explorer,camera,canvas,town,props,moods,ring,ensureExplore}=ports;
-  const {villagePickups,pralineLeaves,frostWalk,villageActivities,villageEvents,villageAmbience}=ports.graphics;
+  const {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageEvents,villageAmbience}=ports.graphics;
   const {document:doc,live,paused,time,reduced,ui,app}=ports;
   let snapshot:VillageState=store.snapshot;const stopSnapshot=store.subscribe(()=>{snapshot=store.snapshot;});
   let villageUi:ReturnType<typeof mountVillage>|null=null;
@@ -204,15 +207,21 @@ export function createVillageSession(ports:VillageSessionPorts){
     const p=explorer.mascotBody()!;return Math.hypot(p.px-frost.x,p.pz-frost.z)<=Math.hypot(p.px-praline.x,p.pz-praline.z)?frost:praline;
   };
   let fishing:(Fishing&{x:number;y:number;z:number;fx:number;fz:number})|null=null,fishCue="";
+  /** The hour's bugs not yet netted today, where they are now (still under reduced motion). */
+  const liveBugs=(s:Readonly<VillageState>,hour:number,still:boolean)=>islandBugs(habitats(townIsland()),s.day,hour).filter(b=>!caughtBug(s,b.id)).map(b=>({b,...bugAt(b,still?0:time())}));
   /** The hour's shadows not yet reeled in today, where they swim now (still under reduced motion). */
   const swimmingShadows=(s:Readonly<VillageState>,hour:number,still:boolean)=>fishShadows(habitats(townIsland()),s.day,hour).filter(f=>!caughtShadow(s,f.id)).map(f=>({f,...swimAt(f,still?0:time())}));
   const activityTarget=()=>{
     if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
     const player=explorer.mascotBody();if(!player)return null;const s=snapshot,hour=villageHour(doc().light.hour,s.realTime,true,new Date())??15;
     if(fishing)return {verb:fishingPhase(fishing,time(),s.lessReflex)==="bite"?"Ferrer":"Pêcher",label:fishingPhase(fishing,time(),s.lessReflex)==="bite"?"Plouf ! E pour ferrer":"Le bouchon attend…",x:fishing.x,z:fishing.z,run:()=>{let ok=false;const bite=fishingPhase(fishing!,time(),s.lessReflex)==="bite";store.change(s=>{ok=reelIn(s,fishing!,time());});ui()?.announce(ok?`Prise réussie : ${itemName(fishing!.item)} !`:bite?"Tes poches sont pleines : la prise est repartie.":"La prise est repartie. Tu peux réessayer.");fishing=null;}};
+    if(countItem(s,"net")){
+      // Bugs come before the tree: one resting on a trunk is netted, not shaken off.
+      const bug=liveBugs(s,hour,reduced()).map(o=>({...o,d:Math.hypot(o.x-player.px,o.z-player.pz)})).filter(o=>o.d<NET_REACH&&Math.abs(o.y-player.py)<.12).sort((a,b)=>a.d-b.d)[0];
+      if(bug)return {verb:"Attraper",label:`Attraper · insecte ${bug.b.pose==="flying"?"en vol":"posé"}`,x:bug.x,z:bug.z,run:()=>{let ok=false;store.change(s=>{ok=catchBug(s,bug.b);});ui()?.announce(ok?`Attrapé : ${itemName(bug.b.catch)} !`:"Tes poches sont pleines.");}};
+    }
     const tree=TOWN.trees.map((t,i)=>({i,x:t[0]*TOWN_SCALE,z:t[1]*TOWN_SCALE})).find(t=>!s.daily[`tree:${t.i}`]&&Math.hypot(player.px-t.x,player.pz-t.z)<.12);
     if(tree)return {verb:"Secouer",label:"Secouer l’arbre",...tree,run:()=>{let count=0;store.change(s=>{count=shakeTree(s,tree.i);});if(!reduced())town.shakeCanopy(tree.i,time());ui()?.announce(`${count} boule${count>1?"s":""} de barbe à papa tombée${count>1?"s":""}.`);}};
-    if(countItem(s,"net")){const fly=town.fireflies().find(f=>Math.hypot(f.x-player.px,f.z-player.pz)<.14);if(fly)return {verb:"Attraper",label:"Attraper une luciole",...fly,run:()=>{let ok=false;store.change(s=>{ok=catchFirefly(s,fly.id,hour);});ui()?.announce(ok?"Luciole de sucre attrapée.":"Tes poches sont pleines.");}};}
     groundPickups();const treasure=pickupCache[hashVillage(s.day)%Math.max(1,pickupCache.length)];
     if(treasure&&countItem(s,"shovel")&&!s.daily.treasure&&Math.hypot(treasure.x-player.px,treasure.z-player.pz)<.08)return {verb:"Déterrer",label:"Déterrer le trésor",x:treasure.x,z:treasure.z,run:()=>{let ok=false;store.change(s=>{ok=digTreasure(s);});ui()?.announce(ok?"Trésor praliné déterré.":"Tes poches sont pleines.");}};
     if(countItem(s,"rod")&&dryPoint(doc(),player.px,player.pz,.005)){
@@ -372,7 +381,6 @@ export function createVillageSession(ports:VillageSessionPorts){
     villageAmbience.update(time(),hour??15,villageState.ambience??(still?0:.05),here&&live()&&!paused()&&!ports.hidden(),cue=>ports.play(cue));
     canvas.dataset.villageEvent=eventLabel(villageState.day);
     canvas.dataset.villageRain=String(here&&live()&&rainEnabled(villageState.day,ecoVillage,still));
-    town.setCaughtFireflies(here&&live()?Object.keys(villageState.daily).filter(k=>k.startsWith("fly:")).map(k=>k.slice(4)):[]);
     if(fishing&&(!live()||!here||input.mode!=="explore"))fishing=null;
     const phase=fishing?fishingPhase(fishing,time(),villageState.lessReflex):"";
     canvas.dataset.villageFishing=phase;
@@ -382,6 +390,9 @@ export function createVillageSession(ports:VillageSessionPorts){
     const shadows=here&&live()?swimmingShadows(villageState,hour??15,still):[];
     canvas.dataset.villageShadows=JSON.stringify(shadows.map(o=>({id:o.f.id,place:o.f.place,size:o.f.size,x:+o.x.toFixed(4),z:+o.z.toFixed(4)})));
     villageActivities.update(fishing?{...fishing,bite:phase==="bite",age:time()-fishing.start,wait:fishing.bite-fishing.start}:null,shadows.map(o=>({x:o.x,y:o.f.y,z:o.z,heading:o.heading,length:shadowLength(o.f.size),hooked:o.f.id===fishing?.shadow})),countItem(villageState,"shovel")&&!villageState.daily.treasure&&treasureMarker?{...treasureMarker,y:TOWN.base.top*TOWN_SCALE+.014}:null,time(),still);
+    const bugs=here&&live()?liveBugs(villageState,hour??15,still):[];
+    villageBugs.group.visible=here&&live();villageBugs.update(bugs.map(o=>({x:o.x,y:o.y,z:o.z,heading:o.heading,species:o.b.catch,flying:o.b.pose==="flying",phase:o.b.phase})),time(),still);
+    canvas.dataset.villageBugs=JSON.stringify(bugs.map(o=>({id:o.b.id,place:o.b.place,pose:o.b.pose,catch:o.b.catch,x:+o.x.toFixed(4),y:+o.y.toFixed(4),z:+o.z.toFixed(4)})));
     canvas.dataset.villageFireflies=JSON.stringify(town.fireflies());
     canvas.dataset.villageHour=String(hour??"");
     villagePickups.group.visible=here&&live();

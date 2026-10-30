@@ -50,12 +50,10 @@ export class TownNight {
   private reduced = false;
   private time = 0;
   private disposed = false;
-  private caught=new Set<string>();
   private festival=false;
   setFestival(active:boolean){if(this.festival===active)return;this.festival=active;this.place(this.time);}
   private perSwarm(){return this.eco?ECO_PER_SWARM:PER_SWARM*(this.festival?2:1);}
   private flies:{id:string;x:number;y:number;z:number}[]=[];
-  setCaught(ids:readonly string[]){if([...this.caught].join()===ids.join())return;this.caught=new Set(ids);this.place(this.time);}
   targets(){return this.group.visible?this.flies:[];}
 
   constructor() {
@@ -112,9 +110,9 @@ export class TownNight {
         // Slow, overlapping breathing: a cluster never blinks as one flashing light.
         const pulse = this.reduced ? .8 : .55 + .45 * (.5 + .5 * Math.sin(time * (1.05 + fly * .027) + seed));
         const tint = (fly + swarm) % 4 === 0 ? TOWN_NIGHT_PALETTE.pink : TOWN_NIGHT_PALETTE.turquoise;
-        const id=`${swarm}-${fly}`,caught=this.caught.has(id);if(!caught)this.flies.push({id,x,y,z});
-        this.at(this.motes, index, x, y, z, caught?0:.0016 * (.8 + pulse * .2), tint, 2.4 * pulse);
-        this.at(this.halos, index, x, y, z, caught?0:.0085, tint, 1.6 * pulse);
+        this.flies.push({id:`${swarm}-${fly}`,x,y,z});
+        this.at(this.motes, index, x, y, z, .0016 * (.8 + pulse * .2), tint, 2.4 * pulse);
+        this.at(this.halos, index, x, y, z, .0085, tint, 1.6 * pulse);
       }
     });
     if (!this.eco && !this.reduced) CHIMNEYS.forEach((c, chimney) => {

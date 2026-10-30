@@ -54,6 +54,8 @@ export const Critter = Schema.Struct({
   rarity: Schema.Number,
   /** Fish only: the shadow seen in the water, 1 (tiny) to 6 (huge). */
   shadow: Schema.optionalKey(Schema.Number),
+  /** Bug only: seen in flight or resting; absent, bugs of the water fly and the others rest. */
+  pose: Schema.optionalKey(Schema.Literals(["flying", "resting"])),
   /** Pâtisserie counter price, in pépites. */
   sell: Schema.Number,
 });

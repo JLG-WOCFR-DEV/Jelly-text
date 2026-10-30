@@ -24,6 +24,15 @@ export function initialVillage(now: Date): VillageState {
   return {version: 1, day: dayKey(now), nuggets: 0, pockets: [], pending: [], collection: {}, friendship: Object.fromEntries(VILLAGERS.map(v => [v.id, 0])) as Record<VillagerId, number>,
     requests: {}, recipes: ["bench","rod","net","shovel"], mail: [], realTime: true, collected: [], daily: {}, lessReflex: false,herbarium:initialHerbarium(),frost:initialFrost()};
 }
+/** Old item ids that became creatures of the tables: the firefly is the sugar firefly since phase 3, lot 4. */
+const RENAMED: Readonly<Record<string, string>> = {firefly: "sugar-firefly"};
+const renamed = <T extends {item: string}>(p: T): T => ({...p, item: RENAMED[p.item] ?? p.item});
+/** A renamed find keeps the earliest day it was first found under either name. */
+function renamedCollection(collection: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, day] of Object.entries(collection)) { const id = RENAMED[k] ?? k; out[id] = out[id] && out[id]! < day ? out[id]! : day; }
+  return out;
+}
 export function validateVillage(raw: unknown, now: Date): VillageState {
   if (!raw || typeof raw !== "object") return initialVillage(now);
   const v = raw as VillageState;
@@ -38,6 +47,6 @@ export function validateVillage(raw: unknown, now: Date): VillageState {
   if (!v.collection || typeof v.collection !== "object" || Array.isArray(v.collection) || !Object.entries(v.collection).every(([k, d]) => id(k) && validDay(d))) throw new Error("Collection invalide.");
   if (![v.recipes, v.collected ?? []].every(a => Array.isArray(a) && a.length <= 2000 && a.every(id))) throw new Error("Liste invalide.");
   if (!Array.isArray(v.mail) || v.mail.length > 60 || !v.mail.every(m => m && validDay(m.day) && typeof m.text === "string" && m.text.length <= 800 && typeof m.read === "boolean")) throw new Error("Courrier invalide.");
-  return structuredClone({version: 1, day: v.day, nuggets: v.nuggets, ambience:v.ambience, pockets: v.pockets, pending:v.pending??[], collection: v.collection, friendship,
+  return structuredClone({version: 1, day: v.day, nuggets: v.nuggets, ambience:v.ambience, pockets: v.pockets.map(renamed), pending:(v.pending??[]).map(renamed), collection: renamedCollection(v.collection), friendship,
     requests: v.requests, recipes: [...new Set([...v.recipes,"rod","net","shovel"])], mail: v.mail, realTime: v.realTime, collected: v.collected ?? [], daily: v.daily ?? {}, lessReflex: v.lessReflex === true,herbarium:validateHerbarium(v.herbarium),frost:validateFrost(v.frost),...(v.world!==undefined?{world:validateFurniture(v.world)}:{})});
 }
