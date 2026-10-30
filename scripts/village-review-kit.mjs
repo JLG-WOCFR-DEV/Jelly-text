@@ -1,7 +1,13 @@
 import {ready} from './review-012-helpers.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
+import {dailyPickups,dryPoint} from '#sim/items.ts';
+import {beachShells} from '#world/finds.ts';
+import {habitats} from '#world/habitats.ts';
+import {townIsland} from '#world/island.ts';
 import {installVillageDate} from './village-date-clock.mjs';
+/** Finds lying on the ground on a day before anything is picked: the daily pickups and the shells on dry sand (phase 3, lot 5). */
+export const groundFinds=(doc,day)=>dailyPickups(day,doc).length+beachShells(habitats(townIsland()),day).filter(p=>dryPoint(doc,p.x,p.z)).length;
 export async function freshVillage(browser,base,report,options={}){
  const date=options.date??new Date('2026-10-22T10:00:00+02:00'),doc=options.doc??createVillageDocument();doc.quality=options.quality??'balanced';
  const save=options.save??initialVillage(date),page=await browser.newPage({viewport:options.viewport??{width:1280,height:860},hasTouch:!!options.touch,isMobile:!!options.touch});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));

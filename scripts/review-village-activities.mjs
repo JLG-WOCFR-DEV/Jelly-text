@@ -6,7 +6,9 @@ import {dailyPickups,dryPoint} from '#sim/items.ts';
 import {hash} from '#sim/clock.ts';
 import {CAST_REACH,fishShadows} from '#world/shadows.ts';
 import {NET_REACH} from '#world/bugs.ts';
-import {habitats} from '#world/habitats.ts';
+import {habitatOf,habitats} from '#world/habitats.ts';
+import {beachShells} from '#world/finds.ts';
+import {critter} from '#sim/critters.ts';
 import {townIsland,tileOf,groundAt} from '#world/island.ts';
 import {TOWN,TOWN_SCALE as K} from '../src/physics/town-layout.ts';
 await review('village-activities',async({browser,base,report,shot})=>{
@@ -43,5 +45,16 @@ await review('village-activities',async({browser,base,report,shot})=>{
  bag=await readVillageSave(page);const netted=bag.pockets.find(p=>bugs.some(b=>b.catch===p.item));
  assert(netted&&bag.collection[netted.item],'a netted bug entered the pockets and the collection');
  assert(Object.keys(bag.daily).some(k=>k.startsWith('bug:')),'the netted bug is gone for the day');
- await moveVillagePlayer(page,marker.x,marker.z);await page.getByTestId('village-target').filter({hasText:'Déterrer'}).waitFor();await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'06-tresor');bag=await readVillageSave(page);assert(bag.pockets.some(p=>p.item==='treasure'),'daily treasure');report.day=save.day;
+ // A fossil under a crack in the meadow, dug with the shovel; then a shell picked up on the beach.
+ const digs=JSON.parse((await state(page)).villageDigs||'[]');report.digs=digs.length;
+ assert(digs.length===4,`four fossil cracks with a shovel in the pockets (${digs.length})`);
+ const flying=JSON.parse((await state(page)).villageBugs||'[]'),crack=digs.find(d=>habitatOf(habitats(island),d.x,d.z)==='meadow'&&dryPoint(doc,d.x,d.z,.02)&&!flying.some(b=>Math.hypot(b.x-d.x,b.z-d.z)<.14));assert(crack,'a crack lies in a meadow');
+ await moveVillagePlayer(page,crack.x,crack.z);await page.getByTestId('village-target').filter({hasText:'fissure'}).waitFor();await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'06-fossile');
+ bag=await readVillageSave(page);const fossil=bag.pockets.find(p=>critter(p.item)?.kind==='fossil');
+ assert(fossil&&bag.daily[`dig:${crack.id}`],'the fossil came up and its crack is dug');report.fossil=fossil.item;
+ assert(!JSON.parse((await state(page)).villageDigs).some(d=>d.id===crack.id),'the dug crack is gone');
+ const shell=beachShells(habitats(island),save.day).find(p=>dryPoint(doc,p.x,p.z,.02));assert(shell,'a shell lies on dry sand');
+ await moveVillagePlayer(page,shell.x,shell.z);await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'07-coquillage');
+ bag=await readVillageSave(page);assert(bag.pockets.some(p=>p.item===shell.item)&&bag.collected.includes(shell.id),`the shell was picked up (${shell.item})`);report.shell=shell.item;
+ await moveVillagePlayer(page,marker.x,marker.z);await page.getByTestId('village-target').filter({hasText:'Déterrer'}).waitFor();await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'08-tresor');bag=await readVillageSave(page);assert(bag.pockets.some(p=>p.item==='treasure'),'daily treasure');report.day=save.day;
 });

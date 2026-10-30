@@ -3,6 +3,8 @@ import {float,smoothstep,uv} from "three/tsl";
 /** A fish shadow as the village draws it: where it swims, its heading and its length; `hooked` closes in on the bobber. */
 export type ShadowMark={x:number;y:number;z:number;heading:number;length:number;hooked:boolean};
 const SHADOWS=64;
+/** Fossil cracks a day can show: four, with room to spare. */
+const DIGS=8;
 /** A dark oval with a soft rim, as a fish seen through syrup. */
 function shadowMaterial(){
  const material=new THREE.MeshBasicNodeMaterial({color:"#4e2142",transparent:true,depthWrite:false});
@@ -14,9 +16,11 @@ export class VillageActivities {
  private bobber=new THREE.Mesh(new THREE.SphereGeometry(.009,12,8),new THREE.MeshStandardNodeMaterial({color:"#f05e89",roughness:.3}));
  private shadows=new THREE.InstancedMesh(new THREE.CircleGeometry(.5,24).rotateX(-Math.PI/2),shadowMaterial(),SHADOWS);
  private treasure=new THREE.Mesh(new THREE.OctahedronGeometry(.009),new THREE.MeshBasicNodeMaterial({color:"#f2cb73"}));
+ /** Each crack is three dark slivers fanned out on the grass. */
+ private cracks=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicNodeMaterial({color:"#5a3a2a",transparent:true,opacity:.85,depthWrite:false}),DIGS*3);
  private mark=new THREE.Object3D();
  // Shadows draw after the syrup (order 2), which would otherwise hide what swims under it.
- constructor(){this.shadows.frustumCulled=false;this.shadows.renderOrder=3;this.group.add(this.bobber,this.shadows,this.treasure);}
+ constructor(){this.shadows.frustumCulled=false;this.shadows.renderOrder=3;this.cracks.frustumCulled=false;this.cracks.count=0;this.group.add(this.bobber,this.shadows,this.treasure,this.cracks);}
  update(fish:{x:number;y:number;z:number;bite:boolean;age:number;wait:number;fx:number;fz:number}|null,shadows:readonly ShadowMark[],treasure:{x:number;y:number;z:number}|null,time:number,reduced:boolean){
   this.bobber.visible=!!fish;this.treasure.visible=!!treasure;
   let bx=0,bz=0;
@@ -31,6 +35,18 @@ export class VillageActivities {
   }
   this.shadows.count=count;this.shadows.instanceMatrix.needsUpdate=true;
   if(treasure){this.treasure.position.set(treasure.x,treasure.y,treasure.z);this.treasure.rotation.y=reduced?0:time*.7;}
+ }
+ /** The day's fossil cracks still to dig, drawn flat on their ground. */
+ setDigs(digs:readonly {x:number;y:number;z:number}[]){
+  const count=Math.min(DIGS,digs.length);
+  for(let n=0;n<count;n++){
+   const d=digs[n]!;
+   for(let k=0;k<3;k++){
+    this.mark.position.set(d.x,d.y+.0012,d.z);this.mark.rotation.set(0,k*Math.PI/3+n,0);this.mark.scale.set(.0032,1,.028-k*.004);this.mark.updateMatrix();
+    this.cracks.setMatrixAt(n*3+k,this.mark.matrix);
+   }
+  }
+  this.cracks.count=count*3;this.cracks.instanceMatrix.needsUpdate=true;
  }
  dispose(){this.group.traverse(n=>{if(n instanceof THREE.Mesh){n.geometry.dispose();(n.material as THREE.Material).dispose();}});this.group.removeFromParent();}
 }

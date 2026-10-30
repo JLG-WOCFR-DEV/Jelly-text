@@ -4,7 +4,7 @@ import {walkTownTo} from './town-review-kit.mjs';
 /** The game camera looks north. */
 const GAME_AXIS=[0,1];
 import {installVillageDate} from './village-date-clock.mjs';
-import {readVillageSave} from './village-review-kit.mjs';
+import {groundFinds,readVillageSave} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {dailyPickups,dryPoint} from '#sim/items.ts';
 import {NavGrid} from '#world/navgrid.ts';
@@ -34,7 +34,7 @@ await review('game',async({browser,base,report,shot})=>{
 
  for(const p of nav.path(nav.nearest({x:Number((await state(page)).mascot.split(',')[0]),z:Number((await state(page)).mascot.split(',')[2])}),{x:item.x,z:item.z}))await walkTownTo(page,[p.x/K,p.z/K],{maxSteps:100,tolerance:.013,hopOverObstacles:true,axis:GAME_AXIS});
  await page.getByTestId('village-target').filter({hasText:'Ramasser'}).waitFor();await page.keyboard.press('e');
- await page.waitForFunction(()=>Number(document.querySelector('canvas[data-engine]').dataset.villagePickups)===15);
+ await page.waitForFunction(n=>Number(document.querySelector('canvas[data-engine]').dataset.villagePickups)===n,groundFinds(doc,'2026-10-22')-1);
  const save=await (async()=>{for(let n=0;n<50;n++){const s=await readVillageSave(page);if(s?.pockets.length)return s;await page.waitForTimeout(100);}return null;})();
  assert(save?.pockets.some(p=>p.item===item.item),'Action picks up a find into the saved pockets');
  await page.keyboard.press('i');await page.getByTestId('village-panel').waitFor();await shot(page,'02-poches-en-jeu');

@@ -17,4 +17,8 @@ export function reelIn(s:VillageState,fish:Fishing,time:number):boolean{const ke
 export const caughtBug=(s:Pick<VillageState,"daily">,id:string):boolean=>!!s.daily[`bug:${id}`];
 /** A swing of the net brings the bug in once; with full pockets it stays where it is. */
 export function catchBug(s:VillageState,bug:{id:string;catch:string}):boolean{if(caughtBug(s,bug.id)||!reward(s,bug.catch))return false;s.daily[`bug:${bug.id}`]=1;return true;}
+/** A fossil crack (#world/finds.ts) already dug today. */
+export const dugFossil=(s:Pick<VillageState,"daily">,id:string):boolean=>!!s.daily[`dig:${id}`];
+/** The shovel brings a fossil up once; with full pockets it stays buried. */
+export function digFossil(s:VillageState,dig:{id:string;catch:string}):boolean{if(dugFossil(s,dig.id)||!reward(s,dig.catch))return false;s.daily[`dig:${dig.id}`]=1;return true;}
 export function digTreasure(s:VillageState):boolean{if(s.daily.treasure||!reward(s,"treasure"))return false;s.daily.treasure=1;return true;}

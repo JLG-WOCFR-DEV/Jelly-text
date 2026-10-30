@@ -11,11 +11,11 @@ await review('village-keyboard',async({browser,base,report,shot})=>{
  // the adjacent safe walking cell, not on a collectible that can overlap the bank.
  assert(dryPoint(doc,spawn.x,spawn.z,.03),'keyboard fixture starts with full body clearance');doc.objects[0].position=[spawn.x,.22,spawn.z];report.start={pickup:items[0],spawn};const page=await freshVillage(browser,base,report,{doc});
  await page.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.grounded==='1');
- await page.keyboard.press('ArrowUp');await page.keyboard.up('ArrowUp');report.walks=[];const remaining=[...items];
+ await page.keyboard.press('ArrowUp');await page.keyboard.up('ArrowUp');report.walks=[];const remaining=[...items],start=Number((await state(page)).villagePickups);
  for(let n=0;n<5;n++){
   const [x,,z]=(await state(page)).mascot.split(',').map(Number),routes=remaining.map(item=>({item,path:nav.path({x,z},{x:item.x,z:item.z})})).filter(r=>r.path.length).sort((a,b)=>a.path.length-b.path.length),next=routes[0];assert(next,'reachable pickup path');
   for(const p of next.path){const trace=[];await walkTownTo(page,[p.x/K,p.z/K],{maxSteps:100,tolerance:.013,hopOverObstacles:true,trace});report.walks.push({to:p,last:trace.at(-1)});}
-  await page.getByTestId('village-target').filter({hasText:'Ramasser'}).waitFor();await page.keyboard.press('e');remaining.splice(remaining.indexOf(next.item),1);await page.waitForTimeout(100);assert(Number((await state(page)).villagePickups)===15-n,'five pickups using continuous real keyboard walking');
+  await page.getByTestId('village-target').filter({hasText:'Ramasser'}).waitFor();await page.keyboard.press('e');remaining.splice(remaining.indexOf(next.item),1);await page.waitForTimeout(100);assert(Number((await state(page)).villagePickups)===start-n-1,'five pickups using continuous real keyboard walking');
  }
  await page.keyboard.press('i');await shot(page,'01-cinq-trouvailles-au-clavier');await page.getByTestId('village-drop-0').focus();await page.keyboard.press('Enter');await page.keyboard.press('Escape');await page.getByTestId('village-target').filter({hasText:'Ramasser'}).waitFor();await page.keyboard.press('Enter');await shot(page,'02-jete-et-repris-au-clavier');
 });

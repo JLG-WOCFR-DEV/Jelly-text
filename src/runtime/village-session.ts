@@ -16,12 +16,13 @@ import {claimReward} from "#sim/rewards.ts";
 import {RECIPES,craft,decorBase,decorId,decorTurn,type DecorBaseId,type DecorItemId} from "#sim/catalogue.ts";
 import {placement,PLACEMENT_STEP} from "#world/placement.ts";
 import {FurnishingLedger} from "#sim/furnishing.ts";
-import {shakeTree,castLine,caughtShadow,fishingPhase,reelIn,catchBug,caughtBug,digTreasure,type Fishing} from "#sim/activities.ts";
+import {shakeTree,castLine,caughtShadow,fishingPhase,reelIn,catchBug,caughtBug,digFossil,dugFossil,digTreasure,type Fishing} from "#sim/activities.ts";
 import {critter} from "#sim/critters.ts";
 import {habitats} from "#world/habitats.ts";
 import {townIsland} from "#world/island.ts";
 import {CAST_REACH,fishShadows,shadowLength,shadowName,swimAt} from "#world/shadows.ts";
 import {NET_REACH,bugAt,islandBugs} from "#world/bugs.ts";
+import {DIG_REACH,beachShells,fossilDigs} from "#world/finds.ts";
 import {dayEvents,eventLabel,rainEnabled} from "#sim/events.ts";
 import {furnitureOf,sameFurniture} from "#sim/furniture.ts";
 import {VillageDriver} from "./village-driver.ts";
@@ -105,7 +106,7 @@ export function createVillageSession(ports:VillageSessionPorts){
   let snapshot:VillageState=store.snapshot;const stopSnapshot=store.subscribe(()=>{snapshot=store.snapshot;});
   let villageUi:ReturnType<typeof mountVillage>|null=null;
   let villageSuspended=false;
-  let pickupStamp="",pickupCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0,pickupDay="",cottonStamp="",cottonCache:Pickup[]=[],pickupProps="";
+  let pickupStamp="",pickupCache:Pickup[]=[],shellCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0,pickupDay="",cottonStamp="",cottonCache:Pickup[]=[],pickupProps="";
   let pickupDocument:Readonly<SceneDocument>|null=null;
   let conversationId:string|null=null;
   let recentlyFound:string|undefined;
@@ -224,6 +225,10 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(tree)return {verb:"Secouer",label:"Secouer l’arbre",...tree,run:()=>{let count=0;store.change(s=>{count=shakeTree(s,tree.i);});if(!reduced())town.shakeCanopy(tree.i,time());ui()?.announce(`${count} boule${count>1?"s":""} de barbe à papa tombée${count>1?"s":""}.`);}};
     groundPickups();const treasure=pickupCache[hashVillage(s.day)%Math.max(1,pickupCache.length)];
     if(treasure&&countItem(s,"shovel")&&!s.daily.treasure&&Math.hypot(treasure.x-player.px,treasure.z-player.pz)<.08)return {verb:"Déterrer",label:"Déterrer le trésor",x:treasure.x,z:treasure.z,run:()=>{let ok=false;store.change(s=>{ok=digTreasure(s);});ui()?.announce(ok?"Trésor praliné déterré.":"Tes poches sont pleines.");}};
+    if(countItem(s,"shovel")){
+      const dig=fossilDigs(habitats(townIsland()),s.day).filter(d=>!dugFossil(s,d.id)).map(d=>({d,r:Math.hypot(d.x-player.px,d.z-player.pz)})).filter(o=>o.r<DIG_REACH&&Math.abs(o.d.y-player.py)<.12).sort((a,b)=>a.r-b.r)[0]?.d;
+      if(dig)return {verb:"Déterrer",label:"Déterrer · fissure dans l’herbe",x:dig.x,z:dig.z,run:()=>{let ok=false;store.change(s=>{ok=digFossil(s,dig);});ui()?.announce(ok?`Fossile déterré : ${itemName(dig.catch)} !`:"Tes poches sont pleines : le fossile reste enterré.");}};
+    }
     if(countItem(s,"rod")&&dryPoint(doc(),player.px,player.pz,.005)){
       // The nearest shadow ahead, within a line's reach from the bank.
       const ahead=swimmingShadows(s,hour,reduced()).map(o=>({...o,d:Math.hypot(o.x-player.px,o.z-player.pz)})).filter(o=>o.d>.025&&o.d<CAST_REACH&&(Math.sin(player.yaw)*(o.x-player.px)+Math.cos(player.yaw)*(o.z-player.pz))>o.d*.25).sort((a,b)=>a.d-b.d)[0];
@@ -306,9 +311,9 @@ export function createVillageSession(ports:VillageSessionPorts){
   const groundPickups=():Pickup[]=>{
     if(pickupDocument!==doc()){pickupDocument=doc();pickupProps=JSON.stringify(doc().objects.filter(o=>o.prop));}
     const s=snapshot,stamp=s.day+pickupProps;
-    if(stamp!==pickupStamp){pickupStamp=stamp;pickupCache=dailyPickups(s.day,doc());if(pickupDay!==s.day){pickupDay=s.day;loosePickups=[];}}
+    if(stamp!==pickupStamp){pickupStamp=stamp;pickupCache=dailyPickups(s.day,doc());shellCache=beachShells(habitats(townIsland()),s.day).filter(p=>dryPoint(doc(),p.x,p.z));if(pickupDay!==s.day){pickupDay=s.day;loosePickups=[];}}
     const cottonKey=stamp+TOWN.trees.map((_,i)=>s.daily[`tree:${i}`]??0).join();if(cottonKey!==cottonStamp){cottonStamp=cottonKey;cottonCache=fallenCotton(s.day,doc(),s.daily);}
-    return [...pickupCache,...cottonCache,...loosePickups].filter(p=>!s.collected.includes(p.id));
+    return [...pickupCache,...shellCache,...cottonCache,...loosePickups].filter(p=>!s.collected.includes(p.id));
   };
   const pickupTarget=():Pickup|null=>{
     if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
@@ -324,9 +329,10 @@ export function createVillageSession(ports:VillageSessionPorts){
   };
   const dropVillageItem=(item:string)=>{
     if(!inVillage()||!live())return;
-    // A critter goes back where it came from rather than onto the ground.
-    if(critter(item)){const next=takeItem(snapshot.pockets,item);if(!next)return;store.change(s=>{s.pockets=next;});ui()?.announce(`Relâché : ${itemName(item)}.`);return;}
-    if(!ITEMS.some(i=>i.id===item))return;
+    // A fish or a bug goes back where it came from; shells and fossils are put down like any find.
+    const kind=critter(item)?.kind;
+    if(kind==="fish"||kind==="bug"){const next=takeItem(snapshot.pockets,item);if(!next)return;store.change(s=>{s.pockets=next;});ui()?.announce(`Relâché : ${itemName(item)}.`);return;}
+    if(!kind&&!ITEMS.some(i=>i.id===item))return;
     const body=explorer.mascotBody();if(!body||!dryPoint(doc(),body.px,body.pz)){ui()?.announce("Reviens sur la terre ferme pour poser ta trouvaille.");return;}
     const next=takeItem(snapshot.pockets,item);if(!next)return;
     store.change(s=>{s.pockets=next;});loosePickups.push({id:`drop-${++dropSequence}`,item:item as ItemId,x:body.px,z:body.pz});
@@ -390,6 +396,9 @@ export function createVillageSession(ports:VillageSessionPorts){
     const shadows=here&&live()?swimmingShadows(villageState,hour??15,still):[];
     canvas.dataset.villageShadows=JSON.stringify(shadows.map(o=>({id:o.f.id,place:o.f.place,size:o.f.size,x:+o.x.toFixed(4),z:+o.z.toFixed(4)})));
     villageActivities.update(fishing?{...fishing,bite:phase==="bite",age:time()-fishing.start,wait:fishing.bite-fishing.start}:null,shadows.map(o=>({x:o.x,y:o.f.y,z:o.z,heading:o.heading,length:shadowLength(o.f.size),hooked:o.f.id===fishing?.shadow})),countItem(villageState,"shovel")&&!villageState.daily.treasure&&treasureMarker?{...treasureMarker,y:TOWN.base.top*TOWN_SCALE+.014}:null,time(),still);
+    const digs=here&&live()&&countItem(villageState,"shovel")?fossilDigs(habitats(townIsland()),villageState.day).filter(d=>!dugFossil(villageState,d.id)):[];
+    villageActivities.setDigs(digs);
+    canvas.dataset.villageDigs=JSON.stringify(digs.map(d=>({id:d.id,x:+d.x.toFixed(4),y:+d.y.toFixed(4),z:+d.z.toFixed(4)})));
     const bugs=here&&live()?liveBugs(villageState,hour??15,still):[];
     villageBugs.group.visible=here&&live();villageBugs.update(bugs.map(o=>({x:o.x,y:o.y,z:o.z,heading:o.heading,species:o.b.catch,flying:o.b.pose==="flying",phase:o.b.phase})),time(),still);
     canvas.dataset.villageBugs=JSON.stringify(bugs.map(o=>({id:o.b.id,place:o.b.place,pose:o.b.pose,catch:o.b.catch,x:+o.x.toFixed(4),y:+o.y.toFixed(4),z:+o.z.toFixed(4)})));
