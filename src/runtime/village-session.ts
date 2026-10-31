@@ -228,7 +228,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(treasure&&countItem(s,"shovel")&&!s.daily.treasure&&Math.hypot(treasure.x-player.px,treasure.z-player.pz)<.08)return {verb:"Déterrer",label:"Déterrer le trésor",x:treasure.x,z:treasure.z,run:()=>{let ok=false;store.change(s=>{ok=digTreasure(s);});ui()?.announce(ok?"Trésor praliné déterré.":"Tes poches sont pleines.");}};
     if(countItem(s,"shovel")){
       const dig=fossilDigs(habitats(townIsland()),s.day).filter(d=>!dugFossil(s,d.id)).map(d=>({d,r:Math.hypot(d.x-player.px,d.z-player.pz)})).filter(o=>o.r<DIG_REACH&&Math.abs(o.d.y-player.py)<.12).sort((a,b)=>a.r-b.r)[0]?.d;
-      if(dig)return {verb:"Déterrer",label:"Déterrer · fissure dans l’herbe",x:dig.x,z:dig.z,run:()=>{let ok=false;store.change(s=>{ok=digFossil(s,dig);});ui()?.announce(ok?`Fossile déterré : ${itemName(dig.catch)} !`:"Tes poches sont pleines : le fossile reste enterré.");}};
+      if(dig)return {verb:"Déterrer",label:"Déterrer · fissure dans l’herbe",x:dig.x,z:dig.z,run:()=>{let ok=false;store.change(s=>{ok=digFossil(s,dig);});ui()?.announce(ok?`Fossile déterré ! ${MUSEUM.curator} l’expertisera à la Bonbonthèque.`:"Tes poches sont pleines : le fossile reste enterré.");}};
     }
     if(countItem(s,"rod")&&dryPoint(doc(),player.px,player.pz,.005)){
       // The nearest shadow ahead, within a line's reach from the bank.
