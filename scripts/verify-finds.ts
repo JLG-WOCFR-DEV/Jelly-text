@@ -2,7 +2,7 @@
 import {beachShells,fossilDigs,SHELLS_PER_DAY} from "#world/finds.ts";
 import {habitatOf,habitats} from "#world/habitats.ts";
 import {LEVEL_TOP,islandDecor,townIsland} from "#world/island.ts";
-import {CRITTERS,buriedFossils,critter,inMonth,monthOf} from "#sim/critters.ts";
+import {CRITTERS,buriedFossils,critter,inMonth,monthOf,unassessed} from "#sim/critters.ts";
 import {digFossil,dugFossil} from "#sim/activities.ts";
 import {collect,dryPoint} from "#sim/items.ts";
 import {initialVillage} from "#sim/store.ts";
@@ -48,10 +48,11 @@ assert(wrong===0,`${wrong} shells out of season`);
 const missing=CRITTERS.filter(c=>(c.kind==="fossil"&&!fossils.has(c.id))||(c.kind==="shell"&&!washed.has(c.id))).map(c=>c.id);
 assert(!missing.length,`every fossil and shell turns up in a year (missing ${missing.join(", ")})`);
 
-// Digging: once per crack, and full pockets leave the fossil buried. A shell is picked up like a find.
+// Digging: once per crack, and full pockets leave the fossil buried. The fossil keeps its name for the museum.
+// A shell is picked up like a find.
 const s=initialVillage(new Date(2026,9,22,10)),dig=digs[0]!;
 assert(digFossil(s,dig)&&dugFossil(s,dig.id)&&!digFossil(s,dig),"a crack is dug once");
-assert(s.pockets.some(p=>p.item===dig.catch)&&s.collection[dig.catch]===s.day,"the fossil is in the pockets and noted");
+assert(s.pockets.some(p=>p.item===unassessed(dig.catch))&&!s.collection[dig.catch],"the fossil is in the pockets, still to be assessed");
 const full=initialVillage(new Date(2026,9,22,10));full.pockets=Array.from({length:20},(_,i)=>({item:`full-${i}`,quantity:10}));
 assert(!digFossil(full,dig)&&!dugFossil(full,dig.id),"full pockets leave the fossil buried");
 const shell=beachShells(map,s.day)[0]!;

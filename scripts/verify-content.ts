@@ -1,7 +1,7 @@
 // Plan 019, lot 2: the content files decode against their schemas and agree with each other and with the code.
 import * as Schema from "effect/Schema";
-import {Critters, Dialogue, Items, Recipes, Villagers} from "#content/schema.ts";
-import {CRITTER_DEFS, DIALOGUE, ITEM_DEFS, RECIPE_DEFS, VILLAGER_DEFS} from "#content/index.ts";
+import {Critters, Dialogue, Items, Museum, Recipes, Villagers} from "#content/schema.ts";
+import {CRITTER_DEFS, DIALOGUE, ITEM_DEFS, MUSEUM_DEF, RECIPE_DEFS, VILLAGER_DEFS} from "#content/index.ts";
 import {KIND_PLACES} from "#sim/critters.ts";
 import {DECOR_IDS} from "#sim/catalogue.ts";
 import {VILLAGER_IDS} from "#sim/residents.ts";
@@ -20,6 +20,7 @@ decodes(Recipes,RECIPE_DEFS,"recipes.json");
 decodes(Villagers,VILLAGER_DEFS,"villagers.json");
 decodes(Dialogue,DIALOGUE,"dialogue.json");
 decodes(Critters,CRITTER_DEFS,"critters.json");
+decodes(Museum,MUSEUM_DEF,"museum.json");
 
 const ID=/^[a-z][a-z0-9-]*$/, PRICE=(n: unknown)=>Number.isInteger(n)&&(n as number)>0;
 const items=new Map(ITEM_DEFS.map(i=>[i.id,i]));
@@ -75,5 +76,11 @@ for(const c of CRITTER_DEFS){
   assert(c.kind!=="fossil"||!c.months&&!c.hours,`fossile ${c.id} : un fossile se déterre toute l'année`);
   assert(c.pose===undefined||c.kind==="bug",`créature ${c.id} : seuls les insectes ont une pose`);
 }
+
+// The museum: one room per exhibited family, a known building, and lines that name what they promise.
+assert(MUSEUM_DEF.rooms.map(r=>r.kind).join()==="fish,bug,fossil","museum.json : une salle par famille, poissons, insectes puis fossiles");
+assert(TOWN.buildings.some(b=>b.id===MUSEUM_DEF.building),`museum.json : bâtiment ${MUSEUM_DEF.building} inconnu`);
+assert(MUSEUM_DEF.curator.trim()&&MUSEUM_DEF.greeting.length>0&&MUSEUM_DEF.nothing.trim(),"museum.json : conservateur, accueil ou réponse vide");
+assert(MUSEUM_DEF.assessed.includes("{name}")&&MUSEUM_DEF.assessedMany.includes("{names}")&&Object.values(MUSEUM_DEF.thanks).every(t=>t.includes("{name}")),"museum.json : une réplique oublie l'espèce");
 
 console.log(`verify-content: ${assertions} assertions passed`);

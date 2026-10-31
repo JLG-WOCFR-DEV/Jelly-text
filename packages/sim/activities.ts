@@ -1,6 +1,7 @@
 import {hash} from "./clock.ts";
 import type {VillageState} from "./store.ts";
 import {putItem} from "./items.ts";
+import {unassessed} from "./critters.ts";
 export function shakeTree(s:VillageState,index:number):number{const key=`tree:${index}`;if(s.daily[key])return 0;s.daily[key]=1;return 1+hash(`${s.day}:${key}`)%3;}
 /** A line in the water, cast at a shadow (#world/shadows.ts): the bite comes once, after a seeded wait. */
 export type Fishing={attempt:number;start:number;bite:number;shadow:string;item:string};
@@ -19,6 +20,9 @@ export const caughtBug=(s:Pick<VillageState,"daily">,id:string):boolean=>!!s.dai
 export function catchBug(s:VillageState,bug:{id:string;catch:string}):boolean{if(caughtBug(s,bug.id)||!reward(s,bug.catch))return false;s.daily[`bug:${bug.id}`]=1;return true;}
 /** A fossil crack (#world/finds.ts) already dug today. */
 export const dugFossil=(s:Pick<VillageState,"daily">,id:string):boolean=>!!s.daily[`dig:${id}`];
-/** The shovel brings a fossil up once; with full pockets it stays buried. */
-export function digFossil(s:VillageState,dig:{id:string;catch:string}):boolean{if(dugFossil(s,dig.id)||!reward(s,dig.catch))return false;s.daily[`dig:${dig.id}`]=1;return true;}
+/** The shovel brings a fossil up once, still to be assessed at the museum; with full pockets it stays buried. */
+export function digFossil(s:VillageState,dig:{id:string;catch:string}):boolean{
+  const bag=dugFossil(s,dig.id)?null:putItem(s.pockets,unassessed(dig.catch));if(!bag)return false;
+  s.pockets=bag;s.daily[`dig:${dig.id}`]=1;return true;
+}
 export function digTreasure(s:VillageState):boolean{if(s.daily.treasure||!reward(s,"treasure"))return false;s.daily.treasure=1;return true;}

@@ -15,6 +15,11 @@ export const KIND_PLACES:Readonly<Record<CritterKind,readonly CritterPlace[]>>={
 const WEIGHT=[0,60,30,14,6,2] as const;
 export const critterWeight=(c:Pick<Critter,"rarity">):number=>WEIGHT[c.rarity as 1|2|3|4|5];
 export const critter=(id:string):Critter|undefined=>CRITTERS.find(c=>c.id===id);
+/** A dug fossil stays unknown in the pockets until the museum assesses it (lot 6): `unassessed:<species>`. */
+export const unassessed=(fossil:string):string=>`unassessed:${fossil}`;
+/** The species under an unassessed fossil, or null for any other item. */
+export const unassessedFossil=(item:string):string|null=>{const id=item.startsWith("unassessed:")?item.slice(11):"";return critter(id)?.kind==="fossil"?id:null;};
+export const UNASSESSED_NAME="Fossile à expertiser";
 
 /** The village day's month (the day starts at 05:00, like seasons). */
 export const monthOf=(day:string):number=>Number(day.slice(5,7));

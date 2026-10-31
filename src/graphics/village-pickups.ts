@@ -1,8 +1,8 @@
 import * as THREE from "three/webgpu";
 import {ITEMS, type Pickup} from "#sim/items.ts";
-import {critter} from "#sim/critters.ts";
+import {critter,unassessedFossil} from "#sim/critters.ts";
 import {TOWN, TOWN_SCALE} from "../physics/town-layout.ts";
-const kindOf=(item:string)=>ITEMS.slice(0,4).some(i=>i.id===item)?item:critter(item)?.kind==="shell"?"shell":critter(item)?.kind==="fossil"?"fossil":"other";
+const kindOf=(item:string)=>ITEMS.slice(0,4).some(i=>i.id===item)?item:critter(item)?.kind==="shell"?"shell":critter(item)?.kind==="fossil"||unassessedFossil(item)?"fossil":"other";
 export class VillagePickups {
   readonly group=new THREE.Group();
   private shapes=new Map<string,THREE.InstancedMesh>();

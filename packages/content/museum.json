@@ -1,0 +1,28 @@
+{
+  "curator": "Pistache",
+  "building": "tower",
+  "greeting": [
+    "Bienvenue à la Bonbonthèque. Les bocaux de gelée attendent leurs pensionnaires.",
+    "Chut, les insectes de sucre font la sieste. Tu m’apportes quelque chose ?",
+    "J’ai encore poli les vitrines ce matin. Elles brillent pour tes trouvailles.",
+    "Chaque don rend la Bonbonthèque un peu plus sucrée."
+  ],
+  "assessed": "Voyons ce nougat à la loupe… Verdict : {name} !",
+  "assessedMany": "Voyons ces nougats à la loupe… Verdicts : {names} !",
+  "nothing": "Je n’ai rien à expertiser, et tout ce que tu portes est déjà exposé ou ne va pas dans nos salles.",
+  "thanks": {
+    "fish": "{name} nage déjà dans son bocal de sirop. Merci !",
+    "bug": "{name} a trouvé sa place sous la cloche de sucre. Merci !",
+    "fossil": "{name} trône dans la galerie des nougats. Merci !"
+  },
+  "complete": {
+    "fish": "L’aquarium de sirop est complet ! Tous les poissons de l’île y nagent.",
+    "bug": "La serre de sucre est complète ! Tous les insectes de l’île y bourdonnent.",
+    "fossil": "La galerie des nougats est complète ! Tous les fossiles de l’île y sont réunis."
+  },
+  "rooms": [
+    {"kind": "fish", "name": "Aquarium de sirop", "description": "Des bocaux de gelée claire où nagent les poissons de l’île."},
+    {"kind": "bug", "name": "Serre de sucre", "description": "Des cloches de sucre filé sur des branches et des fleurs en pâte d’amande."},
+    {"kind": "fossil", "name": "Galerie des nougats", "description": "Les fossiles de nougat expertisés, posés sur des socles de caramel."}
+  ]
+}

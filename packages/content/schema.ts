@@ -64,3 +64,20 @@ export const Critters = Schema.Array(Critter);
 
 export const Dialogue = Schema.Struct({endings: Schema.Array(Schema.String)});
 export type Dialogue = typeof Dialogue.Type;
+
+/** The Bonbonthèque-museum (plan 019, phase 3, lot 6): who keeps it, what they say, and one room per family. */
+const Families = <S extends Schema.Top>(value: S) => Schema.Struct({fish: value, bug: value, fossil: value});
+export const Museum = Schema.Struct({
+  curator: Schema.String,
+  /** The town building whose door opens on the museum. */
+  building: Schema.String,
+  greeting: Schema.Array(Schema.String),
+  /** `{name}`: the species; `{names}`: several, joined. */
+  assessed: Schema.String,
+  assessedMany: Schema.String,
+  nothing: Schema.String,
+  thanks: Families(Schema.String),
+  complete: Families(Schema.String),
+  rooms: Schema.Array(Schema.Struct({kind: Schema.Literals(["fish", "bug", "fossil"]), name: Schema.String, description: Schema.String})),
+});
+export type Museum = typeof Museum.Type;

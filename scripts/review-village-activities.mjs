@@ -8,7 +8,7 @@ import {CAST_REACH,fishShadows} from '#world/shadows.ts';
 import {NET_REACH} from '#world/bugs.ts';
 import {habitatOf,habitats} from '#world/habitats.ts';
 import {beachShells} from '#world/finds.ts';
-import {critter} from '#sim/critters.ts';
+import {critter,unassessedFossil} from '#sim/critters.ts';
 import {townIsland,tileOf,groundAt} from '#world/island.ts';
 import {TOWN,TOWN_SCALE as K} from '../src/physics/town-layout.ts';
 await review('village-activities',async({browser,base,report,shot})=>{
@@ -50,8 +50,8 @@ await review('village-activities',async({browser,base,report,shot})=>{
  assert(digs.length===4,`four fossil cracks with a shovel in the pockets (${digs.length})`);
  const flying=JSON.parse((await state(page)).villageBugs||'[]'),crack=digs.find(d=>habitatOf(habitats(island),d.x,d.z)==='meadow'&&dryPoint(doc,d.x,d.z,.02)&&!flying.some(b=>Math.hypot(b.x-d.x,b.z-d.z)<.14));assert(crack,'a crack lies in a meadow');
  await moveVillagePlayer(page,crack.x,crack.z);await page.getByTestId('village-target').filter({hasText:'fissure'}).waitFor();await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'06-fossile');
- bag=await readVillageSave(page);const fossil=bag.pockets.find(p=>critter(p.item)?.kind==='fossil');
- assert(fossil&&bag.daily[`dig:${crack.id}`],'the fossil came up and its crack is dug');report.fossil=fossil.item;
+ bag=await readVillageSave(page);const fossil=bag.pockets.map(p=>unassessedFossil(p.item)).find(Boolean);
+ assert(fossil&&bag.daily[`dig:${crack.id}`]&&!bag.collection[fossil],'the fossil came up, still to be assessed, and its crack is dug');report.fossil=fossil;
  assert(!JSON.parse((await state(page)).villageDigs).some(d=>d.id===crack.id),'the dug crack is gone');
  const shell=beachShells(habitats(island),save.day).find(p=>dryPoint(doc,p.x,p.z,.02));assert(shell,'a shell lies on dry sand');
  await moveVillagePlayer(page,shell.x,shell.z);await page.keyboard.press('e');await page.waitForTimeout(300);await shot(page,'07-coquillage');

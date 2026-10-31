@@ -3,6 +3,7 @@ import { VILLAGERS, type VillagerId } from "./residents.ts";
 import {initialHerbarium,validateHerbarium,type HerbariumState} from "./herbarium.ts";
 import {initialFrost,validateFrost,type FrostState} from "./frost.ts";
 import {validateFurniture,type FurnitureState} from "./furniture.ts";
+import {initialMuseum,validateMuseum,type MuseumState} from "./museum.ts";
 
 export type Pocket = { item: string; quantity: number };
 export type VillageState = {
@@ -14,6 +15,8 @@ export type VillageState = {
   collected: string[]; daily: Record<string, number>; lessReflex: boolean;
   herbarium:HerbariumState;
   frost:FrostState;
+  /** The Bonbonthèque-museum's rooms (phase 3, lot 6). */
+  museum:MuseumState;
   /** Furniture on the island; absent until the village has adopted the draft's (plan 019, phase 2). */
   world?:FurnitureState;
 };
@@ -22,7 +25,7 @@ const id = (value: unknown): value is string => typeof value === "string" && /^[
 const integer = (value: unknown, max: number): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= max;
 export function initialVillage(now: Date): VillageState {
   return {version: 1, day: dayKey(now), nuggets: 0, pockets: [], pending: [], collection: {}, friendship: Object.fromEntries(VILLAGERS.map(v => [v.id, 0])) as Record<VillagerId, number>,
-    requests: {}, recipes: ["bench","rod","net","shovel"], mail: [], realTime: true, collected: [], daily: {}, lessReflex: false,herbarium:initialHerbarium(),frost:initialFrost()};
+    requests: {}, recipes: ["bench","rod","net","shovel"], mail: [], realTime: true, collected: [], daily: {}, lessReflex: false,herbarium:initialHerbarium(),frost:initialFrost(),museum:initialMuseum()};
 }
 /** Old item ids that became creatures of the tables: the firefly is the sugar firefly since phase 3, lot 4. */
 const RENAMED: Readonly<Record<string, string>> = {firefly: "sugar-firefly"};
@@ -48,5 +51,5 @@ export function validateVillage(raw: unknown, now: Date): VillageState {
   if (![v.recipes, v.collected ?? []].every(a => Array.isArray(a) && a.length <= 2000 && a.every(id))) throw new Error("Liste invalide.");
   if (!Array.isArray(v.mail) || v.mail.length > 60 || !v.mail.every(m => m && validDay(m.day) && typeof m.text === "string" && m.text.length <= 800 && typeof m.read === "boolean")) throw new Error("Courrier invalide.");
   return structuredClone({version: 1, day: v.day, nuggets: v.nuggets, ambience:v.ambience, pockets: v.pockets.map(renamed), pending:(v.pending??[]).map(renamed), collection: renamedCollection(v.collection), friendship,
-    requests: v.requests, recipes: [...new Set([...v.recipes,"rod","net","shovel"])], mail: v.mail, realTime: v.realTime, collected: v.collected ?? [], daily: v.daily ?? {}, lessReflex: v.lessReflex === true,herbarium:validateHerbarium(v.herbarium),frost:validateFrost(v.frost),...(v.world!==undefined?{world:validateFurniture(v.world)}:{})});
+    requests: v.requests, recipes: [...new Set([...v.recipes,"rod","net","shovel"])], mail: v.mail, realTime: v.realTime, collected: v.collected ?? [], daily: v.daily ?? {}, lessReflex: v.lessReflex === true,herbarium:validateHerbarium(v.herbarium),frost:validateFrost(v.frost),museum:validateMuseum(v.museum),...(v.world!==undefined?{world:validateFurniture(v.world)}:{})});
 }
