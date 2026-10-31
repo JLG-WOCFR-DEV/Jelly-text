@@ -64,6 +64,24 @@
     "sell": 100
   },
   {
+    "id": "candied-cherry",
+    "name": "Cerise confite",
+    "description": "Elle mûrit en grappe dans les arbres rouges de l’île.",
+    "sell": 20
+  },
+  {
+    "id": "marshmallow-peach",
+    "name": "Pêche de guimauve",
+    "description": "Toute duveteuse, elle tombe des arbres roses de l’île.",
+    "sell": 20
+  },
+  {
+    "id": "gum-shard",
+    "name": "Éclat de gomme",
+    "description": "Un morceau de rocher en pâte de fruit, encore un peu élastique.",
+    "sell": 12
+  },
+  {
     "id": "rod",
     "name": "Canne à guimauves",
     "description": "Pour les prises de la rivière rose."

@@ -13,5 +13,5 @@ const full=Array.from({length:20},()=>({item:"sugar",quantity:10}));assert(putIt
 assert(takeItem([{item:"sugar",quantity:2}],"sugar",3)===null,"cannot remove missing quantity");
 assert(takeItem([{item:"sugar",quantity:2}],"sugar",2)?.length===0,"empty slots reclaimed");
 // The firefly left the items for the creature table (phase 3, lot 4).
-assert(ITEMS.length===32&&!ITEMS.some(i=>i.id==="firefly")&&ITEMS.slice(-3).map(i=>i.id).join(",")==="biscuit-leaf,leafstamp,frostlantern","original descriptions, herbarium and frost lantern are preserved");
+assert(ITEMS.length===35&&!ITEMS.some(i=>i.id==="firefly")&&ITEMS.slice(-3).map(i=>i.id).join(",")==="biscuit-leaf,leafstamp,frostlantern","original descriptions, herbarium and frost lantern are preserved");
 console.log(`verify-village-items: ${assertions} assertions passed`);

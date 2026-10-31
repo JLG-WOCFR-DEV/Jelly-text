@@ -24,6 +24,8 @@ import {townIsland} from "#world/island.ts";
 import {CAST_REACH,fishShadows,shadowLength,shadowName,swimAt} from "#world/shadows.ts";
 import {NET_REACH,bugAt,islandBugs} from "#world/bugs.ts";
 import {DIG_REACH,beachShells,fossilDigs} from "#world/finds.ts";
+import {FRUIT_PLURAL,ROCK_REACH,SHAKE_REACH,fallenFruit,fruitTrees,islandRocks} from "#world/harvest.ts";
+import {ROCK_HITS,bearsFruit,goldenRock,rockHits,shakeFruitTree,shakenToday,strikeRock,type RockYield} from "#sim/orchard.ts";
 import {dayEvents,eventLabel,rainEnabled} from "#sim/events.ts";
 import {furnitureOf,sameFurniture} from "#sim/furniture.ts";
 import {VillageDriver} from "./village-driver.ts";
@@ -34,6 +36,7 @@ import {PralineLeaves} from "../graphics/praline-leaf.ts";
 import {FrostWalk} from "../graphics/frost-walk.ts";
 import {VillageActivities} from "../graphics/village-activities.ts";
 import {VillageBugs} from "../graphics/village-bugs.ts";
+import {VillageOrchard} from "../graphics/village-orchard.ts";
 import {VillageEvents} from "../graphics/village-events.ts";
 import {sceneWaters} from "../physics/scene-waters.ts";
 import {TOWN,TOWN_SCALE} from "../physics/town-layout.ts";
@@ -56,8 +59,9 @@ export function createVillageGraphics(scene:Scene){
   const frostWalk=new FrostWalk();scene.add(frostWalk.group);
   const villageActivities=new VillageActivities();scene.add(villageActivities.group);
   const villageBugs=new VillageBugs();scene.add(villageBugs.group);
+  const villageOrchard=new VillageOrchard();scene.add(villageOrchard.group);
   const villageEvents=new VillageEvents();scene.add(villageEvents.group);const villageAmbience=new VillageAmbience();
-  return {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageEvents,villageAmbience};
+  return {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageEvents,villageAmbience};
 }
 
 /** Plan 019, phase 2: the island's furniture lives in the save. A save from before adopts the draft's furniture once. */
@@ -102,12 +106,12 @@ export type VillageSessionPorts={
 /** Owns the village save and everything the player can do with it on the island. */
 export function createVillageSession(ports:VillageSessionPorts){
   const {store,host,input,explorer,camera,canvas,town,props,moods,ring,ensureExplore}=ports;
-  const {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageEvents,villageAmbience}=ports.graphics;
+  const {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageEvents,villageAmbience}=ports.graphics;
   const {document:doc,live,paused,time,reduced,ui,app}=ports;
   let snapshot:VillageState=store.snapshot;const stopSnapshot=store.subscribe(()=>{snapshot=store.snapshot;});
   let villageUi:ReturnType<typeof mountVillage>|null=null;
   let villageSuspended=false;
-  let pickupStamp="",pickupCache:Pickup[]=[],shellCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0,pickupDay="",cottonStamp="",cottonCache:Pickup[]=[],pickupProps="";
+  let pickupStamp="",pickupCache:Pickup[]=[],shellCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0,pickupDay="",cottonStamp="",cottonCache:Pickup[]=[],fruitStamp="",fruitCache:Pickup[]=[],pickupProps="";
   let pickupDocument:Readonly<SceneDocument>|null=null;
   let conversationId:string|null=null;
   let recentlyFound:string|undefined;
@@ -213,6 +217,8 @@ export function createVillageSession(ports:VillageSessionPorts){
   const liveBugs=(s:Readonly<VillageState>,hour:number,still:boolean)=>islandBugs(habitats(townIsland()),s.day,hour).filter(b=>!caughtBug(s,b.id)).map(b=>({b,...bugAt(b,still?0:time())}));
   /** The hour's shadows not yet reeled in today, where they swim now (still under reduced motion). */
   const swimmingShadows=(s:Readonly<VillageState>,hour:number,still:boolean)=>fishShadows(habitats(townIsland()),s.day,hour).filter(f=>!caughtShadow(s,f.id)).map(f=>({f,...swimAt(f,still?0:time())}));
+  /** A mascot stands about 1.5 cm above its ground; a plateau is 9 cm higher. Below a cliff, nothing on top is in reach. */
+  const HEIGHT_REACH=.05;
   const activityTarget=()=>{
     if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
     const player=explorer.mascotBody();if(!player)return null;const s=snapshot,hour=villageHour(doc().light.hour,s.realTime,true,new Date())??15;
@@ -224,11 +230,21 @@ export function createVillageSession(ports:VillageSessionPorts){
     }
     const tree=TOWN.trees.map((t,i)=>({i,x:t[0]*TOWN_SCALE,z:t[1]*TOWN_SCALE})).find(t=>!s.daily[`tree:${t.i}`]&&Math.hypot(player.px-t.x,player.pz-t.z)<.12);
     if(tree)return {verb:"Secouer",label:"Secouer l’arbre",...tree,run:()=>{let count=0;store.change(s=>{count=shakeTree(s,tree.i);});if(!reduced())town.shakeCanopy(tree.i,time());ui()?.announce(`${count} boule${count>1?"s":""} de barbe à papa tombée${count>1?"s":""}.`);}};
+    // An island tree bears three fruits, again three days after a shake.
+    const fruit=fruitTrees(townIsland()).map(t=>({t,d:Math.hypot(player.px-t.x,player.pz-t.z)})).filter(o=>o.d<SHAKE_REACH&&Math.abs(o.t.ground-player.py)<HEIGHT_REACH).sort((a,b)=>a.d-b.d)[0]?.t;
+    if(fruit)return {verb:"Secouer",label:bearsFruit(s,fruit.id)?`Secouer l’arbre · ${FRUIT_PLURAL[fruit.fruit]}`:"Secouer l’arbre",x:fruit.x,z:fruit.z,run:()=>{let ok=false;store.change(s=>{ok=shakeFruitTree(s,fruit.id);});ui()?.announce(ok?`Trois ${FRUIT_PLURAL[fruit.fruit]} sont tombées.`:"Plus un fruit : ils repoussent en trois jours.");}};
     groundPickups();const treasure=pickupCache[hashVillage(s.day)%Math.max(1,pickupCache.length)];
     if(treasure&&countItem(s,"shovel")&&!s.daily.treasure&&Math.hypot(treasure.x-player.px,treasure.z-player.pz)<.08)return {verb:"Déterrer",label:"Déterrer le trésor",x:treasure.x,z:treasure.z,run:()=>{let ok=false;store.change(s=>{ok=digTreasure(s);});ui()?.announce(ok?"Trésor praliné déterré.":"Tes poches sont pleines.");}};
     if(countItem(s,"shovel")){
-      const dig=fossilDigs(habitats(townIsland()),s.day).filter(d=>!dugFossil(s,d.id)).map(d=>({d,r:Math.hypot(d.x-player.px,d.z-player.pz)})).filter(o=>o.r<DIG_REACH&&Math.abs(o.d.y-player.py)<.12).sort((a,b)=>a.r-b.r)[0]?.d;
+      const dig=fossilDigs(habitats(townIsland()),s.day).filter(d=>!dugFossil(s,d.id)).map(d=>({d,r:Math.hypot(d.x-player.px,d.z-player.pz)})).filter(o=>o.r<DIG_REACH&&Math.abs(o.d.y-player.py)<HEIGHT_REACH).sort((a,b)=>a.r-b.r)[0]?.d;
       if(dig)return {verb:"Déterrer",label:"Déterrer · fissure dans l’herbe",x:dig.x,z:dig.z,run:()=>{let ok=false;store.change(s=>{ok=digFossil(s,dig);});ui()?.announce(ok?`Fossile déterré ! ${MUSEUM.curator} l’expertisera à la Bonbonthèque.`:"Tes poches sont pleines : le fossile reste enterré.");}};
+      // The island's gumdrops are its rocks: three strikes a day, and one golden rock pays in pépites.
+      const rocks=islandRocks(townIsland()),golden=goldenRock(s.day,rocks.length);
+      const rock=rocks.map((r,n)=>({r,n,d:Math.hypot(player.px-r.x,player.pz-r.z)-r.radius})).filter(o=>o.d<ROCK_REACH&&Math.abs(o.r.ground-player.py)<HEIGHT_REACH).sort((a,b)=>a.d-b.d)[0];
+      if(rock)return {verb:"Frapper",label:rockHits(s,rock.r.id)<ROCK_HITS?"Frapper le rocher":"Rocher épuisé pour aujourd’hui",x:rock.r.x,z:rock.r.z,run:()=>{
+        let got:RockYield|null=null;const spent=rockHits(snapshot,rock.r.id)>=ROCK_HITS;store.change(s=>{got=strikeRock(s,rock.r.id,rock.n===golden);});const g=got as RockYield|null;
+        ui()?.announce(g?"nuggets" in g?`Le rocher doré donne ${g.nuggets} pépites !`:`Un éclat : ${itemName(g.item)}.`:spent?"Ce rocher a tout donné aujourd’hui.":"Tes poches sont pleines.");
+      }};
     }
     if(countItem(s,"rod")&&dryPoint(doc(),player.px,player.pz,.005)){
       // The nearest shadow ahead, within a line's reach from the bank.
@@ -327,12 +343,14 @@ export function createVillageSession(ports:VillageSessionPorts){
     const s=snapshot,stamp=s.day+pickupProps;
     if(stamp!==pickupStamp){pickupStamp=stamp;pickupCache=dailyPickups(s.day,doc());shellCache=beachShells(habitats(townIsland()),s.day).filter(p=>dryPoint(doc(),p.x,p.z));if(pickupDay!==s.day){pickupDay=s.day;loosePickups=[];}}
     const cottonKey=stamp+TOWN.trees.map((_,i)=>s.daily[`tree:${i}`]??0).join();if(cottonKey!==cottonStamp){cottonStamp=cottonKey;cottonCache=fallenCotton(s.day,doc(),s.daily);}
-    return [...pickupCache,...shellCache,...cottonCache,...loosePickups].filter(p=>!s.collected.includes(p.id));
+    // The fruits shaken down today lie around their trunks until the day ends.
+    const fruitKey=s.day+shakenToday(s).join();if(fruitKey!==fruitStamp){fruitStamp=fruitKey;const shaken=new Set(shakenToday(s));fruitCache=fruitTrees(townIsland()).filter(t=>shaken.has(t.id)).flatMap(t=>fallenFruit(t,s.day));}
+    return [...pickupCache,...shellCache,...cottonCache,...fruitCache,...loosePickups].filter(p=>!s.collected.includes(p.id));
   };
   const pickupTarget=():Pickup|null=>{
     if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
     const body=explorer.mascotBody();if(!body)return null;
-    return groundPickups().filter(p=>Math.hypot(p.x-body.px,p.z-body.pz)<=.06).sort((a,b)=>Math.hypot(a.x-body.px,a.z-body.pz)-Math.hypot(b.x-body.px,b.z-body.pz))[0]??null;
+    return groundPickups().filter(p=>Math.hypot(p.x-body.px,p.z-body.pz)<=.06&&(p.y===undefined||Math.abs(p.y-body.py)<HEIGHT_REACH)).sort((a,b)=>Math.hypot(a.x-body.px,a.z-body.pz)-Math.hypot(b.x-body.px,b.z-body.pz))[0]??null;
   };
   const villageAction=()=>{
     const target=pickupTarget();if(!target){const herb=walkTarget();if(herb){herb.run();return;}const resident=residentTarget();if(resident)speak(resident.object.villager!);else if(mailboxTarget())readVillageMail();else {const business=businessTarget();if(business)business.run();else activityTarget()?.run();}return;}
@@ -418,6 +436,10 @@ export function createVillageSession(ports:VillageSessionPorts){
     canvas.dataset.villageBugs=JSON.stringify(bugs.map(o=>({id:o.b.id,place:o.b.place,pose:o.b.pose,catch:o.b.catch,x:+o.x.toFixed(4),y:+o.y.toFixed(4),z:+o.z.toFixed(4)})));
     canvas.dataset.villageFireflies=JSON.stringify(town.fireflies());
     canvas.dataset.villageHour=String(hour??"");
+    // Fruits hang on the bearing trees; the stamp redraws them only when a tree is shaken or the day turns.
+    villageOrchard.group.visible=here&&live();
+    const orchardTrees=fruitTrees(townIsland());villageOrchard.update(villageState.day+JSON.stringify(villageState.orchard.shaken),()=>orchardTrees.filter(t=>bearsFruit(villageState,t.id)).flatMap(t=>t.hanging.map(h=>({...h,fruit:t.fruit}))));
+    canvas.dataset.villageOrchard=JSON.stringify(orchardTrees.filter(t=>bearsFruit(villageState,t.id)).map(t=>t.id));
     villagePickups.group.visible=here&&live();
     const pickups=here&&live()?groundPickups():[];villagePickups.update(pickups,time(),still);
     canvas.dataset.villagePickups=String(pickups.length);
@@ -489,6 +511,6 @@ export function createVillageSession(ports:VillageSessionPorts){
       const furniture=furnitureOf(next.objects);if(!sameFurniture(furniture,snapshot.world?.furniture??[]))store.change(s=>{s.world={version:1,furniture};});
     },
     flush:()=>{void store.flush();},
-    dispose:()=>{stopSnapshot();villageUi?.dispose();villagePickups.dispose();pralineLeaves.dispose();herbariumPlacement.dispose();frostWalk.dispose();frostPlacement.dispose();villageActivities.dispose();villageEvents.dispose();},
+    dispose:()=>{stopSnapshot();villageUi?.dispose();villagePickups.dispose();pralineLeaves.dispose();herbariumPlacement.dispose();frostWalk.dispose();frostPlacement.dispose();villageActivities.dispose();villageOrchard.dispose();villageEvents.dispose();},
   };
 }

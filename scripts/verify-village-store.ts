@@ -60,7 +60,7 @@ assert(nuggetsIn(steady)===2&&steady.writes===2&&steadyStore.available,"a change
 // Format 2: one versioned module per system.
 const envelope=JSON.parse(backend.text!);
 assert(envelope.format===SAVE_FORMAT&&envelope.version===SAVE_VERSION&&Number.isFinite(Date.parse(envelope.savedAt)),"save names its format, version and date");
-assert(Object.keys(envelope.modules).sort().join()==="frost,herbarium,museum,village"&&envelope.modules.village.version===1&&envelope.modules.herbarium.version===1&&envelope.modules.frost.version===1&&envelope.modules.museum.version===1,"village, herbarium, frost and museum are separate versioned modules");
+assert(Object.keys(envelope.modules).sort().join()==="frost,herbarium,museum,orchard,village"&&envelope.modules.village.version===1&&envelope.modules.herbarium.version===1&&envelope.modules.frost.version===1&&envelope.modules.museum.version===1&&envelope.modules.orchard.version===1,"village, herbarium, frost, museum and orchard are separate versioned modules");
 assert(!("herbarium" in envelope.modules.village.data)&&!("version" in envelope.modules.village.data),"each module owns only its data");
 const full=initialVillage(now);full.nuggets=55;full.herbarium.started=true;full.frost.replay=true;
 assert(JSON.stringify(decodeSave(encodeSave(full,now),now).state)===JSON.stringify(validateVillage(full,now)),"encode then decode is lossless");

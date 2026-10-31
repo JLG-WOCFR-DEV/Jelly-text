@@ -26,7 +26,8 @@ export function takeItem(pockets: readonly Pocket[], item: string, quantity=1): 
   if(!Number.isInteger(quantity)||quantity<1||pockets.filter(p=>p.item===item).reduce((n,p)=>n+p.quantity,0)<quantity)return null;
   let left=quantity;return pockets.map(p=>{const take=p.item===item?Math.min(p.quantity,left):0;left-=take;return {...p,quantity:p.quantity-take};}).filter(p=>p.quantity>0);
 }
-export type Pickup = {id: string; item: ItemId; x: number; z: number};
+/** A find on the ground; `y`, its ground's height when that is not the town's (a plateau). */
+export type Pickup = {id: string; item: ItemId; x: number; z: number; y?: number};
 /** Same scene solids/waters as floor-seating, including footprint clearance. */
 export function dryPoint(doc: Readonly<SceneDocument>, x: number, z: number, radius=.015): boolean {
   const waters=sceneWaters(doc),solids=sceneSolids(doc),base=TOWN.base.top*K;

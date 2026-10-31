@@ -8,6 +8,7 @@
     "scripts/verify-bugs.ts",
     "scripts/verify-finds.ts",
     "scripts/verify-museum.ts",
+    "scripts/verify-orchard.ts",
     "scripts/verify-village-frost.ts",
     "scripts/verify-herbarium-loading.ts",
     "scripts/verify-village-herbarium.ts",

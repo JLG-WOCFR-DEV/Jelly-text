@@ -22,7 +22,7 @@ export function readVillageSave(page){
   open.onsuccess=()=>{const db=open.result;if(!db.objectStoreNames.contains('saves')){db.close();resolve(null);return;}
    const get=db.transaction('saves').objectStore('saves').get('village');
    get.onerror=()=>{db.close();reject(get.error);};
-   get.onsuccess=()=>{db.close();if(typeof get.result!=='string')return resolve(null);const m=JSON.parse(get.result).modules;resolve({...m.village.data,version:1,herbarium:m.herbarium?.data,frost:m.frost?.data,world:m.world?.data,museum:m.museum?.data});};};
+   get.onsuccess=()=>{db.close();if(typeof get.result!=='string')return resolve(null);const m=JSON.parse(get.result).modules;resolve({...m.village.data,version:1,herbarium:m.herbarium?.data,frost:m.frost?.data,world:m.world?.data,museum:m.museum?.data,orchard:m.orchard?.data});};};
  }));
 }
 /** Waits until the saved village satisfies `test`: writes reach IndexedDB asynchronously. */
@@ -30,12 +30,13 @@ export async function waitForVillageSave(page,test,timeout=30000){
  const until=Date.now()+timeout;
  for(;;){const save=await readVillageSave(page);if(save&&test(save))return save;if(Date.now()>until)throw new Error('sauvegarde attendue non écrite');await page.waitForTimeout(100);}
 }
-export async function moveVillagePlayer(page,x,z){
+/** Puts the mascot at (x, z), dropped from `y` (22 cm, just above the town; a plateau needs more). */
+export async function moveVillagePlayer(page,x,z,y=.22){
  if(await page.getByTestId('village-panel').isVisible())await page.keyboard.press('Escape');
  if((await page.locator('canvas[data-engine]').getAttribute('data-tool'))==='explore')await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('canvas[data-engine]').dataset.transaction);
  await page.getByTestId('open-studio').click();await page.getByTestId('object-initial-blob').click();
- await page.getByTestId('position-x').fill((x*100).toFixed(1));await page.getByTestId('position-y').fill('22');await page.getByTestId('position-z').fill((z*100).toFixed(1));await page.getByTestId('apply-position').click();
+ await page.getByTestId('position-x').fill((x*100).toFixed(1));await page.getByTestId('position-y').fill((y*100).toFixed(1));await page.getByTestId('position-z').fill((z*100).toFixed(1));await page.getByTestId('apply-position').click();
  await page.waitForFunction(p=>{const [x,,z]=document.querySelector('canvas[data-engine]').dataset.mascot.split(',').map(Number);return Math.hypot(x-p.x,z-p.z)<.01;},{x,z});
  await page.keyboard.press('Escape');await page.getByTestId('tool-explore').click();await page.waitForTimeout(250);
 }
