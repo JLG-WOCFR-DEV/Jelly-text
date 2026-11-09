@@ -8,6 +8,7 @@ export function createComposite(
   camera: THREE.Camera,
 ): {
   render: () => void;
+  warm: () => Promise<void>;
   dispose: () => void;
 } {
   const pipeline = new THREE.RenderPipeline(renderer);
@@ -23,6 +24,19 @@ export function createComposite(
   return {
     render: () => {
       pipeline.render();
+    },
+    /**
+     * Compiles every visible object of the scene in the pass's own target (format, MSAA), off-screen ones included,
+     * so walking to the mailbox or the far end of the island never compiles a pipeline mid-frame.
+     * Three projects the scene synchronously when the compile starts: culling is off for that moment only.
+     */
+    warm: async () => {
+      const culled: THREE.Object3D[] = [];
+      scene.traverseVisible(object => { if (object.frustumCulled) { culled.push(object); object.frustumCulled = false; } });
+      let compiling: Promise<void>;
+      try { compiling = scenePass.compileAsync(renderer); }
+      finally { for (const object of culled) object.frustumCulled = true; }
+      await compiling;
     },
     dispose: () => {
       pipeline.dispose();scenePass.dispose();bloomPass.dispose();

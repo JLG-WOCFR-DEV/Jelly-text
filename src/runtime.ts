@@ -563,6 +563,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     unsubscribeDocument();input.controls.removeEventListener("end",onCameraEnd);input.dispose();voice.dispose();ui?.dispose();host.dispose();table.dispose();salon.dispose();candy.dispose();town.dispose();basin.dispose();contactShadows.dispose();lighting.dispose();caustics.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();material.dispose();rendererHandle.dispose();
   };
   fatalHandler=error=>{running=false;renderer.setAnimationLoop(null);paused=true;app.reportSimulation({paused:true,status:"error",error:error.message});onFatal(error,structuredClone(liveDocument));};
+  let warmedFor="";
   const frame=async(now:number)=>{
     if(!running||framePending)return;
     if(ignoreDt||last===0){ignoreDt=false;last=now;loopOrigin=now;}
@@ -578,6 +579,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       // A long frame (occluded window, shader compile, GC) is dropped rather than pausing the toy:
       // the engine already discards excess real time.
       const stalled=dt>.5&&!bootHitch;
+      // Once a floor is set up (the town's decor loaded, the village's props placed), compile what lies off-screen too.
+      const warmKey=`${liveDocument.floor}:${town.isLoaded()}`;
+      if(loopOrigin!==0&&!bootHitch&&warmKey!==warmedFor){warmedFor=warmKey;void composite.warm().catch(()=>{});}
       if(collectDiagnostics)beginGpuFrame(now);
       syncVillagePresence();
       gamepad.poll({stick:(x,y)=>exploreKeys.setStick(x,y),control:(action,pressed)=>exploreKeys.control(action,pressed),panelOpen:village.panelOpen,
@@ -621,7 +625,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }catch(error){paused=true;simulationError=error instanceof Error?error.message:String(error);ui?.setProgress(simulationError);app.reportSimulation({paused:true,status:"error",error:simulationError});}finally{framePending=false;}
   };
   onStage("Compilation du matériau…");
-  try{await renderer.compileAsync(scene,camera);render();await (renderer.backend as unknown as {device:GPUDevice}).device.queue.onSubmittedWorkDone();}catch(error){stop();throw error;}
+  // Through the composite's pass: its target is the one the scene is drawn into, so these pipelines are the ones used.
+  try{await composite.warm();render();await (renderer.backend as unknown as {device:GPUDevice}).device.queue.onSubmittedWorkDone();}catch(error){stop();throw error;}
   ignoreDt=true;last=0;loopOrigin=0;
   onStage("");
   renderer.setAnimationLoop(frame);
