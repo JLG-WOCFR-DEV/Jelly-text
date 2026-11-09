@@ -27,10 +27,10 @@
   },
   "dependencies": {
     "effect": "^4.0.6",
-    "three": "0.186.1"
+    "three": "file:vendor/three-0.188.0-dev.a70ee1a.tgz"
   },
   "devDependencies": {
-    "@types/three": "^0.186.0",
+    "@types/three": "0.187.0",
     "typescript": "7.1.0-beta",
     "vite": "^8.3.5"
   }

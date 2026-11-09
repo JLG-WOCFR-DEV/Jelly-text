@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-// Exercise the exact r186 managers involved in geometry disposal, not a copy of their behavior.
+// Exercise the exact Three managers involved in geometry disposal (r188, qualified like r186), not a copy of their behavior.
 // @ts-expect-error Three does not publish declarations for this private renderer module.
 import Attributes from 'three/src/renderers/common/Attributes.js';
 // @ts-expect-error Three does not publish declarations for this private renderer module.
@@ -55,6 +55,8 @@ function harness(failAttributeAt=Infinity,compileError=false,maxStorage=8){
       data.set(attribute,{buffer:device.createBuffer({size:attribute.array.byteLength})});
     },
     createIndirectStorageAttribute(attribute:THREE.BufferAttribute){this.createStorageAttribute(attribute);},
+    // As Three's base Backend: an interleaved attribute is handled through its buffer (r188).
+    getBufferAttribute(attribute:THREE.BufferAttribute|THREE.InterleavedBufferAttribute){return (attribute as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute?(attribute as THREE.InterleavedBufferAttribute).data:attribute;},
     get(attribute:THREE.BufferAttribute){return data.get(attribute)??{};},
     has(attribute:THREE.BufferAttribute){return data.has(attribute);},
     delete(attribute:THREE.BufferAttribute){const found=data.get(attribute)??null;data.delete(attribute);return found;},
@@ -62,14 +64,16 @@ function harness(failAttributeAt=Infinity,compileError=false,maxStorage=8){
     createUniformBuffer(binding:{byteLength:number}){registryKeys.add(binding);uniforms.set(binding,device.createBuffer({size:binding.byteLength}));},
     destroyUniformBuffer(binding:object){const buffer=uniforms.get(binding);assert(buffer,'uniform destroyed twice');buffer!.destroy();uniforms.delete(binding);},
     createBindings(){},deleteBindGroupData(){},
+    // r188 asks the backend to drop a render object's vertex state; the base Backend does nothing.
+    deleteVertexState(){},
   };
-  const info=new Info(),attributes=new Attributes(backend,info),geometries=new Geometries(attributes,info);
+  const info=new Info(),attributes=new Attributes(backend,info),geometries=new Geometries(backend,attributes,info);
   const rendererInternal={backend,info,_attributes:attributes,_objects:null as unknown,_currentSourceMaterial:null,contextNode:{id:1,version:0}};
   const renderer=rendererInternal as unknown as THREE.WebGPURenderer;
   const materials=Array.from({length:4},()=>new THREE.MeshBasicMaterial());
   const uniformSizes=[64,192,368,368];
   let sharedGroup:unknown;
-  const nodes={getCacheKey(){return 0;},delete(){},getForRender(object:{material:THREE.Material}){
+  const nodes={getCacheKey(){return 0;},getCustomProgramCacheKey(material:THREE.Material){return material.customProgramCacheKey();},delete(){},getForRender(object:{material:THREE.Material}){
     const passIndex=materials.indexOf(object.material as THREE.MeshBasicMaterial);
     return{nodeAttributes:(passIndex===0?['position']:['position','normal','jellyColor','jellyAtten']).map(name=>({name})),
       createBindings:()=>[new BindGroup('object',[new UniformBuffer('object',new Float32Array(uniformSizes[passIndex]!/4))]),sharedGroup]};
@@ -78,11 +82,13 @@ function harness(failAttributeAt=Infinity,compileError=false,maxStorage=8){
   const bindings=new Bindings(backend,nodes,{},attributes,pipelines,info);
   const objects=new RenderObjects(renderer,nodes,geometries,pipelines,bindings,info);rendererInternal._objects=objects;
   const originalFactory=objects.createRenderObject;
+  // r188 render objects listen for their lights node's disposal.
+  const lights=new THREE.EventDispatcher();
   function render(geometry:THREE.BufferGeometry){
     sharedGroup=new BindGroup('shared',[new UniformBuffer('shared',new Float32Array(4))]);
     const mesh=new THREE.Mesh(geometry,materials[0]),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera();
     for(const material of materials){
-      const renderObject=objects.createRenderObject(nodes,geometries,renderer,mesh,material,scene,camera,{}, {id:1},null,'default');
+      const renderObject=objects.createRenderObject(nodes,geometries,renderer,mesh,material,scene,camera,lights, {id:1},null,'default');
       info.render.calls++;geometries.updateForRender(renderObject);bindings.getForRender(renderObject);
     }
     assert(info.memory.storageAttributes===4&&info.memory.indirectStorageAttributes===1,'four surface attributes plus one indirect registered');
@@ -90,7 +96,7 @@ function harness(failAttributeAt=Infinity,compileError=false,maxStorage=8){
   }
   function unrelatedPass(){
     const geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([0,0,0],3));
-    const object=objects.createRenderObject(nodes,geometries,renderer,new THREE.Mesh(geometry,materials[0]),materials[0],new THREE.Scene(),new THREE.PerspectiveCamera(),{}, {id:2},null,'default');
+    const object=objects.createRenderObject(nodes,geometries,renderer,new THREE.Mesh(geometry,materials[0]),materials[0],new THREE.Scene(),new THREE.PerspectiveCamera(),lights, {id:2},null,'default');
     bindings.getForRender(object);
     return()=>{
       assert(info.memory.uniformBuffers===2,'unrelated object and its shared uniform remain live after engine disposal');
@@ -108,7 +114,7 @@ function harness(failAttributeAt=Infinity,compileError=false,maxStorage=8){
     assert(data.size===0,`${label}: backend retains ${data.size} native handles`);
     assert(buffers.every(buffer=>buffer.destroyCalls===1),`${label}: every allocation must be destroyed exactly once`);
     const registry=(info as unknown as {memoryMap:WeakMap<object,unknown>}).memoryMap;
-    assert(registry instanceof WeakMap,`${label}: r186 memory accounting uses weak keys`);
+    assert(registry instanceof WeakMap,`${label}: memory accounting uses weak keys`);
     assert([...registryKeys].every(key=>!registry.has(key)),`${label}: renderer memory registry retains disposed resource entries`);
     registryKeys.clear();
     assert(objects.createRenderObject===originalFactory,`${label}: factory hook removed after last owner`);
@@ -136,7 +142,7 @@ for(const kind of ['hybrid','volumetric'] as const){
     engine.dispose();engine.dispose();test.clean(`${kind}/${mode}`);
   }
 }
-console.log('verify-gpu-lifecycle: 20 alternating real engine cycles with real Three r186 RenderObjects, Bindings and shadow-first disposal; native handles, uniforms, shared groups, material listeners, weak registry entries and indirect attributes released exactly once; unrelated passes preserved (device doubled, no GPU timing claim)');
+console.log(`verify-gpu-lifecycle: 20 alternating real engine cycles with real Three r${THREE.REVISION} RenderObjects, Bindings and shadow-first disposal; native handles, uniforms, shared groups, material listeners, weak registry entries and indirect attributes released exactly once; unrelated passes preserved (device doubled, no GPU timing claim)`);
 
 
 // Validate host-side pass selection and transitions using the actual mesher.

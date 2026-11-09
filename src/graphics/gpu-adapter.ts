@@ -5,7 +5,9 @@ type RenderManager = {createRenderObject(...args: unknown[]): RenderHandle};
 type RenderTracking = {manager: RenderManager; original: RenderManager["createRenderObject"]; hook: RenderManager["createRenderObject"]; owners: Set<ThreeGpuAdapter>};
 const trackedManagers = new WeakMap<RenderManager, RenderTracking>();
 
-/** The only bridge to Three r186 backend internals. Keep version checks and ownership here. */
+/** The only bridge to Three backend internals. Keep version checks and ownership here.
+ * Qualified on r186 and on r188 (dev build a70ee1a, then the release): same Attributes.delete(), RenderObjects.createRenderObject() and RenderObject.onDispose. */
+const QUALIFIED=/^188(dev)?$/;
 export class ThreeGpuAdapter {
   readonly device: GPUDevice;
   private readonly ownedAttributes = new Set<THREE.BufferAttribute>();
@@ -24,7 +26,7 @@ export class ThreeGpuAdapter {
     destroyAttribute(attribute: THREE.BufferAttribute): void;
   };
   constructor(renderer: THREE.WebGPURenderer) {
-    if(THREE.REVISION!=="186") throw new Error(`Adaptateur GPU non qualifié pour Three ${THREE.REVISION}.`);
+    if(!QUALIFIED.test(THREE.REVISION)) throw new Error(`Adaptateur GPU non qualifié pour Three ${THREE.REVISION}.`);
     this.backend=renderer.backend as unknown as typeof this.backend;
     this.attributes=(renderer as unknown as {_attributes: AttributeManager})._attributes;
     this.objects=(renderer as unknown as {_objects: RenderManager})._objects;
