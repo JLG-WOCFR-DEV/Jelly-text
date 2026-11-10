@@ -338,7 +338,7 @@ Démarrer la phase 0 dans une branche dédiée, en lots d'un commit chacun : (1)
 | 0 — Séparer le jeu de l'éditeur | Livrée le 25 octobre 2026 sur `claude/019-phase0`, un commit par lot (voir ci-dessous), fusionnée dans `codex/grok-g10-a11y` (`cd8abb7`) |
 | 1 — Dix habitants en gelée | Livrée sur Mac le 26 octobre 2026 sur `claude/019-phase1`, fusionnée dans `codex/grok-g10-a11y` (`55c4507`) ; mesure sur iPhone réel à faire par le propriétaire (voir ci-dessous) |
 | 2 — L'île en tuiles | Livrée le 27 octobre 2026 sur `claude/019-phase2` (voir ci-dessous), fusionnée dans `codex/grok-g10-a11y` (`5796032`) ; habillage de l'île fusionné (`eb0d1e5`) |
-| 3 — Collecter et exposer | Livrée le 10 novembre 2026 : lots 1 à 7 sur `claude/019-collecte`, lots 8 à 10 sur `opus/020-a4` (plan 020, lot A4), non fusionnés. Critère de sortie tenu : une année simulée remplit le musée le 2 septembre, 34 poissons, 35 insectes et 22 fossiles en données. Voir « Phase 3, lot par lot » pour les quatre recettes encore rouges |
+| 3 — Collecter et exposer | Livrée le 10 novembre 2026 : lots 1 à 7 sur `claude/019-collecte`, lots 8 à 10 sur `opus/020-a4` (plan 020, lot A4), fusionnés dans `claude/019-collecte` le 10 novembre (`3a1d36c`), où les 24 recettes du village sont vertes. Critère de sortie tenu : une année simulée remplit le musée le 2 septembre, 34 poissons, 35 insectes et 22 fossiles en données. Les quatre recettes rouges du lot 10 sont réglées par les lots A1 et A2 du plan 020 |
 | 4 à 8 | Proposées |
 
 Hors phases : `src/runtime.ts` est découpé en partie et fusionné (`196972e`). Les trois défauts de sauvegarde relevés par l'audit du 28 octobre sont corrigés sur `claude/019-collecte` (voir « Audit du 28 octobre 2026 », en fin de document).
