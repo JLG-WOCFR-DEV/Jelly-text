@@ -1,5 +1,6 @@
 import {recipeOutput} from './recipe-output.mjs';
 import {checkGpu,requireFreeGpu} from './review-gpu.mjs';
+import {captureFailureState} from './review-failure.mjs';
 import {createRequire} from 'node:module';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -15,7 +16,9 @@ export async function review(subject,run){
   console.log('Machine avant recette :',JSON.stringify(report.gpu));browser=await chromium.launch({channel:'chrome',headless:false});
   await run({browser,base,out,report,shot});
   assert(!report.errors.length,'no JavaScript errors');}
- catch(e){report.failure=String(e);if(e.loading){report.loading=e.loading;try{await e.loadingPage.screenshot({path:join(out,'loading-timeout.jpg'),type:'jpeg',quality:84,timeout:5000});report.loading.screenshot='loading-timeout.jpg';}catch(shotError){report.loading.screenshotError=String(shotError);}}if(e.gpu)report.gpu=e.gpu;if(e.exitCode){process.exitCode=e.exitCode;console.error(e.message);}else throw e;}
+ catch(e){report.failure=String(e);if(e.loading){report.loading=e.loading;try{await e.loadingPage.screenshot({path:join(out,'loading-timeout.jpg'),type:'jpeg',quality:84,timeout:5000});report.loading.screenshot='loading-timeout.jpg';}catch(shotError){report.loading.screenshotError=String(shotError);}}
+  else if(browser){try{report.failureState=await captureFailureState(browser,out);}catch(error){report.failureState={diagnosticError:String(error)};}}
+  if(e.gpu)report.gpu=e.gpu;if(e.exitCode){process.exitCode=e.exitCode;console.error(e.message);}else throw e;}
  finally{report.elapsedSeconds=(Date.now()-start)/1000;await writeFile(join(out,'review.json'),JSON.stringify(report,null,2));await browser?.close();}
 }
 export const state=page=>page.locator('canvas[data-engine]').evaluate(c=>({...c.dataset}));

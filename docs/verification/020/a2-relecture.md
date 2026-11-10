@@ -41,3 +41,40 @@ Captures du code final regardées : onglet rechargé et réglages conservés, ca
 Cas minimal final à deux pages : vert, GPU de 75 % avant le deuxième chargement. Suite village finale : **22/22 vertes au premier essai**, GPU initiaux de 0 à 18 % (`tmp_31d16745`, `artifacts/020/a2/loading-final`, `artifacts/020/a2/village-final`, 1 005 s au total). Captures finales des habitants de jour et de nuit regardées.
 
 Bilan : trois passages partagés établis ; trois passages fonctionnels sans charge ajoutée établis, dont deux intégralement sous 30 %. La séquence stricte de trois campagnes libres reste non mesurée. **La cause du timeout historique reste non établie** ; A2 reste partiel sur ce point. Les modifications suppriment des scènes concurrentes inutiles et rendent un prochain timeout exploitable sans le dissimuler.
+
+
+## Suite après la campagne A4 d’Opus
+
+Le message d’Opus porte sur deux erreurs **après** le chargement, distinctes du timeout historique `#status[hidden]` : une dérive pendant le test manette, et une invite « Ramasser » absente après un dépôt depuis les poches. Les rapports originaux ont été retrouvés via le job Portly `tmp_6e2edefb`, sans lire ni modifier le checkout d’Opus ; une copie est sous `artifacts/020/a2-suite/opus-reports`. A4 est testé dans une extraction figée à **2a8e393**, sur un serveur temporaire propre. Le serveur 5273 n’est pas touché.
+
+### Manette : collision dans le trajet du test
+
+Le rapport rouge original donne un déplacement vers l’est de **19,2 cm**, avec **7 cm** de dérive vers le nord. Ce n’est donc pas une absence de déplacement. La pose avant ce déplacement est `x=-1,99, z=0,043`.
+
+Rejouer cette pose dans une page neuve, sans la marche préalable vers le nord, reproduit la même assertion : **21,8 cm vers l’est, 6,5 cm de dérive** (`tmp_58b7bd8f`). Retirer aussi le glissement de vue laisse le test rouge : **22 cm vers l’est, 6,5 cm de dérive** (`tmp_93ce84e5`). Aucun budget ni seuil n’est changé dans ces contre-exemples.
+
+Le segment traverse le tronc **`island:trunk-tree-15-26`**, centré en `(-1,855 ; 0,05)`, rayon de 3,11 cm (`tmp_feeb1ca2`, puis `tmp_407ed4f8`). Le personnage est dévié en le contournant. La durée de marche au nord place le départ de la seconde branche plus ou moins près de ce tronc ; cela rend le test sensible à la cadence alors qu’il veut seulement vérifier l’orientation de la caméra.
+
+`review-gamepad.mjs` choisit maintenant le départ `(-2,35 ; 1,71)` et vérifie, avec **8 cm de dégagement**, un carré de **50 × 50 cm** couvrant les deux branches. Les durées, le glissement de vue, les assertions de direction (`>8 cm`, dérive `<5 cm`) et les contrôles Y/X/B restent identiques. Un premier point trop proche du tronc a été refusé par cette nouvelle garde (`tmp_e2ab1530`) ; le point final est validé sur la grille exacte, sans réduire le dégagement ni les assertions.
+
+Sur la même copie A4 et **avec son helper original**, la recette corrigée passe **trois fois**, avec **3 mm** de dérive (`tmp_473fcce8`). Cette preuve ne dépend pas du `bringToFront` ajouté dans le helper Codex. Les captures du personnage dans la zone libre ont été regardées.
+
+### Clavier et jeu : diagnostic ouvert
+
+La copie A4, toujours avec son helper original, passe trois enchaînements complets `island → gamepad → village-ergonomie → village-keyboard → game` : **15/15 verts** (`tmp_34191412`, 605 s). Les traces enregistrent les événements clavier/pointeur, le focus DOM, la visibilité et l’état du joueur. Un premier harnais avait une erreur de syntaxe et n’avait lancé aucune recette ; il n’est pas compté comme une reproduction.
+
+Un cas réduit place le personnage près de la dernière position du clavier rouge, lui fait parcourir les dernières branches puis poser et reprendre une dragée, par les poches et les vraies touches : **20/20 cycles verts** (`tmp_dff0947c`). Il ne reproduit pas l’attente bloquée. Aucune cause n’est donc attribuée à cet échec, ni à l’échec voisin de `game` ; aucune interaction de produit n’est modifiée sur une hypothèse de focus.
+
+### Preuves automatiques sur les prochains échecs
+
+Le helper ne relevait l’état de page que pour les timeouts de chargement. `review-failure.mjs` le fait maintenant aussi pour une assertion ou une attente **après** le chargement : GPU au moment de l’échec, document et propriétaire du focus, statut, mode, pause, texte de l’invite, état du canvas avant/après 250 ms, animation observée et capture. Les relevés de page sont bornés à 2 s et les captures à 5 s, en parallèle entre pages ; une erreur de diagnostic ne remplace pas l’erreur de la recette. Les succès n’ont aucun délai supplémentaire.
+
+Il s’agit d’observer l’activité de la page, sans calcul ni budget de cadence. Chrome/Playwright peut émuler le focus : les champs DOM ne prouvent pas à eux seuls le focus natif de la fenêtre macOS.
+
+Le contre-exemple manette connu a été rejoué avec ce helper sur le serveur Codex : il reste **rouge**, avec le même déplacement fautif. Le rapport conserve l’erreur, une capture, le mode `explore`, `paused=0`, une animation observée et une simulation passant de **4,035 à 4,288 s** (`tmp_091b6b82`). Le diagnostic distingue ainsi cette collision d’une page arrêtée. Deux tests supplémentaires conservent l’identité de l’erreur quand l’inspection ne répond pas ou que la capture échoue.
+
+Types racine/packages, **103/103 tests CPU et 10/10 tests de gardes et diagnostics verts** (`tmp_22be94df`). Relecture croisée de cette suite : **non relu**. Les enchaînements finaux du worktree et la suite village sont consignés ci-dessous.
+
+Validation finale du worktree (`tmp_6c00356f`, 1 119 s) : **trois enchaînements île → manette verts**, GPU de **99, 50 et 38 %** avant la manette ; déplacements vers l’est de **27,8 / 28 / 28,4 cm**, dérive de **2 / 3 / 3 mm**. Puis **22/22 recettes village vertes au premier essai**, GPU initiaux de **0 à 99 %**, `village-keyboard` comprise. Captures finales des poches à la manette, du dépôt/reprise au clavier et du contre-exemple avec sa capture d’échec regardées. Aucun délai ni aucune assertion d’interaction n’est affaibli.
+
+Les deux serveurs temporaires de la copie A4 (5275 puis 5276) sont arrêtés. Le changement de port suit la réservation temporaire conservée par Portly après l’arrêt de 5275 ; la tentative vers ce serveur arrêté n’est pas comptée comme un résultat de l’application. Le serveur du worktree demeure sur **5274**. **La cause manette est établie ; l’ancien timeout de chargement et l’échec intermittent « Ramasser » restent ouverts.** Les relectures A4 sont dans les trois fichiers `a4-lot{8,9,10}-relecture-codex.md` (commit `d023ddf`).

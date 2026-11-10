@@ -8,7 +8,11 @@ const position=async page=>{const [x,y,z]=(await state(page)).mascot.split(',').
 const pad=(page,patch)=>page.evaluate(patch=>{Object.assign(window.__pad,patch);},patch);
 const press=async(page,button)=>{await page.evaluate(b=>{window.__pad.buttons[b]=true;},button);await page.waitForTimeout(150);await page.evaluate(b=>{window.__pad.buttons[b]=false;},button);await page.waitForTimeout(250);};
 await review('gamepad',async({browser,base,report,shot})=>{
- const doc=createVillageDocument(),start=new NavGrid(doc).nearest({x:-2,z:.3});doc.objects[0].position=[start.x,.22,start.z];doc.quality='balanced';
+ // Both legs need a clear runway: the old east leg grazed tree-15-26,
+ // so a collision could look like a camera turning after the drag.
+ const doc=createVillageDocument(),nav=new NavGrid(doc,{clearance:.08}),start=nav.nearest({x:-2.35,z:1.71});
+ for(let i=0;i<=10;i++)for(let j=0;j<=10;j++)assert(nav.safe({x:start.x+i*.05,z:start.z-j*.05}),'the gamepad fixture has a clear north/east runway');
+ report.runway={start,width:.5,depth:.5,clearance:.08};doc.objects[0].position=[start.x,.22,start.z];doc.quality='balanced';
  const page=await browser.newPage({viewport:{width:1280,height:860}});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));
  await installVillageDate(page,new Date('2026-10-22T10:00:00+02:00'));
  await page.addInitScript(doc=>{
