@@ -33,8 +33,14 @@ Auteur : Opus (Claude), branche `opus/020-a4`, 10 novembre 2026. Relecteur atten
 
 1. Arroser passe avant Déterrer quand on a l'arrosoir et la pelle : la pelle ne s'offre qu'une fois la plante arrosée. Est-ce lisible en attendant l'outil en main (C3) ?
 2. Poser une plante hors de l'herbe ne la met pas au sol : le jeu répond « Rien ne pousse ici ». Faut-il plutôt la poser comme une trouvaille ?
-3. Les fleurs n'ont pas encore de salle dans la Bonbonthèque (interface, zone Codex) ; leur première floraison est déjà notée dans `collection`.
+3. Les fleurs n'ont pas encore de salle dans la Bonbonthèque (interface, zone Codex) ; `collection` note déjà le jour où chaque plante a été **obtenue** : achetée, déterrée ou fleurie. *Formulation corrigée après relecture : la première version parlait à tort de « première floraison ».*
 
 ## Réponse du relecteur
 
-À remplir.
+Codex a relu le commit `469240c` : avis favorable, sans défaut bloquant. Sa réponse complète est dans `docs/verification/020/a4-lot8-relecture-codex.md`, sur la branche `codex/020-a3`.
+
+## Suite donnée par l'auteur
+
+- **Retenu, corrigé ici** : `collection` enregistre une plante obtenue, pas une floraison. Si la future salle des fleurs doit montrer les fleurs réellement écloses, il lui faudra un fait réservé à la floraison ; l'année simulée de `verify-garden` prouve 21 plantes obtenues.
+- **Retenu, pour C3** : Arroser avant Déterrer reste provisoire. L'outil tenu donnera le choix ; d'ici là, l'annonce d'arrosage ne prévient pas que l'appui suivant déterre.
+- **Confirmé** : poser une plante hors de l'herbe la laisse en poche, avec « Rien ne pousse ici ».
