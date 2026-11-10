@@ -113,7 +113,8 @@ for(let d=0;d<365;d++){
   }
   for(const id of plantStock(g.day))if(!g.pockets.some(p=>p.item===id))buyPlant(g,id);
   for(const [slot,wanted] of slotOf)if(!g.garden.plots[slot]&&g.pockets.some(p=>p.item===wanted))assert(plant(g,slot,wanted,true),`${wanted} planted`);
-  for(const slot of slotOf.keys())water(g,slot);
+  // A worn-out can is made again at the workshop (lot 9); the gardener never lets a bed go dry.
+  for(const slot of slotOf.keys()){if(!g.pockets.some(p=>p.item===WATERING_CAN))g.pockets.push({item:WATERING_CAN,quantity:1});water(g,slot);}
   night(g,bedTile,dry);
   if(!complete&&PLANT_IDS.every(id=>g.collection[id]))complete=g.day;
 }

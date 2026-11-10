@@ -12,6 +12,8 @@ export const Item = Schema.Struct({
   sell: Schema.optionalKey(Schema.Number),
   /** Boulangerie price, in pépites. */
   buy: Schema.optionalKey(Schema.Number),
+  /** Tools only: the uses one tool gives before it breaks (phase 3, lot 9). */
+  durability: Schema.optionalKey(Schema.Number),
   /** Installable furniture: collision envelope and footprint multiplier. */
   decor: Schema.optionalKey(Schema.Struct({collision: Schema.Literals(["block", "ramp", "post"]), size: Schema.Number})),
 });

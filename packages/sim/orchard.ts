@@ -2,6 +2,7 @@
 // three strikes a day. The save keeps the day each tree was last shaken (`orchard` module); strikes are daily.
 import {hash} from "./clock.ts";
 import {putItem} from "./items.ts";
+import {useTool} from "./tools.ts";
 import type {VillageState} from "./store.ts";
 
 export type OrchardState={version:1;shaken:Record<string,string>};
@@ -53,5 +54,5 @@ export function strikeRock(s:VillageState,rock:string,golden:boolean):RockYield|
   const got=rockYield(s.day,rock,hit,golden);
   if("item" in got){const bag=putItem(s.pockets,got.item);if(!bag)return null;s.pockets=bag;s.collection[got.item]??=s.day;}
   else s.nuggets=Math.min(9999999,s.nuggets+got.nuggets);
-  s.daily[`rock:${rock}`]=hit+1;return got;
+  s.daily[`rock:${rock}`]=hit+1;useTool(s,"shovel");return got;
 }

@@ -25,6 +25,7 @@ import {CAST_REACH,fishShadows,shadowLength,shadowName,swimAt} from "#world/shad
 import {NET_REACH,bugAt,islandBugs} from "#world/bugs.ts";
 import {DIG_REACH,beachShells,fossilDigs} from "#world/finds.ts";
 import {PLANT_REACH,gardenTiles,plotAt,plotCenter} from "#world/garden.ts";
+import {TOOLS,toolLeft} from "#sim/tools.ts";
 import {FLOWERS,WATERING_CAN,buyPlant,plant,plantOf,plantPrice,plantStock,plantTint,stageOf,tendGarden,uproot,water,wateredToday} from "#sim/garden.ts";
 import {FRUIT_PLURAL,ROCK_REACH,SHAKE_REACH,fallenFruit,fruitTrees,islandRocks} from "#world/harvest.ts";
 import {ROCK_HITS,bearsFruit,goldenRock,rockHits,shakeFruitTree,shakenToday,strikeRock,type RockYield} from "#sim/orchard.ts";
@@ -112,7 +113,21 @@ export function createVillageSession(ports:VillageSessionPorts){
   const {store,host,input,explorer,camera,canvas,town,props,moods,ring,ensureExplore}=ports;
   const {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageGarden,villageEvents,villageAmbience}=ports.graphics;
   const {document:doc,live,paused,time,reduced,ui,app}=ports;
-  let snapshot:VillageState=store.snapshot;const stopSnapshot=store.subscribe(()=>{snapshot=store.snapshot;});
+  let snapshot:VillageState=store.snapshot;
+  /** Tools wear out: say so when one is nearly spent, and when one breaks (an imported save says nothing). */
+  const toolNews=(before:VillageState,after:VillageState):string=>{
+    if(before.day>after.day||Object.values(after.tools.broken).reduce((n,k)=>n+k,0)-Object.values(before.tools.broken).reduce((n,k)=>n+k,0)>1)return "";
+    for(const {id} of TOOLS){
+      const name=itemName(id);
+      if((after.tools.broken[id]??0)>(before.tools.broken[id]??0))return countItem(after,id)?`Crac ! ${name} : hors d’usage. Il t’en reste dans tes poches.`:`Crac ! ${name} : hors d’usage. L’atelier de la halle sait en refabriquer.`;
+      const left=toolLeft(after,id);
+      if(left!==toolLeft(before,id)&&(left===5||left===1))return left===1?`${name} : plus qu’un seul usage.`:`${name} : plus que cinq usages.`;
+    }
+    return "";
+  };
+  const stopSnapshot=store.subscribe(()=>{const before=snapshot;snapshot=store.snapshot;const news=toolNews(before,snapshot);
+    // After the action's own announcement, so both are heard.
+    if(news)setTimeout(()=>ui()?.announce(news),1500);});
   let villageUi:ReturnType<typeof mountVillage>|null=null;
   let villageSuspended=false;
   let pickupStamp="",pickupCache:Pickup[]=[],shellCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0,pickupDay="",cottonStamp="",cottonCache:Pickup[]=[],fruitStamp="",fruitCache:Pickup[]=[],pickupProps="";

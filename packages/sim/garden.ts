@@ -4,6 +4,7 @@
 import {hash} from "./clock.ts";
 import {FLOWERS,plantId,plantOf} from "./plants.ts";
 import {countItem,putItem,takeItem} from "./items.ts";
+import {useTool} from "./tools.ts";
 import type {VillageState} from "./store.ts";
 
 export {FLOWERS,PLANT_IDS,plantId,plantName,plantOf,plantSellPrice,plantTint} from "./plants.ts";
@@ -56,13 +57,13 @@ export function plant(s:VillageState,key:string,item:string,free:boolean):boolea
 export function uproot(s:VillageState,key:string):boolean{
   const plot=s.garden.plots[key];if(!plot)return false;
   const bag=putItem(s.pockets,plot.plant);if(!bag)return false;
-  s.pockets=bag;delete s.garden.plots[key];s.collection[plot.plant]??=s.day;return true;
+  s.pockets=bag;delete s.garden.plots[key];s.collection[plot.plant]??=s.day;useTool(s,"shovel");return true;
 }
 export const wateredToday=(s:Pick<VillageState,"day"|"garden">,key:string):boolean=>s.garden.plots[key]?.watered===s.day;
 /** One watering a day per plant, with the watering can in the pockets. */
 export function water(s:VillageState,key:string):boolean{
   const plot=s.garden.plots[key];if(!plot||plot.watered===s.day||!countItem(s,WATERING_CAN))return false;
-  plot.watered=s.day;return true;
+  plot.watered=s.day;useTool(s,WATERING_CAN);return true;
 }
 
 /** The colour two parents give for a roll of 0 to 99: the cross of the table, else one of theirs. */

@@ -84,22 +84,26 @@
   {
     "id": "rod",
     "name": "Canne à guimauves",
-    "description": "Pour les prises de la rivière rose."
+    "description": "Pour les prises de la rivière rose.",
+    "durability": 30
   },
   {
     "id": "net",
     "name": "Filet à lucioles",
-    "description": "Il attrape les petites lumières du soir."
+    "description": "Il attrape les petites lumières du soir.",
+    "durability": 30
   },
   {
     "id": "shovel",
     "name": "Petite pelle",
-    "description": "Pour déterrer les secrets du village."
+    "description": "Pour déterrer les secrets du village.",
+    "durability": 100
   },
   {
     "id": "watering-can",
     "name": "Arrosoir en sucre d’orge",
-    "description": "Trois gouttes de sirop, et les fleurs font des petits."
+    "description": "Trois gouttes de sirop, et les fleurs font des petits.",
+    "durability": 100
   },
   {
     "id": "bench",
