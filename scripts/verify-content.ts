@@ -1,7 +1,7 @@
 // Plan 019, lot 2: the content files decode against their schemas and agree with each other and with the code.
 import * as Schema from "effect/Schema";
-import {Critters, Dialogue, Items, Museum, Recipes, Villagers} from "#content/schema.ts";
-import {CRITTER_DEFS, DIALOGUE, ITEM_DEFS, MUSEUM_DEF, RECIPE_DEFS, VILLAGER_DEFS} from "#content/index.ts";
+import {Critters, Dialogue, Flowers, Items, Museum, Recipes, Villagers} from "#content/schema.ts";
+import {CRITTER_DEFS, DIALOGUE, FLOWER_DEFS, ITEM_DEFS, MUSEUM_DEF, RECIPE_DEFS, VILLAGER_DEFS} from "#content/index.ts";
 import {KIND_PLACES} from "#sim/critters.ts";
 import {DECOR_IDS} from "#sim/catalogue.ts";
 import {VILLAGER_IDS} from "#sim/residents.ts";
@@ -21,6 +21,7 @@ decodes(Villagers,VILLAGER_DEFS,"villagers.json");
 decodes(Dialogue,DIALOGUE,"dialogue.json");
 decodes(Critters,CRITTER_DEFS,"critters.json");
 decodes(Museum,MUSEUM_DEF,"museum.json");
+decodes(Flowers,FLOWER_DEFS,"flowers.json");
 
 const ID=/^[a-z][a-z0-9-]*$/, PRICE=(n: unknown)=>Number.isInteger(n)&&(n as number)>0;
 const items=new Map(ITEM_DEFS.map(i=>[i.id,i]));
@@ -82,5 +83,12 @@ assert(MUSEUM_DEF.rooms.map(r=>r.kind).join()==="fish,bug,fossil","museum.json :
 assert(TOWN.buildings.some(b=>b.id===MUSEUM_DEF.building),`museum.json : bâtiment ${MUSEUM_DEF.building} inconnu`);
 assert(MUSEUM_DEF.curator.trim()&&MUSEUM_DEF.greeting.length>0&&MUSEUM_DEF.nothing.trim(),"museum.json : conservateur, accueil ou réponse vide");
 assert(MUSEUM_DEF.assessed.includes("{name}")&&MUSEUM_DEF.assessedMany.includes("{names}")&&Object.values(MUSEUM_DEF.thanks).every(t=>t.includes("{name}")),"museum.json : une réplique oublie l'espèce");
+
+// The garden: ids that fit a pocket id, colours that are colours, prices that are prices, crosses between known colours.
+for(const sp of FLOWER_DEFS.species)assert(/^[a-z]+$/.test(sp.id)&&sp.name.trim()&&sp.description.trim(),`flowers.json : plante ${sp.id}`);
+for(const c of FLOWER_DEFS.colours)assert(/^[a-z]+$/.test(c.id)&&c.name.trim()&&/^#[0-9a-f]{6}$/.test(c.tint)&&PRICE(c.sell)&&(c.buy===undefined||PRICE(c.buy)&&c.buy>c.sell),`flowers.json : couleur ${c.id}`);
+assert(new Set(FLOWER_DEFS.species.map(sp=>sp.id)).size===FLOWER_DEFS.species.length&&new Set(FLOWER_DEFS.colours.map(c=>c.id)).size===FLOWER_DEFS.colours.length,"flowers.json : identifiants en double");
+for(const x of FLOWER_DEFS.crosses)assert([...x.parents,x.child].every(id=>FLOWER_DEFS.colours.some(c=>c.id===id))&&Number.isInteger(x.chance)&&x.chance>0&&x.chance<=100,`flowers.json : croisement ${x.parents.join(" + ")}`);
+assert(items.has("watering-can")&&"watering-can" in RECIPE_DEFS,"l'arrosoir du jardin est un objet et une recette");
 
 console.log(`verify-content: ${assertions} assertions passed`);

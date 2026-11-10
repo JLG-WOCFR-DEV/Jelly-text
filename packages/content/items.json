@@ -97,6 +97,11 @@
     "description": "Pour déterrer les secrets du village."
   },
   {
+    "id": "watering-can",
+    "name": "Arrosoir en sucre d’orge",
+    "description": "Trois gouttes de sirop, et les fleurs font des petits."
+  },
+  {
     "id": "bench",
     "name": "Banc en guimauve",
     "description": "Une pause moelleuse près de la fontaine.",

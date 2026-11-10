@@ -1,0 +1,22 @@
+{
+  "species": [
+    {"id": "mint", "name": "Menthe en sucre", "description": "Un brin givré qui pique gentiment la langue."},
+    {"id": "strawberry", "name": "Fraise gélifiée", "description": "Elle tremble un peu quand on passe trop près."},
+    {"id": "sugarflower", "name": "Fleur de sucre", "description": "Cinq pétales de sucre filé autour d’un cœur de miel."}
+  ],
+  "colours": [
+    {"id": "red", "name": "rouge", "tint": "#e2384b", "sell": 10, "buy": 30},
+    {"id": "yellow", "name": "jaune", "tint": "#f4d44a", "sell": 10, "buy": 30},
+    {"id": "white", "name": "blanche", "tint": "#fbf6f0", "sell": 10, "buy": 30},
+    {"id": "pink", "name": "rose", "tint": "#f59ab5", "sell": 40},
+    {"id": "orange", "name": "orange", "tint": "#f59a3c", "sell": 40},
+    {"id": "blue", "name": "bleue", "tint": "#6aa8e8", "sell": 150},
+    {"id": "violet", "name": "violette", "tint": "#9c6fd6", "sell": 300}
+  ],
+  "crosses": [
+    {"parents": ["red", "yellow"], "child": "orange", "chance": 50},
+    {"parents": ["red", "white"], "child": "pink", "chance": 50},
+    {"parents": ["white", "white"], "child": "blue", "chance": 20},
+    {"parents": ["pink", "blue"], "child": "violet", "chance": 50}
+  ]
+}

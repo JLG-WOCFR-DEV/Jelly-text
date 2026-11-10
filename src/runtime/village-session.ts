@@ -24,6 +24,8 @@ import {townIsland} from "#world/island.ts";
 import {CAST_REACH,fishShadows,shadowLength,shadowName,swimAt} from "#world/shadows.ts";
 import {NET_REACH,bugAt,islandBugs} from "#world/bugs.ts";
 import {DIG_REACH,beachShells,fossilDigs} from "#world/finds.ts";
+import {PLANT_REACH,gardenTiles,plotAt,plotCenter} from "#world/garden.ts";
+import {FLOWERS,WATERING_CAN,buyPlant,plant,plantOf,plantPrice,plantStock,plantTint,stageOf,tendGarden,uproot,water,wateredToday} from "#sim/garden.ts";
 import {FRUIT_PLURAL,ROCK_REACH,SHAKE_REACH,fallenFruit,fruitTrees,islandRocks} from "#world/harvest.ts";
 import {ROCK_HITS,bearsFruit,goldenRock,rockHits,shakeFruitTree,shakenToday,strikeRock,type RockYield} from "#sim/orchard.ts";
 import {dayEvents,eventLabel,rainEnabled} from "#sim/events.ts";
@@ -37,6 +39,7 @@ import {FrostWalk} from "../graphics/frost-walk.ts";
 import {VillageActivities} from "../graphics/village-activities.ts";
 import {VillageBugs} from "../graphics/village-bugs.ts";
 import {VillageOrchard} from "../graphics/village-orchard.ts";
+import {VillageGarden} from "../graphics/village-garden.ts";
 import {VillageEvents} from "../graphics/village-events.ts";
 import {sceneWaters} from "../physics/scene-waters.ts";
 import {TOWN,TOWN_SCALE} from "../physics/town-layout.ts";
@@ -60,8 +63,9 @@ export function createVillageGraphics(scene:Scene){
   const villageActivities=new VillageActivities();scene.add(villageActivities.group);
   const villageBugs=new VillageBugs();scene.add(villageBugs.group);
   const villageOrchard=new VillageOrchard();scene.add(villageOrchard.group);
+  const villageGarden=new VillageGarden(FLOWERS.species.map(s=>s.id));scene.add(villageGarden.group);
   const villageEvents=new VillageEvents();scene.add(villageEvents.group);const villageAmbience=new VillageAmbience();
-  return {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageEvents,villageAmbience};
+  return {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageGarden,villageEvents,villageAmbience};
 }
 
 /** Plan 019, phase 2: the island's furniture lives in the save. A save from before adopts the draft's furniture once. */
@@ -106,7 +110,7 @@ export type VillageSessionPorts={
 /** Owns the village save and everything the player can do with it on the island. */
 export function createVillageSession(ports:VillageSessionPorts){
   const {store,host,input,explorer,camera,canvas,town,props,moods,ring,ensureExplore}=ports;
-  const {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageEvents,villageAmbience}=ports.graphics;
+  const {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageGarden,villageEvents,villageAmbience}=ports.graphics;
   const {document:doc,live,paused,time,reduced,ui,app}=ports;
   let snapshot:VillageState=store.snapshot;const stopSnapshot=store.subscribe(()=>{snapshot=store.snapshot;});
   let villageUi:ReturnType<typeof mountVillage>|null=null;
@@ -235,6 +239,10 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(fruit)return {verb:"Secouer",label:bearsFruit(s,fruit.id)?`Secouer l’arbre · ${FRUIT_PLURAL[fruit.fruit]}`:"Secouer l’arbre",x:fruit.x,z:fruit.z,run:()=>{let ok=false;store.change(s=>{ok=shakeFruitTree(s,fruit.id);});ui()?.announce(ok?`Trois ${FRUIT_PLURAL[fruit.fruit]} sont tombées.`:"Plus un fruit : ils repoussent en trois jours.");}};
     groundPickups();const treasure=pickupCache[hashVillage(s.day)%Math.max(1,pickupCache.length)];
     if(treasure&&countItem(s,"shovel")&&!s.daily.treasure&&Math.hypot(treasure.x-player.px,treasure.z-player.pz)<.08)return {verb:"Déterrer",label:"Déterrer le trésor",x:treasure.x,z:treasure.z,run:()=>{let ok=false;store.change(s=>{ok=digTreasure(s);});ui()?.announce(ok?"Trésor praliné déterré.":"Tes poches sont pleines.");}};
+    // The nearest plant of the garden: watered once a day with the can, else dug up with the shovel.
+    const island=townIsland(),grown=Object.keys(s.garden.plots).map(key=>({key,...plotCenter(island,key)})).map(o=>({...o,d:Math.hypot(o.x-player.px,o.z-player.pz)})).filter(o=>o.d<PLANT_REACH&&Math.abs(o.y-player.py)<HEIGHT_REACH).sort((a,b)=>a.d-b.d)[0];
+    if(grown&&countItem(s,WATERING_CAN)&&!wateredToday(s,grown.key))return {verb:"Arroser",label:`Arroser · ${itemName(s.garden.plots[grown.key]!.plant).toLocaleLowerCase("fr")}`,x:grown.x,z:grown.z,run:()=>{let ok=false;store.change(s=>{ok=water(s,grown.key);});ui()?.announce(ok?"Arrosée. Une voisine en fleur de la même plante, et un petit peut naître cette nuit.":"Elle a déjà bu aujourd’hui.");}};
+    if(grown&&countItem(s,"shovel"))return {verb:"Déterrer",label:`Déterrer · ${itemName(s.garden.plots[grown.key]!.plant).toLocaleLowerCase("fr")}`,x:grown.x,z:grown.z,run:()=>{let ok=false;store.change(s=>{ok=uproot(s,grown.key);});ui()?.announce(ok?"La plante est dans tes poches, prête à être replantée.":"Tes poches sont pleines : la plante reste en terre.");}};
     if(countItem(s,"shovel")){
       const dig=fossilDigs(habitats(townIsland()),s.day).filter(d=>!dugFossil(s,d.id)).map(d=>({d,r:Math.hypot(d.x-player.px,d.z-player.pz)})).filter(o=>o.r<DIG_REACH&&Math.abs(o.d.y-player.py)<HEIGHT_REACH).sort((a,b)=>a.r-b.r)[0]?.d;
       if(dig)return {verb:"Déterrer",label:"Déterrer · fissure dans l’herbe",x:dig.x,z:dig.z,run:()=>{let ok=false;store.change(s=>{ok=digFossil(s,dig);});ui()?.announce(ok?`Fossile déterré ! ${MUSEUM.curator} l’expertisera à la Bonbonthèque.`:"Tes poches sont pleines : le fossile reste enterré.");}};
@@ -289,7 +297,8 @@ export function createVillageSession(ports:VillageSessionPorts){
   const openShop=()=>{
     const s=snapshot;
     const purchase=(id:string)=>{let accepted=false;store.change(s=>{accepted=buy(s,id);});ui()?.announce(accepted?"Ton achat est dans tes poches.":"Il manque des pépites ou une place dans tes poches.");openShop();};
-    villageUi?.show("Boutique de la boulangerie",`Tu as ${s.nuggets} pépites. Le choix change chaque matin à 5 h.`,shopStock(s.day).map(p=>({item:p.id.replace("recipe-",""),label:`${p.recipe?"Recette · "+itemName(p.id.replace("recipe-","")):itemName(p.id)} · ${p.price} pépites`,disabled:s.nuggets<p.price||!!s.daily[`bought:${p.id}`]||!!p.recipe&&s.recipes.includes(p.id.replace("recipe-","")),run:()=>{if(p.price>500)villageUi?.show("Confirmer cet achat ?",`${itemName(p.id)} coûte ${p.price} pépites.`,[{label:"Acheter",run:()=>purchase(p.id)},{label:"Revenir à la boutique",run:openShop}]);else purchase(p.id);}})));
+    const plants=plantStock(s.day).map(id=>({item:id,label:`Plant · ${itemName(id)} · ${plantPrice(id)} pépites`,testid:`shop-plant-${id.replaceAll(":","-")}`,disabled:s.nuggets<plantPrice(id),run:()=>{let ok=false;store.change(s=>{ok=buyPlant(s,id);});ui()?.announce(ok?"Ton plant est dans tes poches. Pose-le sur l’herbe de l’île pour le planter.":"Il manque des pépites ou une place dans tes poches.");openShop();}}));
+    villageUi?.show("Boutique de la boulangerie",`Tu as ${s.nuggets} pépites. Le choix change chaque matin à 5 h.`,[...shopStock(s.day).map(p=>({item:p.id.replace("recipe-",""),label:`${p.recipe?"Recette · "+itemName(p.id.replace("recipe-","")):itemName(p.id)} · ${p.price} pépites`,disabled:s.nuggets<p.price||!!s.daily[`bought:${p.id}`]||!!p.recipe&&s.recipes.includes(p.id.replace("recipe-","")),run:()=>{if(p.price>500)villageUi?.show("Confirmer cet achat ?",`${itemName(p.id)} coûte ${p.price} pépites.`,[{label:"Acheter",run:()=>purchase(p.id)},{label:"Revenir à la boutique",run:openShop}]);else purchase(p.id);}})),...plants]);
   };
   /** The Bonbonthèque-museum's counter: its keeper assesses fossils, takes one specimen of each species and shows the rooms. */
   const openMuseum=(line=MUSEUM.greeting[hashVillage(`${snapshot.day}:museum`)%MUSEUM.greeting.length]!)=>{
@@ -364,6 +373,13 @@ export function createVillageSession(ports:VillageSessionPorts){
     // A fish or a bug goes back where it came from; shells and fossils are put down like any find.
     const kind=critter(item)?.kind;
     if(kind==="fish"||kind==="bug"){const next=takeItem(snapshot.pockets,item);if(!next)return;store.change(s=>{s.pockets=next;});ui()?.announce(`Relâché : ${itemName(item)}.`);return;}
+    if(plantOf(item)){
+      // A plant put down takes root in the tile of grass under the mascot.
+      const body=explorer.mascotBody(),island=townIsland(),key=body?plotAt(island,body.px,body.pz):null;
+      const free=!!key&&gardenTiles(island).has(key)&&Math.abs(plotCenter(island,key).y-body!.py)<HEIGHT_REACH&&!snapshot.garden.plots[key];
+      let ok=false;if(key)store.change(s=>{ok=plant(s,key,item,free);});
+      ui()?.announce(ok?`Planté : ${itemName(item)}. Elle fleurira dans deux jours.`:"Rien ne pousse ici : choisis un carré d’herbe libre sur l’île, loin des arbres.");return;
+    }
     if(!kind&&!ITEMS.some(i=>i.id===item)&&!unassessedFossil(item))return;
     const body=explorer.mascotBody();if(!body||!dryPoint(doc(),body.px,body.pz)){ui()?.announce("Reviens sur la terre ferme pour poser ta trouvaille.");return;}
     const next=takeItem(snapshot.pockets,item);if(!next)return;
@@ -405,6 +421,12 @@ export function createVillageSession(ports:VillageSessionPorts){
     const here=inVillage();
     if (here&&live()) store.rollover();
     if(here&&live()&&!snapshot.mail.some(m=>m.day===snapshot.day))store.change(dailyMail);
+    // The garden catches up the nights since it was last seen: rain waters it, pairs give children.
+    if(here&&live()&&snapshot.garden.day!==snapshot.day){
+      const tiles=gardenTiles(townIsland());let births=0;
+      store.change(s=>{births=tendGarden(s,key=>tiles.has(key),day=>dayEvents(day).rain).length;});
+      if(births)ui()?.announce(births===1?"Une jeune pousse est née dans ton jardin.":`${births} jeunes pousses sont nées dans ton jardin.`);
+    }
     villageUi?.render(doc(),live());
   };
   /** After the light: the village's meshes, the canvas's recipe fields and the action target. */
@@ -440,6 +462,11 @@ export function createVillageSession(ports:VillageSessionPorts){
     villageOrchard.group.visible=here&&live();
     const orchardTrees=fruitTrees(townIsland());villageOrchard.update(villageState.day+JSON.stringify(villageState.orchard.shaken),()=>orchardTrees.filter(t=>bearsFruit(villageState,t.id)).flatMap(t=>t.hanging.map(h=>({...h,fruit:t.fruit}))));
     canvas.dataset.villageOrchard=JSON.stringify(orchardTrees.filter(t=>bearsFruit(villageState,t.id)).map(t=>t.id));
+    // The garden is redrawn when a plant, a watering or the day changes.
+    villageGarden.group.visible=here&&live();
+    const gardenIsland=townIsland(),plots=Object.entries(villageState.garden.plots);
+    villageGarden.update(villageState.day+JSON.stringify(villageState.garden.plots),()=>plots.map(([key,p])=>({...plotCenter(gardenIsland,key),species:plantOf(p.plant)!.species,tint:plantTint(p.plant),stage:stageOf(p,villageState.day),watered:p.watered===villageState.day})));
+    canvas.dataset.villageGarden=JSON.stringify(plots.map(([key,p])=>({key,plant:p.plant,stage:stageOf(p,villageState.day),watered:p.watered===villageState.day})));
     villagePickups.group.visible=here&&live();
     const pickups=here&&live()?groundPickups():[];villagePickups.update(pickups,time(),still);
     canvas.dataset.villagePickups=String(pickups.length);
@@ -511,6 +538,6 @@ export function createVillageSession(ports:VillageSessionPorts){
       const furniture=furnitureOf(next.objects);if(!sameFurniture(furniture,snapshot.world?.furniture??[]))store.change(s=>{s.world={version:1,furniture};});
     },
     flush:()=>{void store.flush();},
-    dispose:()=>{stopSnapshot();villageUi?.dispose();villagePickups.dispose();pralineLeaves.dispose();herbariumPlacement.dispose();frostWalk.dispose();frostPlacement.dispose();villageActivities.dispose();villageOrchard.dispose();villageEvents.dispose();},
+    dispose:()=>{stopSnapshot();villageUi?.dispose();villagePickups.dispose();pralineLeaves.dispose();herbariumPlacement.dispose();frostWalk.dispose();frostPlacement.dispose();villageActivities.dispose();villageOrchard.dispose();villageGarden.dispose();villageEvents.dispose();},
   };
 }

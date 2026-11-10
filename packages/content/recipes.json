@@ -82,5 +82,9 @@
   "shovel": {
     "sugar": 4,
     "berlingot": 1
+  },
+  "watering-can": {
+    "sugar": 2,
+    "dragee": 1
   }
 }

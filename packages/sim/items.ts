@@ -1,6 +1,7 @@
 import {ITEM_DEFS} from "#content/index.ts";
 import {hash} from "./clock.ts";
 import {critter,unassessedFossil,UNASSESSED_NAME} from "./critters.ts";
+import {plantName} from "./plants.ts";
 import type {Pocket, VillageState} from "./store.ts";
 import type {SceneDocument} from "../../src/app/types.ts";
 import {sceneSolids} from "../../src/physics/scene-solids.ts";
@@ -12,7 +13,7 @@ import {TOWN, TOWN_SCALE as K} from "../../src/physics/town-layout.ts";
 export const ITEMS = ITEM_DEFS;
 export type ItemId = string;
 /** An item's name, or a critter's when one is in the pockets; a fossil keeps its secret until it is assessed. */
-export const itemName = (id: string): string => ITEMS.find(item => item.id === id)?.name ?? critter(id)?.name ?? (unassessedFossil(id) ? UNASSESSED_NAME : id);
+export const itemName = (id: string): string => ITEMS.find(item => item.id === id)?.name ?? critter(id)?.name ?? plantName(id) ?? (unassessedFossil(id) ? UNASSESSED_NAME : id);
 export const countItem = (s: Pick<VillageState,"pockets">, id: string): number => s.pockets.filter(p => p.item === id).reduce((n,p) => n+p.quantity,0);
 /** All or nothing: a full bag never destroys the pickup or the recipe ingredients. */
 export function putItem(pockets: readonly Pocket[], item: string, quantity = 1, capacity=20): Pocket[] | null {

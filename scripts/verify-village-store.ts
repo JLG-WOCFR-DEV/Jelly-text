@@ -60,7 +60,7 @@ assert(nuggetsIn(steady)===2&&steady.writes===2&&steadyStore.available,"a change
 // Format 2: one versioned module per system.
 const envelope=JSON.parse(backend.text!);
 assert(envelope.format===SAVE_FORMAT&&envelope.version===SAVE_VERSION&&Number.isFinite(Date.parse(envelope.savedAt)),"save names its format, version and date");
-assert(Object.keys(envelope.modules).sort().join()==="frost,herbarium,museum,orchard,village"&&envelope.modules.village.version===1&&envelope.modules.herbarium.version===1&&envelope.modules.frost.version===1&&envelope.modules.museum.version===1&&envelope.modules.orchard.version===1,"village, herbarium, frost, museum and orchard are separate versioned modules");
+assert(Object.keys(envelope.modules).sort().join()==="frost,garden,herbarium,museum,orchard,village"&&envelope.modules.village.version===1&&envelope.modules.herbarium.version===1&&envelope.modules.frost.version===1&&envelope.modules.museum.version===1&&envelope.modules.orchard.version===1&&envelope.modules.garden.version===1,"village, herbarium, frost, museum, orchard and garden are separate versioned modules");
 assert(!("herbarium" in envelope.modules.village.data)&&!("version" in envelope.modules.village.data),"each module owns only its data");
 const full=initialVillage(now);full.nuggets=55;full.herbarium.started=true;full.frost.replay=true;
 assert(JSON.stringify(decodeSave(encodeSave(full,now),now).state)===JSON.stringify(validateVillage(full,now)),"encode then decode is lossless");
@@ -80,13 +80,13 @@ stale.change(s=>{s.nuggets=9;});await stale.flush();assert(!stale.available&&fut
 const newer=JSON.parse(encodeSave(legacySave,now));newer.modules.herbarium.version=2;const newerText=JSON.stringify(newer),protectedBackend=memoryBackend(newerText);
 const guarded=await VillageStore.open(protectedBackend,()=>now);guarded.change(s=>{s.nuggets=1;});await guarded.flush();
 assert(!guarded.available&&protectedBackend.text===newerText&&protectedBackend.writes===0,"a module from a newer build is never overwritten");
-const later=JSON.parse(encodeSave(legacySave,now));later.modules.garden={version:3,data:{beds:[1,2]}};const laterBackend=memoryBackend(JSON.stringify(later));
+const later=JSON.parse(encodeSave(legacySave,now));later.modules.lighthouse={version:3,data:{beds:[1,2]}};const laterBackend=memoryBackend(JSON.stringify(later));
 const keeper=await VillageStore.open(laterBackend,()=>now);keeper.change(s=>{s.nuggets=400;});await keeper.flush();
-const kept=JSON.parse(laterBackend.text!);assert(keeper.available&&kept.modules.garden.version===3&&kept.modules.garden.data.beds.length===2&&kept.modules.village.data.nuggets===400,"an unknown module is kept verbatim");
+const kept=JSON.parse(laterBackend.text!);assert(keeper.available&&kept.modules.lighthouse.version===3&&kept.modules.lighthouse.data.beds.length===2&&kept.modules.village.data.nuggets===400,"an unknown module is kept verbatim");
 
 // Export and import of a save file.
 const exported=keeper.exportText(),target=await VillageStore.open(memoryBackend(),()=>now);target.importText(exported);
-assert(target.snapshot.nuggets===400&&JSON.parse(target.exportText()).modules.garden.version===3,"an exported file imports elsewhere");
+assert(target.snapshot.nuggets===400&&JSON.parse(target.exportText()).modules.lighthouse.version===3,"an exported file imports elsewhere");
 for(const bad of ["{oops",JSON.stringify({format:"other"}),newerText]){let refused=false;try{target.importText(bad);}catch{refused=true;}assert(refused&&target.snapshot.nuggets===400,"a damaged or newer file leaves the village unchanged");}
 
 const doc=createVillageDocument(), before=encodeScene(doc);

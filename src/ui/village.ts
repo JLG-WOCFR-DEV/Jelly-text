@@ -3,6 +3,7 @@ import type { VillageStore } from "#save/store.ts";
 import type { SceneDocument } from "../app/types.ts";
 import {ITEMS, itemName} from "#sim/items.ts";
 import {CRITTERS,critter} from "#sim/critters.ts";
+import {plantOf} from "#sim/plants.ts";
 import {MUSEUM_ROOMS,exhibited,type MuseumKind} from "#sim/museum.ts";
 import {DECOR_IDS,type DecorBaseId} from "#sim/catalogue.ts";
 import "./village.css";
@@ -87,7 +88,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
         const image=portrait(p.item)??el("span","village-portrait",itemName(p.item).slice(0,1));
         row.append(image,el("strong",undefined,itemName(p.item)),el("span",undefined,`× ${p.quantity}`));
         if(DECOR_IDS.includes(p.item as DecorBaseId)){const install=createButton("Installer",()=>ports.install?.(p.item as DecorBaseId));install.dataset.testid=`village-install-${p.item}`;row.append(install);}
-        const kind=critter(p.item)?.kind,verb=kind==="fish"||kind==="bug"?"Relâcher":"Jeter",drop=createButton(verb,()=>ports.drop?.(p.item));drop.setAttribute("aria-label",`${verb} : ${itemName(p.item).toLocaleLowerCase("fr")}`);drop.dataset.testid=`village-drop-${i}`;row.append(drop);list.append(row);
+        const kind=critter(p.item)?.kind,verb=kind==="fish"||kind==="bug"?"Relâcher":plantOf(p.item)?"Planter":"Jeter",drop=createButton(verb,()=>ports.drop?.(p.item));drop.setAttribute("aria-label",`${verb} : ${itemName(p.item).toLocaleLowerCase("fr")}`);drop.dataset.testid=`village-drop-${i}`;row.append(drop);list.append(row);
       });
     }
     panel.append(list);
