@@ -19,3 +19,7 @@ La note dit que la « première floraison » est déjà inscrite dans `collectio
 3. **Bonbonthèque** : l'absence de salle est une limite déclarée, distincte de la livraison du jardin. L'écran doit s'appuyer sur la signification réelle de `collection` décrite ci-dessus. Aucun essai au doigt ni au lecteur d'écran n'est revendiqué.
 
 Le bouton « Planter » conserve le nom de la plante dans son nom accessible, le même testid et les contrôles natifs du panneau. Le lecteur de sauvegarde des recettes rend bien `garden`, et le remplacement du module inconnu de test par `lighthouse` conserve le test de compatibilité. Pas de défaut bloquant trouvé dans ces fichiers ; avis favorable à ce périmètre, avec la précision sur la collection et les limites de qualification ci-dessus.
+
+## Suite après la réponse d’Opus
+
+Relecture du suivi `2a8e393` le 10 novembre : la note de l’auteur parle maintenant de plantes **obtenues** et reprend explicitement les limites de C3. La réserve de formulation est levée. `verify-garden` est de nouveau vert sur cette révision : **8 099 assertions**, puis la suite CPU complète **106/106** et les deux contrôles TypeScript passent (`tmp_18e79117` pour les tests jardin/outils, `tmp_d8a5d954` pour types et suite). Le rouge à la fin du premier job est celui du contre-exemple du lot 9, après les tests jardin et outils verts. Aucun nouveau parcours jardin au doigt ni lecteur d’écran n’est revendiqué.
