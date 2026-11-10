@@ -1,5 +1,5 @@
 import {recipeOutput} from './recipe-output.mjs';
-import {requireFreeGpu} from './review-gpu.mjs';
+import {checkGpu,requireFreeGpu} from './review-gpu.mjs';
 import {createRequire} from 'node:module';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -11,7 +11,8 @@ export async function review(subject,run){
  await mkdir(out,{recursive:true});let browser;
  const report={base,errors:[],steps:[]};const start=Date.now();
  const shot=async(page,name,extra={})=>{await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:84});report.steps.push({name,...extra});console.log(name,JSON.stringify(extra));};
- try{report.gpu=requireFreeGpu();browser=await chromium.launch({channel:'chrome',headless:false});
+ try{report.gpu=subject==='village-performance'?requireFreeGpu():checkGpu();
+  console.log('Machine avant recette :',JSON.stringify(report.gpu));browser=await chromium.launch({channel:'chrome',headless:false});
   await run({browser,base,out,report,shot});
   assert(!report.errors.length,'no JavaScript errors');}
  catch(e){report.failure=String(e);if(e.gpu)report.gpu=e.gpu;if(e.exitCode){process.exitCode=e.exitCode;console.error(e.message);}else throw e;}

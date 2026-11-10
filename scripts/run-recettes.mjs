@@ -3,7 +3,7 @@ import {mkdir, writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {recipeOutput} from './recipe-output.mjs';
-import {GPU_BUSY_EXIT,requireFreeGpu} from './review-gpu.mjs';
+import {GPU_BUSY_EXIT,checkGpu,requireFreeGpu} from './review-gpu.mjs';
 
 const sets = {
   salon: ['ergonomie', 'play-first', 'salon-basin', 'chimere', 'duo-chimera', 'video-chimera'],
@@ -28,7 +28,8 @@ async function run(subject, attempt) {
   // Historical recipes append their own query; pass a clean base for those.
   if (subject === 'ergonomie') url.search = '';
   const start = Date.now(), chunks = [];
-  try { requireFreeGpu(); } catch (error) {
+  let gpu;
+  try { gpu=subject==='village-performance'?requireFreeGpu():checkGpu(); } catch (error) {
     await writeFile(join(target, 'recipe.log'), String(error)+'\n');
     return {attempt,code:error.exitCode??1,seconds:0,lastError:String(error),gpu:error.gpu,artifacts:target};
   }
@@ -45,7 +46,7 @@ async function run(subject, attempt) {
   const log = Buffer.concat(chunks).toString();
   await writeFile(join(target, 'recipe.log'), log);
   const lastError = code === 0 ? null : failure ?? log.trim().split('\n').filter(Boolean).slice(-12).join('\n');
-  return {attempt, code, seconds: (Date.now() - start) / 1000, lastError, artifacts: target};
+  return {attempt, code, gpu, seconds: (Date.now() - start) / 1000, lastError, artifacts: target};
 }
 console.log(`Recettes ${set} : ${out}`);
 await save();
@@ -57,7 +58,7 @@ for (const subject of subjects) {
   Object.assign(entry, entry.attempts.at(-1));
   await save();
   console.log(`${subject}: code ${entry.code}, ${entry.seconds}s${entry.lastError ? `\n${entry.lastError}` : ''}`);
-  if(entry.code===GPU_BUSY_EXIT){report.blocked='GPU occupé : ensemble interrompu, recettes suivantes non lancées';break;}
+  if(subject==='village-performance'&&entry.code===GPU_BUSY_EXIT){report.blocked='GPU occupé : ensemble interrompu, recettes suivantes non lancées';break;}
 }
 report.finished = new Date().toISOString();
 await save();

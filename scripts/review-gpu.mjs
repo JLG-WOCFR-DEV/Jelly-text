@@ -1,4 +1,5 @@
 import {execFileSync} from 'node:child_process';
+import {loadavg} from 'node:os';
 
 export const GPU_BUSY_EXIT = 75;
 export const GPU_LIMIT = 30;
@@ -12,16 +13,16 @@ export function parseGpuUsage(output) {
 }
 
 export function checkGpu({platform=process.platform,read=()=>execFileSync('ioreg',['-r','-d','1','-w','0','-c','IOAccelerator'],{encoding:'utf8',timeout:10000})}={}) {
- const checkedAt = new Date().toISOString();
- if (platform !== 'darwin') return {status:'unavailable',checkedAt,reason:'IOAccelerator disponible uniquement sous macOS'};
+ const checkedAt = new Date().toISOString(),load=loadavg();
+ if (platform !== 'darwin') return {status:'unavailable',checkedAt,load,reason:'IOAccelerator disponible uniquement sous macOS'};
  const usage = parseGpuUsage(read());
- return {status:usage.percent>GPU_LIMIT?'busy':'ready',checkedAt,limit:GPU_LIMIT,...usage};
+ return {status:usage.percent>=GPU_LIMIT?'busy':'ready',checkedAt,load,limit:GPU_LIMIT,...usage};
 }
 
 export function requireFreeGpu(options) {
  const gpu = checkGpu(options);
  if (gpu.status === 'busy') {
-  const error = new Error(`GPU occupé (${gpu.percent} %, seuil ${GPU_LIMIT} %). Recette non lancée ; attendre puis relancer. Aucun autre projet n'a été arrêté.`);
+  const error = new Error(`GPU occupé (${gpu.percent} %, seuil ${GPU_LIMIT} %). Cadence non mesurée ; attendre puis relancer. Aucun autre projet n'a été arrêté.`);
   error.exitCode = GPU_BUSY_EXIT;
   error.gpu = gpu;
   throw error;
