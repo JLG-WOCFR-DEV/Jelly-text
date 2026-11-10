@@ -1,7 +1,7 @@
 import {recipeOutput} from './recipe-output.mjs';
 // Real pointer and keyboard check of the play-first controls: arrows embody at once, one touch tool, compact pad.
 import {createRequire} from 'node:module';import {mkdir,writeFile} from 'node:fs/promises';import {join} from 'node:path';
-const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const require=createRequire(import.meta.url),{chromium}=require('playwright-core');
 const base=process.argv[2]??'http://127.0.0.1:5273/',out=process.argv[3]??recipeOutput('play-first');await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:false});const report={base,errors:[],steps:[]};
 const assert=(ok,message)=>{if(!ok)throw new Error(message);};

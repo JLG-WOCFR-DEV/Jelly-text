@@ -1,6 +1,6 @@
 import {recipeOutput} from './recipe-output.mjs';
 import {createRequire} from 'node:module';import {mkdir,writeFile} from 'node:fs/promises';import {join} from 'node:path';
-const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const require=createRequire(import.meta.url),{chromium}=require('playwright-core');
 const out=process.argv[2]??recipeOutput('furniture');await mkdir(out,{recursive:true});const report={errors:[],steps:[]};const browser=await chromium.launch({channel:'chrome',headless:false});
 const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 try{for(const kind of ['seat','table','mobile']){

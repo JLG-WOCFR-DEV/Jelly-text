@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 const require=createRequire(import.meta.url);
-const {chromium}=require(process.env.PLAYWRIGHT_CORE_PATH || '/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const {chromium}=require(process.env.PLAYWRIGHT_CORE_PATH || 'playwright-core');
 const out=path.resolve('artifacts/astra-personnage-2026-09-26');
 const profile=await mkdtemp(path.join(os.tmpdir(),'astra-visibility-'));
 const child=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--remote-debugging-port=0',`--user-data-dir=${profile}`,'--no-first-run','--no-default-browser-check','--window-size=1280,800','about:blank'],{stdio:'ignore'});

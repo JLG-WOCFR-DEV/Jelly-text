@@ -5,7 +5,7 @@ import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {townDocument,loadTownFixture,frameTownCamera,canvasState,walkTownTo} from './town-review-kit.mjs';
 import {TOWN_SCALE as K} from '../src/physics/town-layout.ts';
-const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const require=createRequire(import.meta.url),{chromium}=require('playwright-core');
 const base=process.argv[2]??'http://127.0.0.1:5281/',out=process.argv[3]??recipeOutput('ville');
 const layout=JSON.parse(await readFile(new URL('../assets/town/layout.json',import.meta.url),'utf8'));
 await mkdir(out,{recursive:true});

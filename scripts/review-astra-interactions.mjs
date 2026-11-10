@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT_CORE_PATH || '/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const { chromium } = require(process.env.PLAYWRIGHT_CORE_PATH || 'playwright-core');
 const out = path.resolve('artifacts/astra-personnage-2026-09-26');
 await mkdir(out, { recursive: true });
 const report = { startedAt: new Date().toISOString(), attempts: [], console: [] };

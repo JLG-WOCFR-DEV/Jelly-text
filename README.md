@@ -15,10 +15,10 @@ Deux entrées : le **Studio** à **/** et le **jeu** à **/apps/game/**. Le [pla
 
 ## Lancer et vérifier
 
-Depuis la racine du worktree, utiliser Portly conformément à `AGENTS.md`. Commencer par `portly status` et réutiliser le serveur sain `Jelly Text/dev` (**http://127.0.0.1:5273/** le 28 octobre 2026 ; vérifier le port dans Portly). S’il faut une nouvelle session temporaire :
+Depuis la racine du worktree, utiliser Portly conformément à `AGENTS.md`. Commencer par `portly status` et réutiliser un serveur sain qui sert **ce checkout** : vérifier son chemin et son port dans Portly. Un autre worktree demande son propre serveur et un autre port. Pour un travail durable, créer un projet et un serveur Portly ; pour une recette bornée :
 
 ```sh
-portly temp 'npm run dev -- --port 5286 --strictPort' --name jelly-codex-017 --path "$PWD" --port 5286 --timeout 1440m
+portly temp 'npm run dev -- --port 5286' --name jelly-recette --path "$PWD" --port 5286 --timeout 30m
 ```
 
 Prévisualisation du build compilé sur un autre port ; arrêter cette session après la recette :
@@ -44,14 +44,16 @@ portly wait "$job_id"
 
 Les tests CPU sont listés par groupe dans `scripts/tests.json` et lancés en parallèle par `scripts/run-tests.mjs` (un processus Node par test) : `npm test` pour le groupe principal, `node scripts/run-tests.mjs all --filter village` pour un sous-ensemble, `--serial` pour retrouver l'ordre d'avant. Un nouveau test s'ajoute dans `tests.json`.
 
-La vérification des pixels des atlas demande `python3` avec Pillow ; la cuisson demande Blender. Rejouer les 31 parcours dans Chrome installé visible (ensembles `salon` : 6, `ville` : 4, `village` : 21, ou `tout`) :
+La vérification des pixels des atlas demande `python3` avec Pillow ; la cuisson demande Blender. Les 32 parcours fonctionnels tournent dans Chrome installé visible (ensembles `salon` : 6, `ville` : 4, `village` : 22, ou `tout`). Pour le village :
 
 ```sh
-job_id="$(portly temp 'node scripts/run-recettes.mjs http://127.0.0.1:5273/ --set tout --retry-failed' --path "$PWD" --timeout 120m)"
+job_id="$(portly temp 'node scripts/run-recettes.mjs http://127.0.0.1:5273/ --set village --retry-failed' --path "$PWD" --timeout 30m)"
 portly wait "$job_id"
 ```
 
-Les recettes chargent `playwright-core` depuis `~/.grok/tools/node_modules` (`scripts/review-012-helpers.mjs`), pas depuis les dépendances du projet : après un simple clone, ce chemin est à fournir.
+`npm install` installe `playwright-core`, déclaré dans les dépendances de développement ; les recettes le chargent depuis le projet. Installer aussi [Google Chrome](https://playwright.dev/docs/browsers#google-chrome--microsoft-edge) sur la machine : les recettes utilisent `channel: 'chrome'`, et l'installation npm ne télécharge pas ce navigateur.
+
+`--set village-pages` reprend seulement les quatre parcours à plusieurs pages. La cadence se vérifie séparément avec `--set performance` : cette mesure exige un GPU sous 30 %. Les parcours fonctionnels continuent quand le GPU est occupé et consignent sa charge dans leur rapport.
 
 Les sorties vont par défaut dans un dossier unique sous `/tmp/jelly-recettes/`, avec captures, journaux et `results.json`. Passer `--out <dossier>` pour conserver explicitement une recette. Le [bilan des finitions](docs/verification/finitions-bilan-2026-10-18/README.md) réunit les commits, les mesures et les limites.
 

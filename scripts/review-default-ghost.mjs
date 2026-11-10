@@ -1,6 +1,6 @@
 import {recipeOutput} from './recipe-output.mjs';
 import {createRequire} from 'node:module';import {mkdir,writeFile} from 'node:fs/promises';
-const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const require=createRequire(import.meta.url),{chromium}=require('playwright-core');
 const base=process.argv[2]??'http://127.0.0.1:5273/',phase=process.argv[3]??'local',out=process.argv[4]??recipeOutput('default-ghost');await mkdir(out,{recursive:true});
 const report={base,errors:[]},browser=await chromium.launch({channel:'chrome',headless:false});const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 try{const page=await browser.newPage({viewport:{width:1280,height:900}});page.on('pageerror',error=>report.errors.push(String(error)));

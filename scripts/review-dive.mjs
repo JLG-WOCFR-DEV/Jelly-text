@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-const require = createRequire(import.meta.url), { chromium } = require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const require = createRequire(import.meta.url), { chromium } = require('playwright-core');
 const out = process.argv[3] ?? recipeOutput('dive'); await mkdir(out, { recursive: true });
 const report = { steps: [], errors: [], cycles: [] }, browser = await chromium.launch({ channel: 'chrome', headless: false });
 const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });

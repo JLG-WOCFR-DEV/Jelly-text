@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 const require=createRequire(import.meta.url);
-export const {chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+export const {chromium}=require('playwright-core');
 export const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 export async function review(subject,run){
  const base=process.argv[2]??'http://127.0.0.1:5282/',out=process.argv[3]??recipeOutput(subject);

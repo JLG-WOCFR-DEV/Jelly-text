@@ -4,7 +4,7 @@ import {recipeOutput} from './recipe-output.mjs';
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 const require = createRequire(import.meta.url);
-const { chromium } = require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const { chromium } = require('playwright-core');
 const base = process.argv[2] ?? 'http://127.0.0.1:5273/';
 const out = process.argv[3] ?? recipeOutput('bath');
 await mkdir(out, { recursive: true });

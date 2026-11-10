@@ -3,7 +3,7 @@ import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {recipeOutput} from './recipe-output.mjs';
 import {canvasState} from './town-review-kit.mjs';
-const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const require=createRequire(import.meta.url),{chromium}=require('playwright-core');
 const base=process.argv[2]??'http://127.0.0.1:5285/',out=process.argv[3]??recipeOutput('first-visit');
 const before=process.argv[4]?JSON.parse(await readFile(process.argv[4],'utf8')):null;
 await mkdir(out,{recursive:true});
