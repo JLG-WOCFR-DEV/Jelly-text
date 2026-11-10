@@ -114,20 +114,23 @@ export function createVillageSession(ports:VillageSessionPorts){
   const {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageGarden,villageEvents,villageAmbience}=ports.graphics;
   const {document:doc,live,paused,time,reduced,ui,app}=ports;
   let snapshot:VillageState=store.snapshot;
-  /** Tools wear out: say so when one is nearly spent, and when one breaks (an imported save says nothing). */
+  /** True while a save file replaces the village: what changes then is not something the player did. */
+  let importing=false;
+  /** Tools wear out: say so when one is nearly spent, and when one breaks. An imported save is not a use and says nothing. */
   const toolNews=(before:VillageState,after:VillageState):string=>{
-    if(before.day>after.day||Object.values(after.tools.broken).reduce((n,k)=>n+k,0)-Object.values(before.tools.broken).reduce((n,k)=>n+k,0)>1)return "";
-    for(const {id} of TOOLS){
+    if(importing||before.day!==after.day)return "";
+    for(const {id,durability} of TOOLS){
       const name=itemName(id);
-      if((after.tools.broken[id]??0)>(before.tools.broken[id]??0))return countItem(after,id)?`Crac ! ${name} : hors d’usage. Il t’en reste dans tes poches.`:`Crac ! ${name} : hors d’usage. L’atelier de la halle sait en refabriquer.`;
+      // A break is one more broken tool, one fewer in the pockets, from a tool that was at its last use.
+      if((after.tools.broken[id]??0)===(before.tools.broken[id]??0)+1&&countItem(after,id)===countItem(before,id)-1&&(before.tools.wear[id]??0)===durability-1)return countItem(after,id)?`Crac ! ${name} : hors d’usage. Il t’en reste dans tes poches.`:`Crac ! ${name} : hors d’usage. L’atelier de la halle sait en refabriquer.`;
       const left=toolLeft(after,id);
-      if(left!==toolLeft(before,id)&&(left===5||left===1))return left===1?`${name} : plus qu’un seul usage.`:`${name} : plus que cinq usages.`;
+      if(left===toolLeft(before,id)-1&&countItem(after,id)===countItem(before,id)&&(left===5||left===1))return left===1?`${name} : plus qu’un seul usage.`:`${name} : plus que cinq usages.`;
     }
     return "";
   };
   const stopSnapshot=store.subscribe(()=>{const before=snapshot;snapshot=store.snapshot;const news=toolNews(before,snapshot);
-    // After the action's own announcement, so both are heard.
-    if(news)setTimeout(()=>ui()?.announce(news),1500);});
+    // Queued after the action's own announcement, which follows the change in the same task; the announcer spaces them.
+    if(news)queueMicrotask(()=>ui()?.announce(news));});
   let villageUi:ReturnType<typeof mountVillage>|null=null;
   let villageSuspended=false;
   let pickupStamp="",pickupCache:Pickup[]=[],shellCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0,pickupDay="",cottonStamp="",cottonCache:Pickup[]=[],fruitStamp="",fruitCache:Pickup[]=[],pickupProps="";
@@ -398,7 +401,9 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(!kind&&!ITEMS.some(i=>i.id===item)&&!unassessedFossil(item))return;
     const body=explorer.mascotBody();if(!body||!dryPoint(doc(),body.px,body.pz)){ui()?.announce("Reviens sur la terre ferme pour poser ta trouvaille.");return;}
     const next=takeItem(snapshot.pockets,item);if(!next)return;
-    store.change(s=>{s.pockets=next;});loosePickups.push({id:`drop-${++dropSequence}`,item:item as ItemId,x:body.px,z:body.pz});
+    // The last tool of a kind takes its wear to the ground with it, and finds it again when picked up.
+    const wear=countItem(snapshot,item)===1?snapshot.tools.wear[item]:undefined;
+    store.change(s=>{s.pockets=next;});loosePickups.push({id:`drop-${++dropSequence}`,item:item as ItemId,x:body.px,z:body.pz,...(wear?{wear}:{})});
     ui()?.announce(`Au sol : ${itemName(item)}.`);
   };
   let villageDriver:VillageDriver|null=null,navStamp="",navDocument:Readonly<SceneDocument>|null=null;
@@ -508,7 +513,6 @@ export function createVillageSession(ports:VillageSessionPorts){
    * left behind cannot write its furniture back; the new scene starts its own history, so undo cannot bring the old village back.
    * Throws, with the village unchanged, when the file or the scene refuses; resolves whether the save was written.
    */
-  let importing=false;
   const importVillage=async(text:string):Promise<boolean>=>{
     if(importing)throw new Error("Un import est déjà en cours.");
     if(furnishing)stopFurnishing();

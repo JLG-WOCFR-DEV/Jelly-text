@@ -27,8 +27,8 @@ export function takeItem(pockets: readonly Pocket[], item: string, quantity=1): 
   if(!Number.isInteger(quantity)||quantity<1||pockets.filter(p=>p.item===item).reduce((n,p)=>n+p.quantity,0)<quantity)return null;
   let left=quantity;return pockets.map(p=>{const take=p.item===item?Math.min(p.quantity,left):0;left-=take;return {...p,quantity:p.quantity-take};}).filter(p=>p.quantity>0);
 }
-/** A find on the ground; `y`, its ground's height when that is not the town's (a plateau). */
-export type Pickup = {id: string; item: ItemId; x: number; z: number; y?: number};
+/** A find on the ground; `y`, its ground's height when that is not the town's (a plateau); `wear`, the uses a tool put down had already given. */
+export type Pickup = {id: string; item: ItemId; x: number; z: number; y?: number; wear?: number};
 /** Same scene solids/waters as floor-seating, including footprint clearance. */
 export function dryPoint(doc: Readonly<SceneDocument>, x: number, z: number, radius=.015): boolean {
   const waters=sceneWaters(doc),solids=sceneSolids(doc),base=TOWN.base.top*K;
@@ -57,7 +57,10 @@ export function dailyPickups(day: string, doc: Readonly<SceneDocument>): Pickup[
 export function collect(s: VillageState, pickup: Pickup): boolean {
   if(s.collected.includes(pickup.id))return false;
   const pockets=putItem(s.pockets,pickup.item);if(!pockets)return false;
-  s.pockets=pockets;s.collected.push(pickup.id);if(!unassessedFossil(pickup.item))s.collection[pickup.item]??=s.day;return true;
+  s.pockets=pockets;s.collected.push(pickup.id);if(!unassessedFossil(pickup.item))s.collection[pickup.item]??=s.day;
+  // A worn tool picked up again is still worn; beside a tool already in use, the more worn of the two is the one in use.
+  if(pickup.wear)s.tools.wear[pickup.item]=Math.max(s.tools.wear[pickup.item]??0,pickup.wear);
+  return true;
 }
 /** Daily tree flags reconstruct fallen cotton without storing any scene position. */
 export function fallenCotton(day:string,doc:Readonly<SceneDocument>,daily:Readonly<Record<string,number>>):Pickup[]{

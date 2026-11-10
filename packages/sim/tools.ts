@@ -1,6 +1,7 @@
 // Plan 019, phase 3, lot 9: tools wear out. Each use that brings something in counts against the tool held
 // (`durability` in `items.json`); at its last use the tool breaks and leaves the pockets, after doing its job.
 // The save keeps the wear of the tool in use, one count per kind of tool, and how many of each have broken.
+// A tool put on the ground carries its wear on its pickup (`Pickup.wear`) and finds it again when picked up.
 import {ITEMS,countItem,takeItem} from "./items.ts";
 import type {VillageState} from "./store.ts";
 
@@ -15,6 +16,15 @@ export function validateTools(raw:unknown):ToolsState{
   // A tool in use has at least one use left: at its last one it breaks and its count starts again.
   if(!t||typeof t!=="object"||t.version!==1||!counts(t.wear,id=>durability(id)-1)||!counts(t.broken,()=>999999))throw Error("Usure des outils invalide.");
   return structuredClone({version:1,wear:t.wear,broken:t.broken});
+}
+/**
+ * Wear belongs to the tool in use. When the last tool of a kind has left the pockets without breaking (put down,
+ * offered), its wear leaves with it: a tool made or bought afterwards is new. The village's validation applies this
+ * after every change, whatever took the tool away.
+ */
+export function settleTools(tools:ToolsState,pockets:readonly {item:string}[]):ToolsState{
+  for(const tool of Object.keys(tools.wear))if(!pockets.some(p=>p.item===tool))delete tools.wear[tool];
+  return tools;
 }
 /** Uses left in the tool in use, or 0 when none is in the pockets. */
 export const toolLeft=(s:Pick<VillageState,"pockets"|"tools">,tool:string):number=>countItem(s,tool)?durability(tool)-(s.tools.wear[tool]??0):0;
