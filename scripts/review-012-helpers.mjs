@@ -1,4 +1,5 @@
 import {recipeOutput} from './recipe-output.mjs';
+import {requireFreeGpu} from './review-gpu.mjs';
 import {createRequire} from 'node:module';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -7,15 +8,14 @@ export const {chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/
 export const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 export async function review(subject,run){
  const base=process.argv[2]??'http://127.0.0.1:5282/',out=process.argv[3]??recipeOutput(subject);
- await mkdir(out,{recursive:true});const browser=await chromium.launch({channel:'chrome',headless:false});
+ await mkdir(out,{recursive:true});let browser;
  const report={base,errors:[],steps:[]};const start=Date.now();
  const shot=async(page,name,extra={})=>{await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:84});report.steps.push({name,...extra});console.log(name,JSON.stringify(extra));};
- try{await run({browser,base,out,report,shot});
-  const page=browser.contexts().flatMap(c=>c.pages()).find(p=>!p.isClosed());
-  if(page) report.cadence=await page.evaluate(()=>new Promise(resolve=>{const samples=[];let finished=false;let last=performance.now();const start=last;setTimeout(()=>{if(!finished){finished=true;resolve({frames:samples.length,seconds:(performance.now()-start)/1000,timedOut:true});}},5000);function tick(now){samples.push(now-last);last=now;if(now-start<2000)requestAnimationFrame(tick);else{if(finished)return;finished=true;samples.sort((a,b)=>a-b);resolve({frames:samples.length,seconds:(now-start)/1000,fps:samples.length/((now-start)/1000),p50ms:samples[Math.floor(samples.length*.5)],p95ms:samples[Math.floor(samples.length*.95)]});}}requestAnimationFrame(tick);}));
+ try{report.gpu=requireFreeGpu();browser=await chromium.launch({channel:'chrome',headless:false});
+  await run({browser,base,out,report,shot});
   assert(!report.errors.length,'no JavaScript errors');}
- catch(e){report.failure=String(e);throw e;}
- finally{report.elapsedSeconds=(Date.now()-start)/1000;await writeFile(join(out,'review.json'),JSON.stringify(report,null,2));await browser.close();}
+ catch(e){report.failure=String(e);if(e.gpu)report.gpu=e.gpu;if(e.exitCode){process.exitCode=e.exitCode;console.error(e.message);}else throw e;}
+ finally{report.elapsedSeconds=(Date.now()-start)/1000;await writeFile(join(out,'review.json'),JSON.stringify(report,null,2));await browser?.close();}
 }
 export const state=page=>page.locator('canvas[data-engine]').evaluate(c=>({...c.dataset}));
 export async function ready(page){
