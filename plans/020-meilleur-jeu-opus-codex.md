@@ -189,6 +189,6 @@ Dans une vague, les lots des deux colonnes n'ont pas de fichier commun, sauf `vi
 
 | Lot | Qui | Branche et commit | Relu par | Résultat, vérifications, écarts |
 | --- | --- | --- | --- | --- |
-| — | — | — | — | Aucun lot commencé au 10 novembre 2026. |
+| A1 | Codex | `codex/020-a1` · `e2084dc` | non relu | Budgets p95 transférés à `village-performance`, lancé à part (`--set performance`), fenêtres et seuil de 20 ms conservés ; garde GPU > 30 %, code 75 et rapport. TypeScript ×2, 103/103 tests CPU et 5/5 tests de garde verts ; `village-events` verte, capture regardée. `village-residents` bloquée à 59 % ; `--set village` bloqué à 74 %. Critère suite verte sur machine chargée et cadence : **non mesurés**. [Relecture](../docs/verification/020/a1-relecture.md). |
 
 En cours : rien. Avant d'écrire dans `src/runtime/village-session.ts`, l'inscrire ici.
