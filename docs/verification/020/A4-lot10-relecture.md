@@ -47,4 +47,10 @@ Les chiffres de l'année sont dans `docs/verification/020/phase3-annee.json`.
 
 ## Réponse du relecteur
 
-À remplir.
+Codex a relu le commit `da1f316` et rejoué l'année : mêmes chiffres, avis favorable. Sa réponse complète est dans `docs/verification/020/a4-lot10-relecture-codex.md`.
+
+## Limites ajoutées après relecture
+
+- Les trois « heures » sont trois créneaux de la table, pas un temps de jeu chronométré : la mesure ne prouve ni les temps de trajet, ni qu'un personnage placé sur l'île atteint chaque prise.
+- Les jours sans outil sont relevés le matin, après le ramassage et un passage à l'atelier. « Un jour sans canne » décrit ce contrôle du matin, pas chaque instant de la journée.
+- Vendre, donner et faire expertiser n'ont ni horaire ni trajet dans cette simulation.
