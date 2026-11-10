@@ -3,7 +3,7 @@ import {recipeOutput} from './recipe-output.mjs';
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 const require = createRequire(import.meta.url);
-const { chromium } = require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const { chromium } = require('playwright-core');
 const out=process.argv[3]??recipeOutput('climb-interruption'); await mkdir(out,{recursive:true});
 const browser = await chromium.launch({ channel: 'chrome', headless: false });
 const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });

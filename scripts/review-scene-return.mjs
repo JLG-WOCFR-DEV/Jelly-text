@@ -3,7 +3,7 @@ import {recipeOutput} from './recipe-output.mjs';
 import {createRequire} from 'node:module';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const require=createRequire(import.meta.url),{chromium}=require('playwright-core');
 const base=process.argv[2]??'https://jelly-text-playground.jewoc.chatgpt.site/';
 const out=process.argv[3]??recipeOutput('scene-return');await mkdir(out,{recursive:true});
 const report={base,errors:[],steps:[],navigations:0};

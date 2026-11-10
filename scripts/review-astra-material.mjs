@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 const require = createRequire(import.meta.url);
-const { chromium } = require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const { chromium } = require('playwright-core');
 const out = new URL('../artifacts/astra-personnage-2026-09-26/', import.meta.url).pathname;
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: false });

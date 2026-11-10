@@ -1,6 +1,6 @@
 import {recipeOutput} from './recipe-output.mjs';
 import {createRequire} from 'node:module';import {mkdir,writeFile} from 'node:fs/promises';
-const require=createRequire(import.meta.url),{chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const require=createRequire(import.meta.url),{chromium}=require('playwright-core');
 const phase=process.argv[2]??'after',base=process.argv[3]??'http://127.0.0.1:5273/';
 const out=process.argv[4]??recipeOutput('menu-portraits');await mkdir(out,{recursive:true});
 const report={phase,base,errors:[]},browser=await chromium.launch({channel:'chrome',headless:false});

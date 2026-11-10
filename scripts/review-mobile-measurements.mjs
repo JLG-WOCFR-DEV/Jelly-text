@@ -5,7 +5,7 @@ import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {canvasState} from './town-review-kit.mjs';
 const require=createRequire(import.meta.url);
-const {chromium}=require('/Users/legoussejerome/.grok/tools/node_modules/playwright-core');
+const {chromium}=require('playwright-core');
 const base=process.argv[2]??'https://127.0.0.1:5274/';
 const out=process.argv[3]??recipeOutput('mobile-measurements');
 const options=process.argv.slice(4),option=(key,fallback)=>options.includes(key)?options[options.indexOf(key)+1]:fallback;
