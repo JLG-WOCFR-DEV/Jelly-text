@@ -1,0 +1,96 @@
+{
+    "total": 91,
+    "unfound": [],
+    "nuggets": 1122657,
+    "broken": {
+        "net": 182,
+        "rod": 182,
+        "shovel": 104
+    },
+    "catches": {
+        "fish": 4986,
+        "bug": 5475,
+        "fossil": 1404,
+        "junk": 474
+    },
+    "strikes": 8632,
+    "rockPay": 38360,
+    "crafted": {
+        "net": 183,
+        "rod": 183,
+        "shovel": 105
+    },
+    "sold": 1084297,
+    "pickups": 5840,
+    "without": {
+        "rod": 1,
+        "net": 0,
+        "shovel": 1
+    },
+    "longestWithout": {
+        "rod": 1,
+        "net": 0,
+        "shovel": 1
+    },
+    "complete": {
+        "fossil": "2026-02-24",
+        "bug": "2026-09-01",
+        "fish": "2026-09-02"
+    },
+    "full": "2026-09-02",
+    "firstTools": "2026-01-02",
+    "byMonth": [
+        {
+            "month": 1,
+            "exhibited": 5
+        },
+        {
+            "month": 2,
+            "exhibited": 41
+        },
+        {
+            "month": 3,
+            "exhibited": 53
+        },
+        {
+            "month": 4,
+            "exhibited": 60
+        },
+        {
+            "month": 5,
+            "exhibited": 65
+        },
+        {
+            "month": 6,
+            "exhibited": 74
+        },
+        {
+            "month": 7,
+            "exhibited": 82
+        },
+        {
+            "month": 8,
+            "exhibited": 86
+        },
+        {
+            "month": 9,
+            "exhibited": 90
+        },
+        {
+            "month": 10,
+            "exhibited": 91
+        },
+        {
+            "month": 11,
+            "exhibited": 91
+        },
+        {
+            "month": 12,
+            "exhibited": 91
+        },
+        {
+            "month": 12,
+            "exhibited": 91
+        }
+    ]
+}
