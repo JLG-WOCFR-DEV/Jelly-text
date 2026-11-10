@@ -1,0 +1,194 @@
+# 020 — Un meilleur jeu, plus près d'Animal Crossing : plan d'exécution pour Opus et Codex
+
+10 novembre 2026. Demande du propriétaire : « écris un plan d'amélioration qu'Opus et Codex exécuteront pour en faire un meilleur jeu, plus proche d'Animal Crossing ».
+
+État lu : branche `claude/019-collecte` à `be515ec` (Three r188 en développement, phase 3 du plan 019 livrée jusqu'au lot 7). Le constat vient de captures du jeu sur `/apps/game/` et des recettes du 9 novembre, pas d'une nouvelle mesure de performance.
+
+Ce plan ne remplace pas le [plan 019](019-bonbon-crossing-architecture.md). Le 019 fixe l'architecture et la liste des systèmes. Le 020 dit **dans quel ordre** les livrer pour que le joueur sente la différence, **qui** fait quoi entre Opus et Codex, et **comment** ils travaillent sans se gêner.
+
+## En bref
+
+1. **Les systèmes avancent plus vite que le ressenti.** On peut pêcher 34 poissons, donner au musée et secouer des arbres, mais l'écran ne ressemble pas encore à un jeu : caméra masquée par les toits, panneaux en listes, dialogue en fenêtre, joueur sans outil en main, aucun premier jour.
+2. **L'ordre change : le regard et les mains d'abord.** Caméra, sol de l'île, poches, dialogue et outil en main passent avant la maison et les voisins. Chaque système déjà livré en profite aussitôt.
+3. **Deux agents, deux zones.** Opus prend le rendu, la caméra, la simulation et la sauvegarde. Codex prend l'interface, le contenu, les dialogues et les recettes. Chacun relit le lot de l'autre avant le commit.
+4. **Un préalable court : des recettes fiables.** Six recettes du village sont rouges dès que le GPU de la machine est partagé. Tant que c'est vrai, aucun des deux agents ne peut prouver qu'un lot est bon.
+5. **On reprend les conventions du genre, pas le jeu de Nintendo.** Ni personnages, ni noms, ni musiques, ni interface copiés. La signature reste la gelée, les lettres et la confiserie.
+
+## 1. Constat : ce que le joueur voit aujourd'hui
+
+| # | Ce qu'on voit | Dans un jeu du genre | Preuve |
+| --- | --- | --- | --- |
+| 1 | La caméra du jeu est basse et proche. Un arbre ou un toit cache entièrement le joueur. | Vue plongeante stable ; ce qui masque le joueur s'efface. | Recette `game`, capture `02-poches-en-jeu` : le joueur est derrière une canopée. |
+| 2 | L'île hors de la ville est un aplat beige. La mer est floue, sans écume ni horizon. Les arbres ne semblent pas toucher le sol. | Herbe à motifs qui change avec la saison, rivage vivant, ombres de contact. | Recette `island`, capture `02-plage`. |
+| 3 | Les poches sont une liste : un bouton « Fermer » en tête, une lettre à la place de l'image, « Jeter ». | Grille d'objets illustrés, action au choix sur l'objet. | Capture `02-poches-en-jeu`. |
+| 4 | Parler ouvre une fenêtre avec des boutons. Le texte arrive d'un coup, sans voix. | Bulle au-dessus du voisin, texte qui s'écrit, voix babillée, choix sous la bulle. | Recette `village-dialogue`, capture `02-demande`. |
+| 5 | Le joueur est un fantôme bleu. Il n'a rien en main : la canne, le filet et la pelle sont des objets des poches. | Avatar choisi ; l'outil tenu décide de l'action. | Toutes les captures. |
+| 6 | Le jeu commence au milieu de la place, sans titre, sans nom, sans but. | Un premier jour guidé, puis des objectifs quotidiens. | Capture `01-jeu-au-lancement`. |
+| 7 | Dix habitants ont cinq répliques chacun (`villagers.json`). | Des dizaines de répliques par caractère, des souvenirs. | Compte du 10 novembre. |
+| 8 | Pas de musique ; une ambiance de synthèse. | Une musique par heure, des sons de pas par sol. | `src/services/village-ambience.ts`. |
+| 9 | Aucun intérieur : ni maison, ni salles de musée. | La maison est le cœur du jeu. | Plan 019, phase 4 non commencée. |
+
+Ce qui est déjà solide et ne doit pas régresser : la matière gelée, la logique pure et testée de `packages/sim`, la sauvegarde par modules, l'accessibilité au clavier, les dix habitants dehors sous 20 ms de p95 sur le Mac de référence (17,7 ms à l'audit du 28 octobre).
+
+## 2. Règles d'exécution, pour les deux agents
+
+Ces règles complètent `AGENTS.md`. Elles valent pour chaque session, Opus ou Codex.
+
+1. **Commencer par lire** `AGENTS.md`, la section [État](#état) de ce plan, puis `git log --oneline -10` et `git status`. Un travail non commité d'une autre session ne se touche pas : on demande au propriétaire.
+2. **Un lot, une branche, un commit.** Branche `opus/020-<lot>` ou `codex/020-<lot>`, partie de `claude/019-collecte`, qui sert de branche d'intégration tant qu'elle n'est pas fusionnée dans `codex/grok-g10-a11y`. Un commit pour le lot, puis un commit qui remplit sa ligne dans [État](#état). Message en français. Ne jamais pousser ni fusionner sans demande du propriétaire.
+3. **Ne modifier que sa zone** (section 3). Un lot qui doit toucher la zone de l'autre le dit dans sa ligne d'état et attend sa relecture.
+4. **Prouver avant de commiter.** Dans cet ordre :
+   - `npx tsc --noEmit -p .` et `npx tsc --noEmit -p packages` ;
+   - `npm test` par Portly (`job_id="$(portly temp 'npm test' --path "$PWD" --timeout 30m)"` puis `portly wait "$job_id"`) ;
+   - la recette du lot, puis `node scripts/run-recettes.mjs http://127.0.0.1:5273/ --set village --out <dossier>` ;
+   - regarder les captures, pas seulement les codes de sortie.
+5. **Vérifier la machine avant une recette.** Si `ioreg -r -d 1 -w 0 -c IOAccelerator` montre un GPU au-dessus de 30 % sans recette en cours, attendre ou le signaler. Ne pas arrêter les travaux des autres projets. Ne pas modifier le code servi pendant qu'une recette tourne.
+6. **Relecture croisée.** Avant le commit, l'auteur écrit dans `docs/verification/020/<lot>-relecture.md` ce qu'il a changé et ce qu'il a vérifié. L'autre agent relit, répond dans le même fichier, et l'auteur corrige. Sans relecteur disponible, le lot est commité avec la mention « non relu » dans sa ligne d'état.
+7. **Dire ce qui est vrai.** Une recette rouge reste rouge dans la ligne d'état, avec sa cause si elle est connue. Un critère de sortie non mesuré est écrit « non mesuré ». On n'affaiblit pas une assertion pour passer au vert.
+8. **S'arrêter et demander** quand un lot exige une décision de la section 6, quand il casse une sauvegarde existante, ou quand il dépasse sa zone de plus d'un fichier.
+
+Le 1er novembre, une session Codex lancée avec un brief rangé hors du dépôt n'a rien livré et n'a laissé aucune trace. D'où les règles 1 et 2 : le brief est ce fichier, et l'état s'écrit dans le dépôt.
+
+## 3. Qui fait quoi
+
+| | Opus | Codex |
+| --- | --- | --- |
+| **Zone** | `src/graphics/`, `src/physics/`, `src/engines/`, `src/sdf/`, `src/runtime.ts`, `src/runtime/` (sauf `village-session.ts`, partagé), `packages/sim/`, `packages/world/`, `packages/save/` | `src/ui/`, `apps/game/`, `packages/content/` (JSON et schémas), `scripts/review-*.mjs`, `scripts/village-review-kit.mjs`, `scripts/run-recettes.mjs`, `docs/` |
+| **Nature du travail** | Caméra, rendu, lumière, terrain, gestionnaire de lieux, règles de jeu pures, sauvegarde, performance | Interface de jeu, textes et dialogues, tables de contenu, icônes, recettes Chrome, accessibilité, relecture |
+| **Tests** | `scripts/verify-*.ts` de ses règles | Recettes Chrome de chaque lot, y compris ceux d'Opus |
+
+`src/runtime/village-session.ts` branche les règles sur l'interface : les deux y touchent. Celui qui ouvre un lot l'annonce dans [État](#état) avant d'y écrire, et un seul lot à la fois le modifie.
+
+Quand un lot a besoin des deux (une règle et son écran), Opus livre d'abord la règle pure et son test, Codex branche ensuite l'écran et la recette.
+
+## 4. Les chantiers
+
+Chaque lot a un critère de sortie vérifiable. « Qui » désigne l'auteur ; l'autre relit.
+
+### A. Des fondations fiables · court, avant tout le reste
+
+| Lot | Qui | Quoi | Sortie |
+| --- | --- | --- | --- |
+| A1 | Codex | **Recettes séparées de la mesure.** Sortir les budgets de temps par image de `village-events` et `village-residents` vers `village-performance`, qui devient le seul juge de la cadence et se lance à part. Chaque recette commence par un contrôle du GPU et s'arrête avec un message clair s'il est occupé. | `--set village` passe au vert sur une machine chargée, hors `village-performance`. |
+| A2 | Codex | **Recettes à plusieurs pages.** `village-tabs`, `village-frost`, `village-furnishing` et `village-herbarium` n'atteignent pas `#status[hidden]` au deuxième chargement quand le GPU est partagé. Trouver la cause et la corriger, dans la recette ou dans le chargement. | Les quatre passent trois fois de suite, GPU libre puis GPU partagé. |
+| A3 | Codex | **Playwright déclaré.** `scripts/review-012-helpers.mjs` charge Playwright depuis un dossier personnel. Le déclarer en dépendance de développement. | Un clone neuf lance `review-game` après `npm install`. |
+| A4 | Opus | **Finir la phase 3 du 019** : lot 8 jardin (module `garden`), lot 9 usure des outils, lot 10 mesure de sortie (une année simulée remplit le musée). | Les critères du plan 019, lots 8 à 10. |
+| A5 | Opus | **Le jeu ne monte plus l'éditeur.** `apps/game` démarre sans construire la barre du Studio ni ses panneaux, au lieu de les cacher. | Aucun nœud du Studio dans la page du jeu ; le chunk `runtime` du jeu maigrit ; recettes `game` et `village` vertes. |
+| A6 | Opus | **Simulation à pas fixe**, découplée du rendu (reste de la phase 1 du 019). | Une image longue de 200 ms ne change ni la position d'un habitant ni l'heure d'une prise ; test CPU à l'appui. |
+
+### B. Le regard : caméra et île · Opus
+
+| Lot | Quoi | Sortie |
+| --- | --- | --- |
+| B1 | **Caméra de jeu.** Plongée stable, tournée vers le nord comme aujourd'hui, hauteur et distance réglées pour voir six à huit tuiles devant lui. Tout ce qui se trouve entre la caméra et le joueur (canopée, toit, lampadaire) devient translucide. | Sur un tour de la ville et un tour de l'île scriptés, le joueur est visible sur 100 % des images échantillonnées. |
+| B2 | **Courbure du monde** en shader de sommets, l'horizon tombe doucement (prévue au 019, phase 2). | Capture avant et après ; aucun objet ne flotte ni ne s'enfonce de plus de 5 mm à 3 m. |
+| B3 | **Sol de l'île.** Herbe à motifs par saison, sable texturé, écume animée au rivage, falaises de nougat lisibles, chemins de terre entre la ville et les plages. | Les quatre saisons se distinguent sur une capture de prairie ; le rivage bouge. |
+| B4 | **Ancrage.** Ombre de contact sous les arbres, les rochers, les meubles et les habitants de l'île ; raccord de lumière entre la ville cuite et l'île, de jour comme de nuit. | Capture de la limite ville-île à 10 h et à 23 h sans marche de luminosité visible. |
+| B5 | **Ciel et météo.** Ciel par heure et par saison, pluie de vermicelles et neige de sucre visibles sur toute l'île, pas seulement en ville. | Quatre captures (aube, midi, crépuscule, nuit) et une sous la pluie. |
+
+Budget à tenir sur tout le chantier : la mesure de `village-performance`, GPU libre, ne recule pas.
+
+### C. Les mains : interface de jeu · Codex, avec Opus pour les gestes
+
+| Lot | Qui | Quoi | Sortie |
+| --- | --- | --- | --- |
+| C1 | Codex | **Icônes.** Une image par objet et par créature, rendue par script depuis la scène (les 35 objets, les 99 créatures), rangée dans `src/assets/`. | Aucune lettre à la place d'une image dans les poches ni dans la Bonbonthèque. |
+| C2 | Codex | **Poches en grille.** Vingt cases illustrées ; choisir un objet propose ses actions (tenir, poser, offrir, installer). Clavier, manette et doigt. | Recette au clavier et au doigt à 320 px de large ; lecteur d'écran : chaque case annonce nom et quantité. |
+| C3 | Opus puis Codex | **Outil en main.** Opus : l'outil tenu est un état sauvegardé, l'action dépend de lui, la gelée le porte et joue un geste (lancer, coup de filet, coup de pelle). Codex : roue d'outils et invite d'action. | On ne pêche plus avec le filet en main ; les recettes `village-activities` et `village-orchard` suivent. |
+| C4 | Codex | **Bulle de dialogue.** Bulle ancrée au voisin, texte qui s'écrit, choix sous la bulle, passage rapide à l'appui. Le panneau reste pour les boutiques. | Recette `village-dialogue` ; « Mouvement réduit » affiche le texte d'un coup. |
+| C5 | Opus | **Voix babillée.** `src/jelly-sound.ts` donne à chaque caractère un timbre ; la bulle le déclenche syllabe par syllabe. | Dix timbres distincts ; muet quand l'ambiance est à zéro. |
+| C6 | Codex | **Carte de prise.** À chaque première capture : le nom, une phrase, l'image, et « nouveau ! » pour la Bonbonthèque. | Recette `village-activities` : la carte paraît pour un poisson, un insecte et un fossile expertisé. |
+| C7 | Codex | **Sucrophone.** Un seul menu pour la carte de l'île, la Bonbonthèque, le carnet, le courrier, les recettes connues et les réglages. Le bandeau du haut ne garde que la date, l'heure et les pépites. | Tout ce qui était dans le bandeau reste atteignable en deux gestes. |
+
+### D. Le premier jour et l'envie de revenir
+
+| Lot | Qui | Quoi | Sortie |
+| --- | --- | --- | --- |
+| D1 | Codex | **Arrivée.** Écran titre, nom du joueur et de l'île, choix de la forme et du parfum de sa gelée. Le nom devient des lettres en gelée sur la plaque de la place. | Une sauvegarde neuve passe par l'arrivée ; une ancienne ne la revoit pas. |
+| D2 | Opus puis Codex | **Premier jour guidé.** Opus : module `journey` (étapes, conditions lues dans la sauvegarde). Codex : les textes et les invites. Cinq étapes : ramasser, vendre, recevoir la canne, pêcher, donner à Pistache. | Un parcours scripté finit le premier jour en moins de dix minutes, au clavier et au doigt. |
+| D3 | Opus puis Codex | **Gommettes.** Cinq petits objectifs tirés chaque jour, des jalons à vie, une boutique de récompenses. | Une année simulée distribue des objectifs toujours faisables ce jour-là. |
+| D4 | Opus puis Codex | **Déblocages.** Le musée ouvre après cinq dons, la boutique grandit avec les achats, un pont et une rampe se financent en pépites. | Année simulée : chaque déblocage est atteint, dans l'ordre prévu. |
+| D5 | Codex | **Note de l'île**, donnée par un habitant, avec un conseil concret tiré de l'état réel de l'île. | Aucun conseil ne cite un fait absent de la sauvegarde. |
+
+### E. Chez soi · plan 019, phase 4
+
+| Lot | Qui | Quoi | Sortie |
+| --- | --- | --- | --- |
+| E1 | Opus | **Gestionnaire de lieux** : entrer par une porte, fondu, scène d'intérieur séparée, retour au même endroit. | Entrer et sortir cent fois sans fuite GPU (`verify-gpu-lifecycle` étendu) ni à-coup de compilation. |
+| E2 | Opus puis Codex | **Maison du joueur** en boîte à biscuits : une pièce, murs et sol au choix, meubles posés sur une grille, rangement. Module de sauvegarde `home`. | La maison survit au rechargement, à l'export et à l'import. |
+| E3 | Opus puis Codex | **Agrandissements** payés en pépites, sans intérêt ni échéance. | Trois tailles ; les meubles gardent leur place. |
+| E4 | Opus | **Salles du musée** : les dons exposés dans des bocaux de gelée transmissive (limite du lot 6). | Chaque espèce donnée est visible dans sa salle. |
+| E5 | Codex | **Maisons des habitants** visitables, meublées selon leur caractère. | Dix intérieurs décrits en données. |
+
+### F. Des voisins qui vivent · plan 019, phase 5
+
+| Lot | Qui | Quoi | Sortie |
+| --- | --- | --- | --- |
+| F1 | Codex | **Répliques.** De 5 à 80 par habitant, par caractère, heure, saison, météo et amitié. | 800 répliques validées par schéma ; aucune ne cite un fait absent de la sauvegarde. |
+| F2 | Opus puis Codex | **Souvenirs** (017, N01) et **cadeaux signés** (N05). | Un voisin reparle d'un don fait trois jours plus tôt. |
+| F3 | Opus puis Codex | **Conversations entre voisins** (N04) : deux habitants se parlent, on peut écouter. | Recette : une conversation observée, de jour. |
+| F4 | Opus puis Codex | **Visiteurs de la semaine** : marchand de passage (N14), cours des fèves de cacao le dimanche, concours de pêche (N15). | Une semaine simulée voit passer chaque visiteur. |
+| F5 | Opus puis Codex | **Arrivées, départs, anniversaires.** | Année simulée : la population reste à dix, personne ne part sans prévenir. |
+
+### G. Façonner l'île
+
+| Lot | Qui | Quoi | Sortie |
+| --- | --- | --- | --- |
+| G1 | Opus | **Chemins** posés tuile par tuile. | Un chemin survit au rechargement ; les habitants le préfèrent. |
+| G2 | Opus | **Ponts et rampes** construits contre des pépites ; les habitants montent sur les plateaux. | La navigation des habitants atteint chaque plateau relié. |
+| G3 | Opus | **Planter et abattre** : un fruit planté devient un arbre en quelques jours. | Année simulée : un verger planté donne des fruits. |
+| G4 | Opus | **Terraformation** des berges et des falaises, après licence. | Seuls les chunks touchés sont reconstruits. |
+
+### H. Le son · Opus
+
+| Lot | Quoi | Sortie |
+| --- | --- | --- |
+| H1 | **Musique par heure**, composée pour le projet ou synthétisée : vingt-quatre ambiances courtes, variantes sous la pluie. | Changement d'heure sans coupure ; volume réglable ; muet respecté. |
+| H2 | **Sons du monde** : pas selon le sol, eau, outils, jingle de prise. | Chaque action de la section C a son son. |
+
+### I. Visites et plateformes · plan 019, phases 7 et 8
+
+À détailler quand D et E sont livrés : application installable, mesure sur iPhone réel, cartes postales visitables.
+
+## 5. Ordre et parallélisme
+
+| Vague | Opus | Codex | But |
+| --- | --- | --- | --- |
+| 1 | A4, A5, A6 | A1, A2, A3 | Des preuves fiables et une base propre |
+| 2 | B1, B2, puis C3 (règle) et C5 | C1, C2, C4, puis C3 (roue) | Le jeu se regarde et se manipule comme un jeu |
+| 3 | B3, B4, B5 | C6, C7, D1 | L'île est belle, le menu est rangé, on arrive quelque part |
+| 4 | D2, D3, D4 (règles), E1 | D2, D3, D4 (écrans), D5, F1 | Un premier jour, des buts, des voisins bavards |
+| 5 | E2, E3, E4, H1, H2 | E2, E3 (écrans), E5 | Chez soi |
+| 6 | F2 à F5 (règles), G1 à G4 | F2 à F5 (écrans) | Des voisins qui vivent, une île qu'on façonne |
+
+Dans une vague, les lots des deux colonnes n'ont pas de fichier commun, sauf `village-session.ts` (règle de la section 3). Une vague est finie quand tous ses lots ont leur ligne d'état et que `--set village` est vert.
+
+**Jalon de démonstration après la vague 3.** Un joueur neuf arrive, se nomme, se promène sur une île lisible, pêche avec la canne en main, lit la carte de sa prise et parle à un voisin dans une bulle. C'est le moment de montrer le jeu au propriétaire avant d'engager les vagues suivantes.
+
+## 6. Décisions qui reviennent au propriétaire
+
+| Décision | Recommandation | Bloque |
+| --- | --- | --- |
+| Le jeu s'ouvre-t-il à la racine `/`, le Studio passant sur `/apps/studio/` ? | Oui, après A5. | D1 |
+| Nom du jeu et de l'île par défaut. | « Bonbon Crossing » reste un nom de travail ; choisir un nom propre avant D1. | D1 |
+| Musique : composée ou synthétisée ? | Synthétisée, dans l'esprit de `jelly-sound.ts` : pas de fichier, pas de droits. | H1 |
+| Avatar : jusqu'où personnaliser ? Le plan 004 exclut les accessoires du visage. | Forme, parfum et nappage seulement. | D1 |
+| Les six recettes rouges : accepte-t-on de livrer A4 avant A1 et A2 ? | Non : A1 et A2 d'abord. | Vague 1 |
+
+## 7. Comment on saura que c'est mieux
+
+- **Test des dix minutes** (après D2) : une personne qui n'a jamais vu le jeu finit le premier jour sans aide. À faire par le propriétaire avec un vrai joueur ; un parcours scripté n'en tient pas lieu.
+- **Test du lendemain** (après D3) : au deuxième lancement, le joueur trouve en moins d'une minute quelque chose de nouveau à faire.
+- **Lisibilité** (après B1) : le joueur visible sur toutes les images des deux tours scriptés.
+- **Cadence** : `scripts/measure-render.mjs` et `village-performance`, GPU libre, avant et après chaque lot du chantier B.
+- **Contenu** : 800 répliques, 99 créatures illustrées, une année simulée sans objectif infaisable ni espèce introuvable.
+
+## État
+
+À remplir par l'agent qui livre, une ligne par lot. Recopier le critère de sortie tel qu'il a été vérifié, sans l'embellir.
+
+| Lot | Qui | Branche et commit | Relu par | Résultat, vérifications, écarts |
+| --- | --- | --- | --- | --- |
+| — | — | — | — | Aucun lot commencé au 10 novembre 2026. |
+
+En cours : rien. Avant d'écrire dans `src/runtime/village-session.ts`, l'inscrire ici.

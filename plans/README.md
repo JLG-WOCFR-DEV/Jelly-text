@@ -1,5 +1,7 @@
 # Plans Jelly Text
 
+**Plan d'exécution, 10 novembre 2026.** Le [plan 020](020-meilleur-jeu-opus-codex.md) ordonne la suite du 019 pour que le joueur sente la différence : caméra, île, poches, dialogue et outil en main d'abord, puis premier jour, maison et voisins. Il répartit les lots entre Opus et Codex, fixe leurs règles de travail et tient l'état des lots.
+
 **Bonbon Crossing, 24 octobre 2026.** Le [plan 019](019-bonbon-crossing-architecture.md) fait le bilan du village face à Animal Crossing, propose l'architecture cible (jeu séparé de l'éditeur, simulation pure, contenu en données, île en tuiles, gelée à niveaux de détail) et un plan en huit phases. Décision : pas de passage à l'Unreal Engine, avec un critère de réexamen.
 
 **Village bonbon, 23 octobre 2026.** Direction choisie par le propriétaire : **découverte, saisons et rituels quotidiens**. Le [plan 016 — Un petit Animal Crossing au pays du bonbon](016-village-bonbon-codex.md#état) consigne le village jouable et son dernier état. Le [plan 017 — Habiter le village bonbon](017-vivre-au-village-bonbon.md) propose la suite : une promenade qui change, quatre saisons de confiserie et des rendez-vous accueillants. Première tranche **livrée : l'herbier de praliné**, une piste de feuilles de biscuit menant à un goûter et à un cachet à exposer. [Tests, captures et mesures](../docs/verification/herbier-praline-2026-10-23/README.md). Les autres promenades saisonnières, les vingt idées, les histoires des six voisins et la maison restent dans la feuille de route.
