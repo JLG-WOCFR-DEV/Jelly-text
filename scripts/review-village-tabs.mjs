@@ -12,7 +12,7 @@ await review('village-tabs',async({browser,base,report,shot})=>{
  // One context: the pages share localStorage and IndexedDB, as two tabs do.
  const context=await browser.newContext({viewport:{width:1280,height:860}});
  const open=async()=>{const page=await context.newPage();page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));await installVillageDate(page,date);return page;};
- const options=async page=>{if(await page.getByTestId('village-panel').isVisible())await page.getByTestId('village-close').click();await page.getByTestId('village-options').click();};
+ const options=async page=>{await page.bringToFront();if(await page.getByTestId('village-panel').isVisible())await page.getByTestId('village-close').click();await page.getByTestId('village-options').click();};
  const choose=async(page,name)=>{await options(page);await page.getByRole('button',{name}).click();};
 
  const first=await open();
@@ -21,7 +21,7 @@ await review('village-tabs',async({browser,base,report,shot})=>{
  await waitForVillageSave(first,s=>s.nuggets===123&&!!s.world);
 
  // An idle page leaving after another one saved.
- const idle=await open();await idle.goto(base);await ready(idle);
+ const idle=await open();await idle.goto(base);await ready(idle);report.simultaneousTabs=context.pages().length;
  await choose(first,/^Ambiance : muet/);await waitForVillageSave(first,s=>s.ambience===.05);
  // A real departure may tear the page down before its write lands; the event alone is what saves, so it is sent first.
  await idle.evaluate(()=>dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false})));await first.waitForTimeout(1500);
