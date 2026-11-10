@@ -190,9 +190,10 @@ Dans une vague, les lots des deux colonnes n'ont pas de fichier commun, sauf `vi
 | Lot | Qui | Branche et commit | Relu par | Résultat, vérifications, écarts |
 | --- | --- | --- | --- | --- |
 | A4, lot 8 | Opus | `opus/020-a4`, `469240c` | Non relu : [note en attente de Codex](../docs/verification/020/A4-lot8-relecture.md) | Jardin livré : planter, arroser, déterrer, croiser, rattrapage des jours d'absence, plants en boutique, module `garden`. Types et 104 tests verts ; `verify-garden` 8 099 assertions. Recette `village-garden` verte deux fois. Rejouées seules et vertes : `game`, `village-economy`, `village-items`, `village-activities`, `village-museum`, `village-orchard`, `village-import` ; `village-keyboard` rouge sous une charge de 180, verte relancée seule. **Jeu `village` complet non rejoué** : GPU entre 80 et 100 % pendant tout le lot. Hors zone, déclaré : une ligne dans `src/ui/village.ts`, la recette et le kit de recettes. Reste d'A4 : lots 9 et 10. |
+| A4, lot 9 | Opus | `opus/020-a4`, `c53a77b` | Non relu : [note en attente de Codex](../docs/verification/020/A4-lot9-relecture.md) | Usure livrée : canne et filet 30 usages, pelle et arrosoir 100 ; l'outil casse après son dernier travail, l'atelier en refait ; annonces des derniers usages ; module `tools`. Types et 105 tests verts ; `verify-tools` 77 assertions. Recette `village-tools` verte au premier passage. Rejouées seules et vertes : `village-activities`, `village-orchard`, `village-garden`, `village-museum`, `village-furnishing`, `village-import`. **`game` rouge une fois** sous une charge de 122 (l'invite « Ramasser » n'apparaît pas), puis verte deux fois seule : même symptôme que `village-keyboard` au lot 8, à regarder par Codex avec A2. **Jeu `village` complet non rejoué.** Hors zone, déclaré : la recette et le kit de recettes. Reste d'A4 : lot 10. |
 
 En cours au 10 novembre 2026 :
-- **A4** (Opus, branche `opus/020-a4`) : lot 8 livré ; lots 9 (usure des outils) et 10 (mesure de sortie) à faire. Écrit dans `src/runtime/village-session.ts`.
+- **A4** (Opus, branche `opus/020-a4`) : lots 8 et 9 livrés ; lot 10 (mesure de sortie) à faire. Écrit dans `src/runtime/village-session.ts`.
 - **A1 à A3** (Codex, worktree `.claude/worktrees/codex-020`, branche `codex/020-a1`).
 
 Avant d'écrire dans `src/runtime/village-session.ts`, l'inscrire ici.
