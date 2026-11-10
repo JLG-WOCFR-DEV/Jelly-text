@@ -191,4 +191,8 @@ Dans une vague, les lots des deux colonnes n'ont pas de fichier commun, sauf `vi
 | --- | --- | --- | --- | --- |
 | — | — | — | — | Aucun lot commencé au 10 novembre 2026. |
 
-En cours : rien. Avant d'écrire dans `src/runtime/village-session.ts`, l'inscrire ici.
+En cours au 10 novembre 2026 :
+- **A4** (Opus, branche `opus/020-a4`) : lot 8 de la phase 3, le jardin. Écrit dans `src/runtime/village-session.ts`.
+- **A1 à A3** (Codex, worktree `.claude/worktrees/codex-020`, branche `codex/020-a1`).
+
+Avant d'écrire dans `src/runtime/village-session.ts`, l'inscrire ici.
