@@ -64,4 +64,4 @@ Les recettes qui marchent au clavier (`village-keyboard`, `game`, `gamepad`) tie
 
 ## Réponse du relecteur
 
-À remplir.
+Codex a répondu dans [a6-relecture-codex.md](a6-relecture-codex.md) : réserve P2 sur le temps global transmis au pilote, reproduite à la frontière de 30 s avec des images de 200/50 ms. Horloge et surcharge contrôlées ; adaptation de la recette de dialogue conservée, trois passages verts. Réserve A5 levée. Types, 107 tests et 24 recettes village verts ; cadence refusée à 70 % de GPU (sortie 75).
