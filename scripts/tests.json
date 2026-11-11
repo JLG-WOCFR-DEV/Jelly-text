@@ -12,6 +12,7 @@
     "scripts/verify-garden.ts",
     "scripts/verify-tools.ts",
     "scripts/verify-phase3-year.ts",
+    "scripts/verify-fixed-step.ts",
     "scripts/verify-village-frost.ts",
     "scripts/verify-herbarium-loading.ts",
     "scripts/verify-village-herbarium.ts",

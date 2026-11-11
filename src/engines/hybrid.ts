@@ -3,27 +3,29 @@ import { JellyWorld, type WorldSnapshot, type GrabState } from "../physics/world
 import { JellySurface } from "../sdf/mesher.ts";
 import { bodyBounds, type Bounds } from "../sdf/bricks.ts";
 import type { SceneDocument, SceneObject } from "../app/types.ts";
-import { PHYS } from "../constants.ts";
+import { InteractiveClock, type ClockStep } from "../physics/interactive-clock.ts";
 import type { SurfaceTouch } from "../gel-touch.ts";
 import { sceneSolids } from "../physics/scene-solids.ts";
 import { hasBasin } from "../app/floor.ts";
 import { sceneWaters } from "../physics/scene-waters.ts";
 
-export type HybridCheckpoint={world:WorldSnapshot;ids:[string,number][];accumulator:number};
-export type HybridFrameStep={requestedSeconds:number;acceptedSeconds:number;discardedSeconds:number;substeps:number;remainderSeconds:number};
+export type HybridCheckpoint={world:WorldSnapshot;ids:[string,number][];accumulator:number;
+  /** Where the clock stands between two runs of the logic (plan 020, A6). */
+  phase?:number};
+export type HybridFrameStep=ClockStep;
 /** Owns physical IDs and Three resources; never imported by UI. */
 export class HybridEngine {
   readonly world=new JellyWorld();
   readonly surface:JellySurface;
   private ids=new Map<string,number>();
-  private accumulator=0;
+  private readonly clock=new InteractiveClock();
   private readonly reduced:()=>boolean;
   constructor(material:THREE.Material,reduced:()=>boolean){this.reduced=reduced;this.surface=new JellySurface(material);}
   get mesh(){return this.surface.mesh;}
   get metrics(){return this.surface.metrics;}
   async prepare(renderer:THREE.WebGPURenderer,document:Readonly<SceneDocument>):Promise<void>{await this.surface.attachRenderer(renderer);this.load(document);}
   load(doc:Readonly<SceneDocument>):void{
-    this.world.reset(true);this.world.removeBodies(this.world.bodies.map(b=>b.id));this.ids.clear();this.accumulator=0;
+    this.world.reset(true);this.world.removeBodies(this.world.bodies.map(b=>b.id));this.ids.clear();this.clock.reset();
     this.world.configureDefaults({...doc.defaults.parameters,...doc.defaults.geometry,fusionMode:doc.fusionMode});
     this.world.solids=sceneSolids(doc);
     this.world.setBasin(hasBasin(doc.floor));this.world.setWaters(sceneWaters(doc));this.world.setWaterQuality(doc.quality);
@@ -83,18 +85,16 @@ export class HybridEngine {
   }
   /** Exact progress for replay, capture and benchmark trajectories. */
   step(seconds:number,grab:GrabState|null,touch:SurfaceTouch|null=null):number{
-    this.accumulator+=seconds;
-    let substeps=0;
-    while(this.accumulator>=PHYS.step-1e-10){this.world.step(grab,this.reduced(),touch);this.accumulator-=PHYS.step;substeps++;}
-    return substeps;
+    return this.clock.exact(seconds,()=>this.world.step(grab,this.reduced(),touch));
   }
-  /** Interactive admission is distinct from the exact replay/capture clock. */
-  stepInteractive(seconds:number,grab:GrabState|null,beforeStep?:(seconds:number)=>void,touch:SurfaceTouch|null=null):HybridFrameStep{
-    if(!Number.isFinite(seconds)||seconds<0)throw new Error("Durée interactive invalide.");
-    const acceptedSeconds=Math.min(seconds,PHYS.step*PHYS.maxSubsteps);
-    beforeStep?.(acceptedSeconds);
-    const substeps=this.step(acceptedSeconds,grab,touch);
-    return {requestedSeconds:seconds,acceptedSeconds,discardedSeconds:seconds-acceptedSeconds,substeps,remainderSeconds:Math.max(0,this.accumulator)};
+  /**
+   * One interactive frame (plan 020, A6). `logic` runs every four substeps whatever the frame's length, with the
+   * time already simulated in this frame. A frame brings up to a quarter of a second; a machine that cannot keep up after a
+   * normal frame's worth of substeps and 24 ms of work drops what it still owes instead of falling further behind.
+   */
+  stepInteractive(seconds:number,grab:GrabState|null,logic?:(seconds:number,elapsed:number)=>void,touch:SurfaceTouch|null=null,overloaded?:()=>boolean):HybridFrameStep{
+    const started=performance.now();
+    return this.clock.frame(seconds,()=>this.world.step(grab,this.reduced(),touch),logic,overloaded??(()=>performance.now()-started>24));
   }
   refresh():boolean{return this.surface.update(this.world.samples(),this.world.tethers());}
   objectId(physicalId:number):string|null{return [...this.ids].find(([,id])=>id===physicalId)?.[0]??null;}
@@ -104,8 +104,8 @@ export class HybridEngine {
     const samples=this.world.samples();if(!samples.length)return {min:[-.1,0,-.1],max:[.1,.1,.1]};
     const boxes=samples.map(bodyBounds);return {min:[0,1,2].map(k=>Math.min(...boxes.map(b=>b.min[k]!))) as Bounds["min"],max:[0,1,2].map(k=>Math.max(...boxes.map(b=>b.max[k]!))) as Bounds["max"]};
   }
-  capture():HybridCheckpoint{return {world:this.world.snapshot(),ids:[...this.ids],accumulator:this.accumulator};}
+  capture():HybridCheckpoint{return {world:this.world.snapshot(),ids:[...this.ids],...this.clock.capture()};}
   /** With the restored composition, chimeras follow it: a checkpoint taken just after a spontaneous graft still undoes it. */
-  restore(checkpoint:HybridCheckpoint,doc?:Readonly<SceneDocument>):void{this.world.restore(checkpoint.world);this.ids=new Map(checkpoint.ids);this.accumulator=checkpoint.accumulator;if(doc)this.world.setGrafts(this.graftsOf(doc));this.surface.invalidate();this.refresh();}
+  restore(checkpoint:HybridCheckpoint,doc?:Readonly<SceneDocument>):void{this.world.restore(checkpoint.world);this.ids=new Map(checkpoint.ids);this.clock.restore(checkpoint);if(doc)this.world.setGrafts(this.graftsOf(doc));this.surface.invalidate();this.refresh();}
   dispose():void{this.surface.dispose();}
 }

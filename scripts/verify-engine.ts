@@ -5,6 +5,7 @@ import type { AppCommand, CommandResult, JellyRuntimeAdapter, SceneDocument } fr
 import type { GrabState } from '../src/physics/world.ts';
 import { cageEnergy } from '../src/physics/cage.ts';
 import { PHYS } from '../src/constants.ts';
+import { LOGIC_STEP, LOGIC_SUBSTEPS, MAX_CATCH_UP } from '../src/physics/interactive-clock.ts';
 import { RecordingTimeline } from '../src/app/index.ts';
 function assert(value:unknown,message:string):void{if(!value)throw new Error(message);}
 function canonical(value:unknown):unknown{if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([key,entry])=>[key,canonical(entry)]));return value;}
@@ -32,11 +33,14 @@ try{
   for(const hitch of [.1,.25,.4]){
     engine.restore(clockStart);
     const timeline=new RecordingTimeline();let movementSeconds=0;
-    const tick=engine.stepInteractive(hitch,null,seconds=>{movementSeconds=seconds;});
-    timeline.advance(tick.acceptedSeconds);
-    assert(tick.substeps<=PHYS.maxSubsteps,`${hitch}s hitch must stay within ${PHYS.maxSubsteps} interactive substeps; got ${tick.substeps}`);
+    // Plan 020, A6: a hitch is simulated whole up to a quarter of a second, the logic running every four substeps;
+    // only the excess is dropped. The machine keeps up here: the overload guard has its own test (verify-fixed-step).
+    let logicRuns=0;
+    const tick=engine.stepInteractive(hitch,null,seconds=>{movementSeconds=seconds;logicRuns++;},null,()=>false);
+    timeline.advance(tick.simulatedSeconds);
+    assert(tick.substeps===Math.round(Math.min(hitch,MAX_CATCH_UP)/PHYS.step)&&logicRuns===tick.substeps/LOGIC_SUBSTEPS,`${hitch}s hitch is simulated up to ${MAX_CATCH_UP}s, the logic every ${LOGIC_SUBSTEPS} substeps; got ${tick.substeps} substeps and ${logicRuns} logic runs`);
     assert(Math.abs(engine.capture().world.time-clockStart.world.time-tick.substeps*PHYS.step)<1e-9,'reported substeps measure real world progress');
-    assert(movementSeconds===tick.acceptedSeconds&&Math.abs(timeline.elapsedMs-tick.acceptedSeconds*1000)<1e-8,'movement and recording use admitted simulation time');
+    assert(movementSeconds===LOGIC_STEP&&Math.abs(tick.simulatedSeconds-tick.acceptedSeconds)<1e-9&&Math.abs(timeline.elapsedMs-tick.simulatedSeconds*1000)<1e-8,'movement runs in logic steps and recording uses simulated time');
     assert(Math.abs(tick.acceptedSeconds+tick.discardedSeconds-hitch)<1e-9,'discarded real time is accounted for');
     const following=engine.stepInteractive(1/60,null);
     assert(following.substeps===4,'discarded hitch time never becomes next-frame debt');

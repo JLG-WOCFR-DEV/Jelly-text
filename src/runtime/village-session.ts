@@ -419,7 +419,8 @@ export function createVillageSession(ports:VillageSessionPorts){
     const admitted=new Set([...(first?[first]:[]),...residents.filter(o=>o.id!==controlled&&wanted.includes(o.villager!))].slice(0,residentBudget(eco)).map(o=>o.id));
     return {...doc,objects:doc.objects.filter(o=>!o.villager||admitted.has(o.id))};
   };
-  const driveVillage=(seconds:number)=>{
+  /** One run of the village's logic, `seconds` long, at the simulated instant `at` (the clock's, not the frame's). */
+  const driveVillage=(seconds:number,at:number=time())=>{
     if(!host.hybrid||!inVillage())return;
     if(navDocument!==doc()){navDocument=doc();const stamp=JSON.stringify(doc().objects.filter(o=>o.prop||o.char!=="blob"));if(stamp!==navStamp){villageDriver=null;navStamp=stamp;}}
     const stamp=navStamp;
@@ -427,10 +428,10 @@ export function createVillageSession(ports:VillageSessionPorts){
     const bodyOf=(id:string)=>host.hybrid!.world.bodies.find(b=>host.objectId(b.id)===id)??null;
     const grafted=new Set(host.hybrid.grafts().flatMap(g=>[g.id,g.host]));
     if(conversationId)grafted.add(conversationId);
-    villageDriver.step(doc(),bodyOf,seconds,time(),snapshot.day,live()&&!villageUi?.isOpen(),input.mode==="explore"?explorer.mascotBody()?.id??null:null,input.grab?.bodyId??null,grafted);
+    villageDriver.step(doc(),bodyOf,seconds,at,snapshot.day,live()&&!villageUi?.isOpen(),input.mode==="explore"?explorer.mascotBody()?.id??null:null,input.grab?.bodyId??null,grafted);
     if(live())for(const o of doc().objects.filter(o=>o.villager)){
       const b=bodyOf(o.id);if(!b)continue;
-      if(b.control&&Math.hypot(b.control.x,b.control.z)>.1&&time()-(lastVillageWalk.get(b.id)??-10)>10){moods.stimulate(b.id,{type:"poke"});lastVillageWalk.set(b.id,time());}
+      if(b.control&&Math.hypot(b.control.x,b.control.z)>.1&&at-(lastVillageWalk.get(b.id)??-10)>10){moods.stimulate(b.id,{type:"poke"});lastVillageWalk.set(b.id,at);}
       const player=explorer.mascotBody(),key=`hello:${o.villager}`;
       if(player&&player.id!==b.id&&Math.hypot(player.px-b.px,player.pz-b.pz)<.22&&!snapshot.daily[key]){ports.welcome(b.id);store.change(s=>{s.daily[key]=1;});}
     }

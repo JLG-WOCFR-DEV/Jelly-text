@@ -17,7 +17,7 @@ export async function runMobileMeasurements(ports:MobileRuntimePorts,mode:Qualit
     hidden:()=>document.hidden,createdAt:()=>new Date().toISOString(),reducedMotion:ports.reduced,
     tick:(seconds,frameMs,now)=>{
       if(!ports.host.hybrid)throw new Error("Le banc de mesure nécessite le moteur hybride.");
-      const step=ports.host.hybrid.stepInteractive(seconds,null);ports.advanceTime(step.acceptedSeconds);
+      const step=ports.host.hybrid.stepInteractive(seconds,null);ports.advanceTime(step.simulatedSeconds);
       const changed=ports.quality.observe(frameMs,now);if(changed)ports.applyQuality(changed);
       ports.render();
       const error=ports.host.metrics()?.error;if(error)throw new Error(error);

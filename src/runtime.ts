@@ -594,9 +594,11 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       else if(!paused&&!stalled)measureCPU(cpu,"physics",()=>{
         const grab=input.mode==="explore"?null:input.grab;
         liveTouch=currentTouch();
-        if(host.hybrid)simulation=host.hybrid.stepInteractive(dt,grab,seconds=>{village.drive(seconds);if(input.mode==="explore"){if(village.panelOpen()){exploreKeys.clear();const b=explorer.mascotBody();if(b)b.control={x:0,z:0,jump:false,running:false};}else explorer.applyIntent();}},liveTouch);
+        // The logic runs every four substeps, at its own simulated instant, however long the frame was (plan 020, A6).
+        if(host.hybrid)simulation=host.hybrid.stepInteractive(dt,grab,(seconds,elapsed)=>{village.drive(seconds,simTime+elapsed);if(input.mode==="explore"){if(village.panelOpen()){exploreKeys.clear();const b=explorer.mascotBody();if(b)b.control={x:0,z:0,jump:false,running:false};}else explorer.applyIntent();}},liveTouch);
         else {liveTouch=null;clearStroke();host.step(dt,grab);}
-        const acceptedDt=simulation?.acceptedSeconds??dt;
+        // Simulated time counts the substeps run, not the frame's length: it is the same however frames cut real time.
+        const acceptedDt=simulation?.simulatedSeconds??dt;
         simTime+=acceptedDt;if(recording)recordingTimeline.advance(acceptedDt);
         if(input.mode==="explore"){
           explorer.recoverAndFollow();
