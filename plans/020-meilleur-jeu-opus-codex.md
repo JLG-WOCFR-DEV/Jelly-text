@@ -74,6 +74,7 @@ Chaque lot a un critère de sortie vérifiable. « Qui » désigne l'auteur ; l'
 | A3 | Codex | **Playwright déclaré.** `scripts/review-012-helpers.mjs` charge Playwright depuis un dossier personnel. Le déclarer en dépendance de développement. | Un clone neuf lance `review-game` après `npm install`. |
 | A4 | Opus | **Finir la phase 3 du 019** : lot 8 jardin (module `garden`), lot 9 usure des outils, lot 10 mesure de sortie (une année simulée remplit le musée). | Les critères du plan 019, lots 8 à 10. |
 | A5 | Opus | **Le jeu ne monte plus l'éditeur.** `apps/game` démarre sans construire la barre du Studio ni ses panneaux, au lieu de les cacher. | Aucun nœud du Studio dans la page du jeu ; le chunk `runtime` du jeu maigrit ; recettes `game` et `village` vertes. |
+| A6 | Opus | `opus/020-a6` (sur A5), `5772600` ; recette `43759d3` | Non relu : [note en attente de Codex](../docs/verification/020/A6-relecture.md) | Horloge de simulation (`src/physics/interactive-clock.ts`) : la logique tourne tous les quatre pas de physique quel que soit le découpage en images ; une image apporte jusqu'à 250 ms (avant : 50 ms) ; garde de surcharge à 24 ms. `verify-fixed-step`, 424 assertions, avec le vrai monde et le vrai pilote : dix secondes de village en images régulières puis hachées (à-coups de 200 ms) laissent les habitants **au même endroit au bit près** ; l'ancienne boucle perdait 2,18 s. `npm run check` vert : 116 tests, build, `verify-dist`. `verify-engine` adapté au nouveau contrat. **Recettes** : premier passage complet 32 sur 34 sous une charge de 116 (`island`, `village-dialogue`) ; `village-dialogue` corrigée (hors zone, déclaré), cinq passages verts ; `island` verte deux fois seule ; **second passage complet 34 sur 34**. **Cadence non mesurée** : la garde a refusé, GPU à 100 %. Non mesuré non plus : le coût d'un rattrapage sur téléphone. |
 | A6 | Opus | **Simulation à pas fixe**, découplée du rendu (reste de la phase 1 du 019). | Une image longue de 200 ms ne change ni la position d'un habitant ni l'heure d'une prise ; test CPU à l'appui. |
 
 ### B. Le regard : caméra et île · Opus
@@ -203,7 +204,8 @@ Dans une vague, les lots des deux colonnes n'ont pas de fichier commun, sauf `vi
 - **Livrés et relus** : A1, A3, A4 (lots 8, 9 et 10 de la phase 3 du plan 019).
 - **A2, partiel** : le faux échec de la manette est corrigé ; le blocage de chargement du 1er novembre et l'invite « Ramasser » absente ne sont pas reproduits. Les prochains échecs laisseront l'état de la page dans le rapport.
 - **A5, livré le 11 novembre** sur `opus/020-a5`, non fusionné, en attente de relecture.
-- **À faire, Opus** : A6 (simulation à pas fixe).
+- **A6, livré le 11 novembre** sur `opus/020-a6`, empilé sur A5, non fusionné, en attente de relecture. Cadence à mesurer GPU libre.
+- **Vague 1 : tous les lots sont livrés.** Restent la relecture d'A6, la fusion d'A5, d'A6 et des deux branches de suites de Codex, puis la mesure de cadence.
 - **Suite pour Codex, relevée par A5** : que `review()` relève pour toutes les recettes les erreurs de console WebGPU, comme le fait `water-materials` ; une régression de rendu est restée deux jours invisible du jeu `village`.
 - **Petites suites pour Codex**, relevées à la relecture (traitées sur `codex/020-suites-vague1`, non fusionnées) : brancher `review-gpu.test.mjs` et `review-loading.test.mjs` sur `npm test`, renuméroter une capture de `review-village-furnishing.mjs`, retirer le chemin personnel de `profile-waves.mjs` et `qualify-waves.mjs`.
 
