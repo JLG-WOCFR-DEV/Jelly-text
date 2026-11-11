@@ -579,9 +579,10 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       // A long frame (occluded window, shader compile, GC) is dropped rather than pausing the toy:
       // the engine already discards excess real time.
       const stalled=dt>.5&&!bootHitch;
-      // Once a floor is set up (the town's decor loaded, the village's props placed), compile what lies off-screen too.
+      // Once a floor is set up (the town's decor loaded, the village's props placed), draw one frame without culling:
+      // what lies off-screen compiles then, not when the walk reaches it.
       const warmKey=`${liveDocument.floor}:${town.isLoaded()}`;
-      if(loopOrigin!==0&&!bootHitch&&warmKey!==warmedFor){warmedFor=warmKey;void composite.warm().catch(()=>{});}
+      if(loopOrigin!==0&&!bootHitch&&warmKey!==warmedFor){warmedFor=warmKey;composite.warmNextFrame();}
       if(collectDiagnostics)beginGpuFrame(now);
       syncVillagePresence();
       gamepad.poll({stick:(x,y)=>exploreKeys.setStick(x,y),control:(action,pressed)=>exploreKeys.control(action,pressed),panelOpen:village.panelOpen,
