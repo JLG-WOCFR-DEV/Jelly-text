@@ -10,12 +10,18 @@ export const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 export async function review(subject,run){
  const base=process.argv[2]??'http://127.0.0.1:5282/',out=process.argv[3]??recipeOutput(subject);
  await mkdir(out,{recursive:true});let browser;
- const report={base,errors:[],steps:[]};const start=Date.now();
+ const report={base,errors:[],renderErrors:[],steps:[]};const start=Date.now();
  const shot=async(page,name,extra={})=>{await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:84});report.steps.push({name,...extra});console.log(name,JSON.stringify(extra));};
  try{report.gpu=subject==='village-performance'?requireFreeGpu():checkGpu();
   console.log('Machine avant recette :',JSON.stringify(report.gpu));browser=await chromium.launch({channel:'chrome',headless:false});
+  // Listen before the first page is created, including popups and later share contexts.
+  browser.on('context',context=>context.on('console',message=>{
+   if(message.type()!=='error'||!/shader|WebGPU|validation/i.test(message.text()))return;
+   report.renderErrors.push({text:message.text(),page:message.page()?.url(),location:message.location()});
+   report.errors.push('[console] '+message.text());
+  }));
   await run({browser,base,out,report,shot});
-  assert(!report.errors.length,'no JavaScript errors');}
+  assert(!report.errors.length,'no JavaScript or rendering errors');}
  catch(e){report.failure=String(e);if(e.loading){report.loading=e.loading;try{await e.loadingPage.screenshot({path:join(out,'loading-timeout.jpg'),type:'jpeg',quality:84,timeout:5000});report.loading.screenshot='loading-timeout.jpg';}catch(shotError){report.loading.screenshotError=String(shotError);}}
   else if(browser){try{report.failureState=await captureFailureState(browser,out);}catch(error){report.failureState={diagnosticError:String(error)};}}
   if(e.gpu)report.gpu=e.gpu;if(e.exitCode){process.exitCode=e.exitCode;console.error(e.message);}else throw e;}

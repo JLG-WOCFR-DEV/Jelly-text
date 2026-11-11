@@ -34,7 +34,7 @@ await review('water-materials',async({browser,base,out,report,shot})=>{
  const baseline=process.argv.includes('--baseline'),quick=process.argv.includes('--quick');
  for(const quality of (quick?['balanced']:['balanced','eco']))for(const item of cases){
   const doc=sceneForUI(item.scene);doc.name='Qualification eau';doc.objects=[];doc.text='';doc.quality=quality;doc.light.hour=13;if(item.camera)doc.camera=item.camera;
-  const page=await browser.newPage({viewport:{width:1280,height:860}});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));page.on('console',m=>{if(m.type()==='error'&&/shader|WebGPU|validation/i.test(m.text()))report.errors.push(m.text());});
+  const page=await browser.newPage({viewport:{width:1280,height:860}});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));
   const seed=structuredClone(doc);seed.camera.position[0]+=.001;
   await page.addInitScript(doc=>{localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));localStorage.setItem('jelly-coach-enabled','0');},seed);
   await page.goto(base);await ready(page);

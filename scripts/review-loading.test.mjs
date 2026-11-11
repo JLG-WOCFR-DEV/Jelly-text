@@ -19,7 +19,7 @@ test('a failed screenshot still writes the report and fails the recipe',async()=
  const dir=await mkdtemp(join(tmpdir(),'jelly-loading-test-')),originalLaunch=chromium.launch,originalArgs=[...process.argv];
  const failure=new Error('original loading timeout');
  try{
-  chromium.launch=async()=>({close:async()=>{}});process.argv[3]=dir;
+  chromium.launch=async()=>({on:()=>{},close:async()=>{}});process.argv[3]=dir;
   const page={bringToFront:async()=>{},waitForSelector:async()=>{throw failure;},evaluate:async()=>({status:'Préparation du décor',hidden:false}),screenshot:async()=>{throw new Error('screenshot unavailable');}};
   await assert.rejects(review('loading-report-test',async()=>ready(page)),error=>error===failure);
   const report=JSON.parse(await readFile(join(dir,'review.json'),'utf8'));
@@ -33,7 +33,7 @@ for(const unresponsive of [false,true])test(`a post-loading failure keeps its er
  const state={before:{active:{tag:'BODY'},canvas:{tool:'explore',paused:'0',simulationTime:'12.0'}},after:{canvas:{simulationTime:'12.2'}},animationAdvanced:true};
  try{
   const page={isClosed:()=>false,evaluate:()=>unresponsive?new Promise(()=>{}):Promise.resolve(state),screenshot:async()=>{throw new Error('screenshot unavailable');}};
-  chromium.launch=async()=>({contexts:()=>[{pages:()=>[page]}],close:async()=>{}});process.argv[3]=dir;
+  chromium.launch=async()=>({on:()=>{},contexts:()=>[{pages:()=>[page]}],close:async()=>{}});process.argv[3]=dir;
   await assert.rejects(review('village-keyboard',async()=>{throw failure;}),error=>error===failure);
   const report=JSON.parse(await readFile(join(dir,'review.json'),'utf8')),evidence=report.failureState.pages[0];
   assert.match(report.failure,/Ramasser did not appear/);assert.match(evidence.screenshotError,/screenshot unavailable/);
