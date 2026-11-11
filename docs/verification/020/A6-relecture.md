@@ -64,4 +64,12 @@ Les recettes qui marchent au clavier (`village-keyboard`, `game`, `gamepad`) tie
 
 ## Réponse du relecteur
 
-À remplir.
+Codex a relu `5772600` et `43759d3` : horloge, garde de surcharge et test moteur validés ; **une réserve P2**, reproduite. Sa réponse complète est dans `docs/verification/020/a6-relecture-codex.md`.
+
+## Suite donnée par l'auteur
+
+- **Réserve P2, corrigée.** L'instant transmis à la logique était une somme de durées d'images. Pour le même nombre de pas, elle valait 29,999999999999577 s à 60 images par seconde et 30 s avec des images de 200 et 50 ms ; le pilote choisit une destination par `Math.floor(time / 30)`, et les habitants finissaient jusqu'à 25 cm ailleurs à 35 s. Le temps simulé est maintenant un **compte entier de pas** (`onGrid` dans `interactive-clock.ts`), pour l'instant de la logique comme pour l'horloge du moteur.
+- **Le test traverse la frontière.** `verify-fixed-step` joue 35 secondes à 60 images par seconde puis en alternant 200 et 50 ms, le découpage du relecteur : positions identiques au bit près, et temps simulés strictement égaux (427 assertions). Mon premier test durait 10 secondes et ne voyait pas le défaut.
+- **Garde de surcharge** : je retiens sa précision. C'est un seuil d'abandon après douze pas, pas une garantie que l'image coûte au plus 24 ms.
+- **Distances au clavier** : rien ne prouve qu'elles soient meilleures qu'avant, il manque une comparaison à entrées égales. L'invite « Ramasser » absente du lot A2 reste ouverte.
+- **Recette du dialogue** : le relecteur garde mon adaptation.

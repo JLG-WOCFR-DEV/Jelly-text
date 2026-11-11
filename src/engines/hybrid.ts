@@ -89,10 +89,10 @@ export class HybridEngine {
   }
   /**
    * One interactive frame (plan 020, A6). `logic` runs every four substeps whatever the frame's length, with the
-   * time already simulated in this frame. A frame brings up to a quarter of a second; a machine that cannot keep up after a
+   * number of substeps already run in this frame. A frame brings up to a quarter of a second; a machine that cannot keep up after a
    * normal frame's worth of substeps and 24 ms of work drops what it still owes instead of falling further behind.
    */
-  stepInteractive(seconds:number,grab:GrabState|null,logic?:(seconds:number,elapsed:number)=>void,touch:SurfaceTouch|null=null,overloaded?:()=>boolean):HybridFrameStep{
+  stepInteractive(seconds:number,grab:GrabState|null,logic?:(seconds:number,ran:number)=>void,touch:SurfaceTouch|null=null,overloaded?:()=>boolean):HybridFrameStep{
     const started=performance.now();
     return this.clock.frame(seconds,()=>this.world.step(grab,this.reduced(),touch),logic,overloaded??(()=>performance.now()-started>24));
   }

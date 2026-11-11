@@ -1,7 +1,7 @@
 // Plan 020, A6: the simulation runs at a fixed step, apart from rendering. The same seconds of play, cut into
 // regular 60 Hz frames or into ragged ones with 200 ms hitches, must leave every resident at the very same place
 // and the simulated clock at the very same instant. Run with the real physics world and the real village driver.
-import {InteractiveClock,LOGIC_STEP,LOGIC_SUBSTEPS,MAX_CATCH_UP} from "../src/physics/interactive-clock.ts";
+import {InteractiveClock,LOGIC_STEP,LOGIC_SUBSTEPS,MAX_CATCH_UP,onGrid} from "../src/physics/interactive-clock.ts";
 import {JellyWorld} from "../src/physics/world.ts";
 import {sceneSolids} from "../src/physics/scene-solids.ts";
 import {sceneWaters} from "../src/physics/scene-waters.ts";
@@ -75,7 +75,8 @@ function play(frames:readonly number[],policy:"clock"|"before"):Outcome{
   const clock=new InteractiveClock();let simulated=0,carry=0;
   for(const k of frames){
     const seconds=k*STEP;
-    if(policy==="clock")simulated+=clock.frame(seconds,()=>v.world.step(null,false),(dt,elapsed)=>v.driver.step(doc,v.bodyOf,dt,simulated+elapsed,DAY,true,v.player,null)).simulatedSeconds;
+    // As the runtime does: the logic's instant and the simulated time are counts of substeps, on their grid.
+    if(policy==="clock")simulated=onGrid(simulated,clock.frame(seconds,()=>v.world.step(null,false),(dt,ran)=>v.driver.step(doc,v.bodyOf,dt,onGrid(simulated,ran),DAY,true,v.player,null)).substeps);
     else{
       const kept=Math.min(seconds,STEP*PHYS.maxSubsteps);v.driver.step(doc,v.bodyOf,kept,simulated,DAY,true,v.player,null);
       carry+=kept;while(carry>=STEP-1e-10){v.world.step(null,false);carry-=STEP;}
@@ -100,8 +101,18 @@ for(const seed of ["hitches","jitter"]){
   const frames=ragged(seed),b=play(frames,"clock");
   assert(frames.includes(48)&&frames.reduce((n,k)=>n+k,0)===TOTAL,`the ragged run lasts as long, with 200 ms frames (${frames.filter(k=>k===48).length})`);
   assert(b.positions===a.positions,`ragged frames (${seed}) leave every resident at the very same place`);
-  assert(Math.abs(b.simulated-a.simulated)<1e-9&&Math.abs(a.simulated-SECONDS)<1e-9,`and the simulated clock at the same instant (${b.simulated})`);
+  assert(b.simulated===a.simulated&&a.simulated===onGrid(SECONDS),`and the simulated clock at the very same instant (${b.simulated})`);
 }
+// The thirty-second boundary (relecture de Codex): the driver picks a destination from `Math.floor(time / 30)`.
+// Summed frame durations gave 29.999999999999577 s at 60 Hz and 30 s with 200 ms and 50 ms frames, and the residents
+// ended up to 25 cm apart at 35 s. On the substep grid, both cuts cross the boundary at the same substep.
+const LONG=35,smooth35=Array.from({length:LONG/STEP/4},()=>4),hitch35=Array.from({length:LONG/STEP/60},()=>[48,12]).flat();
+const c=play(smooth35,"clock"),d=play(hitch35,"clock");
+assert(hitch35.reduce((n,k)=>n+k,0)===LONG/STEP&&c.simulated===d.simulated&&c.simulated===onGrid(LONG),`both cuts simulate exactly ${LONG} s (${c.simulated}, ${d.simulated})`);
+assert(d.positions===c.positions,"200 ms and 50 ms frames leave every resident at the very same place across the 30 s boundary");
+let drift=0;for(let n=0;n<1800;n++)drift+=4*STEP;
+assert(drift!==30&&Math.floor(drift/30)===0&&onGrid(drift)===30&&onGrid(0,7200)===30&&Math.floor(onGrid(drift)/30)===1,`summed durations miss the boundary (${drift}); the grid does not`);
+
 // The loop before this lot: the same ragged frames lose time and move the residents elsewhere.
 const frames=ragged("hitches"),before=play(frames,"before"),hitches=frames.filter(k=>k===48).length,lost=frames.reduce((n,k)=>n+Math.max(0,k-PHYS.maxSubsteps),0)*STEP;
 assert(before.positions!==a.positions&&Math.abs(SECONDS-before.simulated-lost)<1e-9&&lost>=hitches*.15,`before, ${hitches} hitches lost ${lost.toFixed(2)} s and moved the village`);

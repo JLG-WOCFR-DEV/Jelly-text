@@ -49,6 +49,7 @@ import { seedLaboratory } from "./lab/seed.ts";
 import { createComparisonClip } from "./services/app-scenarios.ts";
 import { verifyGpuField } from "./diagnostics/gpu-checks.ts";
 import { CAMERA } from "./constants.ts";
+import { onGrid } from "./physics/interactive-clock.ts";
 import type { Bounds } from "./sdf/bricks.ts";
 import { GamepadInput } from "./services/gamepad.ts";
 import { MascotFaces } from "./graphics/mascot.ts";
@@ -595,11 +596,11 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
         const grab=input.mode==="explore"?null:input.grab;
         liveTouch=currentTouch();
         // The logic runs every four substeps, at its own simulated instant, however long the frame was (plan 020, A6).
-        if(host.hybrid)simulation=host.hybrid.stepInteractive(dt,grab,(seconds,elapsed)=>{village.drive(seconds,simTime+elapsed);if(input.mode==="explore"){if(village.panelOpen()){exploreKeys.clear();const b=explorer.mascotBody();if(b)b.control={x:0,z:0,jump:false,running:false};}else explorer.applyIntent();}},liveTouch);
+        if(host.hybrid)simulation=host.hybrid.stepInteractive(dt,grab,(seconds,ran)=>{village.drive(seconds,onGrid(simTime,ran));if(input.mode==="explore"){if(village.panelOpen()){exploreKeys.clear();const b=explorer.mascotBody();if(b)b.control={x:0,z:0,jump:false,running:false};}else explorer.applyIntent();}},liveTouch);
         else {liveTouch=null;clearStroke();host.step(dt,grab);}
-        // Simulated time counts the substeps run, not the frame's length: it is the same however frames cut real time.
+        // Simulated time counts the substeps run, on their grid: it is the same, to the bit, however frames cut real time.
         const acceptedDt=simulation?.simulatedSeconds??dt;
-        simTime+=acceptedDt;if(recording)recordingTimeline.advance(acceptedDt);
+        simTime=simulation?onGrid(simTime,simulation.substeps):simTime+acceptedDt;if(recording)recordingTimeline.advance(acceptedDt);
         if(input.mode==="explore"){
           explorer.recoverAndFollow();
           companion.stepExplore(now,simTime,acceptedDt);
