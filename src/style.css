@@ -809,7 +809,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* The game's own shell (plan 020, A5): nothing of the Studio is mounted. A status line shows only when it has something to say. */
 .game-shell { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
 .game-shell > * { pointer-events: auto; }
-.game-status { position: fixed; left: 50%; top: calc(max(16px, env(safe-area-inset-top)) + 104px); transform: translateX(-50%); max-width: min(520px, calc(100vw - 32px)); margin: 0; padding: 8px 12px; border-radius: 14px; background: #faf7f0; color: var(--ink, #2b2622); box-shadow: 0 3px 7px #372d2010, 0 12px 32px #372d2017; font-size: 14px; text-align: center; }
+.game-status { position: fixed; left: 50%; top: var(--game-status-top, calc(max(16px, env(safe-area-inset-top)) + 104px)); transform: translateX(-50%); width: max-content; max-width: min(520px, calc(100vw - 32px)); box-sizing: border-box; margin: 0; padding: 8px 12px; border-radius: 14px; background: #faf7f0; color: var(--ink, #2b2622); box-shadow: 0 3px 7px #372d2010, 0 12px 32px #372d2017; font-size: 14px; text-align: center; }
 .game-status:empty { display: none; }
 
 /* Plan 019, phase 1: frame readout of the game page under ?diagnostics=1, for phone measurements. */

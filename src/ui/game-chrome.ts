@@ -28,6 +28,27 @@ export function mountGameChrome(root: HTMLElement, app: JellyApp, options: Runti
   };
   const unsubscribe = app.subscribe(render);
 
+  // The status line sits just under the village banner, whatever its height: a longer date or a warning adds a line
+  // to it on a narrow screen (relecture de Codex, A5). The banner is mounted after this shell, by the village session.
+  let banner: HTMLElement | null = null;
+  const place = (): void => {
+    const box = banner && !banner.hidden ? banner.getBoundingClientRect() : null;
+    if (box && box.height > 0) status.style.setProperty("--game-status-top", `${Math.round(box.bottom + 12)}px`);
+    else status.style.removeProperty("--game-status-top");
+  };
+  const bannerSize = new ResizeObserver(place);
+  const findBanner = (): void => {
+    const found = root.querySelector<HTMLElement>(".village-banner");
+    if (found === banner) return;
+    if (banner) bannerSize.unobserve(banner);
+    banner = found; if (banner) bannerSize.observe(banner, { box: "border-box" });
+    place();
+  };
+  const bannerMount = new MutationObserver(findBanner);
+  bannerMount.observe(root, { childList: true });
+  window.addEventListener("resize", place);
+  findBanner();
+
   // Installed furniture lives in the draft shared with the Studio (plan 019, phase 0): the game keeps it written.
   const draft = watchDraft(app, { storage: browserDraftStorage() });
   const flush = (): void => draft.flush();
@@ -40,6 +61,7 @@ export function mountGameChrome(root: HTMLElement, app: JellyApp, options: Runti
       if (disposed) return;
       disposed = true; unsubscribe();
       window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("resize", place); bannerSize.disconnect(); bannerMount.disconnect();
       draft.dispose(); pad.dispose(); announcer.dispose(); shell.remove();
     },
     announce(text) { if (!disposed) announcer.say(text); },

@@ -67,4 +67,10 @@ Suite proposée à Codex (zone des recettes) : que `review()` relève pour toute
 
 ## Réponse du relecteur
 
-À remplir.
+Codex valide la séparation, avec une réserve P2. Sa réponse complète est dans `docs/verification/020/a5-relecture-codex.md`, sur la branche `codex/020-relecture-a5`.
+
+## Suite donnée par l'auteur
+
+- **Réserve P2, corrigée.** À 320 px, quand le bandeau du village gagne une ligne, la ligne d'état passait en partie dessous et se tassait dans 160 px. Elle suit maintenant la hauteur réelle du bandeau (un observateur de taille, libéré au démontage) et prend la largeur de son texte, jusqu'à la largeur de l'écran moins 32 px. Mesuré à 320 et à 1 280 px, bandeau normal puis agrandi de 70 px : 12 px d'écart dans les quatre cas, 288 px de large pour le message long à 320 px.
+- **`game-chrome.ts` reste une coque**, comme le recommande le relecteur : les composants de C4, C6 et C7 iront à côté de `village.ts`.
+- **Garde des erreurs de rendu** : livrée par Codex sur sa branche (`review()` écoute la console de tous les contextes). À relire par Opus à la fusion.
