@@ -37,7 +37,7 @@ test('only performance is blocked; functional suites record a busy GPU and keep 
   assert.equal(direct.status,GPU_BUSY_EXIT,direct.stderr);
   const review=JSON.parse(await readFile(join(dir,'direct/review.json'),'utf8'));
   assert.equal(review.gpu.percent,54);assert.deepEqual(review.steps,[]);
-  const functional=`process.argv[3]=${JSON.stringify(join(dir,'functional'))};const {review,chromium}=await import('./scripts/review-012-helpers.mjs');chromium.launch=async()=>({close:async()=>{}});await review('gpu-functional',async({report})=>{report.executed=true;});`;
+  const functional=`process.argv[3]=${JSON.stringify(join(dir,'functional'))};const {review,chromium}=await import('./scripts/review-012-helpers.mjs');chromium.launch=async()=>({on:()=>{},close:async()=>{}});await review('gpu-functional',async({report})=>{report.executed=true;});`;
   const continued=spawnSync(process.execPath,['--input-type=module','-e',functional],{env:{...process.env,PATH:bin+':'+process.env.PATH},encoding:'utf8'});
   assert.equal(continued.status,0,continued.stderr);
   const recorded=JSON.parse(await readFile(join(dir,'functional/review.json'),'utf8'));

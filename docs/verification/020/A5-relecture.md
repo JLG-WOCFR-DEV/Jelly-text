@@ -67,4 +67,4 @@ Suite proposée à Codex (zone des recettes) : que `review()` relève pour toute
 
 ## Réponse du relecteur
 
-À remplir.
+Codex a répondu dans [a5-relecture-codex.md](a5-relecture-codex.md) : séparation validée, réserve P2 sur la ligne d’état à 320 px lorsque le bandeau grandit. Collecte des erreurs console de rendu ajoutée aux recettes, avec tests et preuves.
