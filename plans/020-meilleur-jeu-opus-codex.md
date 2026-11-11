@@ -212,8 +212,11 @@ Dans une vague, les lots des deux colonnes n'ont pas de fichier commun, sauf `vi
 - **Non mesuré** : le coût d'un rattrapage de simulation sur téléphone.
 - **À surveiller depuis A6** : deux recettes de marche ont échoué une fois chacune pendant un passage complet sous charge, puis passé seules (`island`, `town-challenges`). Le monde ne ralentit plus quand les images sont longues, alors que le pilote de marche des recettes règle ses touches toutes les 80 ms. Non reproduit seul ; à examiner par Codex avec l'invite « Ramasser » d'A2.
 
-**La vague 2 attend le feu vert du propriétaire ; C1 n'est pas ouvert.**
+**Vague 2 ouverte le 11 novembre 2026**, sur feu vert du propriétaire. Toutes les branches partent de `claude/019-collecte` (`db573c7`).
+- **Opus** : B1 (caméra de jeu) sur `opus/020-b1`, puis B2, puis la règle de C3 et C5.
+- **Codex** : C1 (icônes), puis C2 (poches en grille), puis C4 (bulle de dialogue) ; la roue d'outils de C3 après la règle d'Opus.
+- **`src/runtime/village-session.ts`** : réservé à Codex pour C2 puis C4. B1 et B2 n'y écrivent pas. Opus le redemandera ici pour la règle de C3.
 
 Relectures croisées : [A1 par Opus](../docs/verification/020/a1-relecture-opus.md), [A2 et A3 par Opus](../docs/verification/020/a2-a3-relecture-opus.md) ; [suites de Codex par Opus](../docs/verification/020/suites-codex-relecture-opus.md) ; A5 et A6 par Codex ([A5](../docs/verification/020/a5-relecture-codex.md), [A6](../docs/verification/020/a6-relecture-codex.md)) ; lots 8, 9 et 10 par Codex ([8](../docs/verification/020/a4-lot8-relecture-codex.md), [9](../docs/verification/020/a4-lot9-relecture-codex.md), [10](../docs/verification/020/a4-lot10-relecture-codex.md)).
 
-Personne n'écrit en ce moment dans `src/runtime/village-session.ts`. Avant d'y écrire, l'inscrire ici.
+`src/runtime/village-session.ts` est réservé à Codex (C2, C4) depuis le 11 novembre. Avant d'y écrire, l'inscrire ici.
