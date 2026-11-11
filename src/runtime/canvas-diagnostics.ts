@@ -9,7 +9,7 @@ import type { MascotFaces } from "../graphics/mascot.ts";
 import type { FaceCues } from "../graphics/expression.ts";
 import type { ReadingAttention } from "../services/scene-reading.ts";
 import type { RenderQuality } from "../services/quality.ts";
-import type { mountChrome } from "../ui/chrome.ts";
+import type { RuntimeUi } from "../ui/runtime-ui.ts";
 import { inBasin, submergedFraction } from "../physics/water.ts";
 import { distribution } from "../diagnostics/metrics.ts";
 import { hasBasin } from "../app/floor.ts";
@@ -30,7 +30,7 @@ export type CanvasDiagnosticsPorts={
   welcomeCue:(id:number)=>FaceCues["companion"];
   memory:()=>{geometries:number;textures:number};
   state:()=>{document:Readonly<SceneDocument>;time:number;paused:boolean;touch:SurfaceTouch|null};
-  ui:()=>Pick<ReturnType<typeof mountChrome>,"setMascotFaces"|"setDiagnostics">|null;
+  ui:()=>Pick<RuntimeUi,"setMascotFaces"|"setDiagnostics">|null;
 };
 
 /** Publishes the existing browser recipe contract without owning simulation state. */

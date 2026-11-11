@@ -1,5 +1,6 @@
 // The editor (Jelly Text studio, plan 019): every tool, every decor, share links and drafts.
 import { startGame } from "../../src/runtime.ts";
+import { mountChrome } from "../../src/ui/chrome.ts";
 import type { SceneDocument } from "../../src/app/types.ts";
 import { prepareIncomingShare } from "../../src/services/share-link.ts";
 import { readDraft } from "../../src/services/draft.ts";
@@ -40,7 +41,7 @@ async function launch(document?: SceneDocument): Promise<void> {
       if (!cancelled && current === generation) showStatus(message);
     }, (error, scene) => {
       if (!cancelled && current === generation) fatal(error, scene);
-    }, document, { profile: "studio" });
+    }, document, { profile: "studio", mountUi: mountChrome });
     if (cancelled || current !== generation) dispose(); else stop=dispose;
   } catch (error) {
     if (!cancelled && current === generation) fatal(error instanceof Error ? error : new Error(String(error)), document);

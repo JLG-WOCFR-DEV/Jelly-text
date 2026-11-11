@@ -4,7 +4,7 @@ import type { EngineHost } from "../engines/host.ts";
 import type { PlayInput } from "../input.ts";
 import type { JellyApp, SceneDocument, TransactionId } from "../app/index.ts";
 import type { InteractionMode } from "../app/types.ts";
-import type { mountChrome } from "../ui/chrome.ts";
+import type { RuntimeUi } from "../ui/runtime-ui.ts";
 import type { RecordedIntent } from "../services/recording.ts";
 import type { PerspectiveCamera } from "three/webgpu";
 import { admitObjectTransaction, facadeErrorText } from "../gestures.ts";
@@ -18,7 +18,7 @@ export type ExplorerSessionPorts = {
   camera: Pick<PerspectiveCamera,"position">;
   canvas: Pick<HTMLElement,"tabIndex"|"focus">;
   app: () => JellyApp;
-  ui: () => Pick<ReturnType<typeof mountChrome>,"setProgress"|"setToolMode"> | null;
+  ui: () => Pick<RuntimeUi,"setProgress"|"setToolMode"> | null;
   document: () => Readonly<SceneDocument>;
   reduced: () => boolean;
   recording: () => boolean;

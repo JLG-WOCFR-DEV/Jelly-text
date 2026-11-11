@@ -1,6 +1,7 @@
 // The game (plan 019): the village, played as the player mascot, without the editor's tools.
 // Phase 0 shares the editor's draft so installed furniture persists; phase 2 moves the world into the save.
 import { startGame } from "../../src/runtime.ts";
+import { mountGameChrome } from "../../src/ui/game-chrome.ts";
 import type { SceneDocument } from "../../src/app/types.ts";
 import { readDraft } from "../../src/services/draft.ts";
 import { createVillageDocument, withAllResidents } from "../../src/app/scene.ts";
@@ -46,7 +47,7 @@ async function launch(): Promise<void> {
       if (!cancelled && current === generation) showStatus(message);
     }, error => {
       if (!cancelled && current === generation) fatal(error);
-    }, villageDocument(), { profile: "game" });
+    }, villageDocument(), { profile: "game", mountUi: mountGameChrome });
     if (cancelled || current !== generation) dispose(); else stop = dispose;
   } catch (error) {
     if (!cancelled && current === generation) fatal(error instanceof Error ? error : new Error(String(error)));

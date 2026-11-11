@@ -803,15 +803,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .coach-bubble .chrome-button { margin-left: 10px; min-height: 44px; }
 
 /* Game profile (apps/game, plan 019): the village without the editor's tools. */
-:root[data-profile="game"] .shell-toolbar,
-:root[data-profile="game"] .coach-bubble,
-:root[data-profile="game"] .mascot-selection,
 :root[data-profile="game"] [data-testid="explore-leave"] { display: none !important; }
 :root[data-profile="game"] .village-banner { top: max(16px, env(safe-area-inset-top)); }
 :root[data-profile="game"] #viewport { inset: 0; }
-/* The dock keeps only its status line: no panel behind it unless a message shows. */
-:root[data-profile="game"] .shell-dock { background: transparent; border-color: transparent; box-shadow: none; pointer-events: none; }
-:root[data-profile="game"] .shell-status:not(:empty) { pointer-events: auto; background: #faf7f0; border-radius: 14px; padding: 8px 12px; }
+/* The game's own shell (plan 020, A5): nothing of the Studio is mounted. A status line shows only when it has something to say. */
+.game-shell { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.game-shell > * { pointer-events: auto; }
+.game-status { position: fixed; left: 50%; top: calc(max(16px, env(safe-area-inset-top)) + 104px); transform: translateX(-50%); max-width: min(520px, calc(100vw - 32px)); margin: 0; padding: 8px 12px; border-radius: 14px; background: #faf7f0; color: var(--ink, #2b2622); box-shadow: 0 3px 7px #372d2010, 0 12px 32px #372d2017; font-size: 14px; text-align: center; }
+.game-status:empty { display: none; }
 
 /* Plan 019, phase 1: frame readout of the game page under ?diagnostics=1, for phone measurements. */
 .game-measure{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(16px,env(safe-area-inset-top)) + 96px);z-index:30;padding:4px 8px;border-radius:8px;background:rgb(255 255 255 / .82);color:#3b2f2a;font:12px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none}

@@ -1,7 +1,7 @@
 import type { EngineHost } from "../engines/host.ts";
 import type { PlayInput } from "../input.ts";
 import type { AppCommand, JellyApp, SceneDocument, TransactionId } from "../app/index.ts";
-import type { mountChrome } from "../ui/chrome.ts";
+import type { RuntimeUi } from "../ui/runtime-ui.ts";
 import type { PropMeshes } from "../graphics/props.ts";
 import type { RecordedIntent } from "../services/recording.ts";
 import type { createCompanionSession } from "./companion-session.ts";
@@ -16,7 +16,7 @@ export type EditorGesturePorts={
   input:PlayInput;
   props:Pick<PropMeshes,"solids">;
   app:()=>JellyApp;
-  ui:()=>ReturnType<typeof mountChrome>|null;
+  ui:()=>RuntimeUi|null;
   document:()=>Readonly<SceneDocument>;
   companion:Pick<ReturnType<typeof createCompanionSession>,"cue"|"poke">;
   explorer:Pick<ReturnType<typeof createExplorerSession>,"leave">;

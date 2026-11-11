@@ -61,7 +61,7 @@ export type ChromeOptions = {
   onDiagnosticExport?: () => unknown;
   onMobileMeasure?: MobileMeasurementsOptions["run"];
   reportOcclusion?: ReportOcclusion;
-  /** `game` keeps the scene, the pad and the village; the toolbar and editor shortcuts stay out (CSS keys on `:root[data-profile]`). */
+  /** The page's profile, as the runtime knows it. The Studio's chrome is the same for both; the game mounts `game-chrome.ts` instead. */
   profile?: "studio" | "game";
 };
 type Gate = { control: HTMLButtonElement | HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement; command?: AppCommand["type"]; available?: (state: Readonly<AppState>, capabilities: Readonly<EngineCapabilities>) => boolean; allowBusy?: boolean | ((state: Readonly<AppState>) => boolean) };
@@ -499,8 +499,8 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   cleanups.push(() => { clearInterval(cueTimer); stopCoachPreference(); window.removeEventListener("keydown", onAnyKey, true); coachBubble.dispose(); });
   shell.root.append(shareUi.element,announcer.element,explorePad.element,mascotSelection.element,colorMenu.element,coachBubble.element,videoPill);
 
-  // The game page has its own pad hints; the editor's gesture help never opens there.
-  if (options.profile !== "game") {
+  // The gesture help belongs to the Studio; the game mounts its own interface (`game-chrome.ts`).
+  {
     let helpStorage: Pick<Storage, "getItem" | "setItem"> | null = null;
     try {
       if (typeof localStorage !== "undefined") {
@@ -543,7 +543,7 @@ export function mountChrome(root: HTMLElement, app: JellyApp, options: ChromeOpt
   const onVisibility = () => { if (document.hidden) draft.flush(); };
   document.addEventListener("visibilitychange", onVisibility);
   cleanups.push(() => { window.removeEventListener("pagehide", flushDraft); document.removeEventListener("visibilitychange", onVisibility); draft.dispose(); });
-  if (options.profile !== "game") cleanups.push(mountEditorShortcuts(app, {
+  cleanups.push(mountEditorShortcuts(app, {
     run,
     save: () => draft.flush(true),
     color: () => {

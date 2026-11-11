@@ -53,8 +53,26 @@ for(const app of fs.existsSync(path.join(root,"apps"))?fs.readdirSync(path.join(
   }
 }
 
+// Plan 020, A5: the game never mounts the editor. From its entry, static imports reach only these interface modules;
+// the Studio's chrome, toolbar and panels are loaded by the Studio alone. Type-only and dynamic imports cost nothing.
+const GAME_UI=["announcer.ts","controls.ts","explore-pad.ts","frost.ts","game-chrome.ts","herbarium.ts","village.ts"];
+const statics=file=>[...fs.readFileSync(file,"utf8").replace(/^\s*\/\/.*$/gm,"").matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:[^"';]*?\sfrom\s*)?["']([^"']+)["']/gm)].map(m=>m[1]);
+const resolveModule=(from,spec)=>{
+  const target=spec.startsWith("#")?path.join(root,"packages",spec.slice(1)):spec.startsWith(".")?path.resolve(path.dirname(from),spec):null;
+  return target&&/\.(ts|mjs|js)$/.test(target)&&fs.existsSync(target)?target:null;
+};
+const reached=new Set(),queue=[path.join(root,"apps/game/main.ts")];
+while(queue.length){
+  const file=queue.pop();if(reached.has(file))continue;reached.add(file);
+  for(const spec of statics(file)){const next=resolveModule(file,spec);if(next)queue.push(next);}
+}
+const gameUi=[...reached].map(file=>path.relative(root,file)).filter(rel=>rel.startsWith("src/ui/")).map(rel=>rel.slice("src/ui/".length)).sort();
+assert(gameUi.includes("game-chrome.ts")&&reached.has(path.join(root,"src/runtime.ts")),"le jeu monte sa propre interface et le moteur");
+for(const name of gameUi)assert(GAME_UI.includes(name),`le jeu atteint l'interface du Studio : src/ui/${name}`);
+assert(!reached.has(path.join(root,"src/ui/chrome.ts")),"le jeu importe l'interface du Studio");
+
 // The packages compile against ES2026 plus three host functions only: a DOM global anywhere in their closure fails here.
 const tsc=spawnSync(path.join(root,"node_modules/.bin/tsc"),["-p",path.join(root,"packages/tsconfig.json")],{encoding:"utf8"});
 assert(tsc.status===0,`les paquets purs touchent au DOM ou à l'hôte :\n${tsc.stdout}${tsc.stderr}`);
 
-console.log(`verify-architecture: ${assertions} assertions passed, ${new Set(legacy).size} legacy modules still reached from src/`);
+console.log(`verify-architecture: ${assertions} assertions passed, ${new Set(legacy).size} legacy modules still reached from src/; the game reaches ${reached.size} modules, ${gameUi.length} of the interface`);

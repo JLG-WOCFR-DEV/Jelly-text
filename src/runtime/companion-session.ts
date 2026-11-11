@@ -4,7 +4,7 @@ import type { BodyEvent, JellyBody } from "../physics/world.ts";
 import type { MoodTracker } from "../graphics/mascot-mood.ts";
 import type { JellyCueKind } from "../jelly-sound.ts";
 import type { CoachSignal } from "../services/coach.ts";
-import type { mountChrome } from "../ui/chrome.ts";
+import type { RuntimeUi } from "../ui/runtime-ui.ts";
 import { ChallengeTracker } from "../services/challenges.ts";
 import { bodyHalfHeight } from "../sdf/field.ts";
 import { heightOnSolid } from "../physics/solids.ts";
@@ -14,7 +14,7 @@ import { TICKLE } from "../graphics/expression.ts";
 
 export type CompanionSessionPorts = {
   host: Pick<EngineHost,"hybrid">;
-  ui: () => Pick<ReturnType<typeof mountChrome>,"cue"|"announce"|"completeChallenge"> | null;
+  ui: () => Pick<RuntimeUi,"cue"|"announce"|"completeChallenge"> | null;
   document: () => Readonly<SceneDocument>;
   live: () => boolean;
   playing: () => boolean;

@@ -38,7 +38,7 @@ import { EngineHost, type EngineCheckpoint } from "./engines/host.ts";
 import { PlayInput } from "./input.ts";
 import { facadeErrorText } from "./gestures.ts";
 import { vibrateExplore } from "./ui/explore-pad.ts";
-import { mountChrome } from "./ui/chrome.ts";
+import type { MountRuntimeUi, RuntimeUi } from "./ui/runtime-ui.ts";
 import { createJellyApp, captureRecordedCommand, RecordingTimeline, PARAMETERS, type AppCommand, type CommandResult, type EngineMode, type JellyRuntimeAdapter, type SceneDocument } from "./app/index.ts";
 import { glassMode } from "./services/glass-mode.ts";
 import { AdaptiveQualityController, resolvedQuality } from "./services/quality.ts";
@@ -79,7 +79,9 @@ const fail=(message:string):CommandResult=>({ok:false,code:"recoverable-error",m
 
 type Checkpoint={engine:EngineCheckpoint;paused:boolean;time:number;moods:ReturnType<MoodTracker["snapshot"]>};
 /** `game` (apps/game) plays the village without the editor's tools; `studio` is the full editor. */
-export type StartOptions={profile?:"studio"|"game"};
+export type StartOptions={profile?:"studio"|"game";
+  /** The interface around the scene. Each app passes its own; without one, the Studio's is loaded on demand. */
+  mountUi?:MountRuntimeUi};
 export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onStage:(message:string)=>void,onFatal:(error:Error,document?:SceneDocument)=>void,initialDocument:SceneDocument=createVillageDocument(),options:StartOptions={}):Promise<()=>void>{
   // The save opens (IndexedDB) while the renderer starts; the village reads it below.
   const villageOpening=openVillageStore();
@@ -226,7 +228,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   let wasCollectingDiagnostics=false;
   let measuredTimestamp=0;
   let benchmarkGpuListener:BenchmarkGpuSampleListener|null=null;
-  let ui:ReturnType<typeof mountChrome>|null=null;
+  let ui:RuntimeUi|null=null;
   let last=0,lastPublish=0,ignoreDt=true,loopOrigin=0;
   const applyPresentation=(doc:Readonly<SceneDocument>,previous?:Readonly<SceneDocument>):void=>{
     realLightStamp="";
@@ -490,7 +492,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     last=performance.now();
     app.reportSimulation({paused:false,status:"running",error:null});
   };
-  ui=mountChrome(chromeRoot,app,{
+  const mountUi=options.mountUi??(await import("./ui/chrome.ts")).mountChrome;
+  ui=mountUi(chromeRoot,app,{
     onVillageAction: village.action,
     onVideoReady:companion.videoReady,
     onVideoRecordingChange:active=>{videoCapturing=active;realLightStamp="";if(active)for(const o of liveDocument.objects.filter(o=>o.villager)){const b=host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(o.id));if(b){b.control={x:0,z:0,running:false,jump:false};b.vx=0;b.vz=0;}}},

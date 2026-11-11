@@ -52,7 +52,7 @@ import type {MoodTracker} from "../graphics/mascot-mood.ts";
 import type {EngineHost} from "../engines/host.ts";
 import type {PlayInput} from "../input.ts";
 import type {JellyApp,SceneDocument} from "../app/index.ts";
-import type {mountChrome} from "../ui/chrome.ts";
+import type { RuntimeUi } from "../ui/runtime-ui.ts";
 import type {JellyCueKind,JellyVoice} from "../jelly-sound.ts";
 import type {createExplorerSession} from "./explorer-session.ts";
 
@@ -91,7 +91,7 @@ export type VillageSessionPorts={
   props:Pick<PropMeshes,"preview">;
   moods:Pick<MoodTracker,"stimulate">;
   app:()=>JellyApp;
-  ui:()=>ReturnType<typeof mountChrome>|null;
+  ui:()=>RuntimeUi|null;
   document:()=>Readonly<SceneDocument>;
   /** Live play, outside clips, exports and video capture. */
   live:()=>boolean;
