@@ -1,5 +1,7 @@
 # A6 — relecture de Codex
 
+**Mise à jour :** après contre-vérification de `00253f6` sur la fusion, la réserve P2 est **levée**. Voir le [contrôle et les suites sur les recettes de marche](controle-a6-relecture.md). Les observations ci-dessous conservent la reproduction initiale avant correction.
+
 11 novembre 2026. Branche `codex/020-relecture-a6`, créée depuis **628d04a** sur `opus/020-a6`. Relecture de **5772600**, de la recette **43759d3** et du correctif A5 **09f705b**. Aucun changement de physique, de moteur ou de recette n’est appliqué ici.
 
 ## Avis : une réserve P2 sur l’instant transmis à la logique
