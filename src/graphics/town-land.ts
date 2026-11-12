@@ -5,6 +5,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TOWN, TOWN_SCALE } from "../physics/town-layout.ts";
 import { loadSalon, type SalonDecor } from "./salon.ts";
 import { probeField, type ProbeData } from "./irradiance-probes.ts";
+import { sightLine } from "./sight-line.ts";
 import { daylight, type Daylight } from "./daylight.ts";
 import { TownNight, TOWN_NIGHT_PALETTE, townLampTint } from "./town-night.ts";
 import { TOWN_ART } from "../physics/town-art.ts";
@@ -157,6 +158,8 @@ export class TownLand {
             if (m.name === "Shop window") { m.emissive.set(this.frost?"#ffd3a1":TOWN_NIGHT_PALETTE.window); this.windows.push(m); }
           }
         });
+        // Whatever of the model stands between the game camera and the player opens up (sight-line.ts).
+        sightLine.veil(decor.group); if (art) sightLine.veil(art.group);
         // The island's trees and gumdrops wear the town's own materials, found here once it has loaded.
         const named = new Map<string, THREE.MeshStandardMaterial>();
         decor.group.traverse(node => { if (node instanceof THREE.Mesh) for (const m of [node.material].flat()) if (m instanceof THREE.MeshStandardMaterial && !named.has(m.name)) named.set(m.name, m); });
@@ -229,7 +232,7 @@ export class TownLand {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    probeField.setActive(false);
+    probeField.setActive(false); sightLine.unveil(this.group);
     this.atmosphere.dispose(); this.island.dispose();
     this.decor?.dispose(); this.details?.dispose(); this.lightmap?.dispose(); this.nightLightmap?.dispose();
     this.detailLights.length = 0;

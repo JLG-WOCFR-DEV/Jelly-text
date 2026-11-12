@@ -20,6 +20,9 @@ import townDetailsUrl from "./assets/town-details.glb?url";
 import townLightmapUrl from "./assets/town-lightmap.webp?url";
 import townNightLightmapUrl from "./assets/town-lightmap-night.webp?url";
 import { TownLand } from "./graphics/town-land.ts";
+import { sightLine } from "./graphics/sight-line.ts";
+import { bodyHalfHeight } from "./sdf/field.ts";
+import { GAME_CAMERA, gameCameraRange, tilesAcross, tilesAhead } from "./runtime/game-camera.ts";
 import { TOWN_SCALE } from "./physics/town-layout.ts";
 import { createJellyMaterial } from "./graphics/jelly-material.ts";
 import { createComposite } from "./graphics/composite.ts";
@@ -118,6 +121,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const inclusions=new InclusionField();scene.add(inclusions.group);
   const eatenLetters=new EatenLetters();scene.add(eatenLetters.group);
   const props=new PropMeshes();scene.add(props.group);
+  sightLine.watch(town.group,salon.group,candy.group,props.group);let sightTick=0;
   const reducedQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
   const host=new EngineHost(renderer,scene,material,()=>reducedQuery.matches);
   const input=new PlayInput(camera,renderer.domElement);input.controls.enableDamping=!reducedQuery.matches;input.controls.maxDistance=Math.max(CAMERA.maxDistance*1.75,1.22);
@@ -179,10 +183,12 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   initialDocument=withSavedFurniture(villageStore,initialDocument);liveDocument=initialDocument;
   /** The game always plays as the player mascot: whatever leaves Incarner (furnishing, the pad, Escape) hands it back once idle. */
   /** The game's camera, tilted like Animal Crossing's and looking north; zoom only, the view never swings round. */
+  let gameFrame="";
   const frameGameCamera=()=>{
-    const controls=input.controls,target=controls.target,pitch=THREE.MathUtils.degToRad(45),distance=1;
-    camera.position.set(target.x,target.y+Math.sin(pitch)*distance,target.z+Math.cos(pitch)*distance);
-    controls.enableRotate=false;controls.minDistance=.6;controls.maxDistance=1.6;controls.update();
+    const controls=input.controls,target=controls.target,range=gameCameraRange(camera.fov,camera.aspect);
+    camera.position.set(target.x,target.y+Math.sin(GAME_CAMERA.pitch)*range.distance,target.z+Math.cos(GAME_CAMERA.pitch)*range.distance);
+    controls.enableRotate=false;controls.minDistance=range.min;controls.maxDistance=range.max;controls.update();
+    gameFrame=`${camera.fov}:${camera.aspect}`;
   };
   const ensureExplore=()=>{
     if(!game)return;
@@ -318,6 +324,20 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     caustics.updateGround(host.hybrid?samples:[],lightOf,hasBasin(liveDocument.floor));
     if(changed){caustics.updateBounds(host.bounds());lighting.invalidateShadow();}
     if(host.mesh)measureCPU(cpu,"caustics",()=>caustics.render(renderer,scene,host.mesh!));
+    // The game camera sees its player through the decor (graphics/sight-line.ts); the probe runs only when a recette asks.
+    const followedBody=game&&input.mode==="explore"?explorer.mascotBody():null;
+    const followed=followedBody?{px:followedBody.px,py:followedBody.py,pz:followedBody.pz,radius:followedBody.radius,foot:bodyHalfHeight(followedBody.toSample())}:null;
+    // A turned phone or a resized window changes the lens: the framing is set again for it.
+    if(followed&&gameFrame!==`${camera.fov}:${camera.aspect}`)frameGameCamera();
+    // `sightOff` lets a measure compare the same view with and without the cut.
+    sightLine.update(camera,renderer.domElement.dataset.sightOff?null:followed);
+    if(sightLine.warming)composite.warmNextFrame();
+    if(followed&&renderer.domElement.dataset.sightProbe&&++sightTick%12===0){const p=sightLine.probe(camera,followed.radius);renderer.domElement.dataset.sight=`${p.seen.toFixed(2)},${p.raw.toFixed(2)},${p.ms.toFixed(1)},${sightTick},${p.solids},${sightLine.worn}`;renderer.domElement.dataset.sightWhy=p.why;renderer.domElement.dataset.sightWorn=sightLine.wearing.join("|");const reach=camera.position.distanceTo(input.controls.target);renderer.domElement.dataset.gameCamera=`${THREE.MathUtils.radToDeg(Math.asin((camera.position.y-input.controls.target.y)/reach)).toFixed(2)},${reach.toFixed(3)},${tilesAhead(reach,camera.fov).toFixed(2)},${tilesAcross(reach,camera.fov,camera.aspect).toFixed(2)},${followed.foot.toFixed(4)},${followed.radius.toFixed(4)}`;}
+    if(followed&&renderer.domElement.dataset.sightAt){
+      const places=renderer.domElement.dataset.sightAt.split(";").map(t=>t.split(",").map(Number)).map(([px,py,pz])=>({px:px!,py:py!,pz:pz!}));
+      delete renderer.domElement.dataset.sightAt;
+      renderer.domElement.dataset.sightSwept=sightLine.sweep(camera,camera.position.clone().sub(input.controls.target),followed,places).map(p=>`${p.seen.toFixed(2)},${p.raw.toFixed(2)},${p.why},${p.worn.join("|")}`).join(";");
+    }
     measureCPU(cpu,"composition",()=>composite.render());
   };
   const canvasDiagnostics=createCanvasDiagnostics({dataset:renderer.domElement.dataset,host,input,salon,contactShadows,mascotFaces,mascotBubbles,freeBubbles,inclusions,eatenLetters,quality,pokes,

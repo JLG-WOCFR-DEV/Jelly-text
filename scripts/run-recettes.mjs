@@ -7,7 +7,7 @@ import {GPU_BUSY_EXIT,checkGpu,requireFreeGpu} from './review-gpu.mjs';
 
 const sets = {
   salon: ['ergonomie', 'play-first', 'salon-basin', 'chimere', 'duo-chimera', 'video-chimera'],
-  village: ['village', 'game', 'island', 'gamepad', 'seasons', 'village-items', 'village-herbarium-loading', 'village-herbarium', 'village-frost', 'village-residents', 'village-dialogue', 'village-economy', 'village-furnishing', 'village-tabs', 'village-import', 'village-activities', 'village-museum', 'village-orchard', 'village-garden', 'village-tools', 'village-events', 'village-ergonomie', 'village-keyboard', 'village-demo'],
+  village: ['village', 'game', 'island', 'game-camera', 'gamepad', 'seasons', 'village-items', 'village-herbarium-loading', 'village-herbarium', 'village-frost', 'village-residents', 'village-dialogue', 'village-economy', 'village-furnishing', 'village-tabs', 'village-import', 'village-activities', 'village-museum', 'village-orchard', 'village-garden', 'village-tools', 'village-events', 'village-ergonomie', 'village-keyboard', 'village-demo'],
   'village-pages': ['village-tabs', 'village-frost', 'village-furnishing', 'village-herbarium'],
   performance: ['village-performance'],
   ville: ['ville', 'town-challenges', 'riviere', 'water-materials'],

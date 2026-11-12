@@ -4,6 +4,7 @@ import { TOWN, TOWN_SCALE as K } from "../physics/town-layout.ts";
 import { riverMaterial, seaMaterial } from "./water-material.ts";
 import { attribute, color, mix, mx_noise_float, positionWorld, uniform, vertexColor } from "three/tsl";
 import { SEASON_PALETTE, type Season } from "./seasons.ts";
+import { sightLine } from "./sight-line.ts";
 
 type Scalar = THREE.Node<"float">;
 /** Island colours, matched to the town's cream fondant and rose syrup (scripts/candy_kit.py). */
@@ -28,7 +29,8 @@ export class IslandLand {
     // `ground` marks grass tops (x) and sand tops (y): those take the season's colours.
     const ground = attribute("ground", "vec2"), painted = mix(mix(vertexColor(), color(this.grass), ground.x), color(this.sand), ground.y);
     land.colorNode = painted.mul(mx_noise_float(positionWorld.xz.mul(7)).mul(.05).add(mx_noise_float(positionWorld.xz.mul(23)).mul(.025)).add(1));
-    this.add(landGeometry(island), land, "island-land", 0, true);
+    // Cliffs open like the rest of the decor when they stand between the game camera and the player.
+    sightLine.veil(this.add(landGeometry(island), land, "island-land", 0, true));
     const rivers = islandRivers(island);
     const channels = rivers.map(r => new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0).rotateX(-Math.PI / 2).translate((r.x0 + r.x1) / 2, WATER_LEVEL, (r.z0 + r.z1) / 2));
     // Same field, scale and speed as the town's reaches: the current runs on across the town's edge without a seam.
@@ -54,7 +56,7 @@ export class IslandLand {
       const mesh = new THREE.InstancedMesh(geometry, material, items.length), matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
       items.forEach((d, i) => mesh.setMatrixAt(i, matrix.compose(new THREE.Vector3(d.x, d.ground, d.z), turn.setFromAxisAngle(up, d.yaw), new THREE.Vector3(d.scale, d.scale, d.scale))));
       mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
-      this.group.add(mesh); this.owned.push(mesh);
+      this.group.add(mesh); this.owned.push(mesh); sightLine.veil(mesh);
     };
     place(trees, trunkGeometry(), trunk, "island-trunks");
     place(trees.filter(d => d.puffs === 3), canopyGeometry(3), canopy, "island-canopies-3");
