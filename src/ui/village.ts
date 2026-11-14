@@ -8,6 +8,9 @@ import {MUSEUM_ROOMS,exhibited,type MuseumKind} from "#sim/museum.ts";
 import {pocketsPage,pocketNext,panelGamepad,type PocketPorts} from "./pockets.ts";
 import {conversationLine} from "./conversation.ts";
 import "./conversation.css";
+import {toolWheel,wheelNext,wheelGamepad} from "./tool-wheel.ts";
+import {heldTool,ownedTools} from "#sim/tools.ts";
+import "./tool-wheel.css";
 import "./village.css";
 import {herbariumPage,leafDrawing} from "./herbarium.ts";
 import {itemPortrait} from "./item-icons.ts";
@@ -17,7 +20,7 @@ import {frostPage,crystalDrawing} from "./frost.ts";
 import {matchFrost,type FrostPattern} from "#sim/frost.ts";
 
 export type VillageChoice = {label:string;run:()=>void|Promise<unknown>;disabled?:boolean;item?:string;testid?:string};
-export type VillageUiPorts = PocketPorts & {importSave?:(text:string)=>Promise<boolean>;action?:()=>void;mail?:()=>void;onClose?:()=>void;onOpen?:()=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;key?:(e:KeyboardEvent)=>boolean};
+export type VillageUiPorts = PocketPorts & {importSave?:(text:string)=>Promise<boolean>;action?:()=>void;mail?:()=>void;onClose?:()=>void;onOpen?:()=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;exploring?:()=>boolean;key?:(e:KeyboardEvent)=>boolean};
 export function mountVillage(root: HTMLElement, store: VillageStore, ports: VillageUiPorts = {}) {
   let snapshot=store.snapshot;
   const dayFormat=new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long"}),timeFormat=new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit"});
@@ -27,10 +30,11 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   // The save cannot be written (unreadable, blocked, from a newer build or changed by another page): play goes on, the banner says so.
   const unsaved = el("span", "village-unsaved"); unsaved.dataset.testid = "village-unsaved"; unsaved.textContent = "Non sauvegardé"; unsaved.setAttribute("role", "status"); unsaved.hidden = true;
   const pockets = createButton("Poches", () => open("pockets")); pockets.dataset.testid="village-pockets";
+  const tools = createButton("Outils",()=>open("tools"));tools.dataset.testid="village-tools";tools.title="O : outils · LB à la manette";
   const book = createButton("Bonbonthèque", () => open("collection"));book.dataset.testid="village-collection";
   const mail=createButton("Courrier",()=>ports.mail?.());mail.dataset.testid="village-mail";
   const notebook=createButton("Carnet",()=>open(villageSeason(snapshot.day)==="frost"?"frost":"herbarium"));notebook.dataset.testid="village-herbarium";
-  element.append(date, nuggets, unsaved, pockets, notebook, book, mail); root.append(element);
+  element.append(date, nuggets, unsaved, pockets, tools, notebook, book, mail); root.append(element);
   const preferences=()=>{const volume=snapshot.ambience??(matchMedia("(prefers-reduced-motion: reduce)").matches?0:.05);custom={title:"Mon village",text:(store.elsewhere?"Ton village a changé dans un autre onglet. Recharge cette page pour le retrouver : ce que tu fais ici n’est plus enregistré.\n\n":store.available?"":"Ton village n’est pas enregistré dans ce navigateur pour l’instant. Exporte ta sauvegarde pour garder cette partie.\n\n")+"E ou Entrée : Action · I : Poches · R : tourner pendant la pose. L’heure réelle se règle dans Décor.",choices:[{label:"Bonbonthèque",run:()=>open("collection")},{label:"Lire le courrier",run:()=>ports.mail?.()},{label:`Moins de réflexes : ${snapshot.lessReflex?"oui":"non"}`,run:()=>{store.change(s=>{s.lessReflex=!s.lessReflex;});preferences();}},{label:`Ambiance : ${volume===0?"muet":volume===.05?"doux":"présent"}`,run:()=>{store.change(s=>{s.ambience=volume===0?.05:volume===.05?.12:0;});preferences();}},{label:"Exporter ma sauvegarde",testid:"village-export",run:exportSave},{label:"Importer une sauvegarde…",testid:"village-import",run:importSave}]};open("custom");};
   /** The save as a file: to keep, or to carry the village to another browser. */
   const exportSave=()=>{const url=URL.createObjectURL(new Blob([store.exportText()],{type:"application/json"})),link=el("a");link.href=url;link.download=`village-bonbon-${snapshot.day}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);custom={title:"Sauvegarde exportée",text:`Le fichier village-bonbon-${snapshot.day}.json contient tout ton village. Importe-le ici ou dans un autre navigateur pour le retrouver.`,choices:[{label:"Retour",run:preferences}]};open("custom");};
@@ -40,9 +44,11 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   const options=createButton("Village",preferences);options.dataset.testid="village-options";element.append(options);
   const panel=el("section","village-panel"); panel.dataset.jellyUi="true";panel.dataset.testid="village-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Poches");panel.hidden=true;root.append(panel);
   const prompt=el("div","village-target");prompt.dataset.testid="village-target";prompt.hidden=true;root.append(prompt);
-  let tab:"pockets"|"collection"|"custom"|"herbarium"|"frost"="pockets",returnFocus:HTMLElement|null=null,frostMessage="";
+  let tab:"pockets"|"collection"|"custom"|"herbarium"|"frost"|"tools"="pockets",returnFocus:HTMLElement|null=null,frostMessage="";
   let selectedPocket=0,pocketView:ReturnType<typeof pocketsPage>|null=null;
   const menuPad=panelGamepad();
+  let wheelFocus="empty";const shoulder=wheelGamepad();
+  const focusWheel=()=>panel.querySelector<HTMLButtonElement>(`[data-wheel-tool="${wheelFocus}"]`)?.focus({preventScroll:true});
   const tabButtons=()=>[...panel.querySelectorAll<HTMLButtonElement>('button:not(:disabled):not([hidden]):not([tabindex="-1"])')];
   const focusPocket=(index:number,actions=false)=>{
     const slot=panel.querySelector<HTMLButtonElement>(`.pocket-slot[data-slot="${index}"]`),target=(actions?panel.querySelector<HTMLButtonElement>(".pocket-actions button:not(:disabled)"):null)??slot;
@@ -69,7 +75,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     if(panel.hidden)return;pocketView=null;const s=snapshot,focused=keepFocus&&panel.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.testid:null;
     const talking=tab==="custom"&&!!custom.conversation;panel.classList.toggle("village-conversation",talking);panel.classList.remove("village-anchored");if(!talking){clearConversation();panel.removeAttribute("tabindex");}
     const close=createButton("Fermer",()=>shut());close.dataset.testid="village-close";
-    const restoreFocus=()=>{if(!keepFocus)return;if(focused)panel.querySelector<HTMLElement>(`[data-testid="${focused}"]:not(:disabled)`)?.focus({preventScroll:true});if(!panel.contains(document.activeElement)){if(tab==="pockets")focusPocket(selectedPocket);else close.focus({preventScroll:true});}};
+    const restoreFocus=()=>{if(!keepFocus)return;if(focused)panel.querySelector<HTMLElement>(`[data-testid="${focused}"]:not(:disabled)`)?.focus({preventScroll:true});if(!panel.contains(document.activeElement)){if(tab==="pockets")focusPocket(selectedPocket);else if(tab==="tools")focusWheel();else close.focus({preventScroll:true});}};
     if(tab==="herbarium"||tab==="frost"){
       const nav=el("nav","notebook-nav");nav.setAttribute("aria-label","Promenades du carnet");
       for(const [id,label,target] of [["praline","Praliné","herbarium"],["frost","Givre","frost"]] as const){const b=createButton(label,()=>open(target));b.dataset.testid=`notebook-${id}`;b.setAttribute("aria-pressed",String(tab===target));nav.append(b);}
@@ -105,6 +111,13 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
       }
       panel.append(list);restoreFocus();return;
     }
+    if(tab==="tools"){
+      if(!["empty",...ownedTools(s)].includes(wheelFocus))wheelFocus="empty";
+      const header=el("div","pocket-header");header.append(el("h2",undefined,"Outils"),close);
+      panel.replaceChildren(header,toolWheel(s,wheelFocus,tool=>ports.hold?.(tool)),el("p","pocket-key-hint","Flèches : choisir · Entrée ou A : tenir · Échap ou B : fermer. O ou LB : ouvrir les outils."));
+      if(!ownedTools(s).length)panel.append(el("p",undefined,"Tes outils apparaîtront ici quand tu en garderas dans tes poches."));
+      restoreFocus();return;
+    }
     const title=el("h2",undefined,`Poches · ${s.pockets.length} / 20`),header=el("div","pocket-header");header.append(title,close);
     pocketView=pocketsPage(s,selectedPocket,ports,(index,actions)=>{selectedPocket=index;paint(false);focusPocket(index,actions);});
     panel.replaceChildren(header,pocketView.element);
@@ -112,18 +125,19 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     restoreFocus();
   }
 
-  function open(which:typeof tab){const opening=panel.hidden,changed=tab!==which;if(opening){returnFocus=document.activeElement instanceof HTMLElement&&document.activeElement!==document.body?document.activeElement:which==="pockets"?pockets:options;ports.onOpen?.();for(const node of [...root.children,document.querySelector("#viewport")])if(node instanceof HTMLElement&&node!==panel){inert.set(node,node.inert);node.inert=true;}}tab=which;panel.hidden=false;panel.setAttribute("aria-label",which==="custom"?custom.title:which==="pockets"?"Poches":which==="herbarium"?"Herbier de praliné":which==="frost"?"Promenade du givre":"Bonbonthèque");if(opening||changed)panel.scrollTop=0;paint(!opening&&!changed&&which!=="pockets"&&!custom.conversation);if(conversationView){panel.tabIndex=-1;panel.focus({preventScroll:true});}else if(which==="pockets"&&opening)focusPocket(selectedPocket);else if(!panel.contains(document.activeElement))panel.querySelector<HTMLButtonElement>("button")?.focus();}
+  function open(which:typeof tab){const opening=panel.hidden,changed=tab!==which;if(opening){returnFocus=document.activeElement instanceof HTMLElement&&document.activeElement!==document.body?document.activeElement:which==="pockets"?pockets:which==="tools"?tools:options;ports.onOpen?.();for(const node of [...root.children,document.querySelector("#viewport")])if(node instanceof HTMLElement&&node!==panel){inert.set(node,node.inert);node.inert=true;}}if(which==="tools")wheelFocus=heldTool(snapshot)??"empty";tab=which;panel.hidden=false;panel.setAttribute("aria-label",which==="custom"?custom.title:which==="pockets"?"Poches":which==="tools"?"Outils":which==="herbarium"?"Herbier de praliné":which==="frost"?"Promenade du givre":"Bonbonthèque");if(opening||changed)panel.scrollTop=0;paint(!opening&&!changed&&which!=="pockets"&&!custom.conversation);if(conversationView){panel.tabIndex=-1;panel.focus({preventScroll:true});}else if(which==="tools")focusWheel();else if(which==="pockets"&&opening)focusPocket(selectedPocket);else if(!panel.contains(document.activeElement))panel.querySelector<HTMLButtonElement>("button")?.focus();}
 
   function shut(){panel.hidden=true;clearConversation();restoreInert();ports.onClose?.();returnFocus?.focus({preventScroll:true});}
   const stopPanel=bindSceneIsolation(panel),unsubscribe=store.subscribe(()=>{snapshot=store.snapshot;paint();});
   const keys=(e:KeyboardEvent)=>{
-    if(element.hidden||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(element.hidden||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
     if(!panel.hidden&&e.repeat&&["Enter","e","E"," "].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();return;}
     if(ports.key?.(e)){e.preventDefault();e.stopImmediatePropagation();return;}
     if(!panel.hidden){
       if(conversationView?.writing&&["Enter","e","E"," "].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();conversationView.finish();return;}
       const active=document.activeElement;
       if(conversationView&&active===panel){const choices=[...panel.querySelectorAll<HTMLButtonElement>(".conversation-choices button:not(:disabled):not([hidden])")],first=choices[0]??panel.querySelector<HTMLButtonElement>("[data-testid=conversation-skip]:not([hidden])");if(["e","E","Enter"," "].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();first?.click();return;}if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();e.stopImmediatePropagation();(e.key==="ArrowUp"?choices.at(-1)??first:first)?.focus();return;}}
+      if(tab==="tools"&&active instanceof HTMLButtonElement&&active.dataset.wheelTool){const next=wheelNext(active.dataset.wheelTool,e.key,ownedTools(snapshot));if(next!==null){e.preventDefault();e.stopImmediatePropagation();wheelFocus=next;paint(false);focusWheel();return;}}
       if(conversationView&&active instanceof HTMLButtonElement&&active.parentElement?.classList.contains("conversation-choices")&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(e.key)){
         const buttons=[...panel.querySelectorAll<HTMLButtonElement>(".conversation-choices button:not(:disabled):not([hidden])")],i=buttons.indexOf(active),last=buttons.length-1;
         const next=e.key==="Home"?0:e.key==="End"?last:e.key==="ArrowLeft"?Math.max(i-i%2,i-1):e.key==="ArrowRight"?Math.min(last,i-i%2+1,i+1):Math.max(0,Math.min(last,i+(e.key==="ArrowUp"?-2:2)));
@@ -145,6 +159,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     // Enter keeps the native button action, and other panels keep their own shortcuts.
     const button=target.closest("button");if(button&&(!element.contains(button)||e.key==="Enter"))return;
     if(e.key.toLowerCase()==="i"){e.preventDefault();e.stopImmediatePropagation();open("pockets");}
+    else if(e.key.toLowerCase()==="o"&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();open("tools");}
     else if((e.key.toLowerCase()==="e"||e.key==="Enter")&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();ports.action?.();}
   };
   window.addEventListener("keydown",keys,true);
@@ -152,12 +167,14 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   const toolbar=root.querySelector<HTMLElement>("[data-testid=chrome-toolbar]");
   const placeBanner=()=>{if(toolbar)element.style.top=`${Math.ceil(toolbar.getBoundingClientRect().bottom)+8}px`;};
   const resizeObserver=new ResizeObserver(placeBanner);if(toolbar)resizeObserver.observe(toolbar);window.addEventListener("resize",placeBanner);placeBanner();
+  let promptKey="";
   let previousNuggets=store.snapshot.nuggets;
   let dateStamp="";
   return {element,
     render(doc: Readonly<SceneDocument>, live: boolean) {
       element.hidden = !live || doc.floor !== "town" || !doc.objects.some(o => o.villager);
-      if (element.hidden) {menuPad(false);if(!panel.hidden)shut();prompt.hidden=true;return;}
+      if (element.hidden) {shoulder();menuPad(false);if(!panel.hidden)shut();prompt.hidden=true;return;}
+      if(shoulder()&&ports.exploring?.()){if(panel.hidden)open("tools");else if(tab==="tools")shut();}
       const direction=menuPad(!panel.hidden);if(direction)(document.activeElement??document.body).dispatchEvent(new KeyboardEvent("keydown",{key:direction,bubbles:true,cancelable:true}));
       if(!panel.hidden&&tab==="pockets")pocketView?.refresh();
       const s = snapshot, now = new Date(),stamp=`${s.day}:${s.realTime}:${now.getHours()}:${now.getMinutes()}`;
@@ -168,7 +185,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
       const unsavedText=store.elsewhere?"Modifié dans un autre onglet":"Non sauvegardé";if(unsaved.textContent!==unsavedText)unsaved.textContent=unsavedText;
       element.dataset.day = s.day;
     },
-    target(label:string|null,x=0,y=0){prompt.hidden=!label;prompt.textContent=label;prompt.style.left=`${x}px`;prompt.style.top=`${y}px`;},
+    target(label:string|null,x=0,y=0,tool?:string){prompt.hidden=!label;const key=`${label??""}:${tool??""}`;if(key!==promptKey){promptKey=key;const caption=el("span",undefined,label??""),image=tool?itemPortrait(tool):null;prompt.replaceChildren(...(image?[image,caption]:[caption]));}prompt.style.left=`${x}px`;prompt.style.top=`${y}px`;},
     isOpen:()=>!panel.hidden,
     isNotebook:()=>tab==="herbarium"||tab==="frost",
     notebook:(walk:"praline"|"frost"="praline")=>open(walk==="frost"?"frost":"herbarium"),

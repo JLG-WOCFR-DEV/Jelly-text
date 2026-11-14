@@ -30,9 +30,9 @@ await review('village-activities',async({browser,base,report,shot})=>{
  // Plan 020, C3: nobody fishes with the net in hand. Over a shadow, the key first offers the rod.
  const target=page.getByTestId('village-target'),cast=target.filter({hasText:'Pêcher ·'});
  await target.filter({hasText:'Prendre · canne à guimauves'}).waitFor();
- assert((await state(page)).heldTool==='net'&&!(await cast.count()),'net in hand at the water: no fishing, the rod is offered');await page.waitForTimeout(600);await shot(page,'02a-filet-en-main');
+ assert((await state(page)).heldTool==='net'&&!(await cast.count()),'net in hand at the water: no fishing, the rod is offered');await target.locator('img').evaluate(i=>i.decode());assert((await target.locator('img').getAttribute('src')).includes('/rod'),'Prendre shows the proposed rod beside its text');await page.waitForTimeout(600);await shot(page,'02a-filet-en-main');
  await page.keyboard.press('e');await page.getByTestId('announcer').filter({hasText:'Canne à guimauves en main'}).waitFor();
- await cast.waitFor();report.label=await cast.textContent();
+ await cast.waitFor();await cast.locator('img').evaluate(i=>i.decode());assert((await cast.locator('img').getAttribute('src')).includes('/rod'),'Pêcher shows the held rod beside its text');report.label=await cast.textContent();
  assert((await state(page)).heldTool==='rod'&&(await state(page)).toolGesture==='','the rod is in hand, and taking it is no gesture');
  assert(/ombre/.test(report.label),`the target names the shadow's size (${report.label})`);await shot(page,'02-ombre-en-vue');
  await page.keyboard.press('e');await page.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.villageFishing==='bite');await shot(page,'03-touche');

@@ -25,7 +25,7 @@ await review('village-hand',async({browser,base,report,shot})=>{
   await page.waitForTimeout(2500);
   return page;
  };
- const hold=async(page,tool)=>{await page.locator(canvas).evaluate((c,tool)=>{c.dataset.holdTool=tool;},tool);await page.waitForFunction(({s,tool})=>document.querySelector(s).dataset.heldTool===tool,{s:canvas,tool});await page.waitForTimeout(250);};
+ const hold=async(page,tool)=>{await page.getByTestId('village-tools').click();await page.getByTestId(`wheel-tool-${tool||'empty'}`).click();await page.waitForFunction(({s,tool})=>document.querySelector(s).dataset.heldTool===tool,{s:canvas,tool});await page.waitForTimeout(250);};
  const swing=page=>page.locator(canvas).evaluate(c=>{c.dataset.swingTool='1';});
  const page=await open('hand');
  assert((await state(page)).heldTool==='','a new village starts with empty hands');

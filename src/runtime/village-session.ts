@@ -245,12 +245,12 @@ export function createVillageSession(ports:VillageSessionPorts){
   /** A mascot stands about 1.5 cm above its ground; a plateau is 9 cm higher. Below a cliff, nothing on top is in reach. */
   const HEIGHT_REACH=.05;
   /** `leads` is the deed a tool is taken for: taking the rod at the water counts as fishing for whoever must give way to it. */
-  type Deed={verb:string;label:string;x:number;z:number;run:()=>void;leads?:string};
+  type Deed={verb:string;label:string;x:number;z:number;run:()=>void;leads?:string;tool?:string};
   /** The gesture the mascot plays with the tool in hand: which one, and when it started. */
   let gesture:{tool:string;start:number;count:number}|null=null;
   /** A deed done with a tool: the tool swings, and the gel gives under the effort. */
   const swing=(tool:string):void=>{gesture={tool,start:time(),count:(gesture?.count??0)+1};const body=explorer.mascotBody();if(body&&!reduced())body.squashV-=.9;};
-  const withSwing=(tool:string,deed:Deed|null):Deed|null=>deed?{...deed,run:()=>{swing(tool);deed.run();}}:null;
+  const withSwing=(tool:string,deed:Deed|null):Deed|null=>deed?{...deed,tool,run:()=>{swing(tool);deed.run();}}:null;
   const activityTarget=():Deed|null=>{
     if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
     const player=explorer.mascotBody();if(!player)return null;const s=snapshot,hour=villageHour(doc().light.hour,s.realTime,true,new Date())??15;
@@ -313,7 +313,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(!chosen)return null;
     if(chosen.take===null)return chosen.deed;
     const tool=chosen.take,name=itemName(tool);
-    return {verb:"Prendre",leads:chosen.deed.verb,label:`Prendre · ${name.toLocaleLowerCase("fr")}`,x:chosen.deed.x,z:chosen.deed.z,run:()=>{store.change(s=>{holdTool(s,tool);});ui()?.announce(`${name} en main.`);}};
+    return {verb:"Prendre",leads:chosen.deed.verb,tool,label:`Prendre · ${name.toLocaleLowerCase("fr")}`,x:chosen.deed.x,z:chosen.deed.z,run:()=>{store.change(s=>{holdTool(s,tool);});ui()?.announce(`${name} en main.`);}};
   };
   const furnishingLedger=new FurnishingLedger(ports.initial);
   let furnishing:{id:DecorItemId;x:number;z:number}|null=null;
@@ -505,9 +505,8 @@ export function createVillageSession(ports:VillageSessionPorts){
     const shadows=here&&live()?swimmingShadows(villageState,hour??15,still):[];
     canvas.dataset.villageShadows=JSON.stringify(shadows.map(o=>({id:o.f.id,place:o.f.place,size:o.f.size,x:+o.x.toFixed(4),z:+o.z.toFixed(4)})));
     villageActivities.update(fishing?{...fishing,bite:phase==="bite",age:time()-fishing.start,wait:fishing.bite-fishing.start}:null,shadows.map(o=>({x:o.x,y:o.f.y,z:o.z,heading:o.heading,length:shadowLength(o.f.size),hooked:o.f.id===fishing?.shadow})),countItem(villageState,"shovel")&&!villageState.daily.treasure&&treasureMarker?{...treasureMarker,y:TOWN.base.top*TOWN_SCALE+.014}:null,time(),still);
-    // For recettes, until a tool wheel exists: `holdTool` takes a tool in hand (empty: puts it away), `swingTool` plays its gesture.
-    if(canvas.dataset.holdTool!==undefined){const wanted=canvas.dataset.holdTool;delete canvas.dataset.holdTool;store.change(s=>{holdTool(s,wanted||null);});}
-    if(canvas.dataset.swingTool!==undefined){delete canvas.dataset.swingTool;const tool=heldTool(villageState);if(tool)swing(tool);}
+    // A development-only pose probe; changing the hand now goes through the real wheel in every recette.
+    if(import.meta.env?.DEV&&canvas.dataset.swingTool!==undefined){delete canvas.dataset.swingTool;const tool=heldTool(villageState);if(tool)swing(tool);}
     // The tool in hand is carried at the mascot's side, and swung when it works (still under reduced motion).
     const hand=here&&live()?heldTool(villageState):null,carrier=hand?explorer.mascotBody():null,swung=gesture&&gesture.tool===hand?gesture:null;
     villageActivities.held.update(hand&&carrier?{tool:hand,x:carrier.px,y:carrier.py,z:carrier.pz,yaw:carrier.yaw,radius:carrier.radius}:null,swung&&!still?time()-swung.start:null,!!fishing);
@@ -548,7 +547,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     ui()?.setVillageAction(here?aim?.verb??(mailboxTarget()?"Lire":"Action"):null);
     const talking=conversationId&&!villageUi?.isNotebook()?host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(conversationId!)):null;
     if(talking){const screen=new Vector3(talking.px,talking.py+.07-worldBend.drop(talking.pz),talking.pz).project(camera),box=canvas.getBoundingClientRect();villageUi?.anchor(box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.anchor();
-    if(aim){const screen=new Vector3(aim.x,aim.y-worldBend.drop(aim.z),aim.z).project(camera),box=canvas.getBoundingClientRect();villageUi?.target(aim.label,box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.target(null);
+    if(aim){const screen=new Vector3(aim.x,aim.y-worldBend.drop(aim.z),aim.z).project(camera),box=canvas.getBoundingClientRect();villageUi?.target(aim.label,box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2,activity?.tool);}else villageUi?.target(null);
   };
   /**
    * Audit of 28 October, B1: a save file replaces the village and the scene's furniture together. Meanwhile the scene
@@ -581,7 +580,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     speak(resident,line);
   };
   const mount=(root:HTMLElement)=>{
-    villageUi=mountVillage(root, store, {importSave:importVillage,drop:dropVillageItem,hold:tool=>{if(holdVillageTool(tool)){villageUi?.close();ui()?.announce(tool?`${itemName(tool)} en main.`:"Mains vides.");}},recipient:()=>{const r=residentTarget(true);return r?{id:r.object.villager!,name:VILLAGERS.find(v=>v.id===r.object.villager)!.name}:null;},offer:offerPocket,action:villageAction,mail:readVillageMail,onOpen:()=>{explorer.keys.clear();explorer.keys.enabled=false;ui()?.closeHelp();ui()?.closeDecor();},onClose:()=>{conversationId=null;stopFurnishing();explorer.keys.enabled=input.mode==="explore";explorer.keys.clear();},install:id=>{void startFurnishing(id);},installed:()=>doc().objects.filter(o=>o.decorItem).map(o=>({id:o.id,name:itemName(decorBase(o.decorItem!))})),range:id=>{void rangeFurnishing(id);},key:e=>{if(!furnishing)return false;if(e.key==="Escape"){stopFurnishing();villageUi?.close();return true;}if(e.key.toLowerCase()==="r"){furnishing.id=decorId(decorBase(furnishing.id),decorTurn(furnishing.id)+1);paintFurnishing();return true;}if(e.key==="Enter"){void poseFurnishing();return true;}const shift:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};const v=shift[e.key];if(v){furnishing.x+=v[0]*PLACEMENT_STEP;furnishing.z+=v[1]*PLACEMENT_STEP;paintFurnishing();return true;}return false;}});
+    villageUi=mountVillage(root, store, {importSave:importVillage,drop:dropVillageItem,hold:tool=>{if(holdVillageTool(tool)){villageUi?.close();ui()?.announce(tool?`${itemName(tool)} en main.`:"Mains vides.");}},recipient:()=>{const r=residentTarget(true);return r?{id:r.object.villager!,name:VILLAGERS.find(v=>v.id===r.object.villager)!.name}:null;},offer:offerPocket,exploring:()=>input.mode==="explore",action:villageAction,mail:readVillageMail,onOpen:()=>{explorer.keys.clear();explorer.keys.enabled=false;ui()?.closeHelp();ui()?.closeDecor();},onClose:()=>{conversationId=null;stopFurnishing();explorer.keys.enabled=input.mode==="explore";explorer.keys.clear();},install:id=>{void startFurnishing(id);},installed:()=>doc().objects.filter(o=>o.decorItem).map(o=>({id:o.id,name:itemName(decorBase(o.decorItem!))})),range:id=>{void rangeFurnishing(id);},key:e=>{if(!furnishing)return false;if(e.key==="Escape"){stopFurnishing();villageUi?.close();return true;}if(e.key.toLowerCase()==="r"){furnishing.id=decorId(decorBase(furnishing.id),decorTurn(furnishing.id)+1);paintFurnishing();return true;}if(e.key==="Enter"){void poseFurnishing();return true;}const shift:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};const v=shift[e.key];if(v){furnishing.x+=v[0]*PLACEMENT_STEP;furnishing.z+=v[1]*PLACEMENT_STEP;paintFurnishing();return true;}return false;}});
   };
   return {
     snapshot:()=>snapshot,
