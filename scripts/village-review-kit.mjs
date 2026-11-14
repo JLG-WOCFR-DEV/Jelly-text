@@ -50,3 +50,9 @@ export async function moveVillagePlayer(page,x,z,y=.22){
  await page.waitForFunction(p=>{const [x,,z]=document.querySelector('canvas[data-engine]').dataset.mascot.split(',').map(Number);return Math.hypot(x-p.x,z-p.z)<.01;},{x,z});
  await page.keyboard.press('Escape');await page.getByTestId('tool-explore').click();await page.waitForTimeout(250);
 }
+
+/** Selects an object in the real C2 grid before accessing its actions. */
+export async function selectPocketItem(page,item,{touch=false}={}){
+ const slot=page.locator(`.pocket-slot[data-item="${item}"]`).first();
+ if(touch)await slot.tap();else await slot.click();
+}

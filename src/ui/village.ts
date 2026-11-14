@@ -2,10 +2,10 @@ import { el, createButton, bindSceneIsolation } from "./controls.ts";
 import type { VillageStore } from "#save/store.ts";
 import type { SceneDocument } from "../app/types.ts";
 import {ITEMS, itemName} from "#sim/items.ts";
-import {CRITTERS,critter} from "#sim/critters.ts";
+import {CRITTERS} from "#sim/critters.ts";
 import {plantOf,PLANT_IDS,FLOWERS} from "#sim/plants.ts";
 import {MUSEUM_ROOMS,exhibited,type MuseumKind} from "#sim/museum.ts";
-import {DECOR_IDS,type DecorBaseId} from "#sim/catalogue.ts";
+import {pocketsPage,pocketNext,panelGamepad,type PocketPorts} from "./pockets.ts";
 import "./village.css";
 import {herbariumPage,leafDrawing} from "./herbarium.ts";
 import {itemPortrait} from "./item-icons.ts";
@@ -15,7 +15,7 @@ import {frostPage,crystalDrawing} from "./frost.ts";
 import {matchFrost,type FrostPattern} from "#sim/frost.ts";
 
 export type VillageChoice = {label:string;run:()=>void|Promise<unknown>;disabled?:boolean;item?:string;testid?:string};
-export type VillageUiPorts = {importSave?:(text:string)=>Promise<boolean>;drop?: (item: string) => void; action?: () => void; mail?:()=>void; onClose?:()=>void;onOpen?:()=>void;install?:(item:DecorBaseId)=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;key?:(e:KeyboardEvent)=>boolean};
+export type VillageUiPorts = PocketPorts & {importSave?:(text:string)=>Promise<boolean>;action?:()=>void;mail?:()=>void;onClose?:()=>void;onOpen?:()=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;key?:(e:KeyboardEvent)=>boolean};
 export function mountVillage(root: HTMLElement, store: VillageStore, ports: VillageUiPorts = {}) {
   let snapshot=store.snapshot;
   const dayFormat=new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long"}),timeFormat=new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit"});
@@ -39,15 +39,22 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   const panel=el("section","village-panel"); panel.dataset.jellyUi="true";panel.dataset.testid="village-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Poches");panel.hidden=true;root.append(panel);
   const prompt=el("div","village-target");prompt.dataset.testid="village-target";prompt.hidden=true;root.append(prompt);
   let tab:"pockets"|"collection"|"custom"|"herbarium"|"frost"="pockets",returnFocus:HTMLElement|null=null,frostMessage="";
+  let selectedPocket=0,pocketView:ReturnType<typeof pocketsPage>|null=null;
+  const menuPad=panelGamepad();
+  const tabButtons=()=>[...panel.querySelectorAll<HTMLButtonElement>('button:not(:disabled):not([tabindex="-1"])')];
+  const focusPocket=(index:number,actions=false)=>{
+    const slot=panel.querySelector<HTMLButtonElement>(`.pocket-slot[data-slot="${index}"]`),target=(actions?panel.querySelector<HTMLButtonElement>(".pocket-actions button:not(:disabled)"):null)??slot;
+    target?.focus({preventScroll:true});target?.scrollIntoView({block:"nearest",inline:"nearest"});
+  };
   /** The Bonbonthèque's rooms: found items, the museum's three families, and the shells, which are only noted. */
   let room:"items"|MuseumKind|"shell"|"plants"="items";
   let custom:{title:string;text:string;choices:VillageChoice[];leaf?:PralineLeafId;crystal?:FrostPattern}={title:"",text:"",choices:[]};
   const inert=new Map<HTMLElement,boolean>();
   function restoreInert(){for(const [node,value] of inert)node.inert=value;inert.clear();}
-  function paint(){
-    if(panel.hidden)return;const s=snapshot,focused=panel.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.testid:null;
+  function paint(keepFocus=true){
+    if(panel.hidden)return;pocketView=null;const s=snapshot,focused=keepFocus&&panel.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.testid:null;
     const close=createButton("Fermer",()=>shut());close.dataset.testid="village-close";
-    const restoreFocus=()=>{if(focused)panel.querySelector<HTMLElement>(`[data-testid="${focused}"]:not(:disabled)`)?.focus({preventScroll:true});if(!panel.contains(document.activeElement))close.focus({preventScroll:true});};
+    const restoreFocus=()=>{if(!keepFocus)return;if(focused)panel.querySelector<HTMLElement>(`[data-testid="${focused}"]:not(:disabled)`)?.focus({preventScroll:true});if(!panel.contains(document.activeElement)){if(tab==="pockets")focusPocket(selectedPocket);else close.focus({preventScroll:true});}};
     if(tab==="herbarium"||tab==="frost"){
       const nav=el("nav","notebook-nav");nav.setAttribute("aria-label","Promenades du carnet");
       for(const [id,label,target] of [["praline","Praliné","herbarium"],["frost","Givre","frost"]] as const){const b=createButton(label,()=>open(target));b.dataset.testid=`notebook-${id}`;b.setAttribute("aria-pressed",String(tab===target));nav.append(b);}
@@ -78,32 +85,31 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
       }
       panel.append(list);restoreFocus();return;
     }
-    const title=el("h2",undefined,`Poches · ${s.pockets.length} / 20`);
-    panel.replaceChildren(title,close);
-    const list=el("div","village-grid");
-    if(tab==="pockets"){
-      if(!s.pockets.length)list.append(el("p",undefined,"Tes poches attendent leurs premières trouvailles."));
-      s.pockets.forEach((p,i)=>{
-        const row=el("article","village-item");row.dataset.item=p.item;
-        const image=portrait(p.item);if(image)row.append(image);
-        row.append(el("strong",undefined,itemName(p.item)),el("span",undefined,`× ${p.quantity}`));
-        if(DECOR_IDS.includes(p.item as DecorBaseId)){const install=createButton("Installer",()=>ports.install?.(p.item as DecorBaseId));install.dataset.testid=`village-install-${p.item}`;row.append(install);}
-        const kind=critter(p.item)?.kind,verb=kind==="fish"||kind==="bug"?"Relâcher":plantOf(p.item)?"Planter":"Jeter",drop=createButton(verb,()=>ports.drop?.(p.item));drop.setAttribute("aria-label",`${verb} : ${itemName(p.item).toLocaleLowerCase("fr")}`);drop.dataset.testid=`village-drop-${i}`;row.append(drop);list.append(row);
-      });
-    }
-    panel.append(list);
-    if(tab==="pockets")for(const installed of ports.installed?.()??[])panel.append(createButton(`Ranger · ${installed.name}`,()=>ports.range?.(installed.id)));
+    const title=el("h2",undefined,`Poches · ${s.pockets.length} / 20`),header=el("div","pocket-header");header.append(title,close);
+    pocketView=pocketsPage(s,selectedPocket,ports,(index,actions)=>{selectedPocket=index;paint(false);focusPocket(index,actions);});
+    panel.replaceChildren(header,pocketView.element);
+    for(const installed of ports.installed?.()??[])panel.append(createButton(`Ranger · ${installed.name}`,()=>ports.range?.(installed.id)));
+    restoreFocus();
   }
-  function open(which:typeof tab){if(panel.hidden){returnFocus=document.activeElement as HTMLElement;ports.onOpen?.();for(const node of [...root.children,document.querySelector("#viewport")])if(node instanceof HTMLElement&&node!==panel){inert.set(node,node.inert);node.inert=true;}}tab=which;panel.hidden=false;panel.setAttribute("aria-label",which==="custom"?custom.title:which==="pockets"?"Poches":which==="herbarium"?"Herbier de praliné":which==="frost"?"Promenade du givre":"Bonbonthèque");paint();if(!panel.contains(document.activeElement))panel.querySelector<HTMLButtonElement>("button")?.focus();}
+
+  function open(which:typeof tab){const opening=panel.hidden,changed=tab!==which;if(opening){returnFocus=document.activeElement instanceof HTMLElement&&document.activeElement!==document.body?document.activeElement:which==="pockets"?pockets:options;ports.onOpen?.();for(const node of [...root.children,document.querySelector("#viewport")])if(node instanceof HTMLElement&&node!==panel){inert.set(node,node.inert);node.inert=true;}}tab=which;panel.hidden=false;panel.setAttribute("aria-label",which==="custom"?custom.title:which==="pockets"?"Poches":which==="herbarium"?"Herbier de praliné":which==="frost"?"Promenade du givre":"Bonbonthèque");if(opening||changed)panel.scrollTop=0;paint(false);if(which==="pockets"&&opening)focusPocket(selectedPocket);else if(!panel.contains(document.activeElement))panel.querySelector<HTMLButtonElement>("button")?.focus();}
+
   function shut(){panel.hidden=true;restoreInert();ports.onClose?.();returnFocus?.focus({preventScroll:true});}
   const stopPanel=bindSceneIsolation(panel),unsubscribe=store.subscribe(()=>{snapshot=store.snapshot;paint();});
   const keys=(e:KeyboardEvent)=>{
     if(element.hidden||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(!panel.hidden&&e.repeat&&["Enter","e","E"].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();return;}
     if(ports.key?.(e)){e.preventDefault();e.stopImmediatePropagation();return;}
     if(!panel.hidden){
-      if(["ArrowDown","ArrowUp","Home","End"].includes(e.key)){const buttons=[...panel.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];const i=buttons.indexOf(document.activeElement as HTMLButtonElement);const next=e.key==="Home"?0:e.key==="End"?buttons.length-1:(i+(e.key==="ArrowUp"?-1:1)+buttons.length)%buttons.length;e.preventDefault();e.stopImmediatePropagation();buttons[next]?.focus();}
+      const active=document.activeElement;
+      if(tab==="pockets"&&active instanceof HTMLButtonElement&&active.classList.contains("pocket-slot")){
+        const next=pocketNext(Number(active.dataset.slot),e.key);
+        if(next!==null){e.preventDefault();e.stopImmediatePropagation();selectedPocket=next;paint(false);focusPocket(next);return;}
+      }
+      if(e.key.toLowerCase()==="e"&&active instanceof HTMLButtonElement&&panel.contains(active)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)active.click();return;}
+      if(["ArrowDown","ArrowUp","Home","End"].includes(e.key)){const buttons=tabButtons();const i=buttons.indexOf(document.activeElement as HTMLButtonElement);const next=e.key==="Home"?0:e.key==="End"?buttons.length-1:(i+(e.key==="ArrowUp"?-1:1)+buttons.length)%buttons.length;e.preventDefault();e.stopImmediatePropagation();buttons[next]?.focus();}
       if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();shut();}
-      if(e.key==="Tab"){const buttons=[...panel.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];const n=buttons.indexOf(document.activeElement as HTMLButtonElement);e.preventDefault();buttons[(n+(e.shiftKey?-1:1)+buttons.length)%buttons.length]?.focus();}
+      if(e.key==="Tab"){const buttons=tabButtons();const n=buttons.indexOf(document.activeElement as HTMLButtonElement);e.preventDefault();buttons[(n+(e.shiftKey?-1:1)+buttons.length)%buttons.length]?.focus();}
       return;
     }
     const target=e.target as HTMLElement;
@@ -124,7 +130,9 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   return {element,
     render(doc: Readonly<SceneDocument>, live: boolean) {
       element.hidden = !live || doc.floor !== "town" || !doc.objects.some(o => o.villager);
-      if (element.hidden) {if(!panel.hidden)shut();prompt.hidden=true;return;}
+      if (element.hidden) {menuPad(false);if(!panel.hidden)shut();prompt.hidden=true;return;}
+      const direction=menuPad(!panel.hidden);if(direction)(document.activeElement??document.body).dispatchEvent(new KeyboardEvent("keydown",{key:direction,bubbles:true,cancelable:true}));
+      if(!panel.hidden&&tab==="pockets")pocketView?.refresh();
       const s = snapshot, now = new Date(),stamp=`${s.day}:${s.realTime}:${now.getHours()}:${now.getMinutes()}`;
       if(stamp!==dateStamp){dateStamp=stamp;date.textContent=dayFormat.format(new Date(`${s.day}T12:00:00`))+(s.realTime?` · ${timeFormat.format(now)}`:"");}
       if(nuggets.textContent!==`${s.nuggets} pépites`)nuggets.textContent = `${s.nuggets} pépites`;

@@ -84,7 +84,7 @@ export type VillageSessionPorts={
   graphics:ReturnType<typeof createVillageGraphics>;
   host:Pick<EngineHost,"hybrid"|"physicalId"|"objectId">;
   input:Pick<PlayInput,"mode"|"controls"|"grab"|"setMode">;
-  explorer:Pick<ReturnType<typeof createExplorerSession>,"mascotBody"|"objectId"|"leave">;
+  explorer:Pick<ReturnType<typeof createExplorerSession>,"mascotBody"|"objectId"|"leave"|"keys">;
   camera:PerspectiveCamera;
   canvas:HTMLCanvasElement;
   town:TownLand;
@@ -368,8 +368,8 @@ export function createVillageSession(ports:VillageSessionPorts){
     return [{id:"patisserie",verb:"Vendre",label:"Vendre",run:openCounter},{id:"bakery",verb:"Acheter",label:"Acheter",run:openShop},{id:"hall",verb:"Fabriquer",label:"Fabriquer",run:openWorkshop},{id:MUSEUM.building,verb:"Entrer",label:`Entrer · Bonbonthèque`,run:()=>openMuseum()}].map(b=>{const building=TOWN.buildings.find(t=>t.id===b.id)!;return {...b,x:(building.x+building.w*.3)*TOWN_SCALE,z:(building.z+building.d/2+.04)*TOWN_SCALE};})
       .filter(b=>Math.hypot(b.x-player.px,b.z-player.pz)<.17).sort((a,b)=>Math.hypot(a.x-player.px,a.z-player.pz)-Math.hypot(b.x-player.px,b.z-player.pz))[0]??null;
   };
-  const residentTarget=()=>{
-    if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
+  const residentTarget=(whilePocketsOpen=false)=>{
+    if(!inVillage()||!live()||paused()||input.mode!=="explore"||!whilePocketsOpen&&villageUi?.isOpen())return null;
     const player=explorer.mascotBody();if(!player)return null;
     return doc().objects.filter(o=>o.villager&&host.physicalId(o.id)!==player.id).map(o=>({object:o,body:host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(o.id))})).filter(p=>p.body&&Math.hypot(p.body.px-player.px,p.body.pz-player.pz)<=.14).sort((a,b)=>Math.hypot(a.body!.px-player.px,a.body!.pz-player.pz)-Math.hypot(b.body!.px-player.px,b.body!.pz-player.pz))[0]??null;
   };
@@ -569,14 +569,23 @@ export function createVillageSession(ports:VillageSessionPorts){
     await store.flush();
     return store.available;
   };
+  const holdVillageTool=(tool:string|null):boolean=>{let ok=false;store.change(s=>{ok=holdTool(s,tool);});return ok;};
+  /** The named recipient must still be within reach when the selected object is offered. */
+  const offerPocket=(item:string,id:string)=>{
+    const nearby=residentTarget(true);
+    if(!nearby||nearby.object.villager!==id){ui()?.announce("Approche ce voisin pour lui offrir cet objet.");return;}
+    const resident=id as VillagerId;let result={ok:false,request:false};store.change(s=>{result=offer(s,resident,item);});
+    const line=result.ok?result.request?"Merci, tu as tout trouvé ! Voici des pépites et une recette.":"Merci pour cette petite attention !":"Il en manque encore un peu pour ma demande.";
+    speak(resident,line);
+  };
   const mount=(root:HTMLElement)=>{
-    villageUi=mountVillage(root, store, {importSave:importVillage,drop:dropVillageItem,action:villageAction,mail:readVillageMail,onOpen:()=>{ui()?.closeHelp();ui()?.closeDecor();},onClose:()=>{conversationId=null;stopFurnishing();},install:id=>{void startFurnishing(id);},installed:()=>doc().objects.filter(o=>o.decorItem).map(o=>({id:o.id,name:itemName(decorBase(o.decorItem!))})),range:id=>{void rangeFurnishing(id);},key:e=>{if(!furnishing)return false;if(e.key==="Escape"){stopFurnishing();villageUi?.close();return true;}if(e.key.toLowerCase()==="r"){furnishing.id=decorId(decorBase(furnishing.id),decorTurn(furnishing.id)+1);paintFurnishing();return true;}if(e.key==="Enter"){void poseFurnishing();return true;}const shift:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};const v=shift[e.key];if(v){furnishing.x+=v[0]*PLACEMENT_STEP;furnishing.z+=v[1]*PLACEMENT_STEP;paintFurnishing();return true;}return false;}});
+    villageUi=mountVillage(root, store, {importSave:importVillage,drop:dropVillageItem,hold:tool=>{if(holdVillageTool(tool)){villageUi?.close();ui()?.announce(tool?`${itemName(tool)} en main.`:"Mains vides.");}},recipient:()=>{const r=residentTarget(true);return r?{id:r.object.villager!,name:VILLAGERS.find(v=>v.id===r.object.villager)!.name}:null;},offer:offerPocket,action:villageAction,mail:readVillageMail,onOpen:()=>{explorer.keys.clear();explorer.keys.enabled=false;ui()?.closeHelp();ui()?.closeDecor();},onClose:()=>{conversationId=null;stopFurnishing();explorer.keys.enabled=input.mode==="explore";explorer.keys.clear();},install:id=>{void startFurnishing(id);},installed:()=>doc().objects.filter(o=>o.decorItem).map(o=>({id:o.id,name:itemName(decorBase(o.decorItem!))})),range:id=>{void rangeFurnishing(id);},key:e=>{if(!furnishing)return false;if(e.key==="Escape"){stopFurnishing();villageUi?.close();return true;}if(e.key.toLowerCase()==="r"){furnishing.id=decorId(decorBase(furnishing.id),decorTurn(furnishing.id)+1);paintFurnishing();return true;}if(e.key==="Enter"){void poseFurnishing();return true;}const shift:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};const v=shift[e.key];if(v){furnishing.x+=v[0]*PLACEMENT_STEP;furnishing.z+=v[1]*PLACEMENT_STEP;paintFurnishing();return true;}return false;}});
   };
   return {
     snapshot:()=>snapshot,
     /** For a tool wheel: the tool in hand and those of the pockets; `holdTool(null)` empties the hand. */
     tools:()=>({held:heldTool(snapshot),owned:ownedTools(snapshot)}),
-    holdTool:(tool:string|null):boolean=>{let ok=false;store.change(s=>{ok=holdTool(s,tool);});return ok;},
+    holdTool:holdVillageTool,
     inVillage,
     hour:clockHour,
     projection:villageProjection,

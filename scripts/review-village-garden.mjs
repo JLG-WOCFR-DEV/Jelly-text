@@ -1,6 +1,6 @@
 // Plan 019, phase 3, lot 8: the garden. A night away gives a child, then plant, water, dig up and buy a plant.
 import {review,assert,state} from './review-012-helpers.mjs';
-import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave,inHand} from './village-review-kit.mjs';
+import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave,inHand,selectPocketItem} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
 import {dailyPickups,itemName} from '#sim/items.ts';
@@ -39,7 +39,7 @@ await review('village-garden',async({browser,base,report,shot})=>{
  bag=await waitForVillageSave(page,s=>!s.garden.plots[pair]);assert(bag.pockets.find(p=>p.item===red)?.quantity===2,'the plant dug up is back in the pockets');
  // Planting from the pockets, in a free tile; not twice in the same.
  const spot=plotKey(bed.i+1,bed.j+2);await moveVillagePlayer(page,at(spot).x,at(spot).z);
- const plantFromPockets=async()=>{await page.getByTestId('village-pockets').click();await page.getByRole('button',{name:'Planter : fleur de sucre rouge'}).click();await page.waitForTimeout(300);if(await page.getByTestId('village-panel').isVisible())await page.keyboard.press('Escape');};
+ const plantFromPockets=async()=>{await page.getByTestId('village-pockets').click();await selectPocketItem(page,red);await page.getByRole('button',{name:'Planter : fleur de sucre rouge'}).click();await page.waitForTimeout(300);if(await page.getByTestId('village-panel').isVisible())await page.keyboard.press('Escape');};
  await plantFromPockets();bag=await waitForVillageSave(page,s=>s.garden.plots[spot]?.plant===red);
  assert(bag.garden.plots[spot].blooms==='2026-10-24'&&bag.pockets.find(p=>p.item===red)?.quantity===1&&(await garden()).find(p=>p.key===spot).stage==='sprout','planted, it will bloom in two days');
  await plantFromPockets();bag=await readVillageSave(page);assert(bag.pockets.find(p=>p.item===red)?.quantity===1&&Object.keys(bag.garden.plots).length===5,'a tile takes one plant');
