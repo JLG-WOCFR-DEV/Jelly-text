@@ -31,6 +31,16 @@ export async function waitForVillageSave(page,test,timeout=30000){
  for(;;){const save=await readVillageSave(page);if(save&&test(save))return save;if(Date.now()>until)throw new Error('sauvegarde attendue non écrite');await page.waitForTimeout(100);}
 }
 /** Puts the mascot at (x, z), dropped from `y` (22 cm, just above the town; a plateau needs more). */
+/**
+ * Plan 020, C3: the action key does what the tool in hand does. Waits for the prompt `text`; where the place
+ * first offers to take a tool ("Prendre · …"), takes it. Returns the prompt, ready for the key.
+ */
+export async function inHand(page,text){
+ const target=page.getByTestId('village-target'),wanted=target.filter({hasText:text}),take=target.filter({hasText:'Prendre ·'});
+ await wanted.or(take).first().waitFor();
+ if(!(await wanted.count())){await page.keyboard.press('e');await wanted.waitFor();}
+ return wanted;
+}
 export async function moveVillagePlayer(page,x,z,y=.22){
  if(await page.getByTestId('village-panel').isVisible())await page.keyboard.press('Escape');
  if((await page.locator('canvas[data-engine]').getAttribute('data-tool'))==='explore')await page.keyboard.press('Escape');

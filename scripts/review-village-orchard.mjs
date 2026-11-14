@@ -1,6 +1,6 @@
 // Plan 019, phase 3, lot 7: shake an island tree for its fruits, pick one up, strike a rock with the shovel.
 import {review,assert,state} from './review-012-helpers.mjs';
-import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave} from './village-review-kit.mjs';
+import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave,inHand} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
 import {dailyPickups} from '#sim/items.ts';
@@ -29,7 +29,7 @@ await review('village-orchard',async({browser,base,report,shot})=>{
  }
  await moveVillagePlayer(page,near.x,near.z,tree.ground+.06);await page.getByTestId('village-target').filter({hasText:/^Secouer l’arbre$/}).waitFor();await page.keyboard.press('e');
  await page.waitForTimeout(300);assert((await readVillageSave(page)).pockets.find(p=>p.item===tree.fruit)?.quantity===3,'a shaken tree has nothing left to give');
- await moveVillagePlayer(page,rock.x,rock.z+rock.radius+.03);const strike=page.getByTestId('village-target').filter({hasText:'Frapper le rocher'});await strike.waitFor();await shot(page,'03-rocher');
+ await moveVillagePlayer(page,rock.x,rock.z+rock.radius+.03);const strike=await inHand(page,'Frapper le rocher');await shot(page,'03-rocher');
  for(let n=0;n<ROCK_HITS;n++){await strike.waitFor();await page.keyboard.press('e');await waitForVillageSave(page,s=>s.daily[`rock:${rock.id}`]===n+1);}
  await page.getByTestId('village-target').filter({hasText:'épuisé'}).waitFor();await page.keyboard.press('e');await page.waitForTimeout(300);
  bag=await readVillageSave(page);assert(bag.daily[`rock:${rock.id}`]===ROCK_HITS&&bag.pockets.filter(p=>['gum-shard','sugar','berlingot'].includes(p.item)).reduce((n,p)=>n+p.quantity,0)===ROCK_HITS,'three strikes, three finds, no fourth');

@@ -1,5 +1,5 @@
 import {review,assert,state,ready} from './review-012-helpers.mjs';
-import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave} from './village-review-kit.mjs';
+import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave,inHand} from './village-review-kit.mjs';
 import {walkTownTo} from './town-review-kit.mjs';
 import {setVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
@@ -68,6 +68,6 @@ await review('village-herbarium',async({browser,base,report,shot})=>{
  assert((await saved(winter)).day==='2026-12-02','souvenir walk preserves current day');await shot(winter,'07-promenade-souvenir-en-hiver');await winter.close();
  // With the book completed, the adjacent tea room must not steal the fishing action.
  const fishDoc=createVillageDocument(),fishDate=new Date('2026-10-24T02:00:00+02:00'),fishSave=initialVillage(fishDate);fishSave.herbarium.started=true;for(const leaf of leaves)fishSave.herbarium.observations[leaf.id]=fishSave.day;fishSave.pockets=[{item:'rod',quantity:1}];fishSave.collected=dailyPickups(fishSave.day,fishDoc).map(p=>p.id);fishDoc.objects[0].position=[.16*K,.22,-.02*K-.065];
- const fisher=await freshVillage(browser,base,report,{doc:fishDoc,date:fishDate,save:fishSave});await fisher.getByTestId('tool-explore').click();await fisher.getByTestId('village-target').filter({hasText:'Pêcher'}).waitFor();await fisher.keyboard.press('e');await fisher.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.villageFishing==='bite');await fisher.keyboard.press('e');await shot(fisher,'08-peche-pres-du-salon');
+ const fisher=await freshVillage(browser,base,report,{doc:fishDoc,date:fishDate,save:fishSave});await fisher.getByTestId('tool-explore').click();await inHand(fisher,'Pêcher');await fisher.keyboard.press('e');await fisher.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.villageFishing==='bite');await fisher.keyboard.press('e');await shot(fisher,'08-peche-pres-du-salon');
  await approach(fisher,fishDoc,HERBARIUM_TEA,report);await fisher.getByTestId('village-target').filter({hasText:'goûter'}).waitFor();await fisher.keyboard.press('e');await fisher.getByTestId('herbarium-tea-cocoa').waitFor();await fisher.close();
 });

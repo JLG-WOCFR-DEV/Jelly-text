@@ -25,7 +25,7 @@ import {CAST_REACH,fishShadows,shadowLength,shadowName,swimAt} from "#world/shad
 import {NET_REACH,bugAt,islandBugs} from "#world/bugs.ts";
 import {DIG_REACH,beachShells,fossilDigs} from "#world/finds.ts";
 import {PLANT_REACH,gardenTiles,plotAt,plotCenter} from "#world/garden.ts";
-import {TOOLS,toolLeft} from "#sim/tools.ts";
+import {TOOLS,chooseDeed,heldTool,holdTool,ownedTools,toolLeft} from "#sim/tools.ts";
 import {FLOWERS,WATERING_CAN,buyPlant,plant,plantOf,plantPrice,plantStock,plantTint,stageOf,tendGarden,uproot,water,wateredToday} from "#sim/garden.ts";
 import {FRUIT_PLURAL,ROCK_REACH,SHAKE_REACH,fallenFruit,fruitTrees,islandRocks} from "#world/harvest.ts";
 import {ROCK_HITS,bearsFruit,goldenRock,rockHits,shakeFruitTree,shakenToday,strikeRock,type RockYield} from "#sim/orchard.ts";
@@ -168,6 +168,8 @@ export function createVillageSession(ports:VillageSessionPorts){
       {label:"Continuer la promenade",run:()=>{villageUi?.close();}},
     ]);
   };
+  /** Fishing, or taking the rod where a fish waits (plan 020, C3): the tea room gives way to both. */
+  const fishes=(activity:{verb:string;leads?:string}|null):boolean=>activity?.verb==="Pêcher"||activity?.leads==="Pêcher";
   const frostTarget=()=>{
     if(!inVillage()||!live()||paused()||fishing||input.mode!=="explore"||villageUi?.isOpen()||!frostWalkAvailable(snapshot))return null;
     const player=explorer.mascotBody();if(!player)return null;
@@ -178,7 +180,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     const resident=residentTarget(),mailbox=mailboxTarget(),business=businessTarget(),activity=activityTarget();
     const prior=resident?{x:resident.body!.px,z:resident.body!.pz}:mailbox?{x:mailbox.position[0],z:mailbox.position[2]}:business??activity;
     if(prior&&Math.hypot(player.px-prior.x,player.pz-prior.z)+.003<Math.hypot(player.px-candidate.x,player.pz-candidate.z))return null;
-    if(ritual&&activity?.verb==="Pêcher")return null;return candidate;
+    if(ritual&&fishes(activity))return null;return candidate;
   };
   const openHerbariumLeaf=(id:PralineLeafId,message="")=>{
     if(!live()||!inVillage()||!pralineWalkAvailable(snapshot))return;
@@ -219,7 +221,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     // A nearby discovery must not cover a closer villager, tool or counter.
     if(prior&&Math.hypot(player.px-prior.x,player.pz-prior.z)+.003<Math.hypot(player.px-candidate.x,player.pz-candidate.z))return null;
     // The river is beside the tea room: facing water with a rod still means fishing.
-    if(candidate.verb==="Goûter"&&activity?.verb==="Pêcher")return null;
+    if(candidate.verb==="Goûter"&&fishes(activity))return null;
     return candidate;
   };
   const walkTarget=()=>{
@@ -241,46 +243,76 @@ export function createVillageSession(ports:VillageSessionPorts){
   const swimmingShadows=(s:Readonly<VillageState>,hour:number,still:boolean)=>fishShadows(habitats(townIsland()),s.day,hour).filter(f=>!caughtShadow(s,f.id)).map(f=>({f,...swimAt(f,still?0:time())}));
   /** A mascot stands about 1.5 cm above its ground; a plateau is 9 cm higher. Below a cliff, nothing on top is in reach. */
   const HEIGHT_REACH=.05;
-  const activityTarget=()=>{
+  /** `leads` is the deed a tool is taken for: taking the rod at the water counts as fishing for whoever must give way to it. */
+  type Deed={verb:string;label:string;x:number;z:number;run:()=>void;leads?:string};
+  /** The gesture the mascot plays with the tool in hand: which one, and when it started. */
+  let gesture:{tool:string;start:number;count:number}|null=null;
+  /** A deed done with a tool: the tool swings, and the gel gives under the effort. */
+  const swing=(tool:string):void=>{gesture={tool,start:time(),count:(gesture?.count??0)+1};const body=explorer.mascotBody();if(body&&!reduced())body.squashV-=.9;};
+  const withSwing=(tool:string,deed:Deed|null):Deed|null=>deed?{...deed,run:()=>{swing(tool);deed.run();}}:null;
+  const activityTarget=():Deed|null=>{
     if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
     const player=explorer.mascotBody();if(!player)return null;const s=snapshot,hour=villageHour(doc().light.hour,s.realTime,true,new Date())??15;
-    if(fishing)return {verb:fishingPhase(fishing,time(),s.lessReflex)==="bite"?"Ferrer":"Pêcher",label:fishingPhase(fishing,time(),s.lessReflex)==="bite"?"Plouf ! E pour ferrer":"Le bouchon attend…",x:fishing.x,z:fishing.z,run:()=>{let ok=false;const bite=fishingPhase(fishing!,time(),s.lessReflex)==="bite";store.change(s=>{ok=reelIn(s,fishing!,time());});ui()?.announce(ok?`Prise réussie : ${itemName(fishing!.item)} !`:bite?"Tes poches sont pleines : la prise est repartie.":"La prise est repartie. Tu peux réessayer.");fishing=null;}};
-    if(countItem(s,"net")){
+    // Putting the rod away lets the line go.
+    if(fishing&&heldTool(s)!=="rod")fishing=null;
+    if(fishing)return withSwing("rod",{verb:fishingPhase(fishing,time(),s.lessReflex)==="bite"?"Ferrer":"Pêcher",label:fishingPhase(fishing,time(),s.lessReflex)==="bite"?"Plouf ! E pour ferrer":"Le bouchon attend…",x:fishing.x,z:fishing.z,run:()=>{let ok=false;const bite=fishingPhase(fishing!,time(),s.lessReflex)==="bite";store.change(s=>{ok=reelIn(s,fishing!,time());});ui()?.announce(ok?`Prise réussie : ${itemName(fishing!.item)} !`:bite?"Tes poches sont pleines : la prise est repartie.":"La prise est repartie. Tu peux réessayer.");fishing=null;}})!;
+    const deeds:{tool:string|null;find:()=>Deed|null}[]=[
       // Bugs come before the tree: one resting on a trunk is netted, not shaken off.
-      const bug=liveBugs(s,hour,reduced()).map(o=>({...o,d:Math.hypot(o.x-player.px,o.z-player.pz)})).filter(o=>o.d<NET_REACH&&Math.abs(o.y-player.py)<.12).sort((a,b)=>a.d-b.d)[0];
-      if(bug)return {verb:"Attraper",label:`Attraper · insecte ${bug.b.pose==="flying"?"en vol":"posé"}`,x:bug.x,z:bug.z,run:()=>{let ok=false;store.change(s=>{ok=catchBug(s,bug.b);});ui()?.announce(ok?`Attrapé : ${itemName(bug.b.catch)} !`:"Tes poches sont pleines.");}};
-    }
-    const tree=TOWN.trees.map((t,i)=>({i,x:t[0]*TOWN_SCALE,z:t[1]*TOWN_SCALE})).find(t=>!s.daily[`tree:${t.i}`]&&Math.hypot(player.px-t.x,player.pz-t.z)<.12);
-    if(tree)return {verb:"Secouer",label:"Secouer l’arbre",...tree,run:()=>{let count=0;store.change(s=>{count=shakeTree(s,tree.i);});if(!reduced())town.shakeCanopy(tree.i,time());ui()?.announce(`${count} boule${count>1?"s":""} de barbe à papa tombée${count>1?"s":""}.`);}};
-    // An island tree bears three fruits, again three days after a shake.
-    const fruit=fruitTrees(townIsland()).map(t=>({t,d:Math.hypot(player.px-t.x,player.pz-t.z)})).filter(o=>o.d<SHAKE_REACH&&Math.abs(o.t.ground-player.py)<HEIGHT_REACH).sort((a,b)=>a.d-b.d)[0]?.t;
-    if(fruit)return {verb:"Secouer",label:bearsFruit(s,fruit.id)?`Secouer l’arbre · ${FRUIT_PLURAL[fruit.fruit]}`:"Secouer l’arbre",x:fruit.x,z:fruit.z,run:()=>{let ok=false;store.change(s=>{ok=shakeFruitTree(s,fruit.id);});ui()?.announce(ok?`Trois ${FRUIT_PLURAL[fruit.fruit]} sont tombées.`:"Plus un fruit : ils repoussent en trois jours.");}};
-    groundPickups();const treasure=pickupCache[hashVillage(s.day)%Math.max(1,pickupCache.length)];
-    if(treasure&&countItem(s,"shovel")&&!s.daily.treasure&&Math.hypot(treasure.x-player.px,treasure.z-player.pz)<.08)return {verb:"Déterrer",label:"Déterrer le trésor",x:treasure.x,z:treasure.z,run:()=>{let ok=false;store.change(s=>{ok=digTreasure(s);});ui()?.announce(ok?"Trésor praliné déterré.":"Tes poches sont pleines.");}};
-    // The nearest plant of the garden: watered once a day with the can, else dug up with the shovel.
-    const island=townIsland(),grown=Object.keys(s.garden.plots).map(key=>({key,...plotCenter(island,key)})).map(o=>({...o,d:Math.hypot(o.x-player.px,o.z-player.pz)})).filter(o=>o.d<PLANT_REACH&&Math.abs(o.y-player.py)<HEIGHT_REACH).sort((a,b)=>a.d-b.d)[0];
-    if(grown&&countItem(s,WATERING_CAN)&&!wateredToday(s,grown.key))return {verb:"Arroser",label:`Arroser · ${itemName(s.garden.plots[grown.key]!.plant).toLocaleLowerCase("fr")}`,x:grown.x,z:grown.z,run:()=>{let ok=false;store.change(s=>{ok=water(s,grown.key);});ui()?.announce(ok?"Arrosée. Une voisine en fleur de la même plante, et un petit peut naître cette nuit.":"Elle a déjà bu aujourd’hui.");}};
-    if(grown&&countItem(s,"shovel"))return {verb:"Déterrer",label:`Déterrer · ${itemName(s.garden.plots[grown.key]!.plant).toLocaleLowerCase("fr")}`,x:grown.x,z:grown.z,run:()=>{let ok=false;store.change(s=>{ok=uproot(s,grown.key);});ui()?.announce(ok?"La plante est dans tes poches, prête à être replantée.":"Tes poches sont pleines : la plante reste en terre.");}};
-    if(countItem(s,"shovel")){
-      const dig=fossilDigs(habitats(townIsland()),s.day).filter(d=>!dugFossil(s,d.id)).map(d=>({d,r:Math.hypot(d.x-player.px,d.z-player.pz)})).filter(o=>o.r<DIG_REACH&&Math.abs(o.d.y-player.py)<HEIGHT_REACH).sort((a,b)=>a.r-b.r)[0]?.d;
-      if(dig)return {verb:"Déterrer",label:"Déterrer · fissure dans l’herbe",x:dig.x,z:dig.z,run:()=>{let ok=false;store.change(s=>{ok=digFossil(s,dig);});ui()?.announce(ok?`Fossile déterré ! ${MUSEUM.curator} l’expertisera à la Bonbonthèque.`:"Tes poches sont pleines : le fossile reste enterré.");}};
+      {tool:"net",find:()=>{
+        const bug=liveBugs(s,hour,reduced()).map(o=>({...o,d:Math.hypot(o.x-player.px,o.z-player.pz)})).filter(o=>o.d<NET_REACH&&Math.abs(o.y-player.py)<.12).sort((a,b)=>a.d-b.d)[0];
+        return bug?{verb:"Attraper",label:`Attraper · insecte ${bug.b.pose==="flying"?"en vol":"posé"}`,x:bug.x,z:bug.z,run:()=>{let ok=false;store.change(s=>{ok=catchBug(s,bug.b);});ui()?.announce(ok?`Attrapé : ${itemName(bug.b.catch)} !`:"Tes poches sont pleines.");}}:null;
+      }},
+      {tool:null,find:()=>{
+        const tree=TOWN.trees.map((t,i)=>({i,x:t[0]*TOWN_SCALE,z:t[1]*TOWN_SCALE})).find(t=>!s.daily[`tree:${t.i}`]&&Math.hypot(player.px-t.x,player.pz-t.z)<.12);
+        return tree?{verb:"Secouer",label:"Secouer l’arbre",...tree,run:()=>{let count=0;store.change(s=>{count=shakeTree(s,tree.i);});if(!reduced())town.shakeCanopy(tree.i,time());ui()?.announce(`${count} boule${count>1?"s":""} de barbe à papa tombée${count>1?"s":""}.`);}}:null;
+      }},
+      // An island tree bears three fruits, again three days after a shake.
+      {tool:null,find:()=>{
+        const fruit=fruitTrees(townIsland()).map(t=>({t,d:Math.hypot(player.px-t.x,player.pz-t.z)})).filter(o=>o.d<SHAKE_REACH&&Math.abs(o.t.ground-player.py)<HEIGHT_REACH).sort((a,b)=>a.d-b.d)[0]?.t;
+        return fruit?{verb:"Secouer",label:bearsFruit(s,fruit.id)?`Secouer l’arbre · ${FRUIT_PLURAL[fruit.fruit]}`:"Secouer l’arbre",x:fruit.x,z:fruit.z,run:()=>{let ok=false;store.change(s=>{ok=shakeFruitTree(s,fruit.id);});ui()?.announce(ok?`Trois ${FRUIT_PLURAL[fruit.fruit]} sont tombées.`:"Plus un fruit : ils repoussent en trois jours.");}}:null;
+      }},
+      {tool:"shovel",find:()=>{
+        groundPickups();const treasure=pickupCache[hashVillage(s.day)%Math.max(1,pickupCache.length)];
+        return treasure&&!s.daily.treasure&&Math.hypot(treasure.x-player.px,treasure.z-player.pz)<.08?{verb:"Déterrer",label:"Déterrer le trésor",x:treasure.x,z:treasure.z,run:()=>{let ok=false;store.change(s=>{ok=digTreasure(s);});ui()?.announce(ok?"Trésor praliné déterré.":"Tes poches sont pleines.");}}:null;
+      }},
+      // The nearest plant of the garden: watered once a day with the can in hand, dug up with the shovel.
+      {tool:WATERING_CAN,find:()=>{
+        const island=townIsland(),grown=Object.keys(s.garden.plots).map(key=>({key,...plotCenter(island,key)})).map(o=>({...o,d:Math.hypot(o.x-player.px,o.z-player.pz)})).filter(o=>o.d<PLANT_REACH&&Math.abs(o.y-player.py)<HEIGHT_REACH).sort((a,b)=>a.d-b.d)[0];
+        return grown&&!wateredToday(s,grown.key)?{verb:"Arroser",label:`Arroser · ${itemName(s.garden.plots[grown.key]!.plant).toLocaleLowerCase("fr")}`,x:grown.x,z:grown.z,run:()=>{let ok=false;store.change(s=>{ok=water(s,grown.key);});ui()?.announce(ok?"Arrosée. Une voisine en fleur de la même plante, et un petit peut naître cette nuit.":"Elle a déjà bu aujourd’hui.");}}:null;
+      }},
+      {tool:"shovel",find:()=>{
+        const island=townIsland(),grown=Object.keys(s.garden.plots).map(key=>({key,...plotCenter(island,key)})).map(o=>({...o,d:Math.hypot(o.x-player.px,o.z-player.pz)})).filter(o=>o.d<PLANT_REACH&&Math.abs(o.y-player.py)<HEIGHT_REACH).sort((a,b)=>a.d-b.d)[0];
+        return grown?{verb:"Déterrer",label:`Déterrer · ${itemName(s.garden.plots[grown.key]!.plant).toLocaleLowerCase("fr")}`,x:grown.x,z:grown.z,run:()=>{let ok=false;store.change(s=>{ok=uproot(s,grown.key);});ui()?.announce(ok?"La plante est dans tes poches, prête à être replantée.":"Tes poches sont pleines : la plante reste en terre.");}}:null;
+      }},
+      {tool:"shovel",find:()=>{
+        const dig=fossilDigs(habitats(townIsland()),s.day).filter(d=>!dugFossil(s,d.id)).map(d=>({d,r:Math.hypot(d.x-player.px,d.z-player.pz)})).filter(o=>o.r<DIG_REACH&&Math.abs(o.d.y-player.py)<HEIGHT_REACH).sort((a,b)=>a.r-b.r)[0]?.d;
+        return dig?{verb:"Déterrer",label:"Déterrer · fissure dans l’herbe",x:dig.x,z:dig.z,run:()=>{let ok=false;store.change(s=>{ok=digFossil(s,dig);});ui()?.announce(ok?`Fossile déterré ! ${MUSEUM.curator} l’expertisera à la Bonbonthèque.`:"Tes poches sont pleines : le fossile reste enterré.");}}:null;
+      }},
       // The island's gumdrops are its rocks: three strikes a day, and one golden rock pays in pépites.
-      const rocks=islandRocks(townIsland()),golden=goldenRock(s.day,rocks.length);
-      const rock=rocks.map((r,n)=>({r,n,d:Math.hypot(player.px-r.x,player.pz-r.z)-r.radius})).filter(o=>o.d<ROCK_REACH&&Math.abs(o.r.ground-player.py)<HEIGHT_REACH).sort((a,b)=>a.d-b.d)[0];
-      if(rock)return {verb:"Frapper",label:rockHits(s,rock.r.id)<ROCK_HITS?"Frapper le rocher":"Rocher épuisé pour aujourd’hui",x:rock.r.x,z:rock.r.z,run:()=>{
+      {tool:"shovel",find:()=>{
+        const rocks=islandRocks(townIsland()),golden=goldenRock(s.day,rocks.length);
+        const rock=rocks.map((r,n)=>({r,n,d:Math.hypot(player.px-r.x,player.pz-r.z)-r.radius})).filter(o=>o.d<ROCK_REACH&&Math.abs(o.r.ground-player.py)<HEIGHT_REACH).sort((a,b)=>a.d-b.d)[0];
+        return rock?{verb:"Frapper",label:rockHits(s,rock.r.id)<ROCK_HITS?"Frapper le rocher":"Rocher épuisé pour aujourd’hui",x:rock.r.x,z:rock.r.z,run:()=>{
         let got:RockYield|null=null;const spent=rockHits(snapshot,rock.r.id)>=ROCK_HITS;store.change(s=>{got=strikeRock(s,rock.r.id,rock.n===golden);});const g=got as RockYield|null;
         ui()?.announce(g?"nuggets" in g?`Le rocher doré donne ${g.nuggets} pépites !`:`Un éclat : ${itemName(g.item)}.`:spent?"Ce rocher a tout donné aujourd’hui.":"Tes poches sont pleines.");
-      }};
-    }
-    if(countItem(s,"rod")&&dryPoint(doc(),player.px,player.pz,.005)){
-      // The nearest shadow ahead, within a line's reach from the bank.
-      const ahead=swimmingShadows(s,hour,reduced()).map(o=>({...o,d:Math.hypot(o.x-player.px,o.z-player.pz)})).filter(o=>o.d>.025&&o.d<CAST_REACH&&(Math.sin(player.yaw)*(o.x-player.px)+Math.cos(player.yaw)*(o.z-player.pz))>o.d*.25).sort((a,b)=>a.d-b.d)[0];
-      if(ahead)return {verb:"Pêcher",label:`Pêcher · ${shadowName(ahead.f.size).toLocaleLowerCase("fr")}`,x:ahead.x,z:ahead.z,run:()=>{
+      }}:null;
+      }},
+      {tool:"rod",find:()=>{
+        if(!dryPoint(doc(),player.px,player.pz,.005))return null;
+        // The nearest shadow ahead, within a line's reach from the bank.
+        const ahead=swimmingShadows(s,hour,reduced()).map(o=>({...o,d:Math.hypot(o.x-player.px,o.z-player.pz)})).filter(o=>o.d>.025&&o.d<CAST_REACH&&(Math.sin(player.yaw)*(o.x-player.px)+Math.cos(player.yaw)*(o.z-player.pz))>o.d*.25).sort((a,b)=>a.d-b.d)[0];
+        return ahead?{verb:"Pêcher",label:`Pêcher · ${shadowName(ahead.f.size).toLocaleLowerCase("fr")}`,x:ahead.x,z:ahead.z,run:()=>{
         const attempt=s.daily.fishing??0,reach=sceneWaters(doc()).find(w=>w.kind==="reach"&&ahead.x>=w.x0&&ahead.x<=w.x1&&ahead.z>=w.z0&&ahead.z<=w.z1),fx=reach?.kind==="reach"?reach.fx:0,fz=reach?.kind==="reach"?reach.fz:0,flow=Math.max(.001,Math.hypot(fx,fz));
         fishing={...castLine(s.day,attempt,time(),ahead.f),x:ahead.x,y:ahead.f.y+.004,z:ahead.z,fx:fx/flow,fz:fz/flow};store.change(s=>{s.daily.fishing=attempt+1;});ui()?.announce("Attends le plouf pour ferrer.");
-      }};
-    }
-    return null;
+      }}:null;
+      }},
+    ];
+    // What the tool in hand does here, then what bare hands do, then the tool this place calls for (sim/tools.ts).
+    const chosen=chooseDeed(s,deeds.map(d=>({tool:d.tool,find:()=>d.tool===null?d.find():withSwing(d.tool,d.find())})));
+    if(!chosen)return null;
+    if(chosen.take===null)return chosen.deed;
+    const tool=chosen.take,name=itemName(tool);
+    return {verb:"Prendre",leads:chosen.deed.verb,label:`Prendre · ${name.toLocaleLowerCase("fr")}`,x:chosen.deed.x,z:chosen.deed.z,run:()=>{store.change(s=>{holdTool(s,tool);});ui()?.announce(`${name} en main.`);}};
   };
   const furnishingLedger=new FurnishingLedger(ports.initial);
   let furnishing:{id:DecorItemId;x:number;z:number}|null=null;
@@ -471,6 +503,13 @@ export function createVillageSession(ports:VillageSessionPorts){
     const shadows=here&&live()?swimmingShadows(villageState,hour??15,still):[];
     canvas.dataset.villageShadows=JSON.stringify(shadows.map(o=>({id:o.f.id,place:o.f.place,size:o.f.size,x:+o.x.toFixed(4),z:+o.z.toFixed(4)})));
     villageActivities.update(fishing?{...fishing,bite:phase==="bite",age:time()-fishing.start,wait:fishing.bite-fishing.start}:null,shadows.map(o=>({x:o.x,y:o.f.y,z:o.z,heading:o.heading,length:shadowLength(o.f.size),hooked:o.f.id===fishing?.shadow})),countItem(villageState,"shovel")&&!villageState.daily.treasure&&treasureMarker?{...treasureMarker,y:TOWN.base.top*TOWN_SCALE+.014}:null,time(),still);
+    // For recettes, until a tool wheel exists: `holdTool` takes a tool in hand (empty: puts it away), `swingTool` plays its gesture.
+    if(canvas.dataset.holdTool!==undefined){const wanted=canvas.dataset.holdTool;delete canvas.dataset.holdTool;store.change(s=>{holdTool(s,wanted||null);});}
+    if(canvas.dataset.swingTool!==undefined){delete canvas.dataset.swingTool;const tool=heldTool(villageState);if(tool)swing(tool);}
+    // The tool in hand is carried at the mascot's side, and swung when it works (still under reduced motion).
+    const hand=here&&live()?heldTool(villageState):null,carrier=hand?explorer.mascotBody():null,swung=gesture&&gesture.tool===hand?gesture:null;
+    villageActivities.held.update(hand&&carrier?{tool:hand,x:carrier.px,y:carrier.py,z:carrier.pz,yaw:carrier.yaw,radius:carrier.radius}:null,swung&&!still?time()-swung.start:null,!!fishing);
+    canvas.dataset.heldTool=hand??"";canvas.dataset.toolGesture=gesture?`${gesture.tool}:${gesture.count}`:"";canvas.dataset.toolPose=villageActivities.held.pose;
     const digs=here&&live()&&countItem(villageState,"shovel")?fossilDigs(habitats(townIsland()),villageState.day).filter(d=>!dugFossil(villageState,d.id)):[];
     villageActivities.setDigs(digs);
     canvas.dataset.villageDigs=JSON.stringify(digs.map(d=>({id:d.id,x:+d.x.toFixed(4),y:+d.y.toFixed(4),z:+d.z.toFixed(4)})));
@@ -535,6 +574,9 @@ export function createVillageSession(ports:VillageSessionPorts){
   };
   return {
     snapshot:()=>snapshot,
+    /** For a tool wheel: the tool in hand and those of the pockets; `holdTool(null)` empties the hand. */
+    tools:()=>({held:heldTool(snapshot),owned:ownedTools(snapshot)}),
+    holdTool:(tool:string|null):boolean=>{let ok=false;store.change(s=>{ok=holdTool(s,tool);});return ok;},
     inVillage,
     hour:clockHour,
     projection:villageProjection,

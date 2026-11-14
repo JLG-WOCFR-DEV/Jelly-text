@@ -1,5 +1,6 @@
 // Plan 019, phase 3, lot 9: tools wear out. What counts as a use, when a tool breaks, what the save keeps.
-import {TOOLS,durability,initialTools,toolLeft,useTool,validateTools} from "#sim/tools.ts";
+import {TOOLS,chooseDeed,durability,heldTool,holdTool,initialTools,ownedTools,toolLeft,useTool,validateTools} from "#sim/tools.ts";
+import {GESTURES,toolSwing} from "../src/graphics/held-tool.ts";
 import {castLine,catchBug,digFossil,digTreasure,reelIn,shakeTree} from "#sim/activities.ts";
 import {strikeRock} from "#sim/orchard.ts";
 import {WATERING_CAN,plant,plantId,plotKey,uproot,water} from "#sim/garden.ts";
@@ -83,8 +84,62 @@ const text=encodeSave(dig,now),envelope=JSON.parse(text);
 assert(envelope.modules.tools.version===MODULE_VERSIONS.tools&&!("tools" in envelope.modules.village.data),"the tools' wear is its own module");
 assert(JSON.stringify(decodeSave(text,now).state.tools)===JSON.stringify(dig.tools)&&decodeSave(text,now).state.tools.wear.shovel===4,"wear survives a reload");
 delete envelope.modules.tools;assert(JSON.stringify(decodeSave(JSON.stringify(envelope),now).state.tools)===JSON.stringify(initialTools()),"a save from before the wear has new tools");
-assert(decodeSave(JSON.stringify({...envelope,modules:{...envelope.modules,tools:{version:2,data:{}}}}),now).protected,"a newer wear module is never overwritten");
+assert(decodeSave(JSON.stringify({...envelope,modules:{...envelope.modules,tools:{version:MODULE_VERSIONS.tools+1,data:{}}}}),now).protected,"a newer wear module is never overwritten");
 assert(throws(()=>validateTools({version:1,wear:{rod:30},broken:{}}))&&throws(()=>validateTools({version:1,wear:{bench:1},broken:{}}))&&throws(()=>validateTools({version:1,wear:{rod:-1},broken:{}}))&&throws(()=>validateTools({version:1,wear:{},broken:{rod:1.5}}))&&throws(()=>validateTools({version:1,wear:[],broken:{}})),"a damaged wear module is rejected");
 assert(throws(()=>validateVillage({...fresh(),tools:{version:1,wear:{rod:99},broken:{}}},now)),"the village refuses a damaged wear module");
+
+// Plan 020, C3: the tool in hand. A saved state; what the action key does depends on it.
+{
+  const s=fresh();s.pockets=[{item:"rod",quantity:1},{item:"net",quantity:2},{item:"shovel",quantity:1},{item:"bench",quantity:1}];
+  assert(s.tools.version===2&&s.tools.held===null&&heldTool(s)===null,"a new village starts with empty hands");
+  assert(ownedTools(s).join()==="rod,net,shovel","the pockets' tools, in the catalogue's order: what a wheel offers");
+  assert(!holdTool(s,"watering-can")&&!holdTool(s,"bench")&&!holdTool(s,"nothing")&&heldTool(s)===null,"only a tool of the pockets can be taken in hand");
+  assert(holdTool(s,"net")&&heldTool(s)==="net"&&holdTool(s,"rod")&&heldTool(s)==="rod","a tool is taken, then another");
+  assert(holdTool(s,null)&&heldTool(s)===null,"and put away");
+  // The hand is saved, in the tools' module, and a save from before it opens with empty hands.
+  holdTool(s,"shovel");
+  const kept=decodeSave(encodeSave(s,now),now).state;assert(heldTool(kept)==="shovel","the tool in hand survives a reload");
+  const old=JSON.parse(encodeSave(s,now));old.modules.tools={version:1,data:{version:1,wear:{shovel:3},broken:{rod:2}}};
+  const migrated=decodeSave(JSON.stringify(old),now).state.tools;
+  assert(migrated.version===2&&migrated.held===null&&migrated.wear.shovel===3&&migrated.broken.rod===2,"a save from before the hand keeps its wear and opens with empty hands");
+  assert(throws(()=>validateTools({version:2,wear:{},broken:{},held:"bench"}))&&throws(()=>validateTools({version:2,wear:{},broken:{},held:7}))&&throws(()=>validateTools({version:2,wear:{},broken:{}}))&&throws(()=>validateTools({version:3,wear:{},broken:{},held:null})),"a hand holding anything but a tool is refused");
+  // The hand lets go of what leaves the pockets, however it leaves.
+  const gone=validateVillage({...s,pockets:takeItem(s.pockets,"shovel")!},now);assert(gone.tools.held===null,"a tool put down or sold leaves the hand");
+  const two=fresh();two.pockets=[{item:"net",quantity:2}];holdTool(two,"net");two.tools.wear.net=durability("net")-1;
+  assert(useTool(two,"net")&&heldTool(validateVillage(two,now))==="net","when a net breaks and another is in the pockets, the hand takes it");
+  two.tools.wear.net=durability("net")-1;assert(useTool(two,"net")&&heldTool(validateVillage(two,now))===null&&validateVillage(two,now).tools.held===null,"when the last one breaks, the hands are empty");
+
+  // Which deed the action key does: the tool in hand first, then bare hands, then taking the tool the place calls for.
+  const asked:string[]=[],deed=(name:string,tool:string|null,here=true)=>({tool,find:()=>{asked.push(name);return here?name:null;}});
+  const all=[deed("bug","net"),deed("tree",null),deed("uproot","shovel"),deed("fish","rod")];
+  const pick=(held:string|null,deeds=all)=>{const p=fresh();p.pockets=[{item:"rod",quantity:1},{item:"net",quantity:1},{item:"shovel",quantity:1}];holdTool(p,held);asked.length=0;return chooseDeed(p,deeds);};
+  assert(JSON.stringify(pick("rod"))===JSON.stringify({deed:"fish",take:null}),"rod in hand over a fish: it fishes, though a bug and a tree are nearer in the list");
+  assert(asked.join()==="fish","and nothing else was even looked for");
+  assert(JSON.stringify(pick("net"))===JSON.stringify({deed:"bug",take:null})&&JSON.stringify(pick("shovel"))===JSON.stringify({deed:"uproot",take:null}),"each tool does its own deed");
+  assert(JSON.stringify(pick(null))===JSON.stringify({deed:"tree",take:null}),"empty hands shake the tree");
+  const water=[deed("bug","net"),deed("fish","rod")];
+  assert(JSON.stringify(pick("net",[deed("bug","net",false),deed("fish","rod")]))===JSON.stringify({deed:"fish",take:"rod"}),"net in hand over a fish and no bug: nobody fishes with the net, the key offers the rod");
+  assert(JSON.stringify(pick(null,water))===JSON.stringify({deed:"bug",take:"net"}),"empty hands where two tools could work: the first in the list is offered");
+  assert(JSON.stringify(pick("shovel",[deed("tree",null),deed("fish","rod")]))===JSON.stringify({deed:"tree",take:null}),"bare-handed deeds come before changing tools");
+  const none=fresh();none.pockets=[{item:"bench",quantity:1}];
+  assert(chooseDeed(none,all)?.deed==="tree"&&chooseDeed(none,[deed("fish","rod"),deed("bug","net")])===null,"a tool that is not in the pockets is never offered");
+  const stale=fresh();stale.pockets=[{item:"rod",quantity:1}];stale.tools.held="net";
+  assert(heldTool(stale)===null&&JSON.stringify(chooseDeed(stale,[deed("bug","net"),deed("fish","rod")]))===JSON.stringify({deed:"fish",take:"rod"}),"a hand left on a tool that is gone counts as empty");
+  assert(chooseDeed(fresh(),[deed("fish","rod",false),deed("tree",null,false)])===null,"nothing in reach, nothing to do");
+  // Twice the same find is asked once: the three passes share what they found.
+  pick("net",[deed("bug","net",false),deed("tree",null,false),deed("fish","rod")]);assert(asked.join()==="bug,tree,fish","each kind of deed is looked for once at most");
+}
+// The gesture: one per tool, from rest to rest, and none under reduced motion.
+for(const tool of TOOLS.map(t=>t.id)){
+  const gesture=GESTURES[tool];assert(gesture&&gesture.seconds>=.3&&gesture.seconds<=1,`${tool} has a gesture of a sensible length`);
+  const rest=(p:{turn:number;tilt:number;lift:number})=>p.turn===0&&p.tilt===0&&p.lift===0;
+  assert(rest(toolSwing(tool,0))&&rest(toolSwing(tool,gesture!.seconds))&&rest(toolSwing(tool,gesture!.seconds+5))&&rest(toolSwing(tool,-1)),`${tool} starts and ends at rest`);
+  assert(rest(toolSwing(tool,null)),`${tool} stays at rest when motion is reduced`);
+  let most=0,jump=0,last=toolSwing(tool,0);
+  for(let n=1;n<=200;n++){const p=toolSwing(tool,gesture!.seconds*n/200);most=Math.max(most,Math.abs(p.tilt),Math.abs(p.turn));jump=Math.max(jump,Math.abs(p.tilt-last.tilt),Math.abs(p.turn-last.turn),Math.abs(p.lift-last.lift)*40);last=p;}
+  assert(most>.7&&most<1.6,`${tool} swings wide enough to be read, and no further than a wrist goes (${most.toFixed(2)} rad)`);
+  assert(jump<.06,`${tool} moves without a jerk (${jump.toFixed(3)} rad between two of 200 steps)`);
+}
+assert(new Set(TOOLS.map(t=>JSON.stringify(GESTURES[t.id]!.keys))).size===TOOLS.length&&toolSwing("bench",.2).tilt===0,"each tool has its own gesture; what is not a tool has none");
 
 console.log(`verify-tools: ${assertions} assertions passed`);
