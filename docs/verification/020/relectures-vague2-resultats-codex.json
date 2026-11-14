@@ -1,0 +1,926 @@
+{
+  "date": "2026-11-14",
+  "base": "56efd24",
+  "branch": "codex/020-relectures-vague2",
+  "server": "http://127.0.0.1:5274/",
+  "cpu": {
+    "types": "root + packages",
+    "tests": 121,
+    "default": 112,
+    "floor": 1,
+    "shapes": 1,
+    "basin": 7,
+    "build": true,
+    "verifyDist": true,
+    "portly": "tmp_e61de9f4",
+    "log": "artifacts/020/relectures-vague2/cpu.log"
+  },
+  "performance": {
+    "scope": "éditeur, coupe non portée et courbure nulle ; cadence avec courbure active non mesurée",
+    "portly": "tmp_f0c9b316",
+    "runnerGpu": 3,
+    "gpu": {
+      "status": "ready",
+      "checkedAt": "2026-11-14T17:52:23.677Z",
+      "load": [
+        77.64111328125,
+        48.2900390625,
+        35.24267578125
+      ],
+      "limit": 30,
+      "percent": 0,
+      "counters": [
+        {
+          "name": "Tiler Utilization %",
+          "percent": 0
+        },
+        {
+          "name": "Renderer Utilization %",
+          "percent": 0
+        },
+        {
+          "name": "Device Utilization %",
+          "percent": 0
+        }
+      ]
+    },
+    "measures": [
+      {
+        "quality": "auto",
+        "kind": "jour",
+        "load": "{ 68.83 47.80 35.30 }",
+        "sampleMs": 180000,
+        "expectedOutside": 10,
+        "frames": 10779,
+        "median": 16.69999999999709,
+        "p95": 18.30000000000291,
+        "outsideMin": 10,
+        "outsideMax": 10
+      },
+      {
+        "quality": "auto",
+        "kind": "nuit-calme",
+        "load": "{ 26.87 37.10 33.24 }",
+        "sampleMs": 180000,
+        "expectedOutside": 0,
+        "frames": 10792,
+        "median": 16.69999999999709,
+        "p95": 18.29999999998836,
+        "outsideMin": 0,
+        "outsideMax": 0
+      },
+      {
+        "quality": "auto",
+        "kind": "festival",
+        "load": "{ 20.27 29.00 30.56 }",
+        "sampleMs": 30000,
+        "expectedOutside": 10,
+        "frames": 1800,
+        "median": 16.69999999999891,
+        "p95": 18.299999999999272,
+        "outsideMin": 10,
+        "outsideMax": 10
+      },
+      {
+        "quality": "balanced",
+        "kind": "jour",
+        "load": "{ 20.72 27.96 30.09 }",
+        "sampleMs": 180000,
+        "expectedOutside": 10,
+        "frames": 10789,
+        "median": 16.69999999999709,
+        "p95": 18.30000000000291,
+        "outsideMin": 10,
+        "outsideMax": 10
+      },
+      {
+        "quality": "balanced",
+        "kind": "nuit-calme",
+        "load": "{ 24.09 24.98 28.31 }",
+        "sampleMs": 180000,
+        "expectedOutside": 0,
+        "frames": 10792,
+        "median": 16.69999999999709,
+        "p95": 18.29999999998836,
+        "outsideMin": 0,
+        "outsideMax": 0
+      },
+      {
+        "quality": "balanced",
+        "kind": "festival",
+        "load": "{ 25.40 25.48 27.86 }",
+        "sampleMs": 30000,
+        "expectedOutside": 10,
+        "frames": 1800,
+        "median": 16.69999999999709,
+        "p95": 18.30000000000109,
+        "outsideMin": 10,
+        "outsideMax": 10
+      },
+      {
+        "quality": "eco",
+        "kind": "jour",
+        "load": "{ 21.36 24.41 27.35 }",
+        "sampleMs": 30000,
+        "expectedOutside": 4,
+        "frames": 1800,
+        "median": 16.69999999999891,
+        "p95": 18.299999999999272,
+        "outsideMin": 4,
+        "outsideMax": 4
+      },
+      {
+        "quality": "eco",
+        "kind": "nuit-calme",
+        "load": "{ 17.71 23.18 26.77 }",
+        "sampleMs": 30000,
+        "expectedOutside": 0,
+        "frames": 1799,
+        "median": 16.69999999999891,
+        "p95": 18.200000000000728,
+        "outsideMin": 0,
+        "outsideMax": 0
+      },
+      {
+        "quality": "eco",
+        "kind": "festival",
+        "load": "{ 18.80 22.75 26.45 }",
+        "sampleMs": 30000,
+        "expectedOutside": 4,
+        "frames": 1799,
+        "median": 16.69999999999891,
+        "p95": 18.299999999999272,
+        "outsideMin": 4,
+        "outsideMax": 4
+      }
+    ],
+    "failure": null,
+    "errors": [],
+    "renderErrors": [],
+    "elapsedSeconds": 970.815
+  },
+  "targeted": [
+    {
+      "subject": "game-camera",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-14T18:08:40.389Z",
+        "load": [
+          18.26611328125,
+          22.12109375,
+          26.04443359375
+        ],
+        "limit": 30,
+        "percent": 56,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 55
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 55
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 56
+          }
+        ]
+      },
+      "elapsedSeconds": 76.223,
+      "failure": null,
+      "errors": [],
+      "renderErrors": [],
+      "sweep": {
+        "places": 10292,
+        "town": 1308,
+        "island": 8984,
+        "standing": 0.036,
+        "before": {
+          "inView": 0.8708,
+          "town": 0.6995,
+          "island": 0.8957,
+          "hidden": 1330,
+          "fullyHidden": 638
+        },
+        "worn": {
+          "none": 0.3598,
+          "noneInTown": 0.0619,
+          "mean": 1.41,
+          "most": 16,
+          "wornWhereOpen": 4102,
+          "byMesh": {
+            "island-canopies-5": 3792,
+            "island-trunks": 1413,
+            "Town_-_Icing": 1108,
+            "island-canopies-3": 1024,
+            "Town_-_Cotton_candy": 822,
+            "Town_-_Cream_fondant": 776,
+            "island-land": 764,
+            "Post": 616,
+            "Town_-_Pink_fondant": 592,
+            "Post_1": 519,
+            "Town_-_Caramel": 481,
+            "Town_-_Chocolate": 393,
+            "Town_-_Shop_window": 373,
+            "Town_-_Licorice": 319,
+            "island-gumdrops-red": 211,
+            "DA_white_icing": 195,
+            "DA_barley_red": 173,
+            "Town_-_Gumdrop_red": 165,
+            "island-gumdrops-pink": 155,
+            "Town_-_Gumdrop_pink": 131,
+            "DA_pink_spiral": 91,
+            "Town_-_Pastry": 73,
+            "Town_-_Rose_syrup_bed": 67,
+            "DA_light_lollipop_pink": 66,
+            "Town_-_Barley_sugar_white": 41,
+            "DA_light_sweet_mint": 40,
+            "DA_light_lollipop_mint": 40,
+            "DA_licorice_cable": 39,
+            "DA_light_sweet_pink": 31,
+            "DA_gummy_bear": 9,
+            "DA_fountain_syrup": 8,
+            "DA_bear_face_honey": 1
+          }
+        },
+        "after": {
+          "inView": 1,
+          "town": 1,
+          "island": 1,
+          "hidden": 0,
+          "worst": [],
+          "why": {}
+        }
+      },
+      "tours": {
+        "ville": {
+          "stops": 6,
+          "reached": 6,
+          "samples": 386,
+          "pitch": [
+            45,
+            45
+          ],
+          "ahead": [
+            8,
+            8
+          ],
+          "worn": {
+            "most": 10,
+            "none": 0.041
+          },
+          "before": 0.6373,
+          "after": 1,
+          "lost": []
+        },
+        "ile": {
+          "stops": 4,
+          "reached": 4,
+          "samples": 174,
+          "pitch": [
+            45,
+            45
+          ],
+          "ahead": [
+            8,
+            8
+          ],
+          "worn": {
+            "most": 3,
+            "none": 0.132
+          },
+          "before": 0.6034,
+          "after": 1,
+          "lost": []
+        }
+      },
+      "phone": {
+        "pitch": 45,
+        "distance": 1.142,
+        "ahead": 12.07,
+        "across": 4.5
+      }
+    },
+    {
+      "subject": "world-bend",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-14T18:09:57.773Z",
+        "load": [
+          15.16845703125,
+          20.3310546875,
+          25.033203125
+        ],
+        "limit": 30,
+        "percent": 59,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 58
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 58
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 59
+          }
+        ]
+      },
+      "elapsedSeconds": 43.87,
+      "failure": null,
+      "errors": [],
+      "renderErrors": [],
+      "places": {
+        "ville": {
+          "mascot": "-1.110,0.153,0.110,0.000",
+          "sight": "1.00,1.00,0.3,96,36,3",
+          "wearing": "Town_-_Chocolate|Town_-_Cream_fondant|Town_-_Icing",
+          "bend": {
+            "curve": 0.2,
+            "objects": 197,
+            "materials": 74,
+            "projected": 70,
+            "displaced": 4,
+            "missing": [],
+            "unculled": 33,
+            "longest": 0.10000047683715962,
+            "longestIn": "town-ground",
+            "strays": 0.000500004768382965,
+            "strips": 34206
+          }
+        },
+        "ile": {
+          "mascot": "-2.190,0.153,0.110,0.000",
+          "sight": "1.00,0.89,0.7,96,36,1",
+          "wearing": "island-canopies-5",
+          "bend": {
+            "curve": 0.2,
+            "objects": 194,
+            "materials": 75,
+            "projected": 71,
+            "displaced": 4,
+            "missing": [],
+            "unculled": 16,
+            "longest": 0.10000047683715962,
+            "longestIn": "town-ground",
+            "strays": 0.000500004768382965,
+            "strips": 34206
+          }
+        },
+        "derriere-une-maison": {
+          "mascot": "-0.910,0.153,0.030,0.000",
+          "sight": "1.00,0.00,0.8,96,36,5",
+          "wearing": "Post|Post_1|Town_-_Chocolate|Town_-_Cream_fondant|Town_-_Icing",
+          "bend": {
+            "curve": 0.2,
+            "objects": 197,
+            "materials": 75,
+            "projected": 71,
+            "displaced": 4,
+            "missing": [],
+            "unculled": 34,
+            "longest": 0.10000047683715962,
+            "longestIn": "town-ground",
+            "strays": 0.000500004768382965,
+            "strips": 34206
+          }
+        },
+        "telephone": {
+          "mascot": "-2.190,0.153,0.110,0.000",
+          "sight": "1.00,0.67,0.7,96,36,1",
+          "wearing": "island-canopies-5",
+          "bend": {
+            "curve": 0.2,
+            "objects": 190,
+            "materials": 75,
+            "projected": 71,
+            "displaced": 4,
+            "missing": [],
+            "unculled": 14,
+            "longest": 0.10000047683715962,
+            "longestIn": "town-ground",
+            "strays": 0.000500004768382965,
+            "strips": 34206
+          }
+        }
+      }
+    },
+    {
+      "subject": "village-hand",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-14T18:10:42.322Z",
+        "load": [
+          18.6396484375,
+          20.46875,
+          24.8369140625
+        ],
+        "limit": 30,
+        "percent": 62,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 58
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 58
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 62
+          }
+        ]
+      },
+      "elapsedSeconds": 18.825,
+      "failure": null,
+      "errors": [],
+      "renderErrors": [],
+      "reloaded": {
+        "version": 2,
+        "wear": {},
+        "broken": {},
+        "held": "watering-can"
+      },
+      "reduced": [
+        "0.00,0.00,0.000"
+      ]
+    },
+    {
+      "subject": "village-activities",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-14T18:11:06.204Z",
+        "load": [
+          18.99951171875,
+          20.39990234375,
+          24.68408203125
+        ],
+        "limit": 30,
+        "percent": 56,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 49
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 49
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 56
+          }
+        ]
+      },
+      "elapsedSeconds": 17.792,
+      "failure": null,
+      "errors": [],
+      "renderErrors": []
+    },
+    {
+      "subject": "village-frost",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-14T18:11:28.904Z",
+        "load": [
+          18.6279296875,
+          20.22705078125,
+          24.52197265625
+        ],
+        "limit": 30,
+        "percent": 57,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 55
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 54
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 57
+          }
+        ]
+      },
+      "elapsedSeconds": 58.498,
+      "failure": null,
+      "errors": [],
+      "renderErrors": []
+    },
+    {
+      "subject": "village-herbarium",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-14T18:12:28.605Z",
+        "load": [
+          18.16015625,
+          19.7900390625,
+          24.06396484375
+        ],
+        "limit": 30,
+        "percent": 62,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 59
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 59
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 62
+          }
+        ]
+      },
+      "elapsedSeconds": 58.077,
+      "failure": null,
+      "errors": [],
+      "renderErrors": []
+    },
+    {
+      "subject": "village-tools",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-14T18:13:29.886Z",
+        "load": [
+          19.10498046875,
+          19.728515625,
+          23.74609375
+        ],
+        "limit": 30,
+        "percent": 66,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 61
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 60
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 66
+          }
+        ]
+      },
+      "elapsedSeconds": 21.632,
+      "failure": null,
+      "errors": [],
+      "renderErrors": []
+    },
+    {
+      "subject": "village-tabs",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-14T18:13:56.397Z",
+        "load": [
+          17.36669921875,
+          19.27001953125,
+          23.44091796875
+        ],
+        "limit": 30,
+        "percent": 54,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 51
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 51
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 54
+          }
+        ]
+      },
+      "elapsedSeconds": 18.877,
+      "failure": null,
+      "errors": [],
+      "renderErrors": [],
+      "reloaded": {
+        "ambience": 0.12,
+        "lessReflex": true
+      }
+    }
+  ],
+  "village": {
+    "started": "2026-11-14T18:14:20.003Z",
+    "finished": "2026-11-14T18:33:04.203Z",
+    "portly": "tmp_69acdb02",
+    "results": [
+      {
+        "subject": "village",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 14.621,
+        "runnerGpu": 80,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "game",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 12.599,
+        "runnerGpu": 69,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "island",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 46.037,
+        "runnerGpu": 69,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "game-camera",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 77.029,
+        "runnerGpu": 55,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "world-bend",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 44.687,
+        "runnerGpu": 59,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "gamepad",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 14.23,
+        "runnerGpu": 62,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "seasons",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 23.099,
+        "runnerGpu": 54,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-items",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 16.576,
+        "runnerGpu": 60,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-herbarium-loading",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 8.752,
+        "runnerGpu": 67,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-herbarium",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 63.787,
+        "runnerGpu": 65,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-frost",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 60.36,
+        "runnerGpu": 66,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-residents",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 384.719,
+        "runnerGpu": 62,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-dialogue",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 18.116,
+        "runnerGpu": 56,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-economy",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 12.57,
+        "runnerGpu": 66,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-furnishing",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 19.711,
+        "runnerGpu": 67,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-tabs",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 23.621,
+        "runnerGpu": 66,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-import",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 19.086,
+        "runnerGpu": 81,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-activities",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 22.913,
+        "runnerGpu": 68,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-museum",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 11.845,
+        "runnerGpu": 57,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-orchard",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 15.582,
+        "runnerGpu": 66,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-garden",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 13.709,
+        "runnerGpu": 58,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-tools",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 26.463,
+        "runnerGpu": 64,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-hand",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 23.68,
+        "runnerGpu": 54,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-events",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 19.696,
+        "runnerGpu": 56,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-ergonomie",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 78.972,
+        "runnerGpu": 76,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-keyboard",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 30.855,
+        "runnerGpu": 44,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-demo",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 20.838,
+        "runnerGpu": 63,
+        "gpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      }
+    ]
+  },
+  "limits": [
+    "La visibilité est une sonde géométrique recoupée par des captures, pas un comptage de pixels.",
+    "La borne de 0,5 mm de B2 vient de la courbe et de la longueur des faces ; pas de mesure photographique à trois mètres.",
+    "Le blocage ancien de village-tabs n’est pas déclaré corrigé après deux succès."
+  ]
+}
