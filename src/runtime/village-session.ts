@@ -43,6 +43,7 @@ import {VillageOrchard} from "../graphics/village-orchard.ts";
 import {VillageGarden} from "../graphics/village-garden.ts";
 import {VillageEvents} from "../graphics/village-events.ts";
 import {sceneWaters} from "../physics/scene-waters.ts";
+import {worldBend} from "../graphics/world-bend.ts";
 import {TOWN,TOWN_SCALE} from "../physics/town-layout.ts";
 import {mountVillage} from "../ui/village.ts";
 import {withFurniture} from "../app/scene.ts";
@@ -385,7 +386,8 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(id==="caramel"&&frostWalkAvailable(s))choices.push({label:"Un indice pour le givre",run:()=>speak(id,frostHint(snapshot))});
     choices.push({label:"Au revoir",run:()=>{villageUi?.close();}});
     const progress=request&&s.requests[id]===1?`\nDemande : ${countItem(s,request.item)} / ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}.`:"";
-    villageUi?.show(`${resident.name} · ${"♥".repeat(s.friendship[id])}${"♡".repeat(5-s.friendship[id])}`,text!+progress,choices);ui()?.announce(`${resident.name} : ${text}`);
+    if(body){const screen=new Vector3(body.px,body.py+.07-worldBend.drop(body.pz),body.pz).project(camera),box=canvas.getBoundingClientRect();villageUi?.anchor(box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}
+    villageUi?.talk(`${resident.name} · ${"♥".repeat(s.friendship[id])}${"♡".repeat(5-s.friendship[id])}`,text!+progress,choices);ui()?.announce(`${resident.name} : ${text}`);
   };
   const readVillageMail=()=>{
     store.change(s=>{dailyMail(s);s.mail.forEach(m=>{m.read=true;});});
@@ -545,8 +547,8 @@ export function createVillageSession(ports:VillageSessionPorts){
     const aim=target?{x:target.x,y:TOWN.base.top*TOWN_SCALE+.05,z:target.z,label:`Ramasser · ${itemName(target.item)}`,verb:"Ramasser"}:herb?{...herb,y:TOWN.base.top*TOWN_SCALE+.05}:resident?{x:resident.body!.px,y:resident.body!.py+.07,z:resident.body!.pz,label:`Parler · ${VILLAGERS.find(v=>v.id===resident.object.villager)!.name}`,verb:"Parler"}:business?{x:business.x,y:TOWN.base.top*TOWN_SCALE+.08,z:business.z,label:business.label,verb:business.verb}:activity?{x:activity.x,y:TOWN.base.top*TOWN_SCALE+.07,z:activity.z,label:activity.label,verb:activity.verb}:null;
     ui()?.setVillageAction(here?aim?.verb??(mailboxTarget()?"Lire":"Action"):null);
     const talking=conversationId&&!villageUi?.isNotebook()?host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(conversationId!)):null;
-    if(talking){const screen=new Vector3(talking.px,talking.py+.07,talking.pz).project(camera),box=canvas.getBoundingClientRect();villageUi?.anchor(box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.anchor();
-    if(aim){const screen=new Vector3(aim.x,aim.y,aim.z).project(camera),box=canvas.getBoundingClientRect();villageUi?.target(aim.label,box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.target(null);
+    if(talking){const screen=new Vector3(talking.px,talking.py+.07-worldBend.drop(talking.pz),talking.pz).project(camera),box=canvas.getBoundingClientRect();villageUi?.anchor(box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.anchor();
+    if(aim){const screen=new Vector3(aim.x,aim.y-worldBend.drop(aim.z),aim.z).project(camera),box=canvas.getBoundingClientRect();villageUi?.target(aim.label,box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.target(null);
   };
   /**
    * Audit of 28 October, B1: a save file replaces the village and the scene's furniture together. Meanwhile the scene
