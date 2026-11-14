@@ -6,6 +6,8 @@ import {CRITTERS} from "#sim/critters.ts";
 import {plantOf,PLANT_IDS,FLOWERS} from "#sim/plants.ts";
 import {MUSEUM_ROOMS,exhibited,type MuseumKind} from "#sim/museum.ts";
 import {pocketsPage,pocketNext,panelGamepad,type PocketPorts} from "./pockets.ts";
+import {conversationLine} from "./conversation.ts";
+import "./conversation.css";
 import "./village.css";
 import {herbariumPage,leafDrawing} from "./herbarium.ts";
 import {itemPortrait} from "./item-icons.ts";
@@ -41,18 +43,31 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   let tab:"pockets"|"collection"|"custom"|"herbarium"|"frost"="pockets",returnFocus:HTMLElement|null=null,frostMessage="";
   let selectedPocket=0,pocketView:ReturnType<typeof pocketsPage>|null=null;
   const menuPad=panelGamepad();
-  const tabButtons=()=>[...panel.querySelectorAll<HTMLButtonElement>('button:not(:disabled):not([tabindex="-1"])')];
+  const tabButtons=()=>[...panel.querySelectorAll<HTMLButtonElement>('button:not(:disabled):not([hidden]):not([tabindex="-1"])')];
   const focusPocket=(index:number,actions=false)=>{
     const slot=panel.querySelector<HTMLButtonElement>(`.pocket-slot[data-slot="${index}"]`),target=(actions?panel.querySelector<HTMLButtonElement>(".pocket-actions button:not(:disabled)"):null)??slot;
     target?.focus({preventScroll:true});target?.scrollIntoView({block:"nearest",inline:"nearest"});
   };
   /** The Bonbonthèque's rooms: found items, the museum's three families, and the shells, which are only noted. */
   let room:"items"|MuseumKind|"shell"|"plants"="items";
-  let custom:{title:string;text:string;choices:VillageChoice[];leaf?:PralineLeafId;crystal?:FrostPattern}={title:"",text:"",choices:[]};
+  let custom:{title:string;text:string;choices:VillageChoice[];leaf?:PralineLeafId;crystal?:FrostPattern;conversation?:boolean}={title:"",text:"",choices:[]};
+  let conversationView:ReturnType<typeof conversationLine>|null=null,conversationFor:object|null=null;
+  const clearConversation=()=>{conversationView?.dispose();conversationView=null;conversationFor=null;};
+  let bubbleWidth=0,bubbleHeight=0,anchorX:number|undefined,anchorY:number|undefined;
+  const placeConversation=()=>{
+    if(!panel.classList.contains("village-conversation"))return;
+    const width=bubbleWidth||Math.min(420,innerWidth-24),height=bubbleHeight||300,x=anchorX??innerWidth/2,y=anchorY??innerHeight*.65;
+    const above=y-24,below=innerHeight-y-24,under=above<200&&below>above;
+    panel.classList.toggle("conversation-below",under);panel.style.setProperty("--conversation-room",`${Math.max(144,Math.min(innerHeight-24,under?below:above))}px`);
+    const left=Math.max(12,Math.min(innerWidth-width-12,x-width/2)),top=Math.max(12,Math.min(innerHeight-height-12,under?y+12:y-height-12));
+    panel.style.setProperty("--conversation-x",`${left}px`);panel.style.setProperty("--conversation-y",`${top}px`);panel.style.setProperty("--conversation-tail",`${Math.max(20,Math.min(width-20,x-left))}px`);
+  };
+  const panelLayout=new ResizeObserver(()=>{const box=panel.getBoundingClientRect();bubbleWidth=box.width;bubbleHeight=box.height;placeConversation();});panelLayout.observe(panel);
   const inert=new Map<HTMLElement,boolean>();
   function restoreInert(){for(const [node,value] of inert)node.inert=value;inert.clear();}
   function paint(keepFocus=true){
     if(panel.hidden)return;pocketView=null;const s=snapshot,focused=keepFocus&&panel.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.testid:null;
+    const talking=tab==="custom"&&!!custom.conversation;panel.classList.toggle("village-conversation",talking);panel.classList.remove("village-anchored");if(!talking){clearConversation();panel.removeAttribute("tabindex");}
     const close=createButton("Fermer",()=>shut());close.dataset.testid="village-close";
     const restoreFocus=()=>{if(!keepFocus)return;if(focused)panel.querySelector<HTMLElement>(`[data-testid="${focused}"]:not(:disabled)`)?.focus({preventScroll:true});if(!panel.contains(document.activeElement)){if(tab==="pockets")focusPocket(selectedPocket);else close.focus({preventScroll:true});}};
     if(tab==="herbarium"||tab==="frost"){
@@ -62,6 +77,11 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
       panel.replaceChildren(el("h2",undefined,tab==="frost"?"Promenade du givre":"Herbier de praliné"),close,nav,page);restoreFocus();return;
     }
     if(tab==="custom"){
+      if(custom.conversation){
+        if(conversationFor!==custom){clearConversation();conversationFor=custom;conversationView=conversationLine(custom.text,custom.choices,()=>panel.focus({preventScroll:true}));}
+        const header=el("div","conversation-header");header.append(el("h2",undefined,custom.title),close);
+        panel.replaceChildren(header,conversationView!.element);restoreFocus();placeConversation();return;
+      }
       panel.replaceChildren(el("h2",undefined,custom.title),close,el("p","village-dialogue",custom.text));
       if(custom.leaf)panel.append(leafDrawing([custom.leaf]));
       if(custom.crystal)panel.append(crystalDrawing(custom.crystal));
@@ -92,16 +112,23 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     restoreFocus();
   }
 
-  function open(which:typeof tab){const opening=panel.hidden,changed=tab!==which;if(opening){returnFocus=document.activeElement instanceof HTMLElement&&document.activeElement!==document.body?document.activeElement:which==="pockets"?pockets:options;ports.onOpen?.();for(const node of [...root.children,document.querySelector("#viewport")])if(node instanceof HTMLElement&&node!==panel){inert.set(node,node.inert);node.inert=true;}}tab=which;panel.hidden=false;panel.setAttribute("aria-label",which==="custom"?custom.title:which==="pockets"?"Poches":which==="herbarium"?"Herbier de praliné":which==="frost"?"Promenade du givre":"Bonbonthèque");if(opening||changed)panel.scrollTop=0;paint(false);if(which==="pockets"&&opening)focusPocket(selectedPocket);else if(!panel.contains(document.activeElement))panel.querySelector<HTMLButtonElement>("button")?.focus();}
+  function open(which:typeof tab){const opening=panel.hidden,changed=tab!==which;if(opening){returnFocus=document.activeElement instanceof HTMLElement&&document.activeElement!==document.body?document.activeElement:which==="pockets"?pockets:options;ports.onOpen?.();for(const node of [...root.children,document.querySelector("#viewport")])if(node instanceof HTMLElement&&node!==panel){inert.set(node,node.inert);node.inert=true;}}tab=which;panel.hidden=false;panel.setAttribute("aria-label",which==="custom"?custom.title:which==="pockets"?"Poches":which==="herbarium"?"Herbier de praliné":which==="frost"?"Promenade du givre":"Bonbonthèque");if(opening||changed)panel.scrollTop=0;paint(!opening&&!changed&&which!=="pockets"&&!custom.conversation);if(conversationView){panel.tabIndex=-1;panel.focus({preventScroll:true});}else if(which==="pockets"&&opening)focusPocket(selectedPocket);else if(!panel.contains(document.activeElement))panel.querySelector<HTMLButtonElement>("button")?.focus();}
 
-  function shut(){panel.hidden=true;restoreInert();ports.onClose?.();returnFocus?.focus({preventScroll:true});}
+  function shut(){panel.hidden=true;clearConversation();restoreInert();ports.onClose?.();returnFocus?.focus({preventScroll:true});}
   const stopPanel=bindSceneIsolation(panel),unsubscribe=store.subscribe(()=>{snapshot=store.snapshot;paint();});
   const keys=(e:KeyboardEvent)=>{
     if(element.hidden||e.ctrlKey||e.metaKey||e.altKey)return;
-    if(!panel.hidden&&e.repeat&&["Enter","e","E"].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();return;}
+    if(!panel.hidden&&e.repeat&&["Enter","e","E"," "].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();return;}
     if(ports.key?.(e)){e.preventDefault();e.stopImmediatePropagation();return;}
     if(!panel.hidden){
+      if(conversationView?.writing&&["Enter","e","E"," "].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();conversationView.finish();return;}
       const active=document.activeElement;
+      if(conversationView&&active===panel){const choices=[...panel.querySelectorAll<HTMLButtonElement>(".conversation-choices button:not(:disabled):not([hidden])")],first=choices[0]??panel.querySelector<HTMLButtonElement>("[data-testid=conversation-skip]:not([hidden])");if(["e","E","Enter"," "].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();first?.click();return;}if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();e.stopImmediatePropagation();(e.key==="ArrowUp"?choices.at(-1)??first:first)?.focus();return;}}
+      if(conversationView&&active instanceof HTMLButtonElement&&active.parentElement?.classList.contains("conversation-choices")&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(e.key)){
+        const buttons=[...panel.querySelectorAll<HTMLButtonElement>(".conversation-choices button:not(:disabled):not([hidden])")],i=buttons.indexOf(active),last=buttons.length-1;
+        const next=e.key==="Home"?0:e.key==="End"?last:e.key==="ArrowLeft"?Math.max(i-i%2,i-1):e.key==="ArrowRight"?Math.min(last,i-i%2+1,i+1):Math.max(0,Math.min(last,i+(e.key==="ArrowUp"?-2:2)));
+        e.preventDefault();e.stopImmediatePropagation();buttons[next]?.focus();return;
+      }
       if(tab==="pockets"&&active instanceof HTMLButtonElement&&active.classList.contains("pocket-slot")){
         const next=pocketNext(Number(active.dataset.slot),e.key);
         if(next!==null){e.preventDefault();e.stopImmediatePropagation();selectedPocket=next;paint(false);focusPocket(next);return;}
@@ -109,7 +136,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
       if(e.key.toLowerCase()==="e"&&active instanceof HTMLButtonElement&&panel.contains(active)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)active.click();return;}
       if(["ArrowDown","ArrowUp","Home","End"].includes(e.key)){const buttons=tabButtons();const i=buttons.indexOf(document.activeElement as HTMLButtonElement);const next=e.key==="Home"?0:e.key==="End"?buttons.length-1:(i+(e.key==="ArrowUp"?-1:1)+buttons.length)%buttons.length;e.preventDefault();e.stopImmediatePropagation();buttons[next]?.focus();}
       if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();shut();}
-      if(e.key==="Tab"){const buttons=tabButtons();const n=buttons.indexOf(document.activeElement as HTMLButtonElement);e.preventDefault();buttons[(n+(e.shiftKey?-1:1)+buttons.length)%buttons.length]?.focus();}
+      if(e.key==="Tab"){const buttons=tabButtons(),n=buttons.indexOf(document.activeElement as HTMLButtonElement),next=n<0?(e.shiftKey?buttons.length-1:0):(n+(e.shiftKey?-1:1)+buttons.length)%buttons.length;e.preventDefault();e.stopImmediatePropagation();buttons[next]?.focus();}
       return;
     }
     const target=e.target as HTMLElement;
@@ -148,8 +175,9 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     /** The Bonbonthèque open on one of its rooms, as the museum's keeper shows it. */
     collection:(which:typeof room=room)=>{room=which;open("collection");},
     show(title:string,text:string,choices:VillageChoice[],leaf?:PralineLeafId,crystal?:FrostPattern){custom={title,text,choices,leaf,crystal};open("custom");},
-    anchor(x?:number,y?:number){panel.classList.toggle("village-anchored",x!==undefined&&window.innerWidth>800);if(x!==undefined&&y!==undefined){panel.style.setProperty("--village-x",`${Math.max(16,Math.min(window.innerWidth-panel.offsetWidth-16,x-panel.offsetWidth/2))}px`);panel.style.setProperty("--village-y",`${Math.max(96,Math.min(window.innerHeight-panel.offsetHeight-16,y-panel.offsetHeight-16))}px`);}},
+    talk(title:string,text:string,choices:VillageChoice[]){custom={title,text,choices,conversation:true};open("custom");},
+    anchor(x?:number,y?:number){anchorX=x;anchorY=y;placeConversation();},
     close(){if(panel.hidden)return false;shut();return true;},
-    dispose() {resizeObserver.disconnect();window.removeEventListener("resize",placeBanner);restoreInert();unsubscribe();window.removeEventListener("keydown",keys,true);stopPanel();isolate();element.remove();panel.remove();prompt.remove();store.flush();},
+    dispose() {clearConversation();panelLayout.disconnect();resizeObserver.disconnect();window.removeEventListener("resize",placeBanner);restoreInert();unsubscribe();window.removeEventListener("keydown",keys,true);stopPanel();isolate();element.remove();panel.remove();prompt.remove();store.flush();},
   };
 }

@@ -1,0 +1,389 @@
+{
+  "branch": "codex/020-c4",
+  "baseBeforeLot": "11ad91188166acda5d56f83a454a302c89f4f496",
+  "server": "http://127.0.0.1:5274/",
+  "cpu": {
+    "log": "artifacts/020/c4/cpu-focus.log",
+    "tests": 121,
+    "types": "root + packages",
+    "build": true,
+    "verifyDist": true
+  },
+  "targets": [
+    {
+      "path": "artifacts/020/c4/targeted-3",
+      "gpu": {
+        "status": "ready",
+        "checkedAt": "2026-11-14T19:47:13.872Z",
+        "load": [
+          17.11328125,
+          16.4931640625,
+          15.95556640625
+        ],
+        "limit": 30,
+        "percent": 0,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 0
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 0
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 0
+          }
+        ]
+      },
+      "elapsedSeconds": 17.904,
+      "errors": [],
+      "renderErrors": [],
+      "phone": {
+        "left": 12,
+        "right": 308,
+        "top": 38.84375,
+        "bottom": 270.625,
+        "width": 296,
+        "height": 231.78125,
+        "tail": 147.67808634247064,
+        "overflow": false
+      },
+      "typing": {
+        "partial": "F",
+        "full": "Fête des lucioles ce soir. La place est plus douce quand tu es là. Ça me donne une idée.",
+        "accessibility": "- dialog \"Guimauve · ♡♡♡♡♡\":\n  - heading \"Guimauve · ♡♡♡♡♡\" [level=2]\n  - button \"Fermer\"\n  - paragraph: Fête des lucioles ce soir. La place est plus douce quand tu es là. Ça me donne une idée.\n  - button \"Discuter\" [disabled]\n  - button \"Offrir…\" [disabled]\n  - 'button \"Accepter : 3 cristal de sucre\" [disabled]'\n  - button \"Au revoir\" [disabled]\n  - button \"Afficher le texte · E / A\""
+      }
+    }
+  ],
+  "village": {
+    "started": "2026-11-14T19:48:00.381Z",
+    "finished": "2026-11-14T20:07:19.512Z",
+    "results": [
+      {
+        "subject": "village",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 14.848,
+        "runnerGpu": 71,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "game",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 12.818,
+        "runnerGpu": 69,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "island",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 41.349,
+        "runnerGpu": 70,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "game-camera",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 78.421,
+        "runnerGpu": 56,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "world-bend",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 44.516,
+        "runnerGpu": 59,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "gamepad",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 14.387,
+        "runnerGpu": 61,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "seasons",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 23.189,
+        "runnerGpu": 55,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-items",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 16.746,
+        "runnerGpu": 60,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-icons",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 10.333,
+        "runnerGpu": 68,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-pockets",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 20.248,
+        "runnerGpu": 67,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-herbarium-loading",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 8.969,
+        "runnerGpu": 62,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-herbarium",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 61.902,
+        "runnerGpu": 66,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-frost",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 58.915,
+        "runnerGpu": 66,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-residents",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 384.913,
+        "runnerGpu": 62,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-dialogue",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 21.818,
+        "runnerGpu": 56,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-economy",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 12.934,
+        "runnerGpu": 70,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-furnishing",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 20.122,
+        "runnerGpu": 67,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-tabs",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 24.01,
+        "runnerGpu": 66,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-import",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 19.407,
+        "runnerGpu": 80,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-activities",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 22.756,
+        "runnerGpu": 68,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-museum",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 12.224,
+        "runnerGpu": 57,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-orchard",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 15.454,
+        "runnerGpu": 64,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-garden",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 13.977,
+        "runnerGpu": 59,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-tools",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 27.036,
+        "runnerGpu": 65,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-hand",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 23.832,
+        "runnerGpu": 54,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-events",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 20.055,
+        "runnerGpu": 56,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-ergonomie",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 82.099,
+        "runnerGpu": 74,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-keyboard",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 31.066,
+        "runnerGpu": 45,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-demo",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 20.717,
+        "runnerGpu": 63,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      }
+    ]
+  },
+  "limits": [
+    "Cadence de cette interface en jeu non mesurée.",
+    "Périphériques physiques et lecteur d’écran système non testés."
+  ]
+}
