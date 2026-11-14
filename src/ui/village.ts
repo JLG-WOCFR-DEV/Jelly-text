@@ -3,23 +3,23 @@ import type { VillageStore } from "#save/store.ts";
 import type { SceneDocument } from "../app/types.ts";
 import {ITEMS, itemName} from "#sim/items.ts";
 import {CRITTERS,critter} from "#sim/critters.ts";
-import {plantOf} from "#sim/plants.ts";
+import {plantOf,PLANT_IDS,FLOWERS} from "#sim/plants.ts";
 import {MUSEUM_ROOMS,exhibited,type MuseumKind} from "#sim/museum.ts";
 import {DECOR_IDS,type DecorBaseId} from "#sim/catalogue.ts";
 import "./village.css";
-import {herbariumPage,leafDrawing,pralinePortrait} from "./herbarium.ts";
+import {herbariumPage,leafDrawing} from "./herbarium.ts";
+import {itemPortrait} from "./item-icons.ts";
 import type {PralineLeafId} from "#sim/herbarium.ts";
 import {villageSeason} from "#sim/herbarium.ts";
-import {frostPage,crystalDrawing,frostLanternDrawing} from "./frost.ts";
+import {frostPage,crystalDrawing} from "./frost.ts";
 import {matchFrost,type FrostPattern} from "#sim/frost.ts";
 
 export type VillageChoice = {label:string;run:()=>void|Promise<unknown>;disabled?:boolean;item?:string;testid?:string};
 export type VillageUiPorts = {importSave?:(text:string)=>Promise<boolean>;drop?: (item: string) => void; action?: () => void; mail?:()=>void; onClose?:()=>void;onOpen?:()=>void;install?:(item:DecorBaseId)=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;key?:(e:KeyboardEvent)=>boolean};
-const previews=import.meta.glob<string>("../assets/village-previews/*.png",{eager:true,query:"?url",import:"default"});
 export function mountVillage(root: HTMLElement, store: VillageStore, ports: VillageUiPorts = {}) {
   let snapshot=store.snapshot;
   const dayFormat=new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long"}),timeFormat=new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit"});
-  const portrait=(id:string)=>{const art=id==="frostlantern"?frostLanternDrawing():pralinePortrait(id);if(art)return art;const url=previews[`../assets/village-previews/${id}.png`];if(!url)return null;const img=el("img","village-preview");img.src=url;img.alt="";img.loading="lazy";return img;};
+  const portrait=itemPortrait;
   const element = el("aside", "village-banner"); element.dataset.jellyUi = "true"; element.dataset.testid = "village-banner";
   const date = el("span"), nuggets = el("span"); nuggets.dataset.testid = "village-nuggets";
   // The save cannot be written (unreadable, blocked, from a newer build or changed by another page): play goes on, the banner says so.
@@ -40,7 +40,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   const prompt=el("div","village-target");prompt.dataset.testid="village-target";prompt.hidden=true;root.append(prompt);
   let tab:"pockets"|"collection"|"custom"|"herbarium"|"frost"="pockets",returnFocus:HTMLElement|null=null,frostMessage="";
   /** The Bonbonthèque's rooms: found items, the museum's three families, and the shells, which are only noted. */
-  let room:"items"|MuseumKind|"shell"="items";
+  let room:"items"|MuseumKind|"shell"|"plants"="items";
   let custom:{title:string;text:string;choices:VillageChoice[];leaf?:PralineLeafId;crystal?:FrostPattern}={title:"",text:"",choices:[]};
   const inert=new Map<HTMLElement,boolean>();
   function restoreInert(){for(const [node,value] of inert)node.inert=value;inert.clear();}
@@ -62,16 +62,16 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     }
     if(tab==="collection"){
       const hall=MUSEUM_ROOMS.find(r=>r.kind===room),species=room==="items"?[]:CRITTERS.filter(c=>c.kind===room);
-      const count=room==="items"?`${ITEMS.filter(i=>s.collection[i.id]).length} / ${ITEMS.length}`:hall?`${exhibited(s,hall.kind)} exposé${exhibited(s,hall.kind)>1?"s":""} / ${species.length}`:`${species.filter(c=>s.collection[c.id]).length} / ${species.length}`;
+      const count=room==="items"?`${ITEMS.filter(i=>s.collection[i.id]).length} / ${ITEMS.length}`:room==="plants"?`${PLANT_IDS.filter(id=>s.collection[id]).length} / ${PLANT_IDS.length}`:hall?`${exhibited(s,hall.kind)} exposé${exhibited(s,hall.kind)>1?"s":""} / ${species.length}`:`${species.filter(c=>s.collection[c.id]).length} / ${species.length}`;
       const nav=el("nav","notebook-nav");nav.setAttribute("aria-label","Salles de la Bonbonthèque");
-      for(const [id,label] of [["items","Objets"],["fish","Poissons"],["bug","Insectes"],["fossil","Fossiles"],["shell","Coquillages"]] as const){const b=createButton(label,()=>{room=id;paint();});b.dataset.testid=`collection-${id}`;b.setAttribute("aria-pressed",String(room===id));nav.append(b);}
-      panel.replaceChildren(el("h2",undefined,`Bonbonthèque · ${hall?.name??(room==="items"?"Objets":"Coquillages")} · ${count}`),close,nav);
+      for(const [id,label] of [["items","Objets"],["fish","Poissons"],["bug","Insectes"],["fossil","Fossiles"],["shell","Coquillages"],["plants","Plantes"]] as const){const b=createButton(label,()=>{room=id;paint();});b.dataset.testid=`collection-${id}`;b.setAttribute("aria-pressed",String(room===id));nav.append(b);}
+      panel.replaceChildren(el("h2",undefined,`Bonbonthèque · ${hall?.name??(room==="items"?"Objets":room==="plants"?"Plantes":"Coquillages")} · ${count}`),close,nav);
       if(hall)panel.append(el("p","village-dialogue",hall.description));
       const list=el("div","village-grid");list.dataset.testid="collection-room";
-      if(room==="items")for(const {id,name,description} of ITEMS){const row=el("article","village-item");const image=s.collection[id]?portrait(id):null;if(image)row.append(image);row.append(el("strong",undefined,s.collection[id]?name:"À découvrir"),el("p",undefined,s.collection[id]?description:""));if(s.collection[id])row.append(el("small",undefined,`Trouvé le ${s.collection[id]}`));list.append(row);}
+      if(room==="items"||room==="plants")for(const {id,name,description} of room==="items"?ITEMS:PLANT_IDS.map(id=>({id,name:itemName(id),description:FLOWERS.species.find(p=>p.id===plantOf(id)!.species)!.description}))){const row=el("article","village-item");row.dataset.item=id;const image=s.collection[id]?portrait(id):null;if(image)row.append(image);row.append(el("strong",undefined,s.collection[id]?name:"À découvrir"),el("p",undefined,s.collection[id]?description:""));if(s.collection[id])row.append(el("small",undefined,`Trouvé le ${s.collection[id]}`));list.append(row);}
       else for(const {id,name,description} of species){
         const found=s.collection[id],given=s.museum.donated[id],row=el("article","village-item");row.dataset.species=id;if(given)row.dataset.exhibited=given;
-        row.append(el("strong",undefined,found?name:"À découvrir"),el("p",undefined,found?description:""));
+        const image=found?portrait(id):null;if(image)row.append(image);row.append(el("strong",undefined,found?name:"À découvrir"),el("p",undefined,found?description:""));
         if(found)row.append(el("small",undefined,`Trouvé le ${found}`));
         if(given)row.append(el("small",undefined,`Exposé depuis le ${given}`));
         list.append(row);
@@ -85,8 +85,8 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
       if(!s.pockets.length)list.append(el("p",undefined,"Tes poches attendent leurs premières trouvailles."));
       s.pockets.forEach((p,i)=>{
         const row=el("article","village-item");row.dataset.item=p.item;
-        const image=portrait(p.item)??el("span","village-portrait",itemName(p.item).slice(0,1));
-        row.append(image,el("strong",undefined,itemName(p.item)),el("span",undefined,`× ${p.quantity}`));
+        const image=portrait(p.item);if(image)row.append(image);
+        row.append(el("strong",undefined,itemName(p.item)),el("span",undefined,`× ${p.quantity}`));
         if(DECOR_IDS.includes(p.item as DecorBaseId)){const install=createButton("Installer",()=>ports.install?.(p.item as DecorBaseId));install.dataset.testid=`village-install-${p.item}`;row.append(install);}
         const kind=critter(p.item)?.kind,verb=kind==="fish"||kind==="bug"?"Relâcher":plantOf(p.item)?"Planter":"Jeter",drop=createButton(verb,()=>ports.drop?.(p.item));drop.setAttribute("aria-label",`${verb} : ${itemName(p.item).toLocaleLowerCase("fr")}`);drop.dataset.testid=`village-drop-${i}`;row.append(drop);list.append(row);
       });
