@@ -1,5 +1,5 @@
 import {review,assert,state,ready} from './review-012-helpers.mjs';
-import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave,inHand} from './village-review-kit.mjs';
+import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave,inHand,selectPocketItem} from './village-review-kit.mjs';
 import {walkTownTo} from './town-review-kit.mjs';
 import {setVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
@@ -37,10 +37,10 @@ await review('village-herbarium',async({browser,base,report,shot})=>{
  await approach(page,doc,HERBARIUM_TEA,report);await page.getByTestId('village-target').filter({hasText:'goûter'}).waitFor();await page.keyboard.press('e');await page.getByTestId('herbarium-tea-cocoa').click();
  assert((await saved(page)).herbarium.tea?.flavor==='cocoa','tea is written without a debounce wait');await page.reload();await ready(page);
  await moveVillagePlayer(page,HERBARIUM_TEA.x,HERBARIUM_TEA.z);await page.keyboard.press('e');await page.getByTestId('herbarium-receive-gift').click();await shot(page,'04-gouter-et-cadeau');
- await flushed(page,s=>!!s.herbarium.souvenir);await page.keyboard.press('Escape');await page.getByTestId('village-pockets').click();await page.getByTestId('village-install-leafstamp').waitFor();
+ await flushed(page,s=>!!s.herbarium.souvenir);await page.keyboard.press('Escape');await page.getByTestId('village-pockets').click();await selectPocketItem(page,'leafstamp');await page.getByTestId('village-install-leafstamp').waitFor();
  const before=await saved(page);assert(before.pockets.filter(p=>p.item==='leafstamp').reduce((n,p)=>n+p.quantity,0)===1,'one stamp in pockets');
  await page.keyboard.press('Escape');await page.keyboard.press('e');await page.getByTestId('herbarium-tea-hazelnut').click();assert(await page.getByTestId('herbarium-receive-gift').count()===0,'repeat tea has no second gift');await page.keyboard.press('Escape');
- await moveVillagePlayer(page,-.36,-.18);await page.getByTestId('village-pockets').click();await page.getByTestId('village-install-leafstamp').click();await page.getByRole('dialog',{name:'Aménager',exact:true}).waitFor();await page.keyboard.press('r');await page.keyboard.press('Enter');await page.getByTestId('village-panel').waitFor({state:'hidden'});
+ await moveVillagePlayer(page,-.36,-.18);await page.getByTestId('village-pockets').click();await selectPocketItem(page,'leafstamp');await page.getByTestId('village-install-leafstamp').click();await page.getByRole('dialog',{name:'Aménager',exact:true}).waitFor();await page.keyboard.press('r');await page.keyboard.press('Enter');await page.getByTestId('village-panel').waitFor({state:'hidden'});
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('jelly-text-draft-v1')).objects.some(o=>o.decorItem==='leafstamp:1'));await shot(page,'04b-cachet-expose');
  await page.keyboard.press('Meta+z');await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('jelly-text-draft-v1')).objects.some(o=>o.decorItem==='leafstamp:1'));await page.keyboard.press('Meta+Shift+z');await page.waitForFunction(()=>JSON.parse(localStorage.getItem('jelly-text-draft-v1')).objects.some(o=>o.decorItem==='leafstamp:1'));
  const decorated=await page.evaluate(()=>JSON.parse(localStorage.getItem('jelly-text-draft-v1'))),url=await encodeShareLink(decorated,new URL(base));
@@ -59,7 +59,7 @@ await review('village-herbarium',async({browser,base,report,shot})=>{
   await mobile.getByTestId('village-herbarium').tap();await mobile.getByTestId('herbarium-cup').waitFor();await mobile.getByTestId('herbarium-cup').scrollIntoViewIfNeeded();await mobile.evaluate(()=>getSelection()?.removeAllRanges());await shot(mobile,`05-carnet-tactile-${width}`);await mobile.getByTestId('village-close').tap();
   await moveVillagePlayer(mobile,HERBARIUM_TEA.x,HERBARIUM_TEA.z);await mobile.getByTestId('village-action').tap();await mobile.getByTestId('herbarium-tea-hazelnut').tap();await mobile.getByTestId('herbarium-receive-gift').tap();
   const bag=await flushed(mobile,s=>!!s.pending.some(p=>p.item==='leafstamp'));assert(bag.herbarium.souvenir&&bag.pockets.length===20,'full pockets keep progress and queue stamp');await shot(mobile,`06-cadeau-au-courrier-${width}`);
-  if(width===390){await mobile.getByTestId('village-close').tap();await mobile.getByTestId('village-pockets').tap();for(let n=0;n<10;n++)await mobile.getByTestId('village-drop-0').tap();await mobile.getByTestId('village-close').tap();await mobile.getByTestId('village-options').tap();await mobile.getByRole('button',{name:'Lire le courrier',exact:true}).tap();await mobile.getByRole('button',{name:'Récupérer Cachet de feuille × 1',exact:true}).tap();await flushed(mobile,s=>!s.pending.length);assert((await saved(mobile)).pockets.some(p=>p.item==='leafstamp'),'queued gift reclaimed through real mailbox UI');}
+  if(width===390){await mobile.getByTestId('village-close').tap();await mobile.getByTestId('village-pockets').tap();await mobile.getByTestId('pocket-slot-0').tap();for(let n=0;n<10;n++)await mobile.getByTestId('village-drop-0').tap();await mobile.getByTestId('village-close').tap();await mobile.getByTestId('village-options').tap();await mobile.getByRole('button',{name:'Lire le courrier',exact:true}).tap();await mobile.getByRole('button',{name:'Récupérer Cachet de feuille × 1',exact:true}).tap();await flushed(mobile,s=>!s.pending.length);assert((await saved(mobile)).pockets.some(p=>p.item==='leafstamp'),'queued gift reclaimed through real mailbox UI');}
   await mobile.close();
  }
  // Off-season replay is explicit and keeps the composition and clock intact.

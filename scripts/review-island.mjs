@@ -6,7 +6,7 @@ const GAME_AXIS=[0,1];
 import {installVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
-import {waitForVillageSave} from './village-review-kit.mjs';
+import {waitForVillageSave,selectPocketItem} from './village-review-kit.mjs';
 import {NavGrid} from '#world/navgrid.ts';
 import {groundAt,tileOf,townIsland} from '#world/island.ts';
 import {TOWN,TOWN_SCALE as K} from '../src/physics/town-layout.ts';
@@ -38,7 +38,7 @@ await review('island',async({browser,base,report,shot})=>{
   await page.waitForTimeout(1200);await shot(page,`02-${name}`,{mascot:s.mascot});
   if(name==='prairie'){
    // A bench from the pockets, set down in the meadow: the island takes furniture like the town.
-   await page.keyboard.press('i');await page.getByTestId('village-install-bench').click();await page.getByRole('dialog',{name:'Aménager',exact:true}).waitFor();
+   await page.keyboard.press('i');await selectPocketItem(page,'bench');await page.getByTestId('village-install-bench').click();await page.getByRole('dialog',{name:'Aménager',exact:true}).waitFor();
    await shot(page,'03-banc-dans-la-prairie');await page.getByRole('button',{name:'Poser ici',exact:true}).click();
    await page.waitForTimeout(2500);report.afterPose=await page.evaluate(()=>[...document.querySelectorAll('[aria-live],[role=status],[role=alert]')].map(e=>e.textContent?.trim()).filter(Boolean));await shot(page,'03b-apres-pose');
    // The game keeps the island's furniture in its save (the draft never closes while the player is embodied).

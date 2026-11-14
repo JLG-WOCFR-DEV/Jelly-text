@@ -1,6 +1,6 @@
 // Plan 019, phase 3, lot 9: tools wear out. A watering can and a shovel at their last uses break, and the workshop makes a can again.
 import {review,assert} from './review-012-helpers.mjs';
-import {freshVillage,moveVillagePlayer,waitForVillageSave,inHand} from './village-review-kit.mjs';
+import {freshVillage,moveVillagePlayer,waitForVillageSave,inHand,selectPocketItem} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
 import {encodeSave} from '#save/envelope.ts';
@@ -39,10 +39,10 @@ await review('village-tools',async({browser,base,report,shot})=>{
  // Relecture de Codex. A worn tool put down keeps its wear when picked up again; one made in the meantime is new.
  // The plant dug up earlier goes back in a free tile, and the new can waters it: one use.
  const bed=plotKey(first[0]+1,first[1]+1),free=plotCenter(island,bed);await moveVillagePlayer(page,free.x,free.z);
- await page.getByTestId('village-pockets').click();await page.getByRole('button',{name:/Planter : menthe/}).click();await page.waitForTimeout(300);if(await page.getByTestId('village-panel').isVisible())await page.keyboard.press('Escape');
+ await page.getByTestId('village-pockets').click();await selectPocketItem(page,mint);await page.getByRole('button',{name:/Planter : menthe/}).click();await page.waitForTimeout(300);if(await page.getByTestId('village-panel').isVisible())await page.keyboard.press('Escape');
  await waitForVillageSave(page,s=>!!s.garden.plots[bed]);await inHand(page,'Arroser');await page.keyboard.press('e');
  bag=await waitForVillageSave(page,s=>s.tools.wear[WATERING_CAN]===1);
- const putDown=async()=>{await page.getByTestId('village-pockets').click();await page.getByRole('button',{name:/Jeter : arrosoir/}).click();await page.waitForTimeout(300);if(await page.getByTestId('village-panel').isVisible())await page.keyboard.press('Escape');};
+ const putDown=async()=>{await page.getByTestId('village-pockets').click();await selectPocketItem(page,WATERING_CAN);await page.getByRole('button',{name:/Poser : arrosoir/}).click();await page.waitForTimeout(300);if(await page.getByTestId('village-panel').isVisible())await page.keyboard.press('Escape');};
  await putDown();
  bag=await waitForVillageSave(page,s=>!s.pockets.some(p=>p.item===WATERING_CAN));assert(!(WATERING_CAN in bag.tools.wear),'the wear left with the can');
  await page.getByTestId('village-target').filter({hasText:'Ramasser'}).waitFor();await page.keyboard.press('e');
