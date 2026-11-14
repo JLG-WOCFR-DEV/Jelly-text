@@ -75,7 +75,7 @@ Après la correction : `npm run check` vert, et `village-activities`, `-orchard`
 
 ### Le blocage de `village-tabs`, pour A2
 
-A2 cherchait un blocage sur `#status[hidden]` jamais reproduit. Il s'est reproduit le 14 novembre au soir, 13 fois sur 14, pour cette seule recette, GPU entre 79 et 94 %, pendant que `village`, `village-import` et les autres chargeaient en quelques secondes.
+A2 cherchait un blocage sur `#status[hidden]` jamais reproduit. Il s'est reproduit le 14 novembre au soir, 14 fois sur 16, pour cette seule recette, GPU entre 79 et 94 %, pendant que `village`, `village-import` et les autres chargeaient en quelques secondes.
 
 - Ce n'est pas le code : même blocage avec le code et la recette d'avant B1.
 - Ce n'est pas `ambience: 0` : une variante sans ce réglage a chargé une fois, puis s'est bloquée.
