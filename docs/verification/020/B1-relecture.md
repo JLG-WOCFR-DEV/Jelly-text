@@ -116,6 +116,10 @@ Sur le code livré, le 12 novembre :
 - **Ponts** : le balayage pose le joueur à la hauteur du sol, pas sur le tablier.
 - **Zoom remis à zéro** quand la fenêtre change de forme.
 
+## Ajout du 14 novembre : le budget est vérifié
+
+`--set performance` a pu tourner le 14 novembre, GPU à 3 % au lancement, sur `opus/020-b2` (qui contient ce lot) : neuf mesures sur neuf sous le budget de 20 ms, médiane 16,7 ms, 95e centile entre 18,4 et 18,6 ms. La recette mesure le village dans l'éditeur, où aucun maillage ne porte la coupe ; le coût en jeu reste celui de la mesure A/B ci-dessus. Détail dans [la note de B2](B2-relecture.md).
+
 ## Hors de ma zone, déclaré
 
 - `scripts/review-game-camera.mjs` (nouveau) et une entrée dans le jeu `village` de `scripts/run-recettes.mjs` : zone de Codex.

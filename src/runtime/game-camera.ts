@@ -28,3 +28,25 @@ export function gameCameraRange(fov: number, aspect: number): { distance: number
   const distance = Math.max(distanceAhead(GAME_CAMERA.ahead, fov), width);
   return { distance, min: Math.min(distance, Math.max(distanceAhead(GAME_CAMERA.closest, fov), width)), max: distance };
 }
+
+/**
+ * With the world bent (graphics/world-bend.ts, `curve` metres of drop per square metre), the ground rolls away:
+ * tiles between the player and the top edge of the picture. NaN when the top edge looks past the horizon.
+ */
+export function tilesAheadBent(distance: number, fov: number, curve: number): number {
+  if (curve <= 0) return tilesAhead(distance, fov);
+  const { pitch, look } = GAME_CAMERA, slope = Math.tan(pitch - half(fov)), height = look + Math.sin(pitch) * distance, back = Math.cos(pitch) * distance;
+  // The top ray, y = height − slope·(d + back), meets the bent ground −curve·d².
+  const root = slope * slope - 4 * curve * (height - slope * back);
+  return root < 0 ? NaN : (slope - Math.sqrt(root)) / (2 * curve) / TILE;
+}
+/**
+ * Where the bent ground turns over: how many tiles ahead, and how far under the top edge of the picture
+ * the horizon shows, as a share of the picture's height (negative: above the picture, not seen).
+ */
+export function bentHorizon(distance: number, fov: number, curve: number): { tiles: number; fromTop: number } {
+  const { pitch, look } = GAME_CAMERA, height = look + Math.sin(pitch) * distance, back = Math.cos(pitch) * distance;
+  // The ray that just grazes the bent ground: slope² + 4·curve·back·slope − 4·curve·height = 0.
+  const slope = (-4 * curve * back + Math.sqrt(16 * curve * curve * back * back + 16 * curve * height)) / 2;
+  return { tiles: slope / (2 * curve) / TILE, fromTop: (1 - Math.tan(pitch - Math.atan(slope)) / Math.tan(half(fov))) / 2 };
+}

@@ -17,6 +17,7 @@
     "scripts/verify-phase3-year.ts",
     "scripts/verify-fixed-step.ts",
     "scripts/verify-game-camera.ts",
+    "scripts/verify-world-bend.ts",
     "scripts/verify-village-frost.ts",
     "scripts/verify-herbarium-loading.ts",
     "scripts/verify-village-herbarium.ts",

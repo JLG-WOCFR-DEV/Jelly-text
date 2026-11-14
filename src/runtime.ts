@@ -21,6 +21,7 @@ import townLightmapUrl from "./assets/town-lightmap.webp?url";
 import townNightLightmapUrl from "./assets/town-lightmap-night.webp?url";
 import { TownLand } from "./graphics/town-land.ts";
 import { sightLine } from "./graphics/sight-line.ts";
+import { worldBend } from "./graphics/world-bend.ts";
 import { bodyHalfHeight } from "./sdf/field.ts";
 import { GAME_CAMERA, gameCameraRange, tilesAcross, tilesAhead } from "./runtime/game-camera.ts";
 import { TOWN_SCALE } from "./physics/town-layout.ts";
@@ -122,9 +123,12 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const eatenLetters=new EatenLetters();scene.add(eatenLetters.group);
   const props=new PropMeshes();scene.add(props.group);
   sightLine.watch(town.group,salon.group,candy.group,props.group);let sightTick=0;
+  let bendClock=performance.now(),bendTick=0;
   const reducedQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
   const host=new EngineHost(renderer,scene,material,()=>reducedQuery.matches);
   const input=new PlayInput(camera,renderer.domElement);input.controls.enableDamping=!reducedQuery.matches;input.controls.maxDistance=Math.max(CAMERA.maxDistance*1.75,1.22);
+  // A pointer ray is cast against the true world: it is moved to where the bend shows things.
+  input.bend=(ray,pick)=>worldBend.cast(ray,pick);
   const voice=new JellyVoice();
   const aimPoint=new THREE.Vector3();
   let liveTouch:SurfaceTouch|null=null;
@@ -272,6 +276,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const render=(cpu:StageDurations={}):void=>{
     const reduced=reducedQuery.matches;
     const inVillage=village.inVillage();
+    // In play the village rolls away from the camera (graphics/world-bend.ts); `bendOff` lets a recette picture the same view flat.
+    const bendNow=performance.now();
+    worldBend.update(input.controls.target.z,game&&inVillage&&input.mode==="explore"&&!renderer.domElement.dataset.bendOff,(bendNow-bendClock)/1000);bendClock=bendNow;
     village.frame();
 
     const hour=village.hour();
@@ -300,7 +307,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     let view:((bounds:Bounds)=>boolean)|undefined;
     if(inVillage){
       camera.updateMatrixWorld();viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);viewFrustum.setFromProjectionMatrix(viewMatrix,camera.coordinateSystem);
-      view=b=>{viewBox.min.set(b.min[0]-VIEW_MARGIN,b.min[1]-VIEW_MARGIN,b.min[2]-VIEW_MARGIN);viewBox.max.set(b.max[0]+VIEW_MARGIN,b.max[1]+VIEW_MARGIN,b.max[2]+VIEW_MARGIN);return viewFrustum.intersectsBox(viewBox);};
+      // The bend draws far residents lower than they stand: the box reaches down to where they are seen.
+      view=b=>{viewBox.min.set(b.min[0]-VIEW_MARGIN,b.min[1]-VIEW_MARGIN-Math.max(worldBend.drop(b.min[2]),worldBend.drop(b.max[2])),b.min[2]-VIEW_MARGIN);viewBox.max.set(b.max[0]+VIEW_MARGIN,b.max[1]+VIEW_MARGIN,b.max[2]+VIEW_MARGIN);return viewFrustum.intersectsBox(viewBox);};
     }
     host.hybrid?.surface.setPresentation(simTime,reduced,{breath,tint:id=>moods.look(id)?.tint,view});
     const changed=measureCPU(cpu,"meshing",()=>host.refresh());
@@ -323,7 +331,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     contactShadows.update(host.hybrid?samples:[],hasSalon(liveDocument.floor),props.solids(liveDocument),lightOf,salonShiftZ(liveDocument.floor));
     caustics.updateGround(host.hybrid?samples:[],lightOf,hasBasin(liveDocument.floor));
     if(changed){caustics.updateBounds(host.bounds());lighting.invalidateShadow();}
-    if(host.mesh)measureCPU(cpu,"caustics",()=>caustics.render(renderer,scene,host.mesh!));
+    // The caustics are drawn from the light, in the true world: three hands the gel's displaced vertices to that pass too, so the bend is put down for it.
+    if(host.mesh)measureCPU(cpu,"caustics",()=>worldBend.flat(()=>caustics.render(renderer,scene,host.mesh!)));
     // The game camera sees its player through the decor (graphics/sight-line.ts); the probe runs only when a recette asks.
     const followedBody=game&&input.mode==="explore"?explorer.mascotBody():null;
     const followed=followedBody?{px:followedBody.px,py:followedBody.py,pz:followedBody.pz,radius:followedBody.radius,foot:bodyHalfHeight(followedBody.toSample())}:null;
@@ -332,6 +341,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     // `sightOff` lets a measure compare the same view with and without the cut.
     sightLine.update(camera,renderer.domElement.dataset.sightOff?null:followed);
     if(sightLine.warming)composite.warmNextFrame();
+    // After the sight line has handed out its twins: every material about to be drawn is bent, and what the bend brings into view is not culled.
+    worldBend.dress(scene,camera);
+    if(renderer.domElement.dataset.bendAudit&&++bendTick%12===0)renderer.domElement.dataset.bend=JSON.stringify(worldBend.audit(scene));
     if(followed&&renderer.domElement.dataset.sightProbe&&++sightTick%12===0){const p=sightLine.probe(camera,followed.radius);renderer.domElement.dataset.sight=`${p.seen.toFixed(2)},${p.raw.toFixed(2)},${p.ms.toFixed(1)},${sightTick},${p.solids},${sightLine.worn}`;renderer.domElement.dataset.sightWhy=p.why;renderer.domElement.dataset.sightWorn=sightLine.wearing.join("|");const reach=camera.position.distanceTo(input.controls.target);renderer.domElement.dataset.gameCamera=`${THREE.MathUtils.radToDeg(Math.asin((camera.position.y-input.controls.target.y)/reach)).toFixed(2)},${reach.toFixed(3)},${tilesAhead(reach,camera.fov).toFixed(2)},${tilesAcross(reach,camera.fov,camera.aspect).toFixed(2)},${followed.foot.toFixed(4)},${followed.radius.toFixed(4)}`;}
     if(followed&&renderer.domElement.dataset.sightAt){
       const places=renderer.domElement.dataset.sightAt.split(";").map(t=>t.split(",").map(Number)).map(([px,py,pz])=>({px:px!,py:py!,pz:pz!}));
@@ -653,6 +665,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   };
   onStage("Compilation du matériau…");
   // Through the composite's pass: its target is the one the scene is drawn into, so these pipelines are the ones used.
+  // Bent before the first pipelines are compiled, so nothing is built twice.
+  worldBend.dress(scene,camera);
   try{await composite.warm();render();await (renderer.backend as unknown as {device:GPUDevice}).device.queue.onSubmittedWorkDone();}catch(error){stop();throw error;}
   ignoreDt=true;last=0;loopOrigin=0;
   onStage("");

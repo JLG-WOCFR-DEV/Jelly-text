@@ -1,5 +1,6 @@
 import * as THREE from "three/webgpu";
-import { bool, dot, float, fract, positionWorld, screenCoordinate, smoothstep, uniform, vec2 } from "three/tsl";
+import { bool, dot, float, fract, positionWorld, screenCoordinate, smoothstep, uniform, vec2, vec3 } from "three/tsl";
+import { worldBend } from "./world-bend.ts";
 
 /**
  * The cut that keeps the player in view, in world metres. `radius` is the opening's radius at the player
@@ -58,7 +59,8 @@ export class SightLine {
 
   constructor() {
     const axis = this.focus.sub(this.eye), length = axis.length(), along = axis.div(length);
-    const offset = positionWorld.sub(this.eye), t = dot(offset, along);
+    // The cone lives where the eye sees things: in the bent world (world-bend.ts). Heights above the feet stay true.
+    const offset = positionWorld.sub(vec3(0, worldBend.dropAt(positionWorld.z), 0)).sub(this.eye), t = dot(offset, along);
     const around = offset.sub(along.mul(t)).length().div(this.reach.mul(t.div(length)).max(1e-5));
     const inside = float(1).sub(smoothstep(SIGHT.rim, 1, around));
     const before = float(1).sub(smoothstep(length.sub(SIGHT.far), length.sub(SIGHT.near), t));
@@ -74,7 +76,8 @@ export class SightLine {
     const reach = this.reach.value;
     if (reach <= 0) return 0;
     const axis = this.axis.subVectors(this.focus.value, this.eye.value), length = axis.length(); axis.divideScalar(length);
-    const offset = this.offset.subVectors(p, this.eye.value), t = offset.dot(axis);
+    const offset = this.offset.subVectors(p, this.eye.value); offset.y -= worldBend.drop(p.z);
+    const t = offset.dot(axis);
     const around = offset.addScaledVector(axis, -t).length() / Math.max(1e-5, reach * t / length);
     const inside = 1 - smooth(SIGHT.rim, 1, around), before = 1 - smooth(length - SIGHT.far, length - SIGHT.near, t);
     const above = smooth(this.feet.value + SIGHT.lift * .3, this.feet.value + SIGHT.lift, p.y);
@@ -115,7 +118,8 @@ export class SightLine {
   private aim(eye: THREE.Vector3, body: Aim | null): void {
     this.eye.value.copy(eye);
     if (!body) { this.reach.value = 0; return; }
-    this.focus.value.set(body.px, body.py, body.pz);
+    // Where the player is seen, which is where the line of sight ends; the feet keep their true height.
+    this.focus.value.set(body.px, body.py - worldBend.drop(body.pz), body.pz);
     this.feet.value = body.py - body.foot;
     this.reach.value = Math.max(SIGHT.radius, body.radius * 1.5);
   }
@@ -207,14 +211,16 @@ export class SightLine {
     for (let t = length - SIGHT.near; t > 0; t -= PLOT / 2) {
       // A ball as wide as the cone here, plus the half step that covers the cone between two balls.
       const r = reach * t / length + PLOT / 4, x = eye.x + axis.x * t, y = eye.y + axis.y * t, z = eye.z + axis.z * t;
-      if (y + r <= floor) continue;
+      // The ball is in the bent world; the survey holds true heights, `fall` lower on screen at this z.
+      const fall = worldBend.drop(z);
+      if (y + fall + r <= floor) continue;
       for (let i = Math.floor((x - r) / PLOT); i <= Math.floor((x + r) / PLOT); i++) for (let j = Math.floor((z - r) / PLOT); j <= Math.floor((z + r) / PLOT); j++) {
         const list = plots.get(cellKey(i, j));
         if (!list) continue;
         // How far the cell is from the ball's centre on the plan, hence how high and low the ball reaches over it.
         const dx = Math.max(i * PLOT - x, 0, x - (i + 1) * PLOT), dz = Math.max(j * PLOT - z, 0, z - (j + 1) * PLOT), span = r * r - dx * dx - dz * dz;
         if (span <= 0) continue;
-        const rise = Math.sqrt(span), low = Math.max(y - rise, floor), high = y + rise;
+        const rise = Math.sqrt(span), low = Math.max(y + fall - rise, floor), high = y + fall + rise;
         for (let n = 0; n < list.length; n += 3) if (list[n + 2]! > low && list[n + 1]! < high) this.chosen[list[n]!] = 1;
       }
     }
@@ -278,12 +284,15 @@ export class SightLine {
    */
   sweep(camera: THREE.Camera, offset: THREE.Vector3, body: { radius: number; foot: number }, places: readonly { px: number; py: number; pz: number }[]): SightProbe[] {
     const eye = this.eye.value.clone(), focus = this.focus.value.clone(), feet = this.feet.value, reach = this.reach.value, spot = new THREE.Vector3();
+    // The bend is centred where the camera looks: as far from each place as it is from the player now.
+    const centre = worldBend.line, line = centre - focus.z;
     try {
       return places.map(place => {
+        worldBend.aimAt(place.pz + line);
         this.aim(spot.set(place.px, place.py, place.pz).add(offset), { px: place.px, py: place.py, pz: place.pz, radius: body.radius, foot: body.foot });
         return this.probe(camera, body.radius);
       });
-    } finally { this.eye.value.copy(eye); this.focus.value.copy(focus); this.feet.value = feet; this.reach.value = reach; }
+    } finally { worldBend.aimAt(centre); this.eye.value.copy(eye); this.focus.value.copy(focus); this.feet.value = feet; this.reach.value = reach; }
   }
 
   /**
@@ -295,29 +304,35 @@ export class SightLine {
   probe(camera: THREE.Camera, radius: number): SightProbe {
     const started = performance.now(), eye = this.eye.value, focus = this.focus.value, soup = this.triangles(), { points } = soup, chosen = this.choose();
     const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
-    const point = new THREE.Vector3(), d = new THREE.Vector3(), hit = new THREE.Vector3();
+    const point = new THREE.Vector3(), d = new THREE.Vector3(), hit = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), along = new THREE.Vector3();
     let seen = 0, raw = 0, lines = 0, why = "";
     for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) {
       point.copy(focus).addScaledVector(right, u * radius * .6).addScaledVector(up, v * radius * .6);
-      const far = d.subVectors(point, eye).length() - radius * .5; d.normalize();
-      const endX = eye.x + d.x * far, endZ = eye.z + d.z * far;
+      const reach = d.subVectors(point, eye).length() - radius * .5; d.normalize();
       let walls = 0, closed = "";
-      for (let i = Math.floor(Math.min(eye.x, endX) / CELL); i <= Math.floor(Math.max(eye.x, endX) / CELL); i++) for (let j = Math.floor(Math.min(eye.z, endZ) / CELL); j <= Math.floor(Math.max(eye.z, endZ) / CELL); j++) {
-        for (const face of soup.cells.get(cellKey(i, j)) ?? []) {
-          // Möller–Trumbore, front faces only unless the material shows both.
-          const o = face * 9, ax = points[o]!, ay = points[o + 1]!, az = points[o + 2]!;
-          const e1x = points[o + 3]! - ax, e1y = points[o + 4]! - ay, e1z = points[o + 5]! - az, e2x = points[o + 6]! - ax, e2y = points[o + 7]! - ay, e2z = points[o + 8]! - az;
-          const px = d.y * e2z - d.z * e2y, py = d.z * e2x - d.x * e2z, pz = d.x * e2y - d.y * e2x, det = e1x * px + e1y * py + e1z * pz;
-          const which = soup.owner[face]!;
-          if (soup.twoSided[which] ? Math.abs(det) < 1e-12 : det < 1e-12) continue;
-          const tx = eye.x - ax, ty = eye.y - ay, tz = eye.z - az, a = (tx * px + ty * py + tz * pz) / det;
-          if (a < 0 || a > 1) continue;
-          const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, b = (d.x * qx + d.y * qy + d.z * qz) / det;
-          if (b < 0 || a + b > 1) continue;
-          const t = (e2x * qx + e2y * qy + e2z * qz) / det;
-          if (t <= 0 || t >= far) continue;
-          walls++;
-          if (!closed && !(chosen[soup.open[which]!] === 1 && this.cutAt(hit.copy(eye).addScaledVector(d, t)) > .5)) closed = soup.names[which]!;
+      // The line of sight is straight where the eye sees it; in the true world, where the triangles are, it arches
+      // by the bend. Four straight stretches follow the arch to within a millimetre.
+      for (let stretch = 0; stretch < STRETCHES; stretch++) {
+        from.copy(eye).addScaledVector(d, reach * stretch / STRETCHES); from.y += worldBend.drop(from.z);
+        to.copy(eye).addScaledVector(d, reach * (stretch + 1) / STRETCHES); to.y += worldBend.drop(to.z);
+        const far = along.subVectors(to, from).length(); along.divideScalar(far);
+        for (let i = Math.floor(Math.min(from.x, to.x) / CELL); i <= Math.floor(Math.max(from.x, to.x) / CELL); i++) for (let j = Math.floor(Math.min(from.z, to.z) / CELL); j <= Math.floor(Math.max(from.z, to.z) / CELL); j++) {
+          for (const face of soup.cells.get(cellKey(i, j)) ?? []) {
+            // Möller–Trumbore, front faces only unless the material shows both.
+            const o = face * 9, ax = points[o]!, ay = points[o + 1]!, az = points[o + 2]!;
+            const e1x = points[o + 3]! - ax, e1y = points[o + 4]! - ay, e1z = points[o + 5]! - az, e2x = points[o + 6]! - ax, e2y = points[o + 7]! - ay, e2z = points[o + 8]! - az;
+            const px = along.y * e2z - along.z * e2y, py = along.z * e2x - along.x * e2z, pz = along.x * e2y - along.y * e2x, det = e1x * px + e1y * py + e1z * pz;
+            const which = soup.owner[face]!;
+            if (soup.twoSided[which] ? Math.abs(det) < 1e-12 : det < 1e-12) continue;
+            const tx = from.x - ax, ty = from.y - ay, tz = from.z - az, a = (tx * px + ty * py + tz * pz) / det;
+            if (a < 0 || a > 1) continue;
+            const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, b = (along.x * qx + along.y * qy + along.z * qz) / det;
+            if (b < 0 || a + b > 1) continue;
+            const t = (e2x * qx + e2y * qy + e2z * qz) / det;
+            if (t <= 0 || t > far) continue;
+            walls++;
+            if (!closed && !(chosen[soup.open[which]!] === 1 && this.cutAt(hit.copy(from).addScaledVector(along, t)) > .5)) closed = soup.names[which]!;
+          }
         }
       }
       lines++;
@@ -329,6 +344,8 @@ export class SightLine {
 }
 
 type Soup = { key: string; points: Float32Array; owner: Uint16Array; cells: Map<number, number[]>; names: string[]; open: number[]; twoSided: boolean[]; meshes: number };
+/** Straight stretches the probe cuts a line of sight into, to follow the bend. */
+const STRETCHES = 4;
 /** Side of the probe's plan cells, in metres. */
 const CELL = .12;
 const cellKey = (i: number, j: number): number => (i + 4096) * 8192 + (j + 4096);

@@ -44,7 +44,10 @@ const candy = new CandyLand("unused"), town = new TownLand("unused");
 town.group.visible = true; // Keep the real shader graph without invoking a DOM asset loader.
 const candyWater = candy.group.getObjectByName("candy-river") as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshPhysicalNodeMaterial>;
 const townWater = town.group.children.filter(n => n.name === "town-river" || n.name === "town-fountain-water") as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalNodeMaterial>[];
-assert(candyWater.geometry.getAttribute("position").count === 4 && townWater.length === 2 && townWater[0]!.geometry.getAttribute("position").count === 12, "the existing three town quads share one draw call, without tessellation");
+// Waves are drawn per pixel, so the water needs no fine mesh. The town's reaches are only cut into strips north to
+// south, like all still decor, so that they follow the bend of the game's world (plan 020, B2): a few hundred vertices.
+const reaches = townWater[0]!.geometry.getAttribute("position").count;
+assert(candyWater.geometry.getAttribute("position").count === 4 && townWater.length === 2 && reaches > 12 && reaches < 1200, `the three town reaches share one draw call, cut into strips for the bend and no finer (${reaches} vertices)`);
 assert(candyWater.position.y === CANDY.river.level && townWater[0]!.position.y === TOWN.river.level, "visual normals do not move the physical waterline");
 assert(town.group.scale.x === TOWN_SCALE, "town wavelengths respect its existing world scale");
 const clocks = [candyWater, ...townWater].map(w => uniforms(w.material.normalNode));
