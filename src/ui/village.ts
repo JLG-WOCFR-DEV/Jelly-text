@@ -9,7 +9,7 @@ import {pocketsPage,pocketNext,panelGamepad,type PocketPorts} from "./pockets.ts
 import {conversationLine} from "./conversation.ts";
 import "./conversation.css";
 import {toolWheel,wheelNext,wheelGamepad} from "./tool-wheel.ts";
-import {heldTool,ownedTools} from "#sim/tools.ts";
+import {TOOLS,heldTool,ownedTools} from "#sim/tools.ts";
 import "./tool-wheel.css";
 import "./village.css";
 import {herbariumPage,leafDrawing} from "./herbarium.ts";
@@ -151,7 +151,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
       if(conversationView?.writing&&["Enter","e","E"," "].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();conversationView.finish();return;}
       const active=document.activeElement;
       if(conversationView&&active===panel){const choices=[...panel.querySelectorAll<HTMLButtonElement>(".conversation-choices button:not(:disabled):not([hidden])")],first=choices[0]??panel.querySelector<HTMLButtonElement>("[data-testid=conversation-skip]:not([hidden])");if(["e","E","Enter"," "].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();first?.click();return;}if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();e.stopImmediatePropagation();(e.key==="ArrowUp"?choices.at(-1)??first:first)?.focus();return;}}
-      if(tab==="tools"&&active instanceof HTMLButtonElement&&active.dataset.wheelTool){const next=wheelNext(active.dataset.wheelTool,e.key,ownedTools(snapshot));if(next!==null){e.preventDefault();e.stopImmediatePropagation();wheelFocus=next;paint(false);focusWheel();return;}}
+      if(tab==="tools"&&active instanceof HTMLButtonElement&&active.dataset.wheelTool){const next=wheelNext(active.dataset.wheelTool,e.key,ownedTools(snapshot),TOOLS.map(t=>t.id));if(next!==null){e.preventDefault();e.stopImmediatePropagation();wheelFocus=next;paint(false);focusWheel();return;}}
       if(conversationView&&active instanceof HTMLButtonElement&&active.parentElement?.classList.contains("conversation-choices")&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(e.key)){
         const buttons=[...panel.querySelectorAll<HTMLButtonElement>(".conversation-choices button:not(:disabled):not([hidden])")],i=buttons.indexOf(active),last=buttons.length-1;
         const next=e.key==="Home"?0:e.key==="End"?last:e.key==="ArrowLeft"?Math.max(i-i%2,i-1):e.key==="ArrowRight"?Math.min(last,i-i%2+1,i+1):Math.max(0,Math.min(last,i+(e.key==="ArrowUp"?-2:2)));

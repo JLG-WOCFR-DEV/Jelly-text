@@ -3,7 +3,7 @@
 .village-banner .chrome-button {min-height:44px;font-size:12px;padding:0 10px;}
 .village-unsaved {color:#8a3b12;font-weight:650;}
 .village-unsaved[hidden] {display:none;}
-.village-panel {position:fixed;right:16px;top:160px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;z-index:40;pointer-events:auto;background:#faf7f0f5;color:#2a2218;border:1px solid #fff9;border-radius:14px;padding:20px;box-shadow:0 3px 8px #30201418,0 20px 60px #30201426;font:13px/1.4 ui-sans-serif,system-ui,sans-serif;}
+.village-panel {position:fixed;right:16px;top:160px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;z-index:40;pointer-events:auto;background:#faf7f0;color:#2a2218;border:1px solid #fff9;border-radius:14px;padding:20px;box-shadow:0 3px 8px #30201418,0 20px 60px #30201426;font:13px/1.4 ui-sans-serif,system-ui,sans-serif;}
 .village-panel[hidden],.village-target[hidden]{display:none;}
 .village-panel.village-catch {left:50%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);box-sizing:border-box;width:min(360px,calc(100vw - 32px));max-height:calc(100dvh - 32px);background:#faf7f0;}
 .catch-card {display:flex;flex-direction:column;align-items:center;text-align:center;}

@@ -17,6 +17,8 @@ await review('village-pockets',async({browser,base,out,report,shot})=>{
  const game=new URL('apps/game/',base).href,page=await freshVillage(browser,game,report,{doc,date,save,viewport:{width:1440,height:900}});
  await page.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.grounded==='1');
  const slot=n=>page.getByTestId(`pocket-slot-${n}`),focused=async n=>assert(await slot(n).evaluate(e=>document.activeElement===e),`case ${n+1} has keyboard focus`);
+ report.keyboardHelp=await page.locator('#explore-pad-hint').textContent();
+ report.futureTool=await page.evaluate(async()=>{try{const {wheelNext}=await import('/src/ui/tool-wheel.ts');return {next:wheelNext('empty','ArrowUp',['rod','net','shovel','watering-can','future-tool'])};}catch(error){return {error:String(error)};}});
  await page.keyboard.press('i');await focused(0);
  assert(await page.getByRole('grid',{name:'Les vingt cases de tes poches'}).count()===1,'the grid has its accessible name');
  assert(await page.getByRole('gridcell').count()===20&&await page.getByRole('row').count()===4,'twenty cells in four rows');
@@ -62,7 +64,8 @@ await review('village-pockets',async({browser,base,out,report,shot})=>{
  assert(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)&&await phone.getByTestId('village-panel').evaluate(e=>e.scrollWidth<=e.clientWidth),'the page and pockets do not overflow horizontally');
  await phone.getByTestId('pocket-slot-4').tap();await phone.getByTestId('village-drop-4').tap();
  await waitForVillageSave(phone,s=>s.pockets.find(p=>p.item==='berlingot')?.quantity===1);
- await shot(phone,'03-poches-au-doigt-320');await phone.screenshot({path:join(out,'user-320.png'),fullPage:true});await phone.setViewportSize({width:390,height:844});await phone.screenshot({path:join(out,'mobile.png'),fullPage:true});report.phone={boxes};await phone.getByTestId('village-close').tap();await phone.close();
+ report.panelPaint=await phone.getByTestId('village-panel').evaluate(e=>getComputedStyle(e).backgroundColor);
+ await shot(phone,'03-poches-au-doigt-320');await phone.screenshot({path:join(out,'user-320.png'),fullPage:true});await phone.setViewportSize({width:390,height:844});await phone.screenshot({path:join(out,'mobile.png'),fullPage:true});report.phone={boxes};report.menuChecks={opaque:report.panelPaint==='rgb(250, 247, 240)',keyboardHelp:/O outils/.test(report.keyboardHelp),futureTool:!report.futureTool.error};assert(Object.values(report.menuChecks).every(Boolean),'menu P3 checks: '+JSON.stringify(report.menuChecks));await phone.getByTestId('village-close').tap();await phone.close();
 
  // Offering is a real nearby-resident action; the saved recipient and quantity are checked.
  const gift=await freshVillage(browser,base,report,{doc: createVillageDocument(),date,save});
