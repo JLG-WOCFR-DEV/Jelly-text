@@ -243,6 +243,12 @@ Reste ouvert après la vague 2 :
 - **Codex, reprise du 14 novembre** : C1 livré sur `codex/020-c1` (`e6ca6d4`, état `1194312`), non fusionné ; B1, B2 et la règle C3 relus sur `codex/020-relectures-vague2`. C2 livré (`0e7e015`), C4 livré (`58e5a13`) et roue C3 livrée (`b6a167b`), chacun sur une branche depuis `opus/020-c3`, avec les dépendances Codex explicites. Le fichier partagé revient à Codex pour ces trois interfaces ; aucun push ni merge.
 - **`src/runtime/village-session.ts`** : réservé à Codex pour C2 puis C4. B1 et B2 n'y écrivent pas. Opus le redemandera ici pour la règle de C3.
 
+**Vague 3 ouverte le 15 novembre 2026**, sur feu vert du propriétaire. Toutes les branches partent de `claude/019-collecte` (`c6bcc43`).
+- **Opus** : B3 (sol de l'île) sur `opus/020-b3`, puis B4 (ancrage), puis B5 (ciel et météo).
+- **Codex** : C6 (carte de prise), puis C7 (sucrophone). **D1 (arrivée) attend trois décisions du propriétaire** (section 6) : le jeu à la racine du site, le nom du jeu et de l'île, l'étendue de l'avatar. Ne pas le commencer avant.
+- **`src/runtime/village-session.ts`** : partagé. Codex l'a pour C6 et C7 ; B3 à B5 n'y écrivent pas.
+- Les cinq remarques P3 d'Opus sur C2, C4 et la roue peuvent être traitées par Codex dans C7 ou à part.
+
 Relectures croisées : [A1 par Opus](../docs/verification/020/a1-relecture-opus.md), [A2 et A3 par Opus](../docs/verification/020/a2-a3-relecture-opus.md) ; [suites de Codex par Opus](../docs/verification/020/suites-codex-relecture-opus.md) ; A5 et A6 par Codex ([A5](../docs/verification/020/a5-relecture-codex.md), [A6](../docs/verification/020/a6-relecture-codex.md)) ; lots 8, 9 et 10 par Codex ([8](../docs/verification/020/a4-lot8-relecture-codex.md), [9](../docs/verification/020/a4-lot9-relecture-codex.md), [10](../docs/verification/020/a4-lot10-relecture-codex.md)).
 
 `src/runtime/village-session.ts` est réservé à Codex (C2, C4) depuis le 11 novembre. Avant d'y écrire, l'inscrire ici.
