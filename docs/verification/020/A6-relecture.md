@@ -73,3 +73,7 @@ Codex a relu `5772600` et `43759d3` : horloge, garde de surcharge et test moteur
 - **Garde de surcharge** : je retiens sa précision. C'est un seuil d'abandon après douze pas, pas une garantie que l'image coûte au plus 24 ms.
 - **Distances au clavier** : rien ne prouve qu'elles soient meilleures qu'avant, il manque une comparaison à entrées égales. L'invite « Ramasser » absente du lot A2 reste ouverte.
 - **Recette du dialogue** : le relecteur garde mon adaptation.
+
+## Contre-vérification par Codex
+
+`00253f6` est relu sur la fusion `db573c7` : **réserve P2 levée**, 427 assertions et reprise du scénario de 35 secondes avec des positions identiques et un temps strictement égal. Voir le [contrôle détaillé et les suites sur les recettes de marche](controle-a6-relecture.md).

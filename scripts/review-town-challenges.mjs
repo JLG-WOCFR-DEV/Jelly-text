@@ -3,11 +3,16 @@ import {createRequire} from 'node:module';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {townDocument,loadTownFixture,canvasState,walkTownTo} from './town-review-kit.mjs';
+import {checkGpu} from './review-gpu.mjs';
+import {captureFailureState} from './review-failure.mjs';
+import {TOWN} from '../src/physics/town-layout.ts';
+import {TOWN_ART} from '../src/physics/town-art.ts';
 const require=createRequire(import.meta.url),{chromium}=require('playwright-core');
 const base=process.argv[2]??'http://127.0.0.1:5281/',out=process.argv[3]??recipeOutput('town-challenges');
 await mkdir(out,{recursive:true});
+const gpu=checkGpu();console.log('Machine avant recette :',JSON.stringify(gpu));
 const browser=await chromium.launch({channel:'chrome',headless:false,args:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling']});
-const report={base,errors:[],steps:[],walks:[]};let page;
+const report={base,gpu,errors:[],steps:[],walks:[]};let page;
 const assert=(ok,message)=>{if(!ok)throw new Error(message);};
 try{
  page=await browser.newPage({viewport:{width:1280,height:860}});
@@ -28,7 +33,11 @@ try{
  await shot('01-indice-toit-pendant-incarnation');
  await walk([.06,-.40],'town-tower');await toast('town-tower','02-tour-toast');
 
- await enter([-.2,.115,-.04]);assert(await page.getByTestId('coach-bubble').getAttribute('data-cue')!=='town-roof','a seen town hint never repeats');await walk([-.2,-.185]);await toast('town-fountain','03-fontaine-toast');
+ await enter([-.2,.115,-.04]);assert(await page.getByTestId('coach-bubble').getAttribute('data-cue')!=='town-roof','a seen town hint never repeats');
+ // Stop in the water band, clear of the statue's plate. The old point was only 14 mm from that plate at world scale;
+ // a long frame and the last bit of motion could leave the mascot on it, where bathing never completes.
+ const bathRadius=(TOWN_ART.fountain.plateRadius+TOWN.fountain.radius-TOWN.fountain.rimThickness)/2;
+ report.fountainTarget=[TOWN.fountain.x,TOWN.fountain.z+bathRadius];await walk(report.fountainTarget);await toast('town-fountain','03-fontaine-toast');
 
  await enter([.14,.115,-.3]);
  // Walk around the entry post at (.015, .264) before turning onto the deck.
@@ -42,4 +51,4 @@ try{
  await page.getByTestId('challenges-town-count').scrollIntoViewIfNeeded();
  await shot('05-compteurs');report.completed=await page.evaluate(()=>JSON.parse(localStorage.getItem('jelly-challenges-v1')??'[]'));
  assert(!report.errors.length,report.errors.join(' | '));
-}catch(e){report.failure=String(e);if(page){report.state=await canvasState(page);report.storage=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>!k.includes('draft'))));report.dom=await page.locator('body').innerText();await page.screenshot({path:join(out,'failure.jpg'),type:'jpeg',quality:85});}throw e;}finally{await writeFile(join(out,'review.json'),JSON.stringify(report,null,2));await browser.close();}
+}catch(e){report.failure=String(e);try{report.failureState=await captureFailureState(browser,out);}catch(error){report.failureState={diagnosticError:String(error)};}if(page){report.state=await canvasState(page);report.storage=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>!k.includes('draft'))));report.dom=await page.locator('body').innerText();await page.screenshot({path:join(out,'failure.jpg'),type:'jpeg',quality:85});}throw e;}finally{await writeFile(join(out,'review.json'),JSON.stringify(report,null,2));await browser.close();}

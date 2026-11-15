@@ -27,10 +27,13 @@ await review('island',async({browser,base,report,shot})=>{
  await page.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.tool==='explore'&&document.querySelector('canvas[data-engine]').dataset.grounded==='1');
  await shot(page,'01-depart-en-ville',{mascot:(await state(page)).mascot});
 
- report.walk=[];
+ report.walk=[];report.paths=[];
  for(const [name,goal] of [['prairie',meadow],['plage',beach]]){
   const from=await position(page);
-  for(const p of nav.path({x:from.x,z:from.z},goal))await walkTownTo(page,[p.x/K,p.z/K],{maxSteps:220,tolerance:.012,hopOverObstacles:true,axis:GAME_AXIS});
+  for(const p of nav.path({x:from.x,z:from.z},goal)){
+   const trace=[];report.paths.push({name,target:p,trace});
+   await walkTownTo(page,[p.x/K,p.z/K],{maxSteps:220,tolerance:.012,hopOverObstacles:true,axis:GAME_AXIS,trace});
+  }
   const at=await position(page),s=await state(page);report.walk.push({name,at,grounded:s.grounded});
   assert(Math.hypot(at.x-goal.x,at.z-goal.z)<.06,`the player reaches the ${name} (${at.x.toFixed(2)}, ${at.z.toFixed(2)})`);
   assert(Math.abs(at.x)>TOWN.base.hx*K,`the ${name} lies beyond the town`);
