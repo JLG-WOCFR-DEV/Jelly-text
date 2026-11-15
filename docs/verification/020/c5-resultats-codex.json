@@ -1,0 +1,541 @@
+{
+  "branch": "codex/020-relecture-c5",
+  "baseBeforeLot": "be078bcdbef68975594efcf887e92db5090213e7",
+  "server": "http://127.0.0.1:5274/",
+  "cpu": {
+    "log": "artifacts/020/relecture-c5/cpu.log",
+    "tests": 122,
+    "types": "root + packages",
+    "build": true,
+    "verifyDist": true
+  },
+  "targets": [
+    {
+      "path": "artifacts/020/relecture-c5/dialogue-original",
+      "gpu": {
+        "status": "ready",
+        "checkedAt": "2026-11-15T02:02:43.803Z",
+        "load": [
+          18.21630859375,
+          27.087890625,
+          31.60498046875
+        ],
+        "limit": 30,
+        "percent": 28,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 28
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 28
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 28
+          }
+        ]
+      },
+      "elapsedSeconds": 26.006,
+      "errors": [],
+      "renderErrors": [],
+      "phone": {
+        "left": 12,
+        "right": 308,
+        "top": 38.828125,
+        "bottom": 270.609375,
+        "width": 296,
+        "height": 231.78125,
+        "tail": 147.67839452345814,
+        "overflow": false
+      },
+      "typing": {
+        "partial": "F",
+        "full": "Fête des lucioles ce soir. La place est plus douce quand tu es là. Ça me donne une idée.",
+        "accessibility": "- dialog \"Guimauve · ♡♡♡♡♡\":\n  - heading \"Guimauve · ♡♡♡♡♡\" [level=2]\n  - button \"Fermer\"\n  - paragraph: Fête des lucioles ce soir. La place est plus douce quand tu es là. Ça me donne une idée.\n  - button \"Discuter\" [disabled]\n  - button \"Offrir…\" [disabled]\n  - 'button \"Accepter : 3 cristal de sucre\" [disabled]'\n  - button \"Au revoir\" [disabled]\n  - button \"Afficher le texte · E / A\""
+      }
+    },
+    {
+      "path": "artifacts/020/relecture-c5/controle-2",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-15T02:06:53.287Z",
+        "load": [
+          15.96533203125,
+          21.451171875,
+          27.951171875
+        ],
+        "limit": 30,
+        "percent": 58,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 58
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 57
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 58
+          }
+        ]
+      },
+      "elapsedSeconds": 20.765,
+      "errors": [],
+      "renderErrors": []
+    }
+  ],
+  "village": {
+    "started": "2026-11-15T02:08:19.344Z",
+    "finished": "2026-11-15T02:28:03.697Z",
+    "results": [
+      {
+        "subject": "village",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 15.096,
+        "runnerGpu": 59,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "game",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 12.683,
+        "runnerGpu": 70,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "island",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 46.248,
+        "runnerGpu": 71,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "game-camera",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 77.467,
+        "runnerGpu": 55,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "world-bend",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 44.502,
+        "runnerGpu": 59,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "gamepad",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 14.233,
+        "runnerGpu": 62,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "seasons",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 23.346,
+        "runnerGpu": 54,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-items",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 16.514,
+        "runnerGpu": 60,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-icons",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 10.633,
+        "runnerGpu": 67,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-pockets",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 20.117,
+        "runnerGpu": 68,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-herbarium-loading",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 9.014,
+        "runnerGpu": 61,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-herbarium",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 61.906,
+        "runnerGpu": 61,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-frost",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 59.362,
+        "runnerGpu": 66,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-residents",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 384.78,
+        "runnerGpu": 62,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-dialogue",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 26.292,
+        "runnerGpu": 56,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-economy",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 13.045,
+        "runnerGpu": 72,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-furnishing",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 19.824,
+        "runnerGpu": 67,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-tabs",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 24.303,
+        "runnerGpu": 67,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-import",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 19.418,
+        "runnerGpu": 80,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-activities",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 23.216,
+        "runnerGpu": 68,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-museum",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 12.127,
+        "runnerGpu": 55,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-orchard",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 15.698,
+        "runnerGpu": 66,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-garden",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 13.99,
+        "runnerGpu": 60,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-tools",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 26.793,
+        "runnerGpu": 65,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-tool-wheel",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 15.281,
+        "runnerGpu": 54,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-hand",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 24.379,
+        "runnerGpu": 61,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-events",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 19.969,
+        "runnerGpu": 56,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-ergonomie",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 82.174,
+        "runnerGpu": 75,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-keyboard",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 31.002,
+        "runnerGpu": 45,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-demo",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 20.883,
+        "runnerGpu": 63,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      }
+    ]
+  },
+  "limits": [
+    "Cadence de cette interface en jeu non mesurée.",
+    "Périphériques physiques et lecteur d’écran système non testés.",
+    "Aucune écoute ni épreuve de reconnaissance des dix voix.",
+    "Suite tout de 40 recettes non rejouée.",
+    "Première sonde rouge : mauvais module Vite instrumenté, contrôle positif corrigé sans changement produit."
+  ],
+  "reviewed": {
+    "branch": "opus/020-c5",
+    "head": "be078bc",
+    "code": "0d122cc",
+    "productModified": false
+  },
+  "originalDialogueVoice": {
+    "guimauve": {
+      "who": "guimauve",
+      "count": 1,
+      "pitch": 469,
+      "syllablesInLine": 21,
+      "oscillators": 3
+    },
+    "reglisse": {
+      "who": "reglisse",
+      "count": 18,
+      "pitch": 212,
+      "syllablesInLine": 17,
+      "babbled": 17
+    },
+    "muted": {
+      "babble": null,
+      "oscillators": 0
+    }
+  },
+  "audioProbe": {
+    "module": "http://127.0.0.1:5274/src/jelly-sound.ts?t=1794707932111",
+    "instrumentation": "JellyVoice.play and real AudioContext.createOscillator; writing callback delayed in slow phase only",
+    "cases": {
+      "normal": {
+        "text": "Fête des lucioles ce soir. La place est plus douce quand tu es là. Tu me raconteras ta promenade.",
+        "expectedSyllables": 25,
+        "callsAtSynth": 25,
+        "actualStarts": 24,
+        "rejectedAtSynth": [
+          {
+            "gapMs": 32.00000000000003,
+            "contextState": "running",
+            "live": 2,
+            "cue": {
+              "from": 489.06855112815373,
+              "to": 518.4126641958429,
+              "seconds": 0.12880000000000003,
+              "gain": 0.034999999999999996,
+              "wobble": 6,
+              "wobbleDepth": 0.025
+            }
+          }
+        ]
+      },
+      "masterOff": {
+        "text": "Fête des lucioles ce soir. Je garde un nuage pour toi.",
+        "before": "guimauve:46:363",
+        "after": "guimauve:58:327",
+        "expectedSyllables": 12,
+        "callsAtSynth": 0,
+        "actualStarts": 0,
+        "rejectedAtSynth": [],
+        "syllableRequestsWhileMuted": 12
+      },
+      "resume": {
+        "text": "Fête des lucioles ce soir. Je garde un nuage pour toi. On se retrouve tout à l’heure.",
+        "expectedSyllables": 19,
+        "callsAtSynth": 19,
+        "actualStarts": 19,
+        "rejectedAtSynth": []
+      },
+      "midMute": {
+        "writing": "true",
+        "before": 1,
+        "after": 1,
+        "text": "Fête des lucioles ce soir. Je garde un nuage pour toi. Le village garde encore des surprises.",
+        "expectedSyllables": 21,
+        "callsAtSynth": 1,
+        "actualStarts": 1,
+        "rejectedAtSynth": []
+      },
+      "slow": {
+        "text": "Fête des lucioles ce soir. Je garde un nuage pour toi. Cette journée me plaît.",
+        "delayedFrames": 17,
+        "expectedSyllables": 17,
+        "callsAtSynth": 17,
+        "actualStarts": 16,
+        "rejectedAtSynth": [
+          {
+            "gapMs": 0,
+            "contextState": "running",
+            "live": 2,
+            "cue": {
+              "from": 471.9420837939915,
+              "to": 500.258608821631,
+              "seconds": 0.12880000000000003,
+              "gain": 0.034999999999999996,
+              "wobble": 6,
+              "wobbleDepth": 0.025
+            }
+          }
+        ]
+      }
+    }
+  },
+  "gainExamples": {
+    "defaultPlain": 0.034999999999999996,
+    "defaultExclamation": 0.0455,
+    "presentExclamation": 0.078
+  }
+}
