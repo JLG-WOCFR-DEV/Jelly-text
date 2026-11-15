@@ -1,3 +1,4 @@
+import {openVillageMenu} from './village-review-kit.mjs';
 import {review,assert,ready,state} from './review-012-helpers.mjs';
 import {installVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument,validateScene} from '../src/app/scene.ts';
@@ -36,7 +37,7 @@ await review('village-herbarium-loading',async({browser,base,report,shot})=>{
  await page.goto(base);await ready(page);
  const before=await state(page),queued=await page.evaluate(()=>window.__herbariumLoading.queued.length);
  assert(queued===1&&before[statusKey]==='pending'&&JSON.parse(before[pointsKey]).length===0,'loading completes before the planner can reply, without unqualified observation spots');
- await page.getByTestId('village-herbarium').click();await page.getByRole('dialog',{name:frost?'Promenade du givre':'Herbier de praliné',exact:true}).waitFor();await page.keyboard.press('Escape');
+ await openVillageMenu(page,'village-herbarium');await page.getByRole('dialog',{name:frost?'Promenade du givre':'Herbier de praliné',exact:true}).waitFor();await page.keyboard.press('Escape');
  await shot(page,'01-village-jouable-placement-en-attente');
  await page.evaluate(()=>window.__herbariumLoading.queued.shift()());
  await page.waitForFunction(key=>document.querySelector('canvas[data-engine]').dataset[key]==='ready',statusKey);
@@ -47,7 +48,7 @@ await review('village-herbarium-loading',async({browser,base,report,shot})=>{
  const probe=await page.evaluate(()=>{const {queued,...metrics}=window.__herbariumLoading;return metrics;});report.loading=probe;
  assert(probe.requests===1&&probe.replies===1&&probe.frames>0&&probe.ticks>0&&probe.postMs<50,'animation and event loop keep running during the actual worker computation');
  await shot(page,'02-feuilles-replacees-sans-bloquer',probe);
- await page.getByTestId('village-herbarium').click();await page.keyboard.press('Escape');
+ await openVillageMenu(page,'village-herbarium');await page.keyboard.press('Escape');
  assert(await page.evaluate(()=>window.__herbariumLoading.requests)===1,'opening and closing the book does not start a second grid');
  await page.close();
 });

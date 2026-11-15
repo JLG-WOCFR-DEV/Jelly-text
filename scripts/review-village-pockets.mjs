@@ -1,7 +1,7 @@
 import {join} from 'node:path';
 // C2: the real pocket grid, using the keyboard, a standard pad and touch at 320 px.
 import {review,assert,state} from './review-012-helpers.mjs';
-import {freshVillage,moveVillagePlayer,waitForVillageSave} from './village-review-kit.mjs';
+import {freshVillage,moveVillagePlayer,waitForVillageSave,openVillageMenu} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
 import {dailyPickups} from '#sim/items.ts';
@@ -57,7 +57,7 @@ await review('village-pockets',async({browser,base,out,report,shot})=>{
  await shot(page,'02-grille-a-la-manette');await press(1);assert(await page.getByTestId('village-panel').isHidden(),'B closes the pockets');await page.close();
 
  const phone=await freshVillage(browser,game,report,{doc,date,save,viewport:{width:320,height:740},touch:true});
- await phone.getByTestId('village-pockets').tap();
+ await openVillageMenu(phone,'village-pockets',{touch:true});
  const boxes=await phone.locator('.pocket-slot').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,label:e.getAttribute('aria-label')};}));
  assert(boxes.length===20&&boxes.every(b=>b.width>=44&&b.height>=44),'all twenty touch targets are at least 44 px');
  assert(new Set(boxes.slice(0,5).map(b=>Math.round(b.y))).size===1&&boxes[5].y>boxes[0].y,'five columns at 320 px');

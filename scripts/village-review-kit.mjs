@@ -56,3 +56,16 @@ export async function selectPocketItem(page,item,{touch=false}={}){
  const slot=page.locator(`.pocket-slot[data-item="${item}"]`).first();
  if(touch)await slot.tap();else await slot.click();
 }
+
+/** Opens a former banner entry through the real C7 launcher. No DOM bypass or application hook. */
+export async function openVillageMenu(page,id,{touch=false}={}){
+ const activate=locator=>touch?locator.tap():locator.click(),target=page.getByTestId(id);
+ if(!await target.isVisible()){
+  if(await page.getByTestId('village-panel').isVisible()){
+   const back=page.getByTestId('phone-return');
+   if(await back.isVisible())await activate(back);else await page.keyboard.press('Escape');
+  }
+  if(!await target.isVisible())await activate(page.getByTestId('village-phone'));
+ }
+ await activate(target);
+}

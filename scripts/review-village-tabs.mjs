@@ -4,7 +4,7 @@ import {review,assert,ready} from './review-012-helpers.mjs';
 import {installVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
-import {readVillageSave,waitForVillageSave} from './village-review-kit.mjs';
+import {readVillageSave,waitForVillageSave,openVillageMenu} from './village-review-kit.mjs';
 
 await review('village-tabs',async({browser,base,report,shot})=>{
  const date=new Date('2026-10-22T10:00:00+02:00'),doc=createVillageDocument();doc.quality='balanced';
@@ -12,7 +12,7 @@ await review('village-tabs',async({browser,base,report,shot})=>{
  // One context: the pages share localStorage and IndexedDB, as two tabs do.
  const context=await browser.newContext({viewport:{width:1280,height:860}});
  const open=async()=>{const page=await context.newPage();page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));await installVillageDate(page,date);return page;};
- const options=async page=>{await page.bringToFront();if(await page.getByTestId('village-panel').isVisible())await page.getByTestId('village-close').click();await page.getByTestId('village-options').click();};
+ const options=async page=>{await page.bringToFront();if(await page.getByTestId('village-panel').isVisible())await page.getByTestId('village-close').click();await openVillageMenu(page,'village-options');};
  const choose=async(page,name)=>{await options(page);await page.getByRole('button',{name}).click();};
 
  const first=await open();

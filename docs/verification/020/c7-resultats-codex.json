@@ -1,0 +1,1373 @@
+{
+  "branch": "codex/020-c7",
+  "base": "5f0cef2",
+  "dependencies": {
+    "C6": "d79943b",
+    "C6-state": "b4acbd4",
+    "four-P3": "b1aa92f"
+  },
+  "server": "http://127.0.0.1:5274/",
+  "cpu": {
+    "log": "artifacts/020/c7/cpu-final.log",
+    "job": "tmp_d11a0778",
+    "tests": 124,
+    "types": "root + packages",
+    "build": true,
+    "verifyDist": 198
+  },
+  "targets": [
+    {
+      "path": "artifacts/020/c7/phone-final",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-15T19:47:15.556Z",
+        "load": [
+          13.962890625,
+          16.7138671875,
+          17.77880859375
+        ],
+        "limit": 30,
+        "percent": 52,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 44
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 44
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 52
+          }
+        ]
+      },
+      "seconds": 23.621,
+      "routes": [
+        {
+          "width": 1440,
+          "id": "village-map",
+          "activations": 2,
+          "title": "Carte de l’île"
+        },
+        {
+          "width": 1440,
+          "id": "village-collection",
+          "activations": 2,
+          "title": "Bonbonthèque"
+        },
+        {
+          "width": 1440,
+          "id": "village-herbarium",
+          "activations": 2,
+          "title": "Herbier de praliné"
+        },
+        {
+          "width": 1440,
+          "id": "village-mail",
+          "activations": 2,
+          "title": "Courrier du village"
+        },
+        {
+          "width": 1440,
+          "id": "village-recipes",
+          "activations": 2,
+          "title": "Recettes connues"
+        },
+        {
+          "width": 1440,
+          "id": "village-options",
+          "activations": 2,
+          "title": "Réglages"
+        },
+        {
+          "width": 1440,
+          "id": "village-pockets",
+          "activations": 2,
+          "title": "Poches"
+        },
+        {
+          "width": 1440,
+          "id": "village-tools",
+          "activations": 2,
+          "title": "Outils"
+        },
+        {
+          "width": 390,
+          "id": "village-map",
+          "activations": 2,
+          "title": "Carte de l’île"
+        },
+        {
+          "width": 390,
+          "id": "village-collection",
+          "activations": 2,
+          "title": "Bonbonthèque"
+        },
+        {
+          "width": 390,
+          "id": "village-herbarium",
+          "activations": 2,
+          "title": "Herbier de praliné"
+        },
+        {
+          "width": 390,
+          "id": "village-mail",
+          "activations": 2,
+          "title": "Courrier du village"
+        },
+        {
+          "width": 390,
+          "id": "village-recipes",
+          "activations": 2,
+          "title": "Recettes connues"
+        },
+        {
+          "width": 390,
+          "id": "village-options",
+          "activations": 2,
+          "title": "Réglages"
+        },
+        {
+          "width": 390,
+          "id": "village-pockets",
+          "activations": 2,
+          "title": "Poches"
+        },
+        {
+          "width": 390,
+          "id": "village-tools",
+          "activations": 2,
+          "title": "Outils"
+        },
+        {
+          "width": 320,
+          "id": "village-map",
+          "activations": 2,
+          "title": "Carte de l’île"
+        },
+        {
+          "width": 320,
+          "id": "village-collection",
+          "activations": 2,
+          "title": "Bonbonthèque"
+        },
+        {
+          "width": 320,
+          "id": "village-herbarium",
+          "activations": 2,
+          "title": "Herbier de praliné"
+        },
+        {
+          "width": 320,
+          "id": "village-mail",
+          "activations": 2,
+          "title": "Courrier du village"
+        },
+        {
+          "width": 320,
+          "id": "village-recipes",
+          "activations": 2,
+          "title": "Recettes connues"
+        },
+        {
+          "width": 320,
+          "id": "village-options",
+          "activations": 2,
+          "title": "Réglages"
+        },
+        {
+          "width": 320,
+          "id": "village-pockets",
+          "activations": 2,
+          "title": "Poches"
+        },
+        {
+          "width": 320,
+          "id": "village-tools",
+          "activations": 2,
+          "title": "Outils"
+        }
+      ],
+      "hud": [
+        {
+          "width": 1440,
+          "buttonWidth": 127.109375,
+          "buttonHeight": 44,
+          "gap": 1072.75,
+          "right": 1424,
+          "top": 16
+        },
+        {
+          "width": 390,
+          "buttonWidth": 127.109375,
+          "buttonHeight": 44,
+          "gap": 34.75,
+          "right": 378,
+          "top": 16
+        },
+        {
+          "width": 320,
+          "buttonWidth": 127.109375,
+          "buttonHeight": 44,
+          "gap": 8,
+          "right": 308,
+          "top": 16
+        }
+      ],
+      "gamepad": true,
+      "errors": [],
+      "renderErrors": []
+    },
+    {
+      "path": "artifacts/020/c7/layout-final",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-15T19:47:39.774Z",
+        "load": [
+          15.5478515625,
+          16.8388671875,
+          17.79052734375
+        ],
+        "limit": 30,
+        "percent": 69,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 65
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 65
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 69
+          }
+        ]
+      },
+      "seconds": 6.523,
+      "layout": [
+        {
+          "width": 320,
+          "height": 740,
+          "buttonWidth": 127.109375,
+          "buttonHeight": 44,
+          "gap": 8,
+          "buttonLeft": 180.890625,
+          "bannerLeft": 12,
+          "bannerWidth": 160.890625
+        },
+        {
+          "width": 320,
+          "height": 568,
+          "buttonWidth": 127.109375,
+          "buttonHeight": 44,
+          "gap": 8,
+          "buttonLeft": 180.890625,
+          "bannerLeft": 12,
+          "bannerWidth": 160.890625
+        }
+      ],
+      "errors": [],
+      "renderErrors": []
+    },
+    {
+      "path": "artifacts/020/c7/dialogue",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-15T19:47:48.718Z",
+        "load": [
+          16.625,
+          17.04052734375,
+          17.85595703125
+        ],
+        "limit": 30,
+        "percent": 54,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 47
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 47
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 54
+          }
+        ]
+      },
+      "seconds": 25.75,
+      "phone": {
+        "left": 12,
+        "right": 308,
+        "top": 294.609375,
+        "bottom": 526.390625,
+        "width": 296,
+        "height": 231.78125,
+        "hudBottom": 63.59375,
+        "tail": 147.67837952060717,
+        "overflow": false
+      },
+      "errors": [],
+      "renderErrors": []
+    },
+    {
+      "path": "artifacts/020/c7/pockets",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-15T19:48:15.793Z",
+        "load": [
+          17.78271484375,
+          17.23779296875,
+          17.8955078125
+        ],
+        "limit": 30,
+        "percent": 73,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 70
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 70
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 73
+          }
+        ]
+      },
+      "seconds": 17.702,
+      "phone": {
+        "boxes": [
+          {
+            "x": 31,
+            "y": 228.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Canne à guimauves, quantité 1, 1 utilisation restante sur 30, case 1 sur 20"
+          },
+          {
+            "x": 83.796875,
+            "y": 228.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Filet à lucioles, quantité 1, 30 utilisations restantes sur 30, case 2 sur 20"
+          },
+          {
+            "x": 136.59375,
+            "y": 228.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Petite pelle, quantité 1, 100 utilisations restantes sur 100, case 3 sur 20"
+          },
+          {
+            "x": 189.390625,
+            "y": 228.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Arrosoir en sucre d’orge, quantité 1, 100 utilisations restantes sur 100, case 4 sur 20"
+          },
+          {
+            "x": 242.1875,
+            "y": 228.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Berlingot, quantité 2, case 5 sur 20"
+          },
+          {
+            "x": 31,
+            "y": 296.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Lampadaire sucette, quantité 1, case 6 sur 20"
+          },
+          {
+            "x": 83.796875,
+            "y": 296.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Cristal de sucre, quantité 3, case 7 sur 20"
+          },
+          {
+            "x": 136.59375,
+            "y": 296.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 8 sur 20"
+          },
+          {
+            "x": 189.390625,
+            "y": 296.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 9 sur 20"
+          },
+          {
+            "x": 242.1875,
+            "y": 296.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 10 sur 20"
+          },
+          {
+            "x": 31,
+            "y": 364.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 11 sur 20"
+          },
+          {
+            "x": 83.796875,
+            "y": 364.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 12 sur 20"
+          },
+          {
+            "x": 136.59375,
+            "y": 364.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 13 sur 20"
+          },
+          {
+            "x": 189.390625,
+            "y": 364.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 14 sur 20"
+          },
+          {
+            "x": 242.1875,
+            "y": 364.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 15 sur 20"
+          },
+          {
+            "x": 31,
+            "y": 432.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 16 sur 20"
+          },
+          {
+            "x": 83.796875,
+            "y": 432.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 17 sur 20"
+          },
+          {
+            "x": 136.59375,
+            "y": 432.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 18 sur 20"
+          },
+          {
+            "x": 189.390625,
+            "y": 432.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 19 sur 20"
+          },
+          {
+            "x": 242.1875,
+            "y": 432.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 20 sur 20"
+          }
+        ]
+      },
+      "menuChecks": {
+        "opaque": true,
+        "keyboardHelp": true,
+        "futureTool": true
+      },
+      "errors": [],
+      "renderErrors": []
+    },
+    {
+      "path": "artifacts/020/c7/wheel",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-15T19:48:36.643Z",
+        "load": [
+          18.7294921875,
+          17.4951171875,
+          17.97265625
+        ],
+        "limit": 30,
+        "percent": 65,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 59
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 59
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 65
+          }
+        ]
+      },
+      "seconds": 14.077,
+      "phone": [
+        {
+          "left": 119,
+          "right": 201,
+          "top": 448.4375,
+          "bottom": 551.328125,
+          "width": 82,
+          "height": 102.890625,
+          "label": "Mains vides"
+        },
+        {
+          "left": 119,
+          "right": 201,
+          "top": 337.546875,
+          "bottom": 440.4375,
+          "width": 82,
+          "height": 102.890625,
+          "label": "Canne à guimauves, 1 utilisation restante sur 30"
+        },
+        {
+          "left": 209,
+          "right": 291,
+          "top": 448.4375,
+          "bottom": 551.328125,
+          "width": 82,
+          "height": 102.890625,
+          "label": "Filet à lucioles, 30 utilisations restantes sur 30, en main"
+        },
+        {
+          "left": 119,
+          "right": 201,
+          "top": 559.328125,
+          "bottom": 662.21875,
+          "width": 82,
+          "height": 102.890625,
+          "label": "Petite pelle, 100 utilisations restantes sur 100"
+        }
+      ],
+      "errors": [],
+      "renderErrors": []
+    }
+  ],
+  "village": {
+    "started": "2026-11-15T20:19:54.113Z",
+    "finished": "2026-11-15T20:40:24.866Z",
+    "green": 31,
+    "total": 31,
+    "results": [
+      {
+        "subject": "village",
+        "code": 0,
+        "seconds": 15.158,
+        "attempts": 1,
+        "runnerGpuPercent": 57,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          16.94677734375,
+          16.71875,
+          17.0498046875
+        ],
+        "recipeLoad": [
+          16.94677734375,
+          16.71875,
+          17.0498046875
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village/attempt-1"
+      },
+      {
+        "subject": "game",
+        "code": 0,
+        "seconds": 12.858,
+        "attempts": 1,
+        "runnerGpuPercent": 73,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          17.64697265625,
+          16.89306640625,
+          17.10595703125
+        ],
+        "recipeLoad": [
+          17.64697265625,
+          16.89306640625,
+          17.10595703125
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/game/attempt-1"
+      },
+      {
+        "subject": "island",
+        "code": 0,
+        "seconds": 46.605,
+        "attempts": 1,
+        "runnerGpuPercent": 72,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          16.703125,
+          16.7314453125,
+          17.04443359375
+        ],
+        "recipeLoad": [
+          16.703125,
+          16.7314453125,
+          17.04443359375
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/island/attempt-1"
+      },
+      {
+        "subject": "game-camera",
+        "code": 0,
+        "seconds": 77.618,
+        "attempts": 1,
+        "runnerGpuPercent": 57,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          16.87353515625,
+          16.7802734375,
+          17.0458984375
+        ],
+        "recipeLoad": [
+          16.87353515625,
+          16.7802734375,
+          17.0458984375
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/game-camera/attempt-1"
+      },
+      {
+        "subject": "world-bend",
+        "code": 0,
+        "seconds": 45.139,
+        "attempts": 1,
+        "runnerGpuPercent": 61,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          18.05517578125,
+          17.1064453125,
+          17.1416015625
+        ],
+        "recipeLoad": [
+          18.05517578125,
+          17.1064453125,
+          17.1416015625
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/world-bend/attempt-1"
+      },
+      {
+        "subject": "gamepad",
+        "code": 0,
+        "seconds": 14.287,
+        "attempts": 1,
+        "runnerGpuPercent": 64,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          18.318359375,
+          17.2333984375,
+          17.18017578125
+        ],
+        "recipeLoad": [
+          18.318359375,
+          17.2333984375,
+          17.18017578125
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/gamepad/attempt-1"
+      },
+      {
+        "subject": "seasons",
+        "code": 0,
+        "seconds": 23.77,
+        "attempts": 1,
+        "runnerGpuPercent": 58,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          17.50634765625,
+          17.09423828125,
+          17.130859375
+        ],
+        "recipeLoad": [
+          17.46533203125,
+          17.09228515625,
+          17.1298828125
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/seasons/attempt-1"
+      },
+      {
+        "subject": "village-items",
+        "code": 0,
+        "seconds": 17.266,
+        "attempts": 1,
+        "runnerGpuPercent": 64,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          16.76611328125,
+          16.9560546875,
+          17.0791015625
+        ],
+        "recipeLoad": [
+          16.76611328125,
+          16.9560546875,
+          17.0791015625
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-items/attempt-1"
+      },
+      {
+        "subject": "village-icons",
+        "code": 0,
+        "seconds": 11.068,
+        "attempts": 1,
+        "runnerGpuPercent": 70,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          17.19580078125,
+          17.0390625,
+          17.10498046875
+        ],
+        "recipeLoad": [
+          17.19580078125,
+          17.0390625,
+          17.10498046875
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-icons/attempt-1"
+      },
+      {
+        "subject": "village-pockets",
+        "code": 0,
+        "seconds": 20.642,
+        "attempts": 1,
+        "runnerGpuPercent": 70,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          17.1650390625,
+          17.037109375,
+          17.10302734375
+        ],
+        "recipeLoad": [
+          17.1650390625,
+          17.037109375,
+          17.10302734375
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-pockets/attempt-1"
+      },
+      {
+        "subject": "village-phone",
+        "code": 0,
+        "seconds": 24.215,
+        "attempts": 1,
+        "runnerGpuPercent": 64,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          16.65283203125,
+          16.921875,
+          17.05908203125
+        ],
+        "recipeLoad": [
+          16.65283203125,
+          16.921875,
+          17.05908203125
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-phone/attempt-1"
+      },
+      {
+        "subject": "village-herbarium-loading",
+        "code": 0,
+        "seconds": 8.891,
+        "attempts": 1,
+        "runnerGpuPercent": 70,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          16.9921875,
+          16.9501953125,
+          17.0625
+        ],
+        "recipeLoad": [
+          16.9921875,
+          16.9501953125,
+          17.0625
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-herbarium-loading/attempt-1"
+      },
+      {
+        "subject": "village-herbarium",
+        "code": 0,
+        "seconds": 63.511,
+        "attempts": 1,
+        "runnerGpuPercent": 67,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          16.28515625,
+          16.80224609375,
+          17.0087890625
+        ],
+        "recipeLoad": [
+          16.28515625,
+          16.80224609375,
+          17.0087890625
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-herbarium/attempt-1"
+      },
+      {
+        "subject": "village-frost",
+        "code": 0,
+        "seconds": 61.308,
+        "attempts": 1,
+        "runnerGpuPercent": 67,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          18.08935546875,
+          17.0712890625,
+          17.083984375
+        ],
+        "recipeLoad": [
+          18.08935546875,
+          17.0712890625,
+          17.083984375
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-frost/attempt-1"
+      },
+      {
+        "subject": "village-residents",
+        "code": 0,
+        "seconds": 384.971,
+        "attempts": 1,
+        "runnerGpuPercent": 64,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          19.28759765625,
+          17.5810546875,
+          17.26806640625
+        ],
+        "recipeLoad": [
+          19.28759765625,
+          17.5810546875,
+          17.26806640625
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-residents/attempt-1"
+      },
+      {
+        "subject": "village-dialogue",
+        "code": 0,
+        "seconds": 26.745,
+        "attempts": 1,
+        "runnerGpuPercent": 59,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          14.58642578125,
+          15.8408203125,
+          16.5673828125
+        ],
+        "recipeLoad": [
+          14.58642578125,
+          15.8408203125,
+          16.5673828125
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-dialogue/attempt-1"
+      },
+      {
+        "subject": "village-economy",
+        "code": 0,
+        "seconds": 12.85,
+        "attempts": 1,
+        "runnerGpuPercent": 74,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          15.796875,
+          16.041015625,
+          16.619140625
+        ],
+        "recipeLoad": [
+          15.796875,
+          16.041015625,
+          16.619140625
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-economy/attempt-1"
+      },
+      {
+        "subject": "village-furnishing",
+        "code": 0,
+        "seconds": 20.272,
+        "attempts": 1,
+        "runnerGpuPercent": 70,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          16.90380859375,
+          16.26953125,
+          16.693359375
+        ],
+        "recipeLoad": [
+          16.9912109375,
+          16.2978515625,
+          16.70068359375
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-furnishing/attempt-1"
+      },
+      {
+        "subject": "village-tabs",
+        "code": 0,
+        "seconds": 25.36,
+        "attempts": 1,
+        "runnerGpuPercent": 68,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          17.94287109375,
+          16.5537109375,
+          16.7822265625
+        ],
+        "recipeLoad": [
+          17.94287109375,
+          16.5537109375,
+          16.7822265625
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-tabs/attempt-1"
+      },
+      {
+        "subject": "village-import",
+        "code": 0,
+        "seconds": 20.349,
+        "attempts": 1,
+        "runnerGpuPercent": 83,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          19.84033203125,
+          17.142578125,
+          16.98876953125
+        ],
+        "recipeLoad": [
+          19.84033203125,
+          17.142578125,
+          16.98876953125
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-import/attempt-1"
+      },
+      {
+        "subject": "village-activities",
+        "code": 0,
+        "seconds": 35.102,
+        "attempts": 1,
+        "runnerGpuPercent": 71,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          19.24072265625,
+          17.18115234375,
+          17.005859375
+        ],
+        "recipeLoad": [
+          19.24072265625,
+          17.18115234375,
+          17.005859375
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-activities/attempt-1"
+      },
+      {
+        "subject": "village-museum",
+        "code": 0,
+        "seconds": 12.694,
+        "attempts": 1,
+        "runnerGpuPercent": 63,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          18.53955078125,
+          17.2119140625,
+          17.02197265625
+        ],
+        "recipeLoad": [
+          18.53955078125,
+          17.2119140625,
+          17.02197265625
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-museum/attempt-1"
+      },
+      {
+        "subject": "village-orchard",
+        "code": 0,
+        "seconds": 15.83,
+        "attempts": 1,
+        "runnerGpuPercent": 69,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          17.33837890625,
+          16.99169921875,
+          16.9453125
+        ],
+        "recipeLoad": [
+          17.33837890625,
+          16.99169921875,
+          16.9453125
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-orchard/attempt-1"
+      },
+      {
+        "subject": "village-garden",
+        "code": 0,
+        "seconds": 14.287,
+        "attempts": 1,
+        "runnerGpuPercent": 59,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          17.59375,
+          17.09765625,
+          16.9853515625
+        ],
+        "recipeLoad": [
+          17.59375,
+          17.09765625,
+          16.9853515625
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-garden/attempt-1"
+      },
+      {
+        "subject": "village-tools",
+        "code": 0,
+        "seconds": 27.107,
+        "attempts": 1,
+        "runnerGpuPercent": 67,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          16.70654296875,
+          16.927734375,
+          16.9267578125
+        ],
+        "recipeLoad": [
+          16.70654296875,
+          16.927734375,
+          16.9267578125
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-tools/attempt-1"
+      },
+      {
+        "subject": "village-tool-wheel",
+        "code": 0,
+        "seconds": 15.45,
+        "attempts": 1,
+        "runnerGpuPercent": 56,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          17.28076171875,
+          17.0576171875,
+          16.9736328125
+        ],
+        "recipeLoad": [
+          17.28076171875,
+          17.0576171875,
+          16.9736328125
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-tool-wheel/attempt-1"
+      },
+      {
+        "subject": "village-hand",
+        "code": 0,
+        "seconds": 24.594,
+        "attempts": 1,
+        "runnerGpuPercent": 64,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          18.3994140625,
+          17.32861328125,
+          17.072265625
+        ],
+        "recipeLoad": [
+          18.3994140625,
+          17.32861328125,
+          17.072265625
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-hand/attempt-1"
+      },
+      {
+        "subject": "village-events",
+        "code": 0,
+        "seconds": 19.85,
+        "attempts": 1,
+        "runnerGpuPercent": 58,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          18.23779296875,
+          17.3671875,
+          17.09228515625
+        ],
+        "recipeLoad": [
+          18.23779296875,
+          17.3671875,
+          17.09228515625
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-events/attempt-1"
+      },
+      {
+        "subject": "village-ergonomie",
+        "code": 0,
+        "seconds": 81.564,
+        "attempts": 1,
+        "runnerGpuPercent": 75,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          19.04248046875,
+          17.62841796875,
+          17.19287109375
+        ],
+        "recipeLoad": [
+          19.04248046875,
+          17.62841796875,
+          17.19287109375
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-ergonomie/attempt-1"
+      },
+      {
+        "subject": "village-keyboard",
+        "code": 0,
+        "seconds": 30.408,
+        "attempts": 1,
+        "runnerGpuPercent": 47,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          18.98681640625,
+          17.95703125,
+          17.3564453125
+        ],
+        "recipeLoad": [
+          18.98681640625,
+          17.95703125,
+          17.3564453125
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-keyboard/attempt-1"
+      },
+      {
+        "subject": "village-demo",
+        "code": 0,
+        "seconds": 20.928,
+        "attempts": 1,
+        "runnerGpuPercent": 65,
+        "recipeGpuPercent": 0,
+        "runnerLoad": [
+          18.64599609375,
+          17.98828125,
+          17.38818359375
+        ],
+        "recipeLoad": [
+          18.64599609375,
+          17.98828125,
+          17.38818359375
+        ],
+        "failure": null,
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village-final/village-demo/attempt-1"
+      }
+    ],
+    "replays": [
+      {
+        "path": "artifacts/020/c7/replay-herbarium-focus",
+        "gpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T20:18:23.061Z",
+          "load": [
+            15.2060546875,
+            16.333984375,
+            16.962890625
+          ],
+          "limit": 30,
+          "percent": 67,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 64
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 64
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 67
+            }
+          ]
+        },
+        "seconds": 60.873,
+        "errors": [],
+        "renderErrors": []
+      },
+      {
+        "path": "artifacts/020/c7/replay-tools-heading",
+        "gpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T20:19:26.981Z",
+          "load": [
+            18.49951171875,
+            16.97265625,
+            17.14697265625
+          ],
+          "limit": 30,
+          "percent": 67,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 63
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 63
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 67
+            }
+          ]
+        },
+        "seconds": 22.409,
+        "errors": [],
+        "renderErrors": []
+      }
+    ],
+    "qualification": "Second complete run after semantic recipe updates; the first run and both isolated replays are recorded separately."
+  },
+  "scope": {
+    "saveSchemaChanged": false,
+    "engineChanged": false,
+    "D1Started": false,
+    "outsideZoneFilesInC7": [
+      "scripts/village-ergonomie.mjs"
+    ],
+    "inheritedOutsideZone": [
+      "scripts/tests.json in b1aa92f"
+    ],
+    "design": "existing world preserved; no new raster",
+    "finishReview": "artifacts/020/c7/finish-review.md",
+    "documentationReview": "artifacts/020/c7/design-documentation-review.md",
+    "designScan": {
+      "path": "artifacts/020/c7/design-detect.log",
+      "explicitRuns": 1,
+      "advisory": 14,
+      "nonAdvisory": 0
+    }
+  },
+  "limits": [
+    "Cadence en jeu non mesurée.",
+    "Lecteur d’écran système, manette et téléphone physiques non testés.",
+    "La carte à 320×568 est défilante ; la capture au sommet ne montre pas toute sa légende.",
+    "A2 reste ouvert ; aucune nouvelle écoute C5."
+  ],
+  "firstCompleteRun": {
+    "artifacts": "artifacts/020/c7/village",
+    "green": 29,
+    "total": 31,
+    "finished": "2026-11-15T20:16:11.571Z",
+    "failures": [
+      {
+        "subject": "village-herbarium",
+        "code": 1,
+        "failure": "TimeoutError: locator.evaluate: Timeout 90000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('village-herbarium')\u001b[22m\n",
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village/village-herbarium/attempt-1"
+      },
+      {
+        "subject": "village-tools",
+        "code": 1,
+        "failure": "Error: the file is imported (Retour au SucrophoneVillage importéFermerTon village est revenu tel qu'il était dans le fichier.Retour)",
+        "errors": [],
+        "renderErrors": [],
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c7/village/village-tools/attempt-1"
+      }
+    ]
+  }
+}

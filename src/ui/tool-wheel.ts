@@ -22,4 +22,4 @@ export function toolWheel(s:Readonly<VillageState>,focused:string,choose:(tool:s
 }
 
 /** Shoulder-button edge; direction and A/B remain the shared menu/runtime paths. */
-export function wheelGamepad(){let was=false;return ()=>{const pads=[...(navigator.getGamepads?.()??[])],pad=pads.find(p=>p?.connected&&p.mapping==="standard")??pads.find(p=>p?.connected);const down=!!pad?.buttons[4]?.pressed,edge=down&&!was;was=down;return edge;};}
+export function wheelGamepad(button=4){let was=false;return ()=>{const pads=[...(navigator.getGamepads?.()??[])],pad=pads.find(p=>p?.connected&&p.mapping==="standard")??pads.find(p=>p?.connected);const down=!!pad?.buttons[button]?.pressed,edge=down&&!was;was=down;return edge;};}

@@ -1,5 +1,17 @@
 /** Shared HTML controls for the chrome. No framework, no store, no renderer. */
 
+/** Spatial navigation for a finite two-column launcher, without wrapping into another row. */
+export function menuNext(index:number,key:string,length:number,columns=2):number|null {
+  if(length<1||columns<1)return null;
+  const last=Math.max(0,length-1),current=Math.max(0,Math.min(last,index));
+  if(key==="Home")return 0;if(key==="End")return last;
+  if(key==="ArrowLeft")return Math.max(current-current%columns,current-1);
+  if(key==="ArrowRight")return Math.min(last,current-current%columns+columns-1,current+1);
+  if(key==="ArrowUp")return current>=columns?current-columns:current;
+  if(key==="ArrowDown")return current+columns<=last?current+columns:current;
+  return null;
+}
+
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className?: string,

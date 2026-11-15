@@ -5,6 +5,12 @@ import {TOOLS} from '#sim/tools.ts';
 // The real input rules must load under Node, without a document, image glob or renderer.
 for(const name of ['pocketNext','panelGamepad','wheelPositions','wheelNext'])assert.equal(typeof controls[name],'function',`${name} is importable without a browser`);
 const {pocketNext,panelGamepad,wheelPositions,wheelNext}=controls;
+const {menuNext}=controls;
+assert.equal(typeof menuNext,'function','the launcher navigation loads without a browser');
+for(const [from,key,to] of [[0,'ArrowLeft',0],[1,'ArrowRight',1],[1,'ArrowUp',1],[6,'ArrowDown',6],[0,'ArrowRight',1],[1,'ArrowDown',3],[3,'ArrowLeft',2],[7,'ArrowUp',5],[5,'Home',0],[0,'End',7]])assert.equal(menuNext(from,key,8),to,`${key} from launcher entry ${from}`);
+assert.equal(menuNext(3,'ArrowDown',5),3,'an incomplete last row does not change column');
+assert.equal(menuNext(0,'ArrowRight',0),null,'empty menu has no destination');
+assert.equal(menuNext(0,'Escape',8),null,'closing is not directional navigation');
 for(const [from,key,to] of [[0,'ArrowLeft',0],[4,'ArrowRight',4],[0,'ArrowUp',0],[19,'ArrowDown',19],[4,'ArrowDown',9],[5,'ArrowUp',0],[13,'ArrowLeft',12],[13,'ArrowRight',14],[17,'Home',0],[2,'End',19]])assert.equal(pocketNext(from,key),to,`${key} from pocket ${from}`);
 assert.equal(pocketNext(3,'Escape'),null);let cell=0;
 for(const key of ['ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowRight','ArrowRight','ArrowRight'])cell=pocketNext(cell,key);
