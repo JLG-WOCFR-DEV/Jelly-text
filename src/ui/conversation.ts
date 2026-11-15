@@ -2,7 +2,11 @@ import {createButton,el} from "./controls.ts";
 import type {VillageChoice} from "./village.ts";
 
 /** One spoken line. Assistive technology sees the complete sentence, never a stream of letters. */
-export function conversationLine(text:string,choices:VillageChoice[],fallbackFocus:()=>void){
+/**
+ * `voice` hears the line being written: it is told each time more graphemes show, from which to which, and never
+ * for a line shown at once (skipped, or under reduced motion). The speaker's babble hangs on it (plan 020, C5).
+ */
+export function conversationLine(text:string,choices:VillageChoice[],fallbackFocus:()=>void,voice?:(from:number,to:number)=>void){
  const element=el("div","conversation-content"),paragraph=el("p","village-dialogue conversation-text");
  const spoken=el("span","conversation-readable",text),visible=el("span","conversation-writing"),space=el("span","conversation-space",text);
  visible.setAttribute("aria-hidden","true");space.setAttribute("aria-hidden","true");
@@ -22,7 +26,7 @@ export function conversationLine(text:string,choices:VillageChoice[],fallbackFoc
  const tick=(now:number)=>{
   if(disposed||!writing)return;if(!started)started=now;
   const count=Math.min(glyphs.length,Math.floor((now-started)/24)+1);
-  if(count!==painted){painted=count;visible.textContent=glyphs.slice(0,count).join("");}
+  if(count!==painted){voice?.(Math.max(0,painted),count);painted=count;visible.textContent=glyphs.slice(0,count).join("");}
   if(count===glyphs.length)finish();else frame=requestAnimationFrame(tick);
  };
  const calm=()=>{if(motion.matches)finish();};motion.addEventListener("change",calm);

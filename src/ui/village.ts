@@ -56,7 +56,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   };
   /** The Bonbonthèque's rooms: found items, the museum's three families, and the shells, which are only noted. */
   let room:"items"|MuseumKind|"shell"|"plants"="items";
-  let custom:{title:string;text:string;choices:VillageChoice[];leaf?:PralineLeafId;crystal?:FrostPattern;conversation?:boolean}={title:"",text:"",choices:[]};
+  let custom:{title:string;text:string;choices:VillageChoice[];leaf?:PralineLeafId;crystal?:FrostPattern;conversation?:boolean;voice?:(from:number,to:number)=>void}={title:"",text:"",choices:[]};
   let conversationView:ReturnType<typeof conversationLine>|null=null,conversationFor:object|null=null;
   const clearConversation=()=>{conversationView?.dispose();conversationView=null;conversationFor=null;};
   let bubbleWidth=0,bubbleHeight=0,anchorX:number|undefined,anchorY:number|undefined;
@@ -84,7 +84,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     }
     if(tab==="custom"){
       if(custom.conversation){
-        if(conversationFor!==custom){clearConversation();conversationFor=custom;conversationView=conversationLine(custom.text,custom.choices,()=>panel.focus({preventScroll:true}));}
+        if(conversationFor!==custom){clearConversation();conversationFor=custom;conversationView=conversationLine(custom.text,custom.choices,()=>panel.focus({preventScroll:true}),custom.voice);}
         const header=el("div","conversation-header");header.append(el("h2",undefined,custom.title),close);
         panel.replaceChildren(header,conversationView!.element);restoreFocus();placeConversation();return;
       }
@@ -192,7 +192,8 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     /** The Bonbonthèque open on one of its rooms, as the museum's keeper shows it. */
     collection:(which:typeof room=room)=>{room=which;open("collection");},
     show(title:string,text:string,choices:VillageChoice[],leaf?:PralineLeafId,crystal?:FrostPattern){custom={title,text,choices,leaf,crystal};open("custom");},
-    talk(title:string,text:string,choices:VillageChoice[]){custom={title,text,choices,conversation:true};open("custom");},
+    /** `voice` follows the line as it writes itself, for the speaker's babble. */
+    talk(title:string,text:string,choices:VillageChoice[],voice?:(from:number,to:number)=>void){custom={title,text,choices,conversation:true,voice};open("custom");},
     anchor(x?:number,y?:number){anchorX=x;anchorY=y;placeConversation();},
     close(){if(panel.hidden)return false;shut();return true;},
     dispose() {clearConversation();panelLayout.disconnect();resizeObserver.disconnect();window.removeEventListener("resize",placeBanner);restoreInert();unsubscribe();window.removeEventListener("keydown",keys,true);stopPanel();isolate();element.remove();panel.remove();prompt.remove();store.flush();},
