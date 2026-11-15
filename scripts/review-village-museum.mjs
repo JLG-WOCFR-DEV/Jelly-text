@@ -17,6 +17,8 @@ await review('village-museum',async({browser,base,report,shot})=>{
  const panel=page.getByTestId('village-panel');await panel.getByText(`Bonbonthèque · ${MUSEUM.curator}`).waitFor();
  assert(!(await panel.textContent()).includes(fossil.name),'the fossil keeps its secret before the assessment');await shot(page,'01-accueil');
  await page.getByTestId('museum-assess').click();await panel.getByText(fossil.name,{exact:false}).first().waitFor();await shot(page,'02-expertise');
+ assert(await page.getByTestId('catch-continue').textContent()==='Continuer','two specimens of one new species get one discovery card');
+ await page.getByTestId('catch-continue').click();
  let bag=await waitForVillageSave(page,s=>s.pockets.some(p=>p.item===fossil.id));
  assert(bag.pockets.find(p=>p.item===fossil.id)?.quantity===2&&!bag.pockets.some(p=>p.item.startsWith('unassessed:'))&&bag.collection[fossil.id],'both fossils are named and noted');
  for(const c of [fossil,fish,bug]){await page.getByTestId('museum-donate').click();assert(!(await page.getByTestId(`museum-give-${shell.id}`).count()),'shells stay out of the rooms');await page.getByTestId(`museum-give-${c.id}`).click();await panel.getByText(c.name,{exact:false}).first().waitFor();}
@@ -30,4 +32,12 @@ await review('village-museum',async({browser,base,report,shot})=>{
  await page.getByTestId('collection-shell').click();assert(await room.locator('[data-species]').count()===CRITTERS.filter(c=>c.kind==='shell').length&&!(await room.locator('[data-exhibited]').count()),'shells are noted, never exhibited');
  await page.reload();await ready(page);const after=await readVillageSave(page);assert(Object.keys(after.museum.donated).length===3,'the museum survives a reload');
  report.donated=Object.keys(after.museum.donated);
+ await page.close();
+ // A group assessment names each new species once, in order, and skips an already known species.
+ const fossils=CRITTERS.filter(c=>c.kind==='fossil').slice(0,3),batch=initialVillage(date);batch.collection[fossils[0].id]=batch.day;
+ batch.collected=dailyPickups(batch.day,doc).map(p=>p.id);
+ batch.pockets=fossils.map((c,i)=>({item:unassessed(c.id),quantity:i===1?2:1}));
+ const grouped=await freshVillage(browser,new URL('apps/game/',base).href,report,{doc,date,save:batch});await grouped.getByTestId('village-target').filter({hasText:'Bonbonthèque'}).waitFor();await grouped.keyboard.press('e');await grouped.getByTestId('museum-assess').click();
+ report.grouped=[];for(const [i,c] of fossils.slice(1).entries()){const card=grouped.getByTestId('catch-card');await card.waitFor();assert(await card.getAttribute('data-species')===c.id,'grouped assessment presents the next unknown species');assert((await grouped.getByTestId('village-panel').getAttribute('aria-label')).includes(c.name),'the dialog name follows the next species');assert(await grouped.getByTestId('catch-continue').textContent()===(i===0?'Prise suivante':'Continuer'),'duplicates and known fossils are skipped');report.grouped.push(c.id);await grouped.keyboard.press(i===0?'Enter':'Escape');}
+ await grouped.getByTestId('museum-visit').waitFor();assert(!await grouped.getByTestId('catch-card').count(),'the last card returns to the counter');
 });

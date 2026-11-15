@@ -2,7 +2,7 @@ import { el, createButton, bindSceneIsolation } from "./controls.ts";
 import type { VillageStore } from "#save/store.ts";
 import type { SceneDocument } from "../app/types.ts";
 import {ITEMS, itemName} from "#sim/items.ts";
-import {CRITTERS} from "#sim/critters.ts";
+import {CRITTERS,critter} from "#sim/critters.ts";
 import {plantOf,PLANT_IDS,FLOWERS} from "#sim/plants.ts";
 import {MUSEUM_ROOMS,exhibited,type MuseumKind} from "#sim/museum.ts";
 import {pocketsPage,pocketNext,panelGamepad,type PocketPorts} from "./pockets.ts";
@@ -44,7 +44,9 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   const options=createButton("Village",preferences);options.dataset.testid="village-options";element.append(options);
   const panel=el("section","village-panel"); panel.dataset.jellyUi="true";panel.dataset.testid="village-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Poches");panel.hidden=true;root.append(panel);
   const prompt=el("div","village-target");prompt.dataset.testid="village-target";prompt.hidden=true;root.append(prompt);
-  let tab:"pockets"|"collection"|"custom"|"herbarium"|"frost"|"tools"="pockets",returnFocus:HTMLElement|null=null,frostMessage="";
+  let tab:"pockets"|"collection"|"custom"|"herbarium"|"frost"|"tools"|"catch"="pockets",returnFocus:HTMLElement|null=null,frostMessage="";
+  let discoveries:string[]=[],afterDiscoveries:(()=>void)|undefined;
+  function nextDiscovery(){if(discoveries.length>1){discoveries.shift();paint(false);panel.querySelector<HTMLButtonElement>("[data-testid=catch-continue]")?.focus();return;}const done=afterDiscoveries;discoveries=[];afterDiscoveries=undefined;shut();done?.();}
   let selectedPocket=0,pocketView:ReturnType<typeof pocketsPage>|null=null;
   const menuPad=panelGamepad();
   let wheelFocus="empty";const shoulder=wheelGamepad();
@@ -74,8 +76,17 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   function paint(keepFocus=true){
     if(panel.hidden)return;pocketView=null;const s=snapshot,focused=keepFocus&&panel.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.testid:null;
     const talking=tab==="custom"&&!!custom.conversation;panel.classList.toggle("village-conversation",talking);panel.classList.remove("village-anchored");if(!talking){clearConversation();panel.removeAttribute("tabindex");}
+    panel.classList.toggle("village-catch",tab==="catch");panel.removeAttribute("aria-describedby");
     const close=createButton("Fermer",()=>shut());close.dataset.testid="village-close";
     const restoreFocus=()=>{if(!keepFocus)return;if(focused)panel.querySelector<HTMLElement>(`[data-testid="${focused}"]:not(:disabled)`)?.focus({preventScroll:true});if(!panel.contains(document.activeElement)){if(tab==="pockets")focusPocket(selectedPocket);else if(tab==="tools")focusWheel();else close.focus({preventScroll:true});}};
+    if(tab==="catch"){
+      const found=critter(discoveries[0]!)!;panel.setAttribute("aria-label",`Première découverte · ${found.name}`);const card=el("div","catch-card");card.dataset.testid="catch-card";card.dataset.species=found.id;card.dataset.kind=found.kind;
+      const image=portrait(found.id);if(image)card.append(image);
+      const name=el("h2",undefined,found.name),phrase=el("p","catch-phrase",found.description),newcomer=el("p","catch-new","Nouveau !"),record=el("p","catch-record","Découverte ajoutée à la Bonbonthèque.");
+      phrase.id="catch-description";record.id="catch-record";panel.setAttribute("aria-describedby","catch-description catch-record");
+      const next=createButton(discoveries.length>1?"Prise suivante":"Continuer",nextDiscovery);next.dataset.testid="catch-continue";
+      card.append(name,phrase,newcomer,record,next);panel.replaceChildren(card);if(keepFocus)next.focus({preventScroll:true});return;
+    }
     if(tab==="herbarium"||tab==="frost"){
       const nav=el("nav","notebook-nav");nav.setAttribute("aria-label","Promenades du carnet");
       for(const [id,label,target] of [["praline","Praliné","herbarium"],["frost","Givre","frost"]] as const){const b=createButton(label,()=>open(target));b.dataset.testid=`notebook-${id}`;b.setAttribute("aria-pressed",String(tab===target));nav.append(b);}
@@ -127,13 +138,16 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
 
   function open(which:typeof tab){const opening=panel.hidden,changed=tab!==which;if(opening){returnFocus=document.activeElement instanceof HTMLElement&&document.activeElement!==document.body?document.activeElement:which==="pockets"?pockets:which==="tools"?tools:options;ports.onOpen?.();for(const node of [...root.children,document.querySelector("#viewport")])if(node instanceof HTMLElement&&node!==panel){inert.set(node,node.inert);node.inert=true;}}if(which==="tools")wheelFocus=heldTool(snapshot)??"empty";tab=which;panel.hidden=false;panel.setAttribute("aria-label",which==="custom"?custom.title:which==="pockets"?"Poches":which==="tools"?"Outils":which==="herbarium"?"Herbier de praliné":which==="frost"?"Promenade du givre":"Bonbonthèque");if(opening||changed)panel.scrollTop=0;paint(!opening&&!changed&&which!=="pockets"&&!custom.conversation);if(conversationView){panel.tabIndex=-1;panel.focus({preventScroll:true});}else if(which==="tools")focusWheel();else if(which==="pockets"&&opening)focusPocket(selectedPocket);else if(!panel.contains(document.activeElement))panel.querySelector<HTMLButtonElement>("button")?.focus();}
 
-  function shut(){panel.hidden=true;clearConversation();restoreInert();ports.onClose?.();returnFocus?.focus({preventScroll:true});}
+  function shut(){panel.hidden=true;discoveries=[];afterDiscoveries=undefined;clearConversation();restoreInert();ports.onClose?.();returnFocus?.focus({preventScroll:true});}
   const stopPanel=bindSceneIsolation(panel),unsubscribe=store.subscribe(()=>{snapshot=store.snapshot;paint();});
   const keys=(e:KeyboardEvent)=>{
+    // PlayInput receives Escape first and calls close(): one key must not close the returned counter too.
+    if(e.defaultPrevented&&e.key==="Escape")return;
     if(element.hidden||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
     if(!panel.hidden&&e.repeat&&["Enter","e","E"," "].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();return;}
     if(ports.key?.(e)){e.preventDefault();e.stopImmediatePropagation();return;}
     if(!panel.hidden){
+      if(tab==="catch"&&["Enter","e","E"," ","Escape"].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();nextDiscovery();return;}
       if(conversationView?.writing&&["Enter","e","E"," "].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();conversationView.finish();return;}
       const active=document.activeElement;
       if(conversationView&&active===panel){const choices=[...panel.querySelectorAll<HTMLButtonElement>(".conversation-choices button:not(:disabled):not([hidden])")],first=choices[0]??panel.querySelector<HTMLButtonElement>("[data-testid=conversation-skip]:not([hidden])");if(["e","E","Enter"," "].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();first?.click();return;}if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();e.stopImmediatePropagation();(e.key==="ArrowUp"?choices.at(-1)??first:first)?.focus();return;}}
@@ -191,11 +205,13 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     notebook:(walk:"praline"|"frost"="praline")=>open(walk==="frost"?"frost":"herbarium"),
     /** The Bonbonthèque open on one of its rooms, as the museum's keeper shows it. */
     collection:(which:typeof room=room)=>{room=which;open("collection");},
+    /** Only successful first discoveries reach here; fossils keep their secret until assessed. */
+    discovery(items:readonly string[],done?:()=>void){discoveries=[...new Set(items)].filter(id=>!!critter(id));if(!discoveries.length){done?.();return;}afterDiscoveries=done;open("catch");panel.setAttribute("aria-label",`Première découverte · ${critter(discoveries[0]!)!.name}`);},
     show(title:string,text:string,choices:VillageChoice[],leaf?:PralineLeafId,crystal?:FrostPattern){custom={title,text,choices,leaf,crystal};open("custom");},
     /** `voice` follows the line as it writes itself, for the speaker's babble. */
     talk(title:string,text:string,choices:VillageChoice[],voice?:(from:number,to:number)=>void){custom={title,text,choices,conversation:true,voice};open("custom");},
     anchor(x?:number,y?:number){anchorX=x;anchorY=y;placeConversation();},
-    close(){if(panel.hidden)return false;shut();return true;},
+    close(){if(panel.hidden)return false;if(tab==="catch")nextDiscovery();else shut();return true;},
     dispose() {clearConversation();panelLayout.disconnect();resizeObserver.disconnect();window.removeEventListener("resize",placeBanner);restoreInert();unsubscribe();window.removeEventListener("keydown",keys,true);stopPanel();isolate();element.remove();panel.remove();prompt.remove();store.flush();},
   };
 }

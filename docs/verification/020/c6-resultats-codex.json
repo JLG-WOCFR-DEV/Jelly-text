@@ -1,0 +1,2075 @@
+{
+  "branch": "codex/020-c6",
+  "base": "5f0cef2",
+  "server": "http://127.0.0.1:5274/",
+  "cpu": {
+    "log": "artifacts/020/c6/final.log",
+    "tests": 123,
+    "types": "root + packages",
+    "build": true,
+    "verifyDist": 198,
+    "job": "tmp_a067e270",
+    "jobExit": 1,
+    "jobFailure": "two browser recipes after the passing CPU/build phases"
+  },
+  "targets": [
+    {
+      "path": "artifacts/020/c6/activities",
+      "gpu": {
+        "status": "ready",
+        "checkedAt": "2026-11-15T19:00:42.977Z",
+        "load": [
+          19.53173828125,
+          17.248046875,
+          15.845703125
+        ],
+        "limit": 30,
+        "percent": 11,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 11
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 11
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 11
+          }
+        ]
+      },
+      "seconds": 37.893,
+      "cards": [
+        {
+          "id": "blueberry-bass",
+          "kind": "fish",
+          "name": "Bar à la myrtille",
+          "phrase": "Bleu dessus, argent dessous, juteux partout.",
+          "accessible": "- dialog \"Première découverte · Bar à la myrtille\":\n  - heading \"Bar à la myrtille\" [level=2]\n  - paragraph: Bleu dessus, argent dessous, juteux partout.\n  - paragraph: Nouveau !\n  - paragraph: Découverte ajoutée à la Bonbonthèque.\n  - button \"Continuer\"",
+          "saved": true
+        },
+        {
+          "id": "sugar-ant",
+          "kind": "bug",
+          "name": "Fourmi de sucre",
+          "phrase": "Elle porte une miette trois fois plus grosse qu’elle.",
+          "accessible": "- dialog \"Première découverte · Fourmi de sucre\":\n  - heading \"Fourmi de sucre\" [level=2]\n  - paragraph: Elle porte une miette trois fois plus grosse qu’elle.\n  - paragraph: Nouveau !\n  - paragraph: Découverte ajoutée à la Bonbonthèque.\n  - button \"Continuer\"",
+          "saved": true
+        },
+        {
+          "id": "fossil-urchin",
+          "kind": "fossil",
+          "name": "Oursin fossile",
+          "phrase": "Une étoile à cinq branches dessinée sur une bille de nougat.",
+          "accessible": "- dialog \"Première découverte · Oursin fossile\":\n  - heading \"Oursin fossile\" [level=2]\n  - paragraph: Une étoile à cinq branches dessinée sur une bille de nougat.\n  - paragraph: Nouveau !\n  - paragraph: Découverte ajoutée à la Bonbonthèque.\n  - button \"Continuer\"",
+          "saved": true
+        }
+      ],
+      "noCard": [
+        "known species",
+        "full pockets"
+      ],
+      "grouped": null,
+      "errors": [],
+      "renderErrors": []
+    },
+    {
+      "path": "artifacts/020/c6/museum",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-15T19:01:23.487Z",
+        "load": [
+          23.7109375,
+          18.68359375,
+          16.44677734375
+        ],
+        "limit": 30,
+        "percent": 86,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 86
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 86
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 86
+          }
+        ]
+      },
+      "seconds": 8.288,
+      "cards": null,
+      "noCard": null,
+      "grouped": null,
+      "errors": [],
+      "renderErrors": []
+    },
+    {
+      "path": "artifacts/020/c6/activities-final",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-15T19:02:28.471Z",
+        "load": [
+          20.591796875,
+          18.8251953125,
+          16.66796875
+        ],
+        "limit": 30,
+        "percent": 73,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 73
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 73
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 73
+          }
+        ]
+      },
+      "seconds": 36.625,
+      "cards": [
+        {
+          "id": "blueberry-bass",
+          "kind": "fish",
+          "name": "Bar à la myrtille",
+          "phrase": "Bleu dessus, argent dessous, juteux partout.",
+          "accessible": "- dialog \"Première découverte · Bar à la myrtille\":\n  - heading \"Bar à la myrtille\" [level=2]\n  - paragraph: Bleu dessus, argent dessous, juteux partout.\n  - paragraph: Nouveau !\n  - paragraph: Découverte ajoutée à la Bonbonthèque.\n  - button \"Continuer\"",
+          "saved": true
+        },
+        {
+          "id": "sugar-ant",
+          "kind": "bug",
+          "name": "Fourmi de sucre",
+          "phrase": "Elle porte une miette trois fois plus grosse qu’elle.",
+          "accessible": "- dialog \"Première découverte · Fourmi de sucre\":\n  - heading \"Fourmi de sucre\" [level=2]\n  - paragraph: Elle porte une miette trois fois plus grosse qu’elle.\n  - paragraph: Nouveau !\n  - paragraph: Découverte ajoutée à la Bonbonthèque.\n  - button \"Continuer\"",
+          "saved": true
+        },
+        {
+          "id": "fossil-urchin",
+          "kind": "fossil",
+          "name": "Oursin fossile",
+          "phrase": "Une étoile à cinq branches dessinée sur une bille de nougat.",
+          "accessible": "- dialog \"Première découverte · Oursin fossile\":\n  - heading \"Oursin fossile\" [level=2]\n  - paragraph: Une étoile à cinq branches dessinée sur une bille de nougat.\n  - paragraph: Nouveau !\n  - paragraph: Découverte ajoutée à la Bonbonthèque.\n  - button \"Continuer\"",
+          "saved": true
+        },
+        {
+          "id": "sugar-ant",
+          "kind": "bug",
+          "name": "Fourmi de sucre",
+          "phrase": "Elle porte une miette trois fois plus grosse qu’elle.",
+          "accessible": "- dialog \"Première découverte · Fourmi de sucre\":\n  - heading \"Fourmi de sucre\" [level=2]\n  - paragraph: Elle porte une miette trois fois plus grosse qu’elle.\n  - paragraph: Nouveau !\n  - paragraph: Découverte ajoutée à la Bonbonthèque.\n  - button \"Continuer\"",
+          "saved": true
+        }
+      ],
+      "noCard": [
+        "known species",
+        "full pockets"
+      ],
+      "grouped": null,
+      "errors": [],
+      "renderErrors": []
+    },
+    {
+      "path": "artifacts/020/c6/museum-final-2",
+      "gpu": {
+        "status": "ready",
+        "checkedAt": "2026-11-15T19:09:51.268Z",
+        "load": [
+          18.796875,
+          18.86328125,
+          17.63623046875
+        ],
+        "limit": 30,
+        "percent": 10,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 10
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 10
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 10
+          }
+        ]
+      },
+      "seconds": 10.917,
+      "cards": null,
+      "noCard": null,
+      "grouped": [
+        "nougatine-trilobite",
+        "fossil-fern"
+      ],
+      "errors": [],
+      "renderErrors": []
+    }
+  ],
+  "village": {
+    "started": "2026-11-15T19:10:04.323Z",
+    "finished": "2026-11-15T19:30:53.628Z",
+    "green": 28,
+    "total": 30,
+    "results": [
+      {
+        "subject": "village",
+        "code": 0,
+        "seconds": 15.328,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:10:04.327Z",
+          "load": [
+            18.7353515625,
+            18.8515625,
+            17.6533203125
+          ],
+          "limit": 30,
+          "percent": 72,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 67
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 67
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 72
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:10:04.660Z",
+          "load": [
+            18.7353515625,
+            18.8515625,
+            17.6533203125
+          ],
+          "limit": 30,
+          "percent": 0,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 0
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 0
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 0
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village/attempt-1"
+      },
+      {
+        "subject": "game",
+        "code": 0,
+        "seconds": 12.952,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:10:19.656Z",
+          "load": [
+            19.43359375,
+            18.9912109375,
+            17.72314453125
+          ],
+          "limit": 30,
+          "percent": 73,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 67
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 67
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 73
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:10:20.047Z",
+          "load": [
+            19.43359375,
+            18.9912109375,
+            17.72314453125
+          ],
+          "limit": 30,
+          "percent": 3,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 3
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 3
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 3
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/game/attempt-1"
+      },
+      {
+        "subject": "island",
+        "code": 0,
+        "seconds": 42.111,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:10:32.609Z",
+          "load": [
+            19.87255859375,
+            19.091796875,
+            17.77294921875
+          ],
+          "limit": 30,
+          "percent": 73,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 67
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 67
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 73
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:10:32.945Z",
+          "load": [
+            19.87255859375,
+            19.091796875,
+            17.77294921875
+          ],
+          "limit": 30,
+          "percent": 8,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 7
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 7
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 8
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/island/attempt-1"
+      },
+      {
+        "subject": "game-camera",
+        "code": 0,
+        "seconds": 79.841,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:11:14.722Z",
+          "load": [
+            19.7333984375,
+            19.1669921875,
+            17.8681640625
+          ],
+          "limit": 30,
+          "percent": 60,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 57
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 56
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 60
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:11:15.101Z",
+          "load": [
+            19.7333984375,
+            19.1669921875,
+            17.8681640625
+          ],
+          "limit": 30,
+          "percent": 10,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 10
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 9
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 10
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/game-camera/attempt-1"
+      },
+      {
+        "subject": "world-bend",
+        "code": 0,
+        "seconds": 46.19,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:12:34.565Z",
+          "load": [
+            16.52099609375,
+            18.2802734375,
+            17.64599609375
+          ],
+          "limit": 30,
+          "percent": 64,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 63
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 63
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 64
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:12:34.950Z",
+          "load": [
+            16.52099609375,
+            18.2802734375,
+            17.64599609375
+          ],
+          "limit": 30,
+          "percent": 5,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 5
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 5
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 5
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/world-bend/attempt-1"
+      },
+      {
+        "subject": "gamepad",
+        "code": 0,
+        "seconds": 14.682,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:13:20.757Z",
+          "load": [
+            17.0087890625,
+            18.1123046875,
+            17.611328125
+          ],
+          "limit": 30,
+          "percent": 66,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 62
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 62
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 66
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:13:21.099Z",
+          "load": [
+            17.0087890625,
+            18.1123046875,
+            17.611328125
+          ],
+          "limit": 30,
+          "percent": 9,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 9
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 9
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 9
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/gamepad/attempt-1"
+      },
+      {
+        "subject": "seasons",
+        "code": 0,
+        "seconds": 25.083,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:13:35.440Z",
+          "load": [
+            17.2705078125,
+            18.12158203125,
+            17.623046875
+          ],
+          "limit": 30,
+          "percent": 59,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 53
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 53
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 59
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:13:36.067Z",
+          "load": [
+            17.2705078125,
+            18.12158203125,
+            17.623046875
+          ],
+          "limit": 30,
+          "percent": 12,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 12
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 11
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 12
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/seasons/attempt-1"
+      },
+      {
+        "subject": "village-items",
+        "code": 0,
+        "seconds": 17.617,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:14:00.526Z",
+          "load": [
+            19.595703125,
+            18.59375,
+            17.806640625
+          ],
+          "limit": 30,
+          "percent": 65,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 58
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 58
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 65
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:14:00.911Z",
+          "load": [
+            19.595703125,
+            18.59375,
+            17.806640625
+          ],
+          "limit": 30,
+          "percent": 7,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 7
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 6
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 7
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-items/attempt-1"
+      },
+      {
+        "subject": "village-icons",
+        "code": 0,
+        "seconds": 11.463,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:14:18.145Z",
+          "load": [
+            18.8427734375,
+            18.48095703125,
+            17.7802734375
+          ],
+          "limit": 30,
+          "percent": 71,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 68
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 68
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 71
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:14:18.457Z",
+          "load": [
+            18.69482421875,
+            18.4560546875,
+            17.775390625
+          ],
+          "limit": 30,
+          "percent": 0,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 0
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 0
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 0
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-icons/attempt-1"
+      },
+      {
+        "subject": "village-pockets",
+        "code": 0,
+        "seconds": 21.542,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:14:29.610Z",
+          "load": [
+            19.2890625,
+            18.58935546875,
+            17.830078125
+          ],
+          "limit": 30,
+          "percent": 72,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 66
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 66
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 72
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:14:29.996Z",
+          "load": [
+            19.2890625,
+            18.58935546875,
+            17.830078125
+          ],
+          "limit": 30,
+          "percent": 4,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 4
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 4
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 4
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-pockets/attempt-1"
+      },
+      {
+        "subject": "village-herbarium-loading",
+        "code": 0,
+        "seconds": 9.811,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:14:51.155Z",
+          "load": [
+            23.16259765625,
+            19.48291015625,
+            18.16552734375
+          ],
+          "limit": 30,
+          "percent": 66,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 60
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 60
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 66
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:14:51.578Z",
+          "load": [
+            23.16259765625,
+            19.48291015625,
+            18.16552734375
+          ],
+          "limit": 30,
+          "percent": 10,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 10
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 10
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 10
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-herbarium-loading/attempt-1"
+      },
+      {
+        "subject": "village-herbarium",
+        "code": 1,
+        "seconds": 79.347,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:15:00.970Z",
+          "load": [
+            22.12841796875,
+            19.3837890625,
+            18.14599609375
+          ],
+          "limit": 30,
+          "percent": 70,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 65
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 65
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 70
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:15:01.346Z",
+          "load": [
+            22.12841796875,
+            19.3837890625,
+            18.14599609375
+          ],
+          "limit": 30,
+          "percent": 3,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 3
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 3
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 3
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": "Error: Keyboard walk did not reach 0.16111111111111112,-0.07222222222222223: 0.288,0.156,-0.101,0.000",
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-herbarium/attempt-1"
+      },
+      {
+        "subject": "village-frost",
+        "code": 1,
+        "seconds": 76.222,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:16:20.324Z",
+          "load": [
+            18.771484375,
+            18.935546875,
+            18.08056640625
+          ],
+          "limit": 30,
+          "percent": 58,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 58
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 57
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 58
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:16:20.721Z",
+          "load": [
+            18.771484375,
+            18.935546875,
+            18.08056640625
+          ],
+          "limit": 30,
+          "percent": 0,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 0
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 0
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 0
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": "Error: Keyboard walk did not reach 0.16111111111111112,-0.07222222222222223: 0.288,0.156,-0.101,0.000",
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-frost/attempt-1"
+      },
+      {
+        "subject": "village-residents",
+        "code": 0,
+        "seconds": 385.517,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:17:36.550Z",
+          "load": [
+            17.373046875,
+            18.4140625,
+            17.94970703125
+          ],
+          "limit": 30,
+          "percent": 68,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 67
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 67
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 68
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:17:36.888Z",
+          "load": [
+            17.373046875,
+            18.4140625,
+            17.94970703125
+          ],
+          "limit": 30,
+          "percent": 13,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 13
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 12
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 13
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-residents/attempt-1"
+      },
+      {
+        "subject": "village-dialogue",
+        "code": 0,
+        "seconds": 29.109,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:24:02.069Z",
+          "load": [
+            17.498046875,
+            17.80322265625,
+            17.78759765625
+          ],
+          "limit": 30,
+          "percent": 61,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 61
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 61
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 61
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:24:02.612Z",
+          "load": [
+            17.498046875,
+            17.80322265625,
+            17.78759765625
+          ],
+          "limit": 30,
+          "percent": 6,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 6
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 6
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 6
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-dialogue/attempt-1"
+      },
+      {
+        "subject": "village-economy",
+        "code": 0,
+        "seconds": 13.292,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:24:31.180Z",
+          "load": [
+            18.32568359375,
+            18.00341796875,
+            17.86181640625
+          ],
+          "limit": 30,
+          "percent": 74,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 71
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 71
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 74
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:24:31.572Z",
+          "load": [
+            18.32568359375,
+            18.00341796875,
+            17.86181640625
+          ],
+          "limit": 30,
+          "percent": 11,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 11
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 10
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 11
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-economy/attempt-1"
+      },
+      {
+        "subject": "village-furnishing",
+        "code": 0,
+        "seconds": 20.39,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:24:44.476Z",
+          "load": [
+            18.623046875,
+            18.09716796875,
+            17.89794921875
+          ],
+          "limit": 30,
+          "percent": 69,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 64
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 64
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 69
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:24:44.805Z",
+          "load": [
+            18.623046875,
+            18.09716796875,
+            17.89794921875
+          ],
+          "limit": 30,
+          "percent": 3,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 3
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 3
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 3
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-furnishing/attempt-1"
+      },
+      {
+        "subject": "village-tabs",
+        "code": 0,
+        "seconds": 25.603,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:25:04.867Z",
+          "load": [
+            17.7666015625,
+            17.9423828125,
+            17.84716796875
+          ],
+          "limit": 30,
+          "percent": 69,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 66
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 66
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 69
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:25:05.216Z",
+          "load": [
+            17.7666015625,
+            17.9423828125,
+            17.84716796875
+          ],
+          "limit": 30,
+          "percent": 4,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 4
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 4
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 4
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-tabs/attempt-1"
+      },
+      {
+        "subject": "village-import",
+        "code": 0,
+        "seconds": 19.882,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:25:30.472Z",
+          "load": [
+            19.62939453125,
+            18.3896484375,
+            18.01123046875
+          ],
+          "limit": 30,
+          "percent": 85,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 84
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 84
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 85
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:25:30.871Z",
+          "load": [
+            19.62939453125,
+            18.3896484375,
+            18.01123046875
+          ],
+          "limit": 30,
+          "percent": 3,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 3
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 3
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 3
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-import/attempt-1"
+      },
+      {
+        "subject": "village-activities",
+        "code": 0,
+        "seconds": 35.484,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:25:50.355Z",
+          "load": [
+            20.5771484375,
+            18.67431640625,
+            18.12060546875
+          ],
+          "limit": 30,
+          "percent": 72,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 65
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 65
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 72
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:25:50.647Z",
+          "load": [
+            20.5771484375,
+            18.67431640625,
+            18.12060546875
+          ],
+          "limit": 30,
+          "percent": 3,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 3
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 3
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 3
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-activities/attempt-1"
+      },
+      {
+        "subject": "village-museum",
+        "code": 0,
+        "seconds": 12.88,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:26:25.843Z",
+          "load": [
+            18.94189453125,
+            18.46044921875,
+            18.06298828125
+          ],
+          "limit": 30,
+          "percent": 64,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 61
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 61
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 64
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:26:26.201Z",
+          "load": [
+            18.94189453125,
+            18.46044921875,
+            18.06298828125
+          ],
+          "limit": 30,
+          "percent": 4,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 4
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 4
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 4
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-museum/attempt-1"
+      },
+      {
+        "subject": "village-orchard",
+        "code": 0,
+        "seconds": 16.257,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:26:38.724Z",
+          "load": [
+            18.73583984375,
+            18.42919921875,
+            18.05615234375
+          ],
+          "limit": 30,
+          "percent": 70,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 65
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 65
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 70
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:26:39.061Z",
+          "load": [
+            20.1181640625,
+            18.720703125,
+            18.1611328125
+          ],
+          "limit": 30,
+          "percent": 0,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 0
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 0
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 0
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-orchard/attempt-1"
+      },
+      {
+        "subject": "village-garden",
+        "code": 0,
+        "seconds": 14.666,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:26:54.982Z",
+          "load": [
+            19.6982421875,
+            18.68701171875,
+            18.158203125
+          ],
+          "limit": 30,
+          "percent": 63,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 59
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 59
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 63
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:26:55.461Z",
+          "load": [
+            19.6982421875,
+            18.68701171875,
+            18.158203125
+          ],
+          "limit": 30,
+          "percent": 7,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 7
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 6
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 7
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-garden/attempt-1"
+      },
+      {
+        "subject": "village-tools",
+        "code": 0,
+        "seconds": 27.119,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:27:09.649Z",
+          "load": [
+            20.55126953125,
+            18.92919921875,
+            18.25390625
+          ],
+          "limit": 30,
+          "percent": 68,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 65
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 65
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 68
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:27:09.956Z",
+          "load": [
+            20.55126953125,
+            18.92919921875,
+            18.25390625
+          ],
+          "limit": 30,
+          "percent": 14,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 14
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 14
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 14
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-tools/attempt-1"
+      },
+      {
+        "subject": "village-tool-wheel",
+        "code": 0,
+        "seconds": 15.777,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:27:36.769Z",
+          "load": [
+            20.5673828125,
+            19.0498046875,
+            18.3154296875
+          ],
+          "limit": 30,
+          "percent": 58,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 55
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 55
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 58
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:27:37.191Z",
+          "load": [
+            20.5673828125,
+            19.0498046875,
+            18.3154296875
+          ],
+          "limit": 30,
+          "percent": 6,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 6
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 6
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 6
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-tool-wheel/attempt-1"
+      },
+      {
+        "subject": "village-hand",
+        "code": 0,
+        "seconds": 24.663,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:27:52.550Z",
+          "load": [
+            20.359375,
+            19.09228515625,
+            18.34375
+          ],
+          "limit": 30,
+          "percent": 65,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 58
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 58
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 65
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:27:52.931Z",
+          "load": [
+            20.359375,
+            19.09228515625,
+            18.34375
+          ],
+          "limit": 30,
+          "percent": 4,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 4
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 4
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 4
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-hand/attempt-1"
+      },
+      {
+        "subject": "village-events",
+        "code": 0,
+        "seconds": 20.522,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:28:17.216Z",
+          "load": [
+            19.90380859375,
+            19.09716796875,
+            18.36669921875
+          ],
+          "limit": 30,
+          "percent": 60,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 53
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 53
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 60
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:28:17.719Z",
+          "load": [
+            19.90380859375,
+            19.09716796875,
+            18.36669921875
+          ],
+          "limit": 30,
+          "percent": 3,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 3
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 3
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 3
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-events/attempt-1"
+      },
+      {
+        "subject": "village-ergonomie",
+        "code": 0,
+        "seconds": 83.001,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:28:37.740Z",
+          "load": [
+            21.2822265625,
+            19.47509765625,
+            18.51904296875
+          ],
+          "limit": 30,
+          "percent": 77,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 76
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 76
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 77
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:28:38.184Z",
+          "load": [
+            21.2822265625,
+            19.47509765625,
+            18.51904296875
+          ],
+          "limit": 30,
+          "percent": 10,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 10
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 10
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 10
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-ergonomie/attempt-1"
+      },
+      {
+        "subject": "village-keyboard",
+        "code": 0,
+        "seconds": 31.261,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:30:00.755Z",
+          "load": [
+            18.4365234375,
+            19.2958984375,
+            18.560546875
+          ],
+          "limit": 30,
+          "percent": 50,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 48
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 47
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 50
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:30:01.190Z",
+          "load": [
+            18.4365234375,
+            19.2958984375,
+            18.560546875
+          ],
+          "limit": 30,
+          "percent": 6,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 6
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 6
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 6
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-keyboard/attempt-1"
+      },
+      {
+        "subject": "village-demo",
+        "code": 0,
+        "seconds": 21.607,
+        "runnerGpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:30:32.019Z",
+          "load": [
+            19.09912109375,
+            19.38916015625,
+            18.6201171875
+          ],
+          "limit": 30,
+          "percent": 68,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 67
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 66
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 68
+            }
+          ]
+        },
+        "recipeGpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:30:32.348Z",
+          "load": [
+            19.09912109375,
+            19.38916015625,
+            18.6201171875
+          ],
+          "limit": 30,
+          "percent": 14,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 14
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 13
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 14
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "/Volumes/Dev/Code/Jelly-text/.claude/worktrees/codex-020/artifacts/020/c6/village-final-2/village-demo/attempt-1"
+      }
+    ],
+    "replays": [
+      {
+        "path": "artifacts/020/c6/replay-herbarium-fixed",
+        "gpu": {
+          "status": "ready",
+          "checkedAt": "2026-11-15T19:32:14.900Z",
+          "load": [
+            15.64697265625,
+            18.376953125,
+            18.3330078125
+          ],
+          "limit": 30,
+          "percent": 13,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 12
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 11
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 13
+            }
+          ]
+        },
+        "seconds": 62.407,
+        "errors": [],
+        "renderErrors": []
+      },
+      {
+        "path": "artifacts/020/c6/replay-frost-fixed",
+        "gpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T19:33:20.053Z",
+          "load": [
+            18.212890625,
+            18.6005859375,
+            18.4189453125
+          ],
+          "limit": 30,
+          "percent": 70,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 65
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 65
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 70
+            }
+          ]
+        },
+        "seconds": 61.776,
+        "errors": [],
+        "renderErrors": []
+      }
+    ],
+    "qualification": "28/30 in the complete run, then both failures pass alone after explicitly continuing the new catch card; no further complete run"
+  },
+  "scope": {
+    "saveSchemaChanged": false,
+    "outsideZoneFiles": [],
+    "design": "existing world preserved, no new raster",
+    "finishReview": "artifacts/020/c6/finish-review.md",
+    "documentationReview": "artifacts/020/c6/design-documentation-review.md"
+  },
+  "limits": [
+    "Cadence en jeu non mesurée.",
+    "Lecteur d’écran système, manette et téléphone physiques non testés.",
+    "A2 reste ouvert malgré village-tabs vert dans ce passage."
+  ]
+}
