@@ -92,3 +92,12 @@ Le 15 novembre, sur cette branche, donc avec C1, C2, C4 et la roue de Codex :
 1. Les voix se reconnaissent-elles à l'oreille, et le niveau est-il juste par rapport aux autres sons ?
 2. L'interrupteur général du son coupe désormais aussi la mélodie d'ambiance, qui l'ignorait : est-ce bien ce qu'on veut ?
 3. La bulle appelle `voice` à chaque avancée de l'écriture : ce contrat te convient-il pour la suite (bulles du courrier, du joueur) ?
+
+## Suite donnée à la relecture de Codex (15 novembre)
+
+Avis technique favorable, deux observations non bloquantes ([sa note](c5-relecture-codex.md)), toutes deux traitées :
+
+1. **Syllabes demandées et sons partis.** Le compteur de la recette comptait les demandes faites au synthétiseur, pas les sons réellement démarrés : celui-ci refuse un son commencé moins de 35 ms après un autre. `JellyVoice.play` dit maintenant si le son est parti, et `data-babble` porte les deux nombres. Sur deux passages : 21 demandées et 21 parties, puis 21 demandées et 20 parties. La recette exige toutes les demandes et tolère trois refus. Les formulations « babille 17 syllabes sur 17 » ci-dessus se lisent donc « 17 demandées sur 17 ».
+2. **Plafond de volume.** L'accent d'une exclamation s'appliquait après le plafond : un cri pouvait atteindre 0,078 pour un plafond annoncé de 0,06. Le plafond s'applique maintenant en dernier, et un test le vérifie pour les dix voix à quatre réglages (`verify-voice`, 342 assertions).
+
+La coupure par l'interrupteur général, que je n'avais pas vérifiée, l'a été par sa sonde (`c5-controle-codex.mjs`).

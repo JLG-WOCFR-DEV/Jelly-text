@@ -103,7 +103,8 @@ export type VillageSessionPorts={
   reduced:()=>boolean;
   eco:()=>boolean;
   ring:(id:number,kind:JellyCueKind)=>void;
-  play:(cue:Parameters<JellyVoice["play"]>[0])=>void;
+  /** True when the sound really started. */
+  play:(cue:Parameters<JellyVoice["play"]>[0])=>boolean;
   /** A resident greets the player as they pass. */
   welcome:(id:number)=>void;
   /** The game hands the player mascot back once furnishing ends. */
@@ -375,8 +376,8 @@ export function createVillageSession(ports:VillageSessionPorts){
     const player=explorer.mascotBody();if(!player)return null;
     return doc().objects.filter(o=>o.villager&&host.physicalId(o.id)!==player.id).map(o=>({object:o,body:host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(o.id))})).filter(p=>p.body&&Math.hypot(p.body.px-player.px,p.body.pz-player.pz)<=.14).sort((a,b)=>Math.hypot(a.body!.px-player.px,a.body!.pz-player.pz)-Math.hypot(b.body!.px-player.px,b.body!.pz-player.pz))[0]??null;
   };
-  /** Syllables babbled since the page opened, for recettes. */
-  let babbled=0;
+  /** For recettes, since the page opened: syllables asked of the synthesiser, and those it really sounded (it refuses a sound begun less than 35 ms after another). */
+  let babbled=0,sounded=0;
   const speak=(id:VillagerId,text?:string)=>{
     const resident=VILLAGERS.find(v=>v.id===id)!;conversationId=doc().objects.find(o=>o.villager===id)?.id??null;
     const physical=conversationId?host.physicalId(conversationId):null,body=host.hybrid?.world.bodies.find(b=>b.id===physical),player=explorer.mascotBody();
@@ -392,7 +393,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(body){const screen=new Vector3(body.px,body.py+.07-worldBend.drop(body.pz),body.pz).project(camera),box=canvas.getBoundingClientRect();villageUi?.anchor(box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}
     // The speaker babbles the line as its bubble writes it: one sound per syllable, in its own voice (plan 020, C5).
     // Nothing sounds when the village's ambience is at zero, nor when the line shows at once (reduced motion, skipped).
-    const said=text!+progress,babble=babbler(characterTimbre(id,resident.personality),said,()=>snapshot.ambience??(reduced()?0:.05),cue=>{ports.play(cue);babbled++;canvas.dataset.babble=`${id}:${babbled}:${Math.round(cue.from)}`;});
+    const said=text!+progress,babble=babbler(characterTimbre(id,resident.personality),said,()=>snapshot.ambience??(reduced()?0:.05),cue=>{if(ports.play(cue))sounded++;babbled++;canvas.dataset.babble=`${id}:${babbled}:${Math.round(cue.from)}:${sounded}`;});
     const voice=(from:number,to:number):void=>{babble(from,to);};
     villageUi?.talk(`${resident.name} · ${"♥".repeat(s.friendship[id])}${"♡".repeat(5-s.friendship[id])}`,said,choices,voice);ui()?.announce(`${resident.name} : ${text}`);
   };

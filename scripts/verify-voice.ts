@@ -39,6 +39,9 @@ const voice=voices[0]!.timbre,plain={at:0,lift:0,stress:0};
 assert(babbleCue(voice,plain,0,0)===null&&babbleCue(voice,plain,0,-1)===null&&babbleCue(voice,plain,0,NaN)===null,"at zero ambience there is no sound at all");
 const usual=babbleCue(voice,plain,0,.05)!,loud=babbleCue(voice,plain,0,.25)!;
 assert(near(usual.gain,.035)&&loud.gain<=.06&&loud.gain>usual.gain,"the voice follows the ambience setting, up to a ceiling");
+// The ceiling holds for the loudest thing a voice does: an exclamation at the loudest setting (review by Codex).
+const shout={at:0,lift:2,stress:2};let loudest=0;for(const level of [.05,.12,.2,.25])for(const v of voices)loudest=Math.max(loudest,babbleCue(v.timbre,shout,0,level)!.gain);
+assert(loudest<=.06+1e-12&&near(babbleCue(voice,shout,0,.05)!.gain,.0455),`no syllable is ever louder than the ceiling, an exclamation included (${loudest})`);
 const asks=babbleCue(voice,{at:0,lift:5,stress:1},0,.05)!,ends=babbleCue(voice,{at:0,lift:-4,stress:1},0,.05)!,shouts=babbleCue(voice,{at:0,lift:2,stress:2},0,.05)!;
 assert(asks.to>asks.from*1.15&&ends.to<ends.from*.9&&shouts.gain>usual.gain&&asks.seconds>usual.seconds,"a question lilts up, a full stop drops, an exclamation is louder, and each lingers");
 // Every line every villager can say, in its own voice: something to hear, in a sensible range.

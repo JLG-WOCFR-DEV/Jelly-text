@@ -15,9 +15,10 @@ await review('village-dialogue',async({browser,base,out,report,shot})=>{
  for(let n=0;n<365;n++){const t=new Date(Date.UTC(2026,9,1+n)),d=t.toISOString().slice(0,10),ids=outsideResidents(d,10,false);if(ids.includes('guimauve')&&ids.includes('reglisse')&&dailyPickups(d,doc).filter(p=>p.item==='berlingot').length>=3){day=d;break;}}
  assert(day,'day with both request residents');const date=new Date(`${day}T10:00:00`),g=doc.objects.find(o=>o.villager==='guimauve');doc.objects[0].position=[g.position[0],.22,g.position[2]+.08];
  let page=await freshVillage(browser,base,report,{doc,date,viewport:{width:1440,height:900}});await page.getByTestId('tool-explore').click();
- // Plan 020, C5: the speaker babbles its line. `babble` is `villager:syllables so far:pitch of the last one`; the
+ // Plan 020, C5: the speaker babbles its line. `babble` is `villager:syllables asked so far:pitch of the last one:
+ // syllables the synthesiser really sounded` (it refuses a sound begun less than 35 ms after another); the
  // oscillators the page really starts are counted too (three per sound of the synthesiser, whatever the sound).
- const babble=async()=>{const [who,count,pitch]=((await state(page)).babble??'::').split(':');return {who,count:Number(count)||0,pitch:Number(pitch)||0};};
+ const babble=async()=>{const [who,count,pitch,sounded]=((await state(page)).babble??':::').split(':');return {who,count:Number(count)||0,pitch:Number(pitch)||0,sounded:Number(sounded)||0};};
  const countOscillators=()=>page.evaluate(()=>{window.__oscillators=0;const make=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){window.__oscillators++;return make.call(this);};});
  await countOscillators();report.voice={};
  const finishLine=async()=>{const line=page.getByTestId('conversation-line');await line.waitFor();if(await line.getAttribute('data-writing')==='true')await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('[data-testid=conversation-line]')?.dataset.writing==='false');};
@@ -65,7 +66,8 @@ await review('village-dialogue',async({browser,base,out,report,shot})=>{
  {const l=page.getByTestId('conversation-line');await l.waitFor();const text=await l.locator('.conversation-readable').textContent(),from=beforeReglisse;
   await page.waitForFunction(()=>document.querySelector('[data-testid=conversation-line]')?.dataset.writing==='false');const done=await babble();
   report.voice.reglisse={...done,syllablesInLine:syllables(text).length,babbled:done.count-from};
-  assert(done.who==='reglisse'&&done.count-from===syllables(text).length,`Réglisse babbled every syllable of the line (${done.count-from} of ${syllables(text).length})`);
+  assert(done.who==='reglisse'&&done.count-from===syllables(text).length,`every syllable of Réglisse's line was asked of the synthesiser (${done.count-from} of ${syllables(text).length})`);
+  assert(done.sounded>=done.count-3&&done.sounded<=done.count,`and nearly all really sounded (${done.sounded} of ${done.count} since the page opened)`);
   assert(done.pitch>0&&done.pitch<report.voice.guimauve.pitch*.75,`the grump speaks lower than the sweet one (${done.pitch} Hz, ${report.voice.guimauve.pitch} Hz)`);}
  await finishLine();await page.getByRole('button',{name:/Accepter : 3 berlingot/i}).click();await finishLine();await shot(page,'03-demande');await page.keyboard.press('Escape');
  for(const p of dailyPickups(day,doc).filter(p=>p.item==='berlingot').slice(0,3)){await moveVillagePlayer(page,p.x,p.z);await page.getByTestId('village-target').filter({hasText:'Ramasser'}).waitFor();await page.keyboard.press('e');}

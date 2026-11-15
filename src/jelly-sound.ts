@@ -79,19 +79,21 @@ export class JellyVoice {
   private live = 0;
   private lastStart = -1;
 
-  play(cue: JellyCue | null): void {
-    if (!cue) return;
+  /** True when the sound really started: a cue may be refused (no gesture yet, too many voices, one just begun). */
+  play(cue: JellyCue | null): boolean {
+    if (!cue) return false;
     const activation = (globalThis.navigator as Navigator | undefined)?.userActivation;
-    if (activation && !activation.hasBeenActive) return;
+    if (activation && !activation.hasBeenActive) return false;
     const Ctx = globalThis.AudioContext
       ?? (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (typeof Ctx !== "function") return;
+    if (typeof Ctx !== "function") return false;
     if (!this.context) this.context = new Ctx();
     const context = this.context;
-    if (context.state === "suspended") { void context.resume().catch(() => {}); return; }
-    if (this.live >= MAX_VOICES || context.currentTime - this.lastStart < MIN_GAP) return;
+    if (context.state === "suspended") { void context.resume().catch(() => {}); return false; }
+    if (this.live >= MAX_VOICES || context.currentTime - this.lastStart < MIN_GAP) return false;
     this.lastStart = context.currentTime;
     this.glide(context, cue);
+    return true;
   }
 
   dispose(): void {
@@ -253,7 +255,7 @@ export function syllables(text: string): Syllable[] {
   return found;
 }
 
-/** The loudest a babbled syllable gets, at the loudest ambience. */
+/** The loudest a babbled syllable ever gets: at the loudest ambience, an exclamation included. */
 const BABBLE_GAIN = .06;
 /**
  * The sound of one syllable in one voice. `volume` is the village's ambience setting (0 to .25): at zero the
@@ -266,7 +268,7 @@ export function babbleCue(timbre: Timbre, syllable: Syllable, nth: number, volum
   const from = timbre.pitch * semitones(lift), glide = syllable.stress === 1 && syllable.lift > 0 ? Math.max(timbre.glide, 1.18) : syllable.stress === 1 ? Math.min(timbre.glide, .86) : timbre.glide;
   return {
     from, to: from * glide, seconds: timbre.seconds * (syllable.stress ? 1.35 : 1),
-    gain: clamp(volume * .7, 0, BABBLE_GAIN) * (syllable.stress === 2 ? 1.3 : 1),
+    gain: clamp(volume * .7 * (syllable.stress === 2 ? 1.3 : 1), 0, BABBLE_GAIN),
     wobble: timbre.wobble, wobbleDepth: timbre.wobbleDepth,
   };
 }
@@ -274,7 +276,8 @@ export function babbleCue(timbre: Timbre, syllable: Syllable, nth: number, volum
 /**
  * A line being babbled. The bubble that writes the line calls the result each time more of it shows, with the
  * graphemes newly written (`from` included, `to` not); every syllable whose vowel is among them sounds once,
- * in order. Returns how many cues it played. `volume` is read at each call: muting mid-sentence silences the rest.
+ * in order. Returns how many sounds it asked for: `play` may still refuse one (sound switched off, another sound
+ * begun less than 35 ms before). `volume` is read at each call: muting mid-sentence silences the rest.
  */
 export function babbler(timbre: Timbre, text: string, volume: () => number, play: (cue: JellyCue) => void): (from: number, to: number) => number {
   const cut = syllables(text);

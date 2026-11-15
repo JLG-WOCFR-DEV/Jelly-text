@@ -229,7 +229,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     app:()=>app,ui:()=>ui,document:()=>liveDocument,live:liveCompanion,paused:()=>paused,hidden:()=>hidden,time:()=>simTime,reduced:()=>reducedQuery.matches,
     eco:()=>resolvedQuality(liveDocument.quality,quality.getSettings())==="eco",ring,
     // Sounds asked for by the village (its ambience phrase, the residents' babble): silent when sound is off or the page hidden, like the gel's own.
-    play:cue=>{if(!hidden&&soundEnabled())voice.play(cue);},
+    play:cue=>!hidden&&soundEnabled()&&voice.play(cue),
     welcome:cues.welcome,ensureExplore});
   const exploreKeys=explorer.keys,gamepad=new GamepadInput();
   input.explore=exploreKeys;
