@@ -1,0 +1,148 @@
+{
+ "date": "2026-11-12",
+ "branch": "opus/020-b1",
+ "gpuAtStart": 56,
+ "elapsedSeconds": 117.958,
+ "probeMs": 0.1,
+ "foot": 0.0363,
+ "sweep": {
+  "places": 10292,
+  "town": 1308,
+  "island": 8984,
+  "standing": 0.036,
+  "before": {
+   "inView": 0.8671,
+   "town": 0.6927,
+   "island": 0.8925,
+   "hidden": 1368,
+   "fullyHidden": 664
+  },
+  "worn": {
+   "none": 0.3579,
+   "noneInTown": 0.0619,
+   "mean": 1.42,
+   "most": 16,
+   "wornWhereOpen": 4071,
+   "byMesh": {
+    "island-canopies-5": 3833,
+    "island-trunks": 1429,
+    "Town_-_Icing": 1122,
+    "island-canopies-3": 1041,
+    "Town_-_Cotton_candy": 831,
+    "Town_-_Cream_fondant": 793,
+    "island-land": 765,
+    "Post": 609,
+    "Town_-_Pink_fondant": 583,
+    "Post_1": 524,
+    "Town_-_Caramel": 484,
+    "Town_-_Chocolate": 394,
+    "Town_-_Shop_window": 376,
+    "Town_-_Licorice": 320,
+    "island-gumdrops-red": 211,
+    "DA_white_icing": 197,
+    "DA_barley_red": 174,
+    "Town_-_Gumdrop_red": 166,
+    "island-gumdrops-pink": 155,
+    "Town_-_Gumdrop_pink": 131,
+    "DA_pink_spiral": 91,
+    "Town_-_Rose_syrup_bed": 78,
+    "Town_-_Pastry": 75,
+    "DA_light_lollipop_pink": 66,
+    "Town_-_Barley_sugar_white": 41,
+    "DA_light_lollipop_mint": 41,
+    "DA_light_sweet_mint": 39,
+    "DA_licorice_cable": 34,
+    "DA_light_sweet_pink": 26,
+    "DA_gummy_bear": 9,
+    "DA_fountain_syrup": 8,
+    "DA_bear_face_honey": 2
+   }
+  },
+  "after": {
+   "inView": 1,
+   "town": 1,
+   "island": 1,
+   "hidden": 0,
+   "worst": [],
+   "why": {}
+  }
+ },
+ "seenDistribution": {
+  "0.78": 2,
+  "0.89": 12,
+  "1": 10278
+ },
+ "tours": {
+  "ville": {
+   "stops": 6,
+   "reached": 6,
+   "samples": 310,
+   "pitch": [
+    45,
+    45
+   ],
+   "ahead": [
+    8,
+    8
+   ],
+   "worn": {
+    "most": 11,
+    "none": 0.029
+   },
+   "before": 0.6323,
+   "after": 1
+  },
+  "ile": {
+   "stops": 4,
+   "reached": 4,
+   "samples": 135,
+   "pitch": [
+    45,
+    45
+   ],
+   "ahead": [
+    8,
+    8
+   ],
+   "worn": {
+    "most": 3,
+    "none": 0.163
+   },
+   "before": 0.637,
+   "after": 1
+  }
+ },
+ "phone": {
+  "pitch": 45,
+  "distance": 1.142,
+  "ahead": 12.07,
+  "across": 4.5
+ },
+ "onTheBeach": {
+  "sight": "1.00,1.00,0.1,6036,36,0",
+  "wearing": ""
+ },
+ "costAB": {
+  "method": "même page, coupe désactivée puis activée 4 fois, 6 s par phase, vsync coupé, GPU de la machine entre 83 et 100 %",
+  "derriereLaMaison": {
+   "meshesWearing": 10,
+   "withoutMs": 20.53,
+   "withMs": 22.11
+  },
+  "sousUnArbreDeLaVille": {
+   "meshesWearing": 2,
+   "withoutMs": 16.31,
+   "withMs": 15.55
+  },
+  "depart": {
+   "meshesWearing": 3,
+   "withoutMs": 15.74,
+   "withMs": 16.59
+  }
+ },
+ "villeRecette": {
+  "beforeB1": "2/2",
+  "maskOnEveryMaterial": "1/3 (budgets de cadence)",
+  "twinsOnTheLineOfSight": "3/3"
+ }
+}

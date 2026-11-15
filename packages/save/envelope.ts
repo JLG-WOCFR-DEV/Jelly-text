@@ -6,7 +6,7 @@ export const SAVE_VERSION = 2;
 /** The first save format, one localStorage key. Migrated once, then left untouched as a way back. */
 export const LEGACY_VILLAGE_KEY = "jelly-village-v1";
 /** Module versions this build reads and writes. A newer one is protected: never overwritten, never half-read. */
-export const MODULE_VERSIONS = {village: 1, herbarium: 1, frost: 1, world: 1, museum: 1, orchard: 1, garden: 1, tools: 1} as const;
+export const MODULE_VERSIONS = {village: 1, herbarium: 1, frost: 1, world: 1, museum: 1, orchard: 1, garden: 1, tools: 2} as const;
 type ModuleId = keyof typeof MODULE_VERSIONS;
 
 export type SaveModule = {version: number; data: unknown};

@@ -5,6 +5,8 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TOWN, TOWN_SCALE } from "../physics/town-layout.ts";
 import { loadSalon, type SalonDecor } from "./salon.ts";
 import { probeField, type ProbeData } from "./irradiance-probes.ts";
+import { sightLine } from "./sight-line.ts";
+import { worldBend } from "./world-bend.ts";
 import { daylight, type Daylight } from "./daylight.ts";
 import { TownNight, TOWN_NIGHT_PALETTE, townLampTint } from "./town-night.ts";
 import { TOWN_ART } from "../physics/town-art.ts";
@@ -104,6 +106,8 @@ export class TownLand {
     this.droplets.name = "town-fountain-droplets"; this.droplets.frustumCulled = false;
     this.group.add(this.droplets); this.owned.push(this.droplets);
     this.placeDroplets(0);
+    // The town's own sheets (ground, river) and the island's (land, rivers, sea), now that they stand in their place.
+    worldBend.tessellate(this.group);
   }
 
   private addOwned(geometry: THREE.BufferGeometry, material: THREE.Material, at: readonly number[], name: string, order: number, receive = false): THREE.Mesh {
@@ -157,12 +161,17 @@ export class TownLand {
             if (m.name === "Shop window") { m.emissive.set(this.frost?"#ffd3a1":TOWN_NIGHT_PALETTE.window); this.windows.push(m); }
           }
         });
+        // Whatever of the model stands between the game camera and the player opens up (sight-line.ts).
+        sightLine.veil(decor.group); if (art) sightLine.veil(art.group);
         // The island's trees and gumdrops wear the town's own materials, found here once it has loaded.
         const named = new Map<string, THREE.MeshStandardMaterial>();
         decor.group.traverse(node => { if (node instanceof THREE.Mesh) for (const m of [node.material].flat()) if (m instanceof THREE.MeshStandardMaterial && !named.has(m.name)) named.set(m.name, m); });
         const islandCanopy = this.island.dress(townIsland(), name => named.get(name) ?? null);
         if (islandCanopy) { islandCanopy.color.set(SEASON_PALETTE[this.season].canopy); this.canopies.push(islandCanopy); }
-        decor.setActive(true); this.decor = decor; this.group.add(decor.group); this.setDaylight(this.day); this.onLoaded();
+        decor.setActive(true); this.decor = decor; this.group.add(decor.group);
+        // In place at last: the model's wide faces (its base, its paths) are cut into strips, to follow the bend of the game's world.
+        worldBend.tessellate(decor.group); if (art) worldBend.tessellate(art.group);
+        this.setDaylight(this.day); this.onLoaded();
       }).catch(() => { this.loading = null; });
     }
   }
@@ -229,7 +238,7 @@ export class TownLand {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    probeField.setActive(false);
+    probeField.setActive(false); sightLine.unveil(this.group);
     this.atmosphere.dispose(); this.island.dispose();
     this.decor?.dispose(); this.details?.dispose(); this.lightmap?.dispose(); this.nightLightmap?.dispose();
     this.detailLights.length = 0;

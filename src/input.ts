@@ -113,6 +113,12 @@ export class PlayInput {
   /** A press and release on a jelly body without travel, whether or not a grab was admitted. */
   onTap: ((id: number) => void) | null = null;
   pickDecoration: ((raycaster: THREE.Raycaster) => string | null) | null = null;
+  /**
+   * The game bends what the camera shows (graphics/world-bend.ts): casts a pointer ray against the true world
+   * for what it shows on screen. Unset, rays are cast as they are.
+   */
+  bend: (<T extends { z: number }>(ray: THREE.Ray, pick: (ray: THREE.Ray) => T | null) => T | null) | null = null;
+  private seen<T extends { z: number }>(pick: (ray: THREE.Ray) => T | null): T | null { return this.bend ? this.bend(this.raycaster.ray, pick) : pick(this.raycaster.ray); }
   onDecorationTap: ((id: string) => void) | null = null;
   onBounce: (() => void) | null = null;
   explore: ExploreInput | null = null;
@@ -290,10 +296,10 @@ export class PlayInput {
     if (event.defaultPrevented || event.button !== 0 || event.isPrimary === false || this.pending) return;
     this.setNdc(event);
     this.raycaster.setFromCamera(this.ndc, this.camera);
+    const hit = this.seen(({ origin: o, direction: d }) => raycastField(o.x,o.y,o.z,d.x,d.y,d.z,this.bodies(),this.tethers(),this.camera.far));
+    const solid = !hit ? this.seen(({ origin: o, direction: d }) => raycastSolid(o.x,o.y,o.z,d.x,d.y,d.z,this.solids(),this.camera.far)) : null;
     this.origin.copy(this.raycaster.ray.origin);
     this.dir.copy(this.raycaster.ray.direction);
-    const hit = raycastField(this.origin.x,this.origin.y,this.origin.z,this.dir.x,this.dir.y,this.dir.z,this.bodies(),this.tethers(),this.camera.far);
-    const solid = !hit ? raycastSolid(this.origin.x,this.origin.y,this.origin.z,this.dir.x,this.dir.y,this.dir.z,this.solids(),this.camera.far) : null;
     const picked = hit ? { ...hit } : solid ? { x: solid.x, y: solid.y, z: solid.z, nearest: -1, solidId: solid.id } : null;
     const decoration = !picked ? this.pickDecoration?.(this.raycaster) : null;
     this.canvas.dataset.hit = decoration ?? (picked ? picked.solidId ?? String(picked.nearest) : 'miss');
@@ -328,9 +334,8 @@ export class PlayInput {
     if (this.pending || this.grab) return;
     this.setNdc(event);
     this.raycaster.setFromCamera(this.ndc, this.camera);
-    const { origin, direction } = this.raycaster.ray;
-    const hit = raycastField(origin.x,origin.y,origin.z,direction.x,direction.y,direction.z,this.bodies(),this.tethers(),this.camera.far);
-    const solid = !hit ? raycastSolid(origin.x,origin.y,origin.z,direction.x,direction.y,direction.z,this.solids(),this.camera.far) : null;
+    const hit = this.seen(({ origin: o, direction: d }) => raycastField(o.x,o.y,o.z,d.x,d.y,d.z,this.bodies(),this.tethers(),this.camera.far));
+    const solid = !hit ? this.seen(({ origin: o, direction: d }) => raycastSolid(o.x,o.y,o.z,d.x,d.y,d.z,this.solids(),this.camera.far)) : null;
     this.onContextPick({ bodyId: hit && hit.nearest >= 0 ? hit.nearest : null, solidId: solid?.id ?? null }, event.clientX, event.clientY);
   };
 
@@ -425,6 +430,8 @@ export class PlayInput {
     if (!this.grab || !pending.hit) return;
     this.setNdc(event);
     this.raycaster.setFromCamera(this.ndc,this.camera);
+    // The grabbed body is drawn lower than it is: the ray is lifted by the drop at its depth.
+    {const z=this.grab.targetZ;this.seen(()=>({z}));}
     if (!this.raycaster.ray.intersectPlane(this.plane,this.hit)) return;
     const now=event.timeStamp;
     this.grab.targetX=this.hit.x;this.grab.targetY=Math.max(.01,this.hit.y);this.grab.targetZ=this.hit.z;

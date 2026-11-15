@@ -1,5 +1,6 @@
 import * as THREE from "three/webgpu";
 import {float,smoothstep,uv} from "three/tsl";
+import {HeldTool} from "./held-tool.ts";
 /** A fish shadow as the village draws it: where it swims, its heading and its length; `hooked` closes in on the bobber. */
 export type ShadowMark={x:number;y:number;z:number;heading:number;length:number;hooked:boolean};
 const SHADOWS=64;
@@ -18,9 +19,11 @@ export class VillageActivities {
  private treasure=new THREE.Mesh(new THREE.OctahedronGeometry(.009),new THREE.MeshBasicNodeMaterial({color:"#f2cb73"}));
  /** Each crack is three dark slivers fanned out on the grass. */
  private cracks=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicNodeMaterial({color:"#5a3a2a",transparent:true,opacity:.85,depthWrite:false}),DIGS*3);
+ /** The tool in the player's hand (plan 020, C3). */
+ readonly held=new HeldTool();
  private mark=new THREE.Object3D();
  // Shadows draw after the syrup (order 2), which would otherwise hide what swims under it.
- constructor(){this.shadows.frustumCulled=false;this.shadows.renderOrder=3;this.cracks.frustumCulled=false;this.cracks.count=0;this.group.add(this.bobber,this.shadows,this.treasure,this.cracks);}
+ constructor(){this.shadows.frustumCulled=false;this.shadows.renderOrder=3;this.cracks.frustumCulled=false;this.cracks.count=0;this.group.add(this.bobber,this.shadows,this.treasure,this.cracks,this.held.group);}
  update(fish:{x:number;y:number;z:number;bite:boolean;age:number;wait:number;fx:number;fz:number}|null,shadows:readonly ShadowMark[],treasure:{x:number;y:number;z:number}|null,time:number,reduced:boolean){
   this.bobber.visible=!!fish;this.treasure.visible=!!treasure;
   let bx=0,bz=0;

@@ -31,6 +31,16 @@ export async function waitForVillageSave(page,test,timeout=30000){
  for(;;){const save=await readVillageSave(page);if(save&&test(save))return save;if(Date.now()>until)throw new Error('sauvegarde attendue non écrite');await page.waitForTimeout(100);}
 }
 /** Puts the mascot at (x, z), dropped from `y` (22 cm, just above the town; a plateau needs more). */
+/**
+ * Plan 020, C3: the action key does what the tool in hand does. Waits for the prompt `text`; where the place
+ * first offers to take a tool ("Prendre · …"), takes it. Returns the prompt, ready for the key.
+ */
+export async function inHand(page,text){
+ const target=page.getByTestId('village-target'),wanted=target.filter({hasText:text}),take=target.filter({hasText:'Prendre ·'});
+ await wanted.or(take).first().waitFor();
+ if(!(await wanted.count())){await page.keyboard.press('e');await wanted.waitFor();}
+ return wanted;
+}
 export async function moveVillagePlayer(page,x,z,y=.22){
  if(await page.getByTestId('village-panel').isVisible())await page.keyboard.press('Escape');
  if((await page.locator('canvas[data-engine]').getAttribute('data-tool'))==='explore')await page.keyboard.press('Escape');
@@ -39,4 +49,10 @@ export async function moveVillagePlayer(page,x,z,y=.22){
  await page.getByTestId('position-x').fill((x*100).toFixed(1));await page.getByTestId('position-y').fill((y*100).toFixed(1));await page.getByTestId('position-z').fill((z*100).toFixed(1));await page.getByTestId('apply-position').click();
  await page.waitForFunction(p=>{const [x,,z]=document.querySelector('canvas[data-engine]').dataset.mascot.split(',').map(Number);return Math.hypot(x-p.x,z-p.z)<.01;},{x,z});
  await page.keyboard.press('Escape');await page.getByTestId('tool-explore').click();await page.waitForTimeout(250);
+}
+
+/** Selects an object in the real C2 grid before accessing its actions. */
+export async function selectPocketItem(page,item,{touch=false}={}){
+ const slot=page.locator(`.pocket-slot[data-item="${item}"]`).first();
+ if(touch)await slot.tap();else await slot.click();
 }
