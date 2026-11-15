@@ -223,6 +223,21 @@ Dans une vague, les lots des deux colonnes n'ont pas de fichier commun, sauf `vi
 - **Non mesuré** : le coût d'un rattrapage de simulation sur téléphone.
 - **Marches depuis A6** : le rouge de `town-challenges` est reproduit sur le plateau central de la fontaine, avec focus et animation actifs. Cible déplacée au milieu de l’eau sur `codex/020-controle-a6`, mêmes assertions ; trois recettes complètes vertes et cas tour/fontaine à 200 ms vert. Correction **non relue et non fusionnée**. L’échec intermittent de `island` reste non reproduit ; ses segments et traces sont désormais conservés. Le pilote commun à 80 ms est inchangé ; aucune conclusion générale sur toutes les marches sous charge. L’invite « Ramasser » d’A2 reste ouverte.
 
+**Intégration du 15 novembre 2026 : la vague 2.** À la demande du propriétaire, `opus/020-relecture-codex-vague2` (qui contient B1, B2, la règle de C3 et C5 d'Opus, C1, C2, C4 et la roue de Codex, les relectures croisées et leurs suites), `codex/020-relecture-c5` et `codex/020-controle-a6` sont fusionnés dans `claude/019-collecte` (`6093a79`, `64421b8`, `14ca7b9`). Rien n'est poussé. Deux conflits, tous deux dans ce plan, résolus en gardant les deux côtés.
+
+Vérifié sur la fusion : `npm run check` vert (123 tests, build, `verify-dist`). Passage complet : **38 recettes sur 40**, machine saturée (GPU à 97 % au départ et 96 % à la fin, charge moyenne 62, 43 minutes). Les deux échecs :
+
+- `ville` : un budget de cadence de 20 ms, images à 50 ms sous cette charge. Seule : un échec puis un succès, GPU à 93 puis 97 %. Cette recette de l'éditeur garde ses budgets dans une recette fonctionnelle, ce qu'A1 a retiré aux recettes du village.
+- `village-tabs` : bloquée au chargement, trois fois sur trois, GPU entre 96 et 99 %. C'est le blocage établi le 14 novembre comme étranger au code (il se produit sur le code d'avant B1). **Cette recette n'a pas été vue verte sur la fusion.** Codex l'a vue verte le 14 novembre sur `opus/020-c3`, GPU entre 44 et 81 %.
+
+Reste ouvert après la vague 2 :
+
+- **À écouter par le propriétaire** : les dix voix de C5, leur niveau.
+- **À trancher par le propriétaire** : la force de la courbure (B2) ; le recul à la molette au-delà de huit tuiles et le cadrage sur téléphone (B1).
+- **Non mesuré** : la cadence en jeu, coupe et courbure actives (la mesure du 14 novembre porte sur l'éditeur) ; lecteur d'écran et manette réels.
+- **Six remarques P3** d'Opus sur C1, C2, C4 et la roue, dont cinq à la main de Codex.
+- **Blocage de chargement** (`village-tabs`, A2) : reproduit sous forte charge, cause non trouvée.
+
 **Vague 2 ouverte le 11 novembre 2026**, sur feu vert du propriétaire. Toutes les branches partent de `claude/019-collecte` (`db573c7`).
 - **Opus** : B1 (caméra de jeu) sur `opus/020-b1`, **livré le 12 novembre, relu favorablement par Codex** ; B2 (courbure du monde) sur `opus/020-b2`, **livré le 14 novembre, relu favorablement par Codex** ; la règle de C3 sur `opus/020-c3`, **livrée le 14 novembre, relue favorablement par Codex** ; C5 (voix babillée) sur `opus/020-c5`, **livré le 15 novembre, relu techniquement par Codex ; écoute qualitative restant à faire**. Les lots d'Opus de la vague 2 sont tous livrés. Opus a relu C1, C2, C4 et la roue de Codex le 15 novembre : quatre avis favorables, six remarques P3, sur `opus/020-relecture-codex-vague2`.
 - **Codex, reprise du 14 novembre** : C1 livré sur `codex/020-c1` (`e6ca6d4`, état `1194312`), non fusionné ; B1, B2 et la règle C3 relus sur `codex/020-relectures-vague2`. C2 livré (`0e7e015`), C4 livré (`58e5a13`) et roue C3 livrée (`b6a167b`), chacun sur une branche depuis `opus/020-c3`, avec les dépendances Codex explicites. Le fichier partagé revient à Codex pour ces trois interfaces ; aucun push ni merge.
