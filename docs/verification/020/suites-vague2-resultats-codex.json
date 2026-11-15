@@ -1,0 +1,913 @@
+{
+  "branch": "codex/020-suites-vague2",
+  "baseBeforeLot": "b45406054b214bae1c5919bbd104f11890ae39b3",
+  "server": "http://127.0.0.1:5274/",
+  "cpu": {
+    "log": "artifacts/020/suites-vague2/cpu.log",
+    "tests": 124,
+    "types": "root + packages",
+    "build": true,
+    "verifyDist": true
+  },
+  "targets": [
+    {
+      "path": "artifacts/020/suites-vague2/pockets",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-15T12:31:56.616Z",
+        "load": [
+          38.21923828125,
+          44.78125,
+          39.783203125
+        ],
+        "limit": 30,
+        "percent": 96,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 96
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 96
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 96
+          }
+        ]
+      },
+      "elapsedSeconds": 42.842,
+      "errors": [],
+      "renderErrors": [],
+      "phone": {
+        "boxes": [
+          {
+            "x": 31,
+            "y": 228.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Canne à guimauves, quantité 1, 1 utilisation restante sur 30, case 1 sur 20"
+          },
+          {
+            "x": 83.796875,
+            "y": 228.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Filet à lucioles, quantité 1, 30 utilisations restantes sur 30, case 2 sur 20"
+          },
+          {
+            "x": 136.59375,
+            "y": 228.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Petite pelle, quantité 1, 100 utilisations restantes sur 100, case 3 sur 20"
+          },
+          {
+            "x": 189.390625,
+            "y": 228.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Arrosoir en sucre d’orge, quantité 1, 100 utilisations restantes sur 100, case 4 sur 20"
+          },
+          {
+            "x": 242.1875,
+            "y": 228.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Berlingot, quantité 2, case 5 sur 20"
+          },
+          {
+            "x": 31,
+            "y": 296.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Lampadaire sucette, quantité 1, case 6 sur 20"
+          },
+          {
+            "x": 83.796875,
+            "y": 296.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Cristal de sucre, quantité 3, case 7 sur 20"
+          },
+          {
+            "x": 136.59375,
+            "y": 296.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 8 sur 20"
+          },
+          {
+            "x": 189.390625,
+            "y": 296.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 9 sur 20"
+          },
+          {
+            "x": 242.1875,
+            "y": 296.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 10 sur 20"
+          },
+          {
+            "x": 31,
+            "y": 364.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 11 sur 20"
+          },
+          {
+            "x": 83.796875,
+            "y": 364.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 12 sur 20"
+          },
+          {
+            "x": 136.59375,
+            "y": 364.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 13 sur 20"
+          },
+          {
+            "x": 189.390625,
+            "y": 364.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 14 sur 20"
+          },
+          {
+            "x": 242.1875,
+            "y": 364.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 15 sur 20"
+          },
+          {
+            "x": 31,
+            "y": 432.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 16 sur 20"
+          },
+          {
+            "x": 83.796875,
+            "y": 432.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 17 sur 20"
+          },
+          {
+            "x": 136.59375,
+            "y": 432.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 18 sur 20"
+          },
+          {
+            "x": 189.390625,
+            "y": 432.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 19 sur 20"
+          },
+          {
+            "x": 242.1875,
+            "y": 432.03125,
+            "width": 46.796875,
+            "height": 62,
+            "label": "Case vide, case 20 sur 20"
+          }
+        ]
+      },
+      "recipient": "guimauve"
+    },
+    {
+      "path": "artifacts/020/suites-vague2/wheel",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-15T12:32:42.361Z",
+        "load": [
+          44.5712890625,
+          45.47705078125,
+          40.2919921875
+        ],
+        "limit": 30,
+        "percent": 88,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 88
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 88
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 88
+          }
+        ]
+      },
+      "elapsedSeconds": 27.243,
+      "errors": [],
+      "renderErrors": [],
+      "phone": [
+        {
+          "left": 119,
+          "right": 201,
+          "top": 448.4375,
+          "bottom": 551.328125,
+          "width": 82,
+          "height": 102.890625,
+          "label": "Mains vides"
+        },
+        {
+          "left": 119,
+          "right": 201,
+          "top": 337.546875,
+          "bottom": 440.4375,
+          "width": 82,
+          "height": 102.890625,
+          "label": "Canne à guimauves, 1 utilisation restante sur 30"
+        },
+        {
+          "left": 209,
+          "right": 291,
+          "top": 448.4375,
+          "bottom": 551.328125,
+          "width": 82,
+          "height": 102.890625,
+          "label": "Filet à lucioles, 30 utilisations restantes sur 30, en main"
+        },
+        {
+          "left": 119,
+          "right": 201,
+          "top": 559.328125,
+          "bottom": 662.21875,
+          "width": 82,
+          "height": 102.890625,
+          "label": "Petite pelle, 100 utilisations restantes sur 100"
+        }
+      ]
+    },
+    {
+      "path": "artifacts/020/suites-vague2/dialogue",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-15T12:33:13.740Z",
+        "load": [
+          43.99560546875,
+          45.31787109375,
+          40.41650390625
+        ],
+        "limit": 30,
+        "percent": 92,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 92
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 92
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 92
+          }
+        ]
+      },
+      "elapsedSeconds": 54.386,
+      "errors": [],
+      "renderErrors": [],
+      "phone": {
+        "left": 12,
+        "right": 308,
+        "top": 38.828125,
+        "bottom": 270.609375,
+        "width": 296,
+        "height": 231.78125,
+        "tail": 147.67839349680918,
+        "overflow": false
+      },
+      "typing": {
+        "partial": "Fê",
+        "full": "Fête des lucioles ce soir. La place est plus douce quand tu es là. Ça me donne une idée.",
+        "accessibility": "- dialog \"Guimauve · ♡♡♡♡♡\":\n  - heading \"Guimauve · ♡♡♡♡♡\" [level=2]\n  - button \"Fermer\"\n  - paragraph: Fête des lucioles ce soir. La place est plus douce quand tu es là. Ça me donne une idée.\n  - button \"Discuter\" [disabled]\n  - button \"Offrir…\" [disabled]\n  - 'button \"Accepter : 3 cristal de sucre\" [disabled]'\n  - button \"Au revoir\" [disabled]\n  - button \"Afficher le texte · E / A\""
+      }
+    },
+    {
+      "path": "artifacts/020/suites-vague2/voice-controle",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-15T12:34:13.733Z",
+        "load": [
+          65.72607421875,
+          51.4873046875,
+          43.064453125
+        ],
+        "limit": 30,
+        "percent": 93,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 93
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 93
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 93
+          }
+        ]
+      },
+      "elapsedSeconds": 27.317,
+      "errors": [],
+      "renderErrors": []
+    }
+  ],
+  "village": {
+    "started": "2026-11-15T12:39:12.404Z",
+    "finished": "2026-11-15T13:11:19.612Z",
+    "results": [
+      {
+        "subject": "village",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 40.132,
+        "runnerGpu": 91,
+        "recipeGpu": 98,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "game",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 32.853,
+        "runnerGpu": 84,
+        "recipeGpu": 88,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "island",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 75.119,
+        "runnerGpu": 97,
+        "recipeGpu": 99,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "game-camera",
+        "code": 1,
+        "attempts": 1,
+        "seconds": 179.763,
+        "runnerGpu": 94,
+        "recipeGpu": 92,
+        "errors": [],
+        "renderErrors": [],
+        "failure": "Error: on the open beach the player is in full view and no mesh wears the cut ({\"sight\":\"1.00,0.00,0.0,7008,36,1\",\"wearing\":\"island-land\"})"
+      },
+      {
+        "subject": "world-bend",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 63.678,
+        "runnerGpu": 50,
+        "recipeGpu": 45,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "gamepad",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 35.382,
+        "runnerGpu": 70,
+        "recipeGpu": 86,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "seasons",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 61.443,
+        "runnerGpu": 82,
+        "recipeGpu": 86,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-items",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 36.304,
+        "runnerGpu": 81,
+        "recipeGpu": 50,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-icons",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 25.393,
+        "runnerGpu": 0,
+        "recipeGpu": 0,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-pockets",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 36.672,
+        "runnerGpu": 83,
+        "recipeGpu": 68,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-herbarium-loading",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 17.102,
+        "runnerGpu": 91,
+        "recipeGpu": 100,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-herbarium",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 101.763,
+        "runnerGpu": 100,
+        "recipeGpu": 100,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-frost",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 107.566,
+        "runnerGpu": 99,
+        "recipeGpu": 99,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-residents",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 401.288,
+        "runnerGpu": 99,
+        "recipeGpu": 100,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-dialogue",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 61.115,
+        "runnerGpu": 98,
+        "recipeGpu": 90,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-economy",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 27.287,
+        "runnerGpu": 99,
+        "recipeGpu": 81,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-furnishing",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 36.842,
+        "runnerGpu": 94,
+        "recipeGpu": 81,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-tabs",
+        "code": 1,
+        "attempts": 1,
+        "seconds": 110.904,
+        "runnerGpu": 97,
+        "recipeGpu": 83,
+        "errors": [],
+        "renderErrors": [],
+        "failure": "TimeoutError: page.waitForSelector: Timeout 90000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#status[hidden]')\u001b[22m\n"
+      },
+      {
+        "subject": "village-import",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 33.151,
+        "runnerGpu": 82,
+        "recipeGpu": 86,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-activities",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 43.686,
+        "runnerGpu": 77,
+        "recipeGpu": 82,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-museum",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 34.281,
+        "runnerGpu": 94,
+        "recipeGpu": 84,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-orchard",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 40.648,
+        "runnerGpu": 99,
+        "recipeGpu": 82,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-garden",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 31.329,
+        "runnerGpu": 96,
+        "recipeGpu": 95,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-tools",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 40.738,
+        "runnerGpu": 93,
+        "recipeGpu": 99,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-tool-wheel",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 24.741,
+        "runnerGpu": 90,
+        "recipeGpu": 99,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-hand",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 27.46,
+        "runnerGpu": 91,
+        "recipeGpu": 83,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-events",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 27.783,
+        "runnerGpu": 79,
+        "recipeGpu": 80,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-ergonomie",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 103.877,
+        "runnerGpu": 96,
+        "recipeGpu": 97,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-keyboard",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 38.782,
+        "runnerGpu": 97,
+        "recipeGpu": 99,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      },
+      {
+        "subject": "village-demo",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 29.54,
+        "runnerGpu": 98,
+        "recipeGpu": 99,
+        "errors": [],
+        "renderErrors": [],
+        "failure": null
+      }
+    ]
+  },
+  "limits": [
+    "Cadence de cette interface en jeu non mesurée.",
+    "Périphériques physiques et lecteur d’écran système non testés.",
+    "Inherited dialogue/banner overlap remains open by scope choice.",
+    "Additional tools are synthetic positioning/navigation fixtures; the real catalogue remains unchanged.",
+    "No listening qualification of C5.",
+    "Initial village set: 28/30, camera beach assertion and tabs loading failed; both still fail alone, without assertion changes."
+  ],
+  "base": {
+    "opus": "5229317",
+    "opusReview": "e65bbad",
+    "codexC5Review": [
+      "c822e4a",
+      "b454060"
+    ]
+  },
+  "p3": {
+    "1": "Already fixed by Opus: verify-item-icons",
+    "2": "Fixed: opaque panels",
+    "3": "Fixed: CPU menu input coverage",
+    "4": "Left documented: dialogue/banner overlap",
+    "5": "Fixed: positions for catalogue additions",
+    "6": "Fixed: O keyboard help"
+  },
+  "menuBefore": {
+    "gpu": 98,
+    "panelPaint": "rgba(250, 247, 240, 0.96)",
+    "keyboardHelp": "ZQSD ou flèches · Maj courir · Espace sauter · E agir · I poches",
+    "futureTool": {
+      "error": "TypeError: Cannot read properties of undefined (reading '0')"
+    },
+    "checks": {
+      "opaque": false,
+      "keyboardHelp": false,
+      "futureTool": false
+    },
+    "failure": "Error: menu P3 checks: {\"opaque\":false,\"keyboardHelp\":false,\"futureTool\":false}"
+  },
+  "menuAfter": {
+    "gpu": 96,
+    "panelPaint": "rgb(250, 247, 240)",
+    "keyboardHelp": "ZQSD ou flèches · Maj courir · Espace sauter · E agir · I poches · O outils",
+    "futureTool": {
+      "next": "rod"
+    },
+    "checks": {
+      "opaque": true,
+      "keyboardHelp": true,
+      "futureTool": true
+    }
+  },
+  "dialogueVoice": {
+    "guimauve": {
+      "who": "guimauve",
+      "count": 4,
+      "pitch": 472,
+      "sounded": 4,
+      "syllablesInLine": 21,
+      "oscillators": 12
+    },
+    "reglisse": {
+      "who": "reglisse",
+      "count": 21,
+      "pitch": 212,
+      "sounded": 20,
+      "syllablesInLine": 17,
+      "babbled": 17
+    },
+    "muted": {
+      "babble": null,
+      "oscillators": 0
+    }
+  },
+  "voiceProbe": {
+    "normal": {
+      "text": "Fête des lucioles ce soir. La place est plus douce quand tu es là. Tu me raconteras ta promenade.",
+      "expected": 25,
+      "requested": 25,
+      "started": 24
+    },
+    "masterOff": {
+      "text": "Fête des lucioles ce soir. Je garde un nuage pour toi.",
+      "expected": 12,
+      "requested": 0,
+      "started": 0,
+      "before": "guimauve:46:363:44",
+      "after": "guimauve:58:327:44"
+    },
+    "resume": {
+      "text": "Fête des lucioles ce soir. Je garde un nuage pour toi. On se retrouve tout à l’heure.",
+      "expected": 19,
+      "requested": 19,
+      "started": 19
+    },
+    "midMute": {
+      "writing": "true",
+      "before": 1,
+      "after": 1,
+      "text": "Fête des lucioles ce soir. Je garde un nuage pour toi. Le village garde encore des surprises.",
+      "expected": 21,
+      "requested": 1,
+      "started": 1
+    },
+    "slow": {
+      "text": "Fête des lucioles ce soir. Je garde un nuage pour toi. Cette journée me plaît.",
+      "expected": 17,
+      "requested": 17,
+      "started": 14,
+      "delayedFrames": 16
+    }
+  },
+  "validation": "partial",
+  "replays": [
+    {
+      "subject": "game-camera",
+      "code": 1,
+      "seconds": 144.462,
+      "out": "artifacts/020/suites-vague2/replay-game-camera",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-15T13:12:44.486Z",
+        "load": [
+          33.92431640625,
+          45.19873046875,
+          57.00244140625
+        ],
+        "limit": 30,
+        "percent": 99,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 99
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 99
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 99
+          }
+        ]
+      },
+      "errors": [],
+      "renderErrors": [],
+      "failure": "Error: on the open beach the player is in full view and no mesh wears the cut ({\"sight\":\"1.00,0.00,0.0,4680,36,1\",\"wearing\":\"island-land\"})",
+      "onTheBeach": {
+        "sight": "1.00,0.00,0.0,4680,36,1",
+        "wearing": "island-land"
+      },
+      "lastIsland": {
+        "name": "02-ile-4",
+        "mascot": "-3.168,0.046,0.402,4.714",
+        "sight": "1.00,0.67,0.1,4668,36,1",
+        "why": "",
+        "wearing": "island-land"
+      },
+      "tours": {
+        "ville": {
+          "stops": 6,
+          "reached": 6,
+          "after": 1,
+          "lost": []
+        },
+        "ile": {
+          "stops": 4,
+          "reached": 4,
+          "after": 1,
+          "lost": []
+        }
+      }
+    },
+    {
+      "subject": "village-tabs",
+      "code": 1,
+      "seconds": 109.836,
+      "out": "artifacts/020/suites-vague2/replay-village-tabs",
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-15T13:15:11.282Z",
+        "load": [
+          52.15771484375,
+          49.5654296875,
+          56.96435546875
+        ],
+        "limit": 30,
+        "percent": 99,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 99
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 99
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 99
+          }
+        ]
+      },
+      "errors": [],
+      "renderErrors": [],
+      "failure": "TimeoutError: page.waitForSelector: Timeout 90000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#status[hidden]')\u001b[22m\n",
+      "loading": {
+        "url": "http://127.0.0.1:5274/",
+        "readyState": "complete",
+        "visibility": "visible",
+        "status": "Compilation du matériau…",
+        "hidden": false,
+        "engine": "three.js r188dev webgpu",
+        "gpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-15T13:16:50.498Z",
+          "load": [
+            67.67578125,
+            54.7607421875,
+            58.11083984375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "screenshot": "loading-timeout.jpg"
+      }
+    }
+  ]
+}

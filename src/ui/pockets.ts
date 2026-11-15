@@ -1,5 +1,6 @@
 // Twenty illustrated pockets, one selection and its actions.
-import {el,createButton} from "./controls.ts";
+import {el,createButton,POCKET_COLUMNS,POCKET_CAPACITY} from "./controls.ts";
+export {pocketNext,panelGamepad,POCKET_COLUMNS,POCKET_CAPACITY} from "./controls.ts";
 import "./pockets.css";
 import {itemPortrait} from "./item-icons.ts";
 import {itemName} from "#sim/items.ts";
@@ -16,35 +17,6 @@ export type PocketPorts={
  offer?:(item:string,resident:string)=>void;
  hold?:(tool:string|null)=>void;
 };
-export const POCKET_COLUMNS=5,POCKET_CAPACITY=20;
-
-/** Arrow navigation keeps its column at the top/bottom edge; Home/End visit the whole bag. */
-export function pocketNext(index:number,key:string):number|null {
- if(key==="Home")return 0;if(key==="End")return POCKET_CAPACITY-1;
- if(key==="ArrowLeft")return index%POCKET_COLUMNS?index-1:index;
- if(key==="ArrowRight")return index%POCKET_COLUMNS<POCKET_COLUMNS-1?index+1:index;
- if(key==="ArrowUp")return index>=POCKET_COLUMNS?index-POCKET_COLUMNS:index;
- if(key==="ArrowDown")return index<POCKET_CAPACITY-POCKET_COLUMNS?index+POCKET_COLUMNS:index;
- return null;
-}
-
-/** Menu navigation only. A/B/X still follow the runtime's normal E/Escape/I input path. */
-export function panelGamepad(){
- let active=false,neutral=false,last="",repeatAt=0;
- return (open:boolean):string|null=>{
-  if(!open){active=false;last="";return null;}
-  if(!active){active=true;neutral=false;last="";}
-  const pads=[...(navigator.getGamepads?.()??[])],pad=pads.find(p=>p?.connected&&p.mapping==="standard")??pads.find(p=>p?.connected);
-  const x=pad?.axes[0]??0,y=pad?.axes[1]??0,pressed=(n:number)=>!!pad?.buttons[n]?.pressed;
-  const key=pressed(12)?"ArrowUp":pressed(13)?"ArrowDown":pressed(14)?"ArrowLeft":pressed(15)?"ArrowRight":Math.max(Math.abs(x),Math.abs(y))<.55?"":Math.abs(x)>Math.abs(y)?x>0?"ArrowRight":"ArrowLeft":y>0?"ArrowDown":"ArrowUp";
-  if(!key){neutral=true;last="";return null;}
-  if(!neutral)return null;const now=performance.now();
-  if(key!==last){last=key;repeatAt=now+350;return key;}
-  if(now>=repeatAt){repeatAt=now+160;return key;}
-  return null;
- };
-}
-
 export function pocketsPage(s:Readonly<VillageState>,selected:number,ports:PocketPorts,choose:(index:number,actions:boolean)=>void){
  const element=el("div","pockets-page"),grid=el("div","pocket-grid");grid.dataset.testid="pocket-grid";grid.setAttribute("role","grid");grid.setAttribute("aria-label","Les vingt cases de tes poches");grid.setAttribute("aria-rowcount","4");grid.setAttribute("aria-colcount",String(POCKET_COLUMNS));
  let selectedButton:HTMLButtonElement|undefined;

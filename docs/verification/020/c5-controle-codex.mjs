@@ -19,8 +19,8 @@ await review('c5-controle-codex',async({browser,base,report,shot})=>{
   window.__c5={module:url,calls:[],phase:'warmup',oscillators:0,delay:0,delayedFrames:0,setSound:sound.setSoundEnabled};
   AudioContext.prototype.createOscillator=function(){window.__c5.oscillators++;return oscillator.call(this);};
   sound.JellyVoice.prototype.play=function(cue){
-   const start=window.__c5.oscillators,before=this.context?.state,gapMs=this.context?(this.context.currentTime-this.lastStart)*1000:null,live=this.live;original.call(this,cue);
-   window.__c5.calls.push({phase:window.__c5.phase,at:performance.now(),oscillators:window.__c5.oscillators-start,before,after:this.context?.state,gapMs,live,cue});
+   const start=window.__c5.oscillators,before=this.context?.state,gapMs=this.context?(this.context.currentTime-this.lastStart)*1000:null,live=this.live,result=original.call(this,cue);
+   window.__c5.calls.push({phase:window.__c5.phase,at:performance.now(),oscillators:window.__c5.oscillators-start,before,after:this.context?.state,gapMs,live,cue});return result;
   };
   // Delay only the conversation's writing callback; the engine keeps its normal frame loop.
   window.requestAnimationFrame=function(callback){
