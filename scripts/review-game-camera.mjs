@@ -10,6 +10,7 @@ import {walkTownTo} from './town-review-kit.mjs';
 import {installVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
+import {villageSpawnHeight} from './village-review-kit.mjs';
 import {NavGrid,NAV_STEP,NAV_ORIGIN} from '#world/navgrid.ts';
 import {LEVEL_TOP,TILE,groundAt,levelAt,tileOf,townIsland} from '#world/island.ts';
 import {TOWN,TOWN_SCALE as K} from '../src/physics/town-layout.ts';
@@ -26,7 +27,7 @@ const inTown=p=>Math.abs(p.x)<=TOWN.base.hx*K&&Math.abs(p.z)<=TOWN.base.hz*K;
 await review('game-camera',async({browser,base,report,shot,out})=>{
  const date=new Date('2026-10-22T10:00:00+02:00'),island=townIsland();
  const open=async(start,tag,viewport={width:1280,height:860})=>{
-  const doc=createVillageDocument();doc.objects[0].position=[start.x,.22,start.z];doc.quality='balanced';
+  const doc=createVillageDocument();doc.objects[0].position=[start.x,villageSpawnHeight(start.x,start.z),start.z];doc.quality='balanced';
   const save=initialVillage(date);
   const page=await browser.newPage({viewport});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));
   await installVillageDate(page,date);

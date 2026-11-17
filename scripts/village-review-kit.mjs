@@ -4,7 +4,7 @@ import {initialVillage} from '#sim/store.ts';
 import {dailyPickups,dryPoint} from '#sim/items.ts';
 import {beachShells} from '#world/finds.ts';
 import {habitats} from '#world/habitats.ts';
-import {townIsland} from '#world/island.ts';
+import {LEVEL_TOP,levelAt,tileOf,townIsland} from '#world/island.ts';
 import {installVillageDate} from './village-date-clock.mjs';
 /** Finds lying on the ground on a day before anything is picked: the daily pickups and the shells on dry sand (phase 3, lot 5). */
 export const groundFinds=(doc,day)=>dailyPickups(day,doc).length+beachShells(habitats(townIsland()),day).filter(p=>dryPoint(doc,p.x,p.z)).length;
@@ -30,7 +30,6 @@ export async function waitForVillageSave(page,test,timeout=30000){
  const until=Date.now()+timeout;
  for(;;){const save=await readVillageSave(page);if(save&&test(save))return save;if(Date.now()>until)throw new Error('sauvegarde attendue non écrite');await page.waitForTimeout(100);}
 }
-/** Puts the mascot at (x, z), dropped from `y` (22 cm, just above the town; a plateau needs more). */
 /**
  * Plan 020, C3: the action key does what the tool in hand does. Waits for the prompt `text`; where the place
  * first offers to take a tool ("Prendre · …"), takes it. Returns the prompt, ready for the key.
@@ -41,7 +40,13 @@ export async function inHand(page,text){
  if(!(await wanted.count())){await page.keyboard.press('e');await wanted.waitFor();}
  return wanted;
 }
-export async function moveVillagePlayer(page,x,z,y=.22){
+/** Start above the walking surface, including a plateau; the centre at 22 cm intersects its 20.7 cm top. */
+export function villageSpawnHeight(x,z){
+ const island=townIsland(),tile=tileOf(island,x,z);
+ return Math.max(.22,(tile?LEVEL_TOP[levelAt(island,tile.i,tile.j)]:0)+.1);
+}
+/** Puts the mascot at (x, z), dropped clear of the terrain, unless an explicit `y` is supplied. */
+export async function moveVillagePlayer(page,x,z,y=villageSpawnHeight(x,z)){
  if(await page.getByTestId('village-panel').isVisible())await page.keyboard.press('Escape');
  if((await page.locator('canvas[data-engine]').getAttribute('data-tool'))==='explore')await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('canvas[data-engine]').dataset.transaction);

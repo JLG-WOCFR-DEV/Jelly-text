@@ -7,6 +7,7 @@ import {review,assert,state,ready} from './review-012-helpers.mjs';
 import {installVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
+import {villageSpawnHeight} from './village-review-kit.mjs';
 import {NavGrid} from '#world/navgrid.ts';
 import {BEND} from '../src/graphics/world-bend.ts';
 
@@ -14,7 +15,7 @@ const canvas='canvas[data-engine]';
 await review('world-bend',async({browser,base,report,shot})=>{
  const date=new Date('2026-10-22T10:00:00+02:00'),nav=new NavGrid(createVillageDocument());
  const open=async(at,tag,viewport={width:1280,height:860})=>{
-  const doc=createVillageDocument();doc.objects[0].position=[at.x,.22,at.z];doc.quality='balanced';
+  const doc=createVillageDocument();doc.objects[0].position=[at.x,villageSpawnHeight(at.x,at.z),at.z];doc.quality='balanced';
   const save=initialVillage(date);
   const page=await browser.newPage({viewport});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));
   await installVillageDate(page,date);
