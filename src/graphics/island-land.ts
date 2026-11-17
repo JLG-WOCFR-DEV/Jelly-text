@@ -2,13 +2,18 @@ import * as THREE from "three/webgpu";
 import { groundAt, islandDecor, islandRivers, landBlocks, levelAt, SHELF, TILE, WATER_LEVEL, LEVEL_TOP, type Island } from "#world/island.ts";
 import { TOWN, TOWN_SCALE as K } from "../physics/town-layout.ts";
 import { riverMaterial, seaMaterial } from "./water-material.ts";
-import { attribute, color, mix, mx_noise_float, positionWorld, uniform, vertexColor } from "three/tsl";
+import { abs, attribute, color, dot, exp, float, floor, fract, length, max, min, mix, mx_noise_float, normalWorld, positionWorld, sin, smoothstep, texture, uniform, vec2, vec3, vec4, vertexColor } from "three/tsl";
+import { pathMask } from "#world/paths.ts";
 import { SEASON_PALETTE, type Season } from "./seasons.ts";
 import { sightLine } from "./sight-line.ts";
 
 type Scalar = THREE.Node<"float">;
 /** Island colours, matched to the town's cream fondant and rose syrup (scripts/candy_kit.py). */
-export const ISLAND_PALETTE = { grass: "#cfe3a6", sand: "#f8e6c9", cliff: "#e6c193", shore: "#efd2ab", wet: "#d7b48c" } as const;
+export const ISLAND_PALETTE = { grass: "#cfe3a6", sand: "#f8e6c9", cliff: "#e6c193", shore: "#efd2ab", wet: "#d7b48c", path: "#bf9060" } as const;
+/** Metres between two motifs of the grass, and how high up the sand the wash climbs. */
+const MOTIF = .03, SWASH = .007;
+/** The grass motif of each season, as weights for dots, dashes, diamonds and crosses. */
+export const SEASON_MOTIF: Readonly<Record<Season, readonly [number, number, number, number]>> = { strawberry: [1, 0, 0, 0], lemon: [0, 1, 0, 0], praline: [0, 0, 1, 0], frost: [0, 0, 0, 1] };
 
 /**
  * The island around the baked town, in world metres: land blocks (tops and cliffs in one draw),
@@ -21,14 +26,11 @@ export class IslandLand {
   private readonly grass = uniform(new THREE.Color(SEASON_PALETTE.strawberry.grass));
   private readonly sand = uniform(new THREE.Color(SEASON_PALETTE.strawberry.sand));
   /** Repaints meadows and beaches for the season; cliffs keep their biscuit. */
-  setSeason(season: Season): void { this.grass.value.set(SEASON_PALETTE[season].grass); this.sand.value.set(SEASON_PALETTE[season].sand); }
+  setSeason(season: Season): void { this.grass.value.set(SEASON_PALETTE[season].grass); this.sand.value.set(SEASON_PALETTE[season].sand); this.motif.value.set(...SEASON_MOTIF[season]); }
   constructor(island: Island, time: Scalar) {
     this.group.name = "jelly-island";
     const land = new THREE.MeshStandardNodeMaterial({ roughness: .9 });
-    // A soft mottle keeps wide meadows from reading as flat paint.
-    // `ground` marks grass tops (x) and sand tops (y): those take the season's colours.
-    const ground = attribute("ground", "vec2"), painted = mix(mix(vertexColor(), color(this.grass), ground.x), color(this.sand), ground.y);
-    land.colorNode = painted.mul(mx_noise_float(positionWorld.xz.mul(7)).mul(.05).add(mx_noise_float(positionWorld.xz.mul(23)).mul(.025)).add(1));
+    land.colorNode = this.paint(island, time);
     // Cliffs open like the rest of the decor when they stand between the game camera and the player.
     sightLine.veil(this.add(landGeometry(island), land, "island-land", 0, true));
     const rivers = islandRivers(island);
@@ -37,6 +39,52 @@ export class IslandLand {
     const plan = rivers.map(r => ({ x0: r.x0 / K, x1: r.x1 / K, z0: r.z0 / K, z1: r.z1 / K }));
     this.add(mergeAll(channels), riverMaterial(time, { scale: K, speed: TOWN.river.speed, bounds: plan, bends: true }), "island-river", 2);
     this.add(seaGeometry(rivers), seaMaterial(time, { scale: K * 4, speed: TOWN.river.speed * .2 }), "island-sea", 2);
+  }
+  /** Which of the four grass motifs shows: one per season. */
+  private readonly motif = uniform(new THREE.Vector4(...SEASON_MOTIF.strawberry));
+  private trodden: THREE.DataTexture | null = null;
+  /**
+   * The island's ground, painted in the shader (plan 020, B3): nothing but the land's one mesh, no texture file.
+   * - **Grass** wears a small motif that changes with the season, as its colour does: dots, dashes, diamonds, crosses.
+   * - **Sand** has grain and ripples.
+   * - **Paths** of trodden earth run from the town to the beaches (packages/world/paths.ts), read from a picture
+   *   of one byte a tile.
+   * - **Cliffs** are nougat: almond and pistachio chips, fine layers, a paler lip under the grass.
+   * - **The shore** moves: the wash climbs the sand and falls back, edged with froth, and leaves it wet.
+   *   It runs on the water's own clock, so it stands still under reduced motion.
+   */
+  private paint(island: Island, time: Scalar) {
+    const world = positionWorld, xz = world.xz, clock = float(time);
+    // `ground` marks grass tops (x) and sand tops (y): those take the season's colours.
+    const ground = attribute("ground", "vec2");
+    // Grass: motifs in staggered rows, a touch darker than the meadow.
+    const cell = xz.div(MOTIF), staggered = vec2(cell.x.add(floor(cell.y).mul(.5)), cell.y), q = fract(staggered).sub(.5), ax = abs(q.x), ay = abs(q.y);
+    const within = (edge: number, value: THREE.Node<"float">) => float(1).sub(smoothstep(edge, edge + .06, value));
+    const dots = within(.16, length(q)), dashes = within(.07, ay).mul(within(.27, ax)), diamonds = within(.2, ax.add(ay)), crosses = within(.03, min(ax, ay)).mul(within(.2, max(ax, ay)));
+    const meadow = color(this.grass).mul(float(1).sub(dot(vec4(dots, dashes, diamonds, crosses), this.motif).mul(.11)));
+    // Sand: fine grain, and ripples the wind left.
+    const grain = mx_noise_float(xz.mul(95)).mul(.04), ripples = sin(xz.x.mul(38).add(xz.y.mul(150)).add(mx_noise_float(xz.mul(5)).mul(4))).mul(.022);
+    const beach = color(this.sand).mul(grain.add(ripples).add(1));
+    // Paths: the tiles feet have worn, with a ragged edge; only on grass.
+    const picture = this.trodden = new THREE.DataTexture(pathMask(island), island.width, island.depth, THREE.RedFormat, THREE.UnsignedByteType);
+    picture.magFilter = picture.minFilter = THREE.LinearFilter; picture.needsUpdate = true;
+    const worn = texture(picture, xz.sub(vec2(island.x0, island.z0)).div(vec2(island.width * TILE, island.depth * TILE))).r;
+    const path = smoothstep(.3, .55, worn.add(mx_noise_float(xz.mul(40)).mul(.22))).mul(ground.x);
+    const earth = mix(color(ISLAND_PALETTE.path), color(this.sand), .15).mul(grain.mul(1.5).add(1));
+    const top = mix(mix(mix(vertexColor(), meadow, ground.x), beach, ground.y), earth, path);
+    // Cliffs: whatever stands steep. Chips of almond and pistachio in the biscuit, layers, and a pale lip at each level's top.
+    const steep = float(1).sub(smoothstep(.35, .75, normalWorld.y)), chunk = vec3(xz.x.add(xz.y), world.y, xz.x.sub(xz.y)).mul(26);
+    const almond = smoothstep(.28, .4, mx_noise_float(chunk)), pistachio = smoothstep(.34, .44, mx_noise_float(chunk.mul(1.7).add(11)));
+    const lip = (height: number) => smoothstep(height - .01, height - .002, world.y).mul(float(1).sub(smoothstep(height + .0005, height + .0015, world.y)));
+    const nougat = mix(mix(mix(vertexColor(), color("#fff4e2"), almond.mul(.75)), color("#b7cf9c"), pistachio.mul(.6)).mul(sin(world.y.mul(300)).mul(.025).add(1)), color("#fff4e2"), max(lip(LEVEL_TOP[1]), lip(LEVEL_TOP[2])).mul(.5));
+    const dry = mix(top, nougat, steep);
+    // The shore: how high the wash stands now (it comes and goes, later here than there), wet sand below it, froth on its edge.
+    const above = world.y.sub(WATER_LEVEL), surge = sin(clock.mul(1.3).add(mx_noise_float(xz.mul(2.2)).mul(5))).mul(.5).add(.5), reach = surge.mul(SWASH).add(.0015);
+    const wet = float(1).sub(smoothstep(reach, reach.add(.006), above));
+    const froth = exp(above.sub(reach).div(.0016).pow(2).negate()).mul(mx_noise_float(xz.mul(60).add(clock.mul(.6))).mul(.35).add(.75)).mul(smoothstep(-.002, 0, above));
+    const shore = mix(mix(dry, dry.mul(.84), wet.mul(.9)), color("#fffaf2"), froth.mul(.85).clamp(0, 1));
+    // A soft mottle keeps wide meadows from reading as flat paint.
+    return shore.mul(mx_noise_float(xz.mul(7)).mul(.05).add(mx_noise_float(xz.mul(23)).mul(.025)).add(1));
   }
   private dressed = false;
   /**
@@ -73,6 +121,7 @@ export class IslandLand {
   }
   dispose(): void {
     for (const mesh of this.owned) { mesh.removeFromParent(); mesh.geometry.dispose(); [mesh.material].flat().forEach(m => m.dispose()); }
+    this.trodden?.dispose(); this.trodden = null;
     this.owned.length = 0;
   }
 }
