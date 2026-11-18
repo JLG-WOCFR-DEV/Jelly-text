@@ -61,6 +61,20 @@ Le 1er novembre, une session Codex lancée avec un brief rangé hors du dépôt 
 
 Quand un lot a besoin des deux (une règle et son écran), Opus livre d'abord la règle pure et son test, Codex branche ensuite l'écran et la recette.
 
+### Depuis le 18 novembre : trois sessions
+
+À la demande du propriétaire, Codex tourne en deux sessions, sur le Codex livré avec l'app ChatGPT (0.169), le Codex installé (0.162) ne connaissant pas ces modèles :
+
+| Session | Modèle | Rôle | Arbre de travail, serveur |
+| --- | --- | --- | --- |
+| **Codex Sol** | GPT-6.2-Sol | Les lots de Codex (zone ci-dessus), comme jusqu'ici. Fil `01a1c59b`. | `.claude/worktrees/codex-020`, port 5274 |
+| **Codex Astra** | GPT-6.2-Astra | **Relectures seulement**, des lots d'Opus et de Codex Sol. N'écrit pas de code produit. | `.claude/worktrees/astra-020`, port 5275 |
+| **Opus** | Claude Opus 5.5 | Ses lots, comme jusqu'ici. | le dépôt principal, port 5273 |
+
+- Astra écrit ses réponses dans `docs/verification/020/<lot>-relecture-astra.md`, sur une branche `astra/020-relecture-<lot>` partie de la branche relue. Ce qu'il trouve, l'auteur le corrige sur sa propre branche.
+- Astra lance les recettes ciblées d'un lot, jamais `--set tout` : la machine est déjà saturée par les suites complètes des auteurs.
+- La relecture croisée de la règle 6 passe à Astra : Opus ne relit plus les lots de Codex Sol, ni l'inverse, sauf demande.
+
 ## 4. Les chantiers
 
 Chaque lot a un critère de sortie vérifiable. « Qui » désigne l'auteur ; l'autre relit.
@@ -244,7 +258,8 @@ Reste ouvert après la vague 2 :
 - **`src/runtime/village-session.ts`** : réservé à Codex pour C2 puis C4. B1 et B2 n'y écrivent pas. Opus le redemandera ici pour la règle de C3.
 
 **Vague 3 ouverte le 15 novembre 2026**, sur feu vert du propriétaire. Toutes les branches partent de `claude/019-collecte` (`c6bcc43`).
-- **Opus** : B3 (sol de l'île) sur `opus/020-b3`, puis B4 (ancrage), puis B5 (ciel et météo).
+- **Opus** : B3 (sol de l'île) sur `opus/020-b3`, **livré le 17 novembre** ; puis B4 (ancrage), puis B5 (ciel et météo).
+- **Codex Astra** (18 novembre) : relire B3, C6, C7 et `codex/020-suites-vague2`, puis chaque lot livré.
 - **Codex** : C6 (carte de prise), puis C7 (sucrophone). **D1 (arrivée) attend trois décisions du propriétaire** (section 6) : le jeu à la racine du site, le nom du jeu et de l'île, l'étendue de l'avatar. Ne pas le commencer avant.
 - **`src/runtime/village-session.ts`** : partagé. Codex l'a pour C6 et C7 ; B3 à B5 n'y écrivent pas.
 - Les cinq remarques P3 d'Opus sur C2, C4 et la roue peuvent être traitées par Codex dans C7 ou à part.
