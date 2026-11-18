@@ -32,6 +32,13 @@ Branche `codex/020-relecture-b3` à `0d75dea`, diff de `a54bba2` depuis `opus/02
 
 Les six rapports Chrome, rejeu compris, enregistrent zéro erreur JavaScript et zéro erreur de rendu surveillée. Les rapports, journaux et captures des passages se trouvent dans `artifacts/020/astra/suites-b3/` sur le worktree Astra. Les deux erreurs d’ergonomie figurent dans `ergonomie/1/review.json` et `ergonomie/2/review.json`.
 
+## Témoins sur le dialogue et l’animation
+
+Deux témoins sur `0d75dea` précisent les défauts de vérification avant correction.
+
+- À 390 × 844, une règle CSS limitée à la page de test masque uniquement la bulle. Le vrai dialogue de Guimauve s’ouvre dans le DOM. Sa largeur, sa hauteur et le nombre de boutons visibles valent zéro. La recette appelle tout de même sa capture `village-dialogue-390`. Deux essais isolés donnent le même résultat, GPU à 70 % aux deux départs. La sonde Astra sort à 1 pour signaler ce faux succès. [Capture acceptée](../../../artifacts/020/astra/suites-b3/dialogue-masque/2/dialogue-accepte.jpg) · [mesures du dialogue](../../../artifacts/020/astra/suites-b3/dialogue-masque/2/review.json)
+- Dans la première ouverture de Décor, le témoin impose `animation: none` uniquement à ce panneau. Les deux lectures de `getAnimations()` donnent une liste vide et le nom d’animation calculé vaut `none`. La sonde livrée `b3-controle-codex` sort pourtant à 0, GPU à 73 %, et valide les trois mises en page. La capture montre bien le panneau final. Elle ne peut pas établir le ralentissement de la première ouverture. [Lectures des animations](../../../artifacts/020/astra/suites-b3/decor-sans-animation/1/animations-temoin.json) · [première ouverture](../../../artifacts/020/astra/suites-b3/decor-sans-animation/1/decor-0.jpg)
+
 ## Non vérifié
 
 Cadence de l’éditeur et du jeu non mesurée. Les GPU relevés avant ces recettes vont de 53 à 86 %. La cause qui empêche le dialogue ou le mode « Aménager » de s’ouvrir reste indéterminée. Pas d’essai sur téléphone physique, de build de distribution ni de suite globale dans cette relecture. Le sol saisonnier et `village-tabs` relèvent de vérifications distinctes. Les deux échecs de chargement `village-tabs` consignés par Codex sur cette branche restent ouverts.
