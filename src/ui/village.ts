@@ -94,7 +94,21 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   const menuPad=panelGamepad();
   let wheelFocus="empty";const shoulder=wheelGamepad(),phoneMenu=wheelGamepad(9);
   const focusWheel=()=>panel.querySelector<HTMLButtonElement>(`[data-wheel-tool="${wheelFocus}"]`)?.focus({preventScroll:true});
-  const tabButtons=()=>[...panel.querySelectorAll<HTMLButtonElement>('button:not(:disabled):not([hidden]):not([tabindex="-1"])')];
+  let focusedRecipe:string|undefined;
+  const recipeRows="[data-phone-recipe]";
+  const panelStops=(directional=false)=>[...panel.querySelectorAll<HTMLElement>(
+    `button:not(:disabled):not([hidden]):not([tabindex="-1"]),${recipeRows}${directional?'':'[tabindex="0"]'}`,
+  )];
+  function focusPanelStop(target:HTMLElement|undefined){
+    if(!target)return;
+    if(target.dataset.phoneRecipe){
+      const previous=panel.querySelector<HTMLElement>(`${recipeRows}[tabindex="0"]`);
+      if(previous)previous.tabIndex=-1;
+      target.tabIndex=0;
+      focusedRecipe=target.dataset.phoneRecipe;
+    }
+    target.focus();
+  }
   const focusPocket=(index:number,actions=false)=>{
     const slot=panel.querySelector<HTMLButtonElement>(`.pocket-slot[data-slot="${index}"]`),target=(actions?panel.querySelector<HTMLButtonElement>(".pocket-actions button:not(:disabled)"):null)??slot;
     target?.focus({preventScroll:true});target?.scrollIntoView({block:"nearest",inline:"nearest"});
@@ -148,8 +162,14 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     }
     if(tab==="recipes"){
       const list=el("ul","phone-recipes");list.dataset.testid="phone-recipes";
-      for(const id of s.recipes.filter(id=>RECIPES[id])){
-        const row=el("li"),image=portrait(id);if(image)row.append(image);
+      const known=s.recipes.filter(id=>RECIPES[id]);
+      if(!focusedRecipe||!known.includes(focusedRecipe))focusedRecipe=known[0];
+      for(const id of known){
+        const row=el("li"),image=portrait(id);
+        row.dataset.phoneRecipe=id;
+        row.dataset.testid=`phone-recipe-${id}`;
+        row.tabIndex=id===focusedRecipe?0:-1;
+        if(image)row.append(image);
         const copy=el("div"),name=el("h3",undefined,itemName(id));copy.append(name,el("p",undefined,Object.entries(RECIPES[id]!).map(([item,n])=>`${itemName(item)} : ${countItem(s,item)} / ${n}`).join(" · ")));row.append(copy);list.append(row);
       }
       panel.replaceChildren(el("h2",undefined,"Recettes connues"),close,el("p","phone-page-intro","Les quantités indiquent ce que tu as dans tes poches. Pour fabriquer, retrouve l’atelier de la halle."),list);
@@ -213,6 +233,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     }
     if(which==="phone")phoneOrigin=true;
     if(which==="tools")wheelFocus=heldTool(snapshot)??"empty";
+    if(which==="recipes"&&(opening||changed))focusedRecipe=undefined;
     tab=which;panel.hidden=false;phone.setAttribute("aria-expanded",String(phoneOrigin));
     panel.setAttribute("aria-label",which==="custom"?custom.title:which==="pockets"?"Poches":which==="tools"?"Outils":which==="phone"?"Sucrophone":which==="map"?"Carte de l’île":which==="recipes"?"Recettes connues":which==="herbarium"?"Herbier de praliné":which==="frost"?"Promenade du givre":"Bonbonthèque");
     if(opening||changed)panel.scrollTop=0;
@@ -255,9 +276,22 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
         if(next!==null){e.preventDefault();e.stopImmediatePropagation();selectedPocket=next;paint(false);focusPocket(next);return;}
       }
       if(e.key.toLowerCase()==="e"&&active instanceof HTMLButtonElement&&panel.contains(active)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)active.click();return;}
-      if(["ArrowDown","ArrowUp","Home","End"].includes(e.key)){const buttons=tabButtons();const i=buttons.indexOf(document.activeElement as HTMLButtonElement);const next=e.key==="Home"?0:e.key==="End"?buttons.length-1:(i+(e.key==="ArrowUp"?-1:1)+buttons.length)%buttons.length;e.preventDefault();e.stopImmediatePropagation();buttons[next]?.focus();}
+      if(["ArrowDown","ArrowUp","Home","End"].includes(e.key)){
+        const inRecipes=tab==="recipes",stops=panelStops(inRecipes);
+        const step=e.key==="ArrowUp"?-1:1,current=stops.indexOf(active as HTMLElement),last=stops.length-1;
+        let next=current+step;
+        if(e.key==="Home")next=0;
+        else if(e.key==="End")next=last;
+        else if(inRecipes)next=Math.min(last,Math.max(0,next));
+        else next=(next+stops.length)%stops.length;
+        e.preventDefault();e.stopImmediatePropagation();focusPanelStop(stops[next]);
+      }
       if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();shut();}
-      if(e.key==="Tab"){const buttons=tabButtons(),n=buttons.indexOf(document.activeElement as HTMLButtonElement),next=n<0?(e.shiftKey?buttons.length-1:0):(n+(e.shiftKey?-1:1)+buttons.length)%buttons.length;e.preventDefault();e.stopImmediatePropagation();buttons[next]?.focus();}
+      if(e.key==="Tab"){
+        const stops=panelStops(),current=stops.indexOf(active as HTMLElement),step=e.shiftKey?-1:1;
+        const next=current<0?(e.shiftKey?stops.length-1:0):(current+step+stops.length)%stops.length;
+        e.preventDefault();e.stopImmediatePropagation();focusPanelStop(stops[next]);
+      }
       return;
     }
     const target=e.target as HTMLElement;
@@ -291,7 +325,10 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
       if(shoulder()&&ports.exploring?.()){if(panel.hidden)open("tools");else if(tab==="tools")shut();}
       const direction=menuPad(!panel.hidden);if(direction)(document.activeElement??document.body).dispatchEvent(new KeyboardEvent("keydown",{key:direction,bubbles:true,cancelable:true}));
       if(!panel.hidden&&tab==="pockets")pocketView?.refresh();
-      const s=snapshot,now=new Date(),hour=ports.hour?.()??now.getHours()+now.getMinutes()/60,minute=Math.floor(hour*60)%1440,stamp=`${s.day}:${s.realTime}:${minute}`;
+      const s=snapshot,now=new Date();
+      const fixedHour=s.realTime?undefined:ports.hour?.();
+      const minute=fixedHour===undefined?now.getHours()*60+now.getMinutes():Math.floor(fixedHour*60)%1440;
+      const stamp=`${s.day}:${s.realTime}:${minute}`;
       if(stamp!==dateStamp){dateStamp=stamp;date.textContent=dayFormat.format(new Date(`${s.day}T12:00:00`))+" · "+(s.realTime?timeFormat.format(now):`${String(Math.floor(minute/60)).padStart(2,"0")}:${String(minute%60).padStart(2,"0")}`);}
       if(nuggets.textContent!==`${s.nuggets} pépites`)nuggets.textContent = `${s.nuggets} pépites`;
       if(s.nuggets!==previousNuggets){if(!matchMedia("(prefers-reduced-motion: reduce)").matches)nuggets.animate?.([{transform:"scale(1)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:180});previousNuggets=s.nuggets;}
@@ -311,7 +348,14 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     /** `voice` follows the line as it writes itself, for the speaker's babble. */
     talk(title:string,text:string,choices:VillageChoice[],voice?:(from:number,to:number)=>void){phoneOrigin=false;custom={title,text,choices,conversation:true,voice};open("custom");},
     anchor(x?:number,y?:number){anchorX=x;anchorY=y;placeConversation();},
-    close(){if(panel.hidden)return false;if(tab==="catch")nextDiscovery();else shut();return true;},
+    close(){
+      if(panel.hidden)return false;
+      if(tab==="catch"){
+        // PlayInput also calls close when the window blurs or the document becomes hidden.
+        if(!document.hidden&&document.hasFocus())nextDiscovery();
+      }else shut();
+      return true;
+    },
     dispose() {clearConversation();panelLayout.disconnect();resizeObserver.disconnect();window.removeEventListener("resize",placeBanner);restoreInert();stopSound();unsubscribe();window.removeEventListener("keydown",keys,true);stopPanel();isolate();isolatePhone();hud.remove();panel.remove();prompt.remove();store.flush();},
   };
 }

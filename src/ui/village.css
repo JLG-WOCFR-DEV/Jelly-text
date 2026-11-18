@@ -75,6 +75,7 @@
 .phone-map-places {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;margin:14px 0 0;padding-left:24px;}
 .phone-recipes {list-style:none;padding:0;margin:18px 0;}
 .phone-recipes li {display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #67574622;}
+.phone-recipes li:focus {outline:2px solid #33452c;outline-offset:-2px;border-radius:8px;}
 .phone-recipes .village-preview {width:56px;height:56px;flex:none;}
 .phone-recipes h3 {margin:0 0 6px;font-size:15px;}
 .phone-recipes p {margin:0;line-height:1.55;color:#675746;}
