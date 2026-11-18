@@ -1,13 +1,19 @@
-import {createButton,el,wheelPositions} from "./controls.ts";
-export {wheelNext} from "./controls.ts";
+import {createButton,el,wheelNext as navigateWheel,wheelPositions} from "./controls.ts";
 import {itemPortrait} from "./item-icons.ts";
 import {itemName} from "#sim/items.ts";
 import {TOOLS,heldTool,ownedTools,toolLeft,durability} from "#sim/tools.ts";
 import type {VillageState} from "#sim/store.ts";
 
+const toolCatalogue=TOOLS.map(tool=>tool.id);
+
+/** The short form keeps the same slots as the rendered wheel, even with an incomplete inventory. */
+export function wheelNext(current:string,key:string,owned:readonly string[],catalogue:readonly string[]=toolCatalogue):string|null {
+  return navigateWheel(current,key,owned,catalogue);
+}
+
 export function toolWheel(s:Readonly<VillageState>,focused:string,choose:(tool:string|null)=>void){
  const element=el("div","tool-wheel");element.dataset.testid="tool-wheel";element.setAttribute("role","toolbar");element.setAttribute("aria-label","Choisir l’outil en main");
- const held=heldTool(s),owned=ownedTools(s),ids=["empty",...owned],positions=wheelPositions([...TOOLS.map(t=>t.id),...owned]);
+ const held=heldTool(s),owned=ownedTools(s),ids=["empty",...owned],positions=wheelPositions([...toolCatalogue,...owned]);
  for(const id of ids){
   const tool=id==="empty"?null:id,button=createButton("",()=>choose(tool)),p=positions[id]!;
   button.className="tool-wheel-choice";button.dataset.testid=`wheel-tool-${id}`;button.dataset.wheelTool=id;button.tabIndex=id===focused?0:-1;
