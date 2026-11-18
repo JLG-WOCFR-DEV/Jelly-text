@@ -259,7 +259,8 @@ Reste ouvert après la vague 2 :
 
 **Vague 3 ouverte le 15 novembre 2026**, sur feu vert du propriétaire. Toutes les branches partent de `claude/019-collecte` (`c6bcc43`).
 - **Opus** : B3 (sol de l'île) sur `opus/020-b3`, **livré le 17 novembre** ; puis B4 (ancrage), puis B5 (ciel et météo).
-- **Codex Astra** (18 novembre) : relire B3, C6, C7 et `codex/020-suites-vague2`, puis chaque lot livré.
+- **Codex Astra** (18 novembre) : relire C6, C7, `codex/020-suites-vague2` et les suites de recettes de `codex/020-relecture-b3` (B3 lui-même a été relu favorablement par Codex le 17 novembre), puis chaque lot livré.
+- **Codex Sol** (18 novembre) : répondre aux relectures d'Astra ; puis le blocage de chargement de `village-tabs` (A2, encore ouvert). D1 attend toujours les décisions du propriétaire.
 - **Codex** : C6 (carte de prise), puis C7 (sucrophone). **D1 (arrivée) attend trois décisions du propriétaire** (section 6) : le jeu à la racine du site, le nom du jeu et de l'île, l'étendue de l'avatar. Ne pas le commencer avant.
 - **`src/runtime/village-session.ts`** : partagé. Codex l'a pour C6 et C7 ; B3 à B5 n'y écrivent pas.
 - Les cinq remarques P3 d'Opus sur C2, C4 et la roue peuvent être traitées par Codex dans C7 ou à part.
