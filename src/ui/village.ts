@@ -211,7 +211,14 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     /** `voice` follows the line as it writes itself, for the speaker's babble. */
     talk(title:string,text:string,choices:VillageChoice[],voice?:(from:number,to:number)=>void){custom={title,text,choices,conversation:true,voice};open("custom");},
     anchor(x?:number,y?:number){anchorX=x;anchorY=y;placeConversation();},
-    close(){if(panel.hidden)return false;if(tab==="catch")nextDiscovery();else shut();return true;},
+    close(){
+      if(panel.hidden)return false;
+      if(tab==="catch"){
+        // PlayInput also calls close when the window blurs or the document becomes hidden.
+        if(!document.hidden&&document.hasFocus())nextDiscovery();
+      }else shut();
+      return true;
+    },
     dispose() {clearConversation();panelLayout.disconnect();resizeObserver.disconnect();window.removeEventListener("resize",placeBanner);restoreInert();unsubscribe();window.removeEventListener("keydown",keys,true);stopPanel();isolate();element.remove();panel.remove();prompt.remove();store.flush();},
   };
 }

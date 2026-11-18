@@ -1,4 +1,5 @@
 import {review,assert,state} from './review-012-helpers.mjs';
+import {readFile} from 'node:fs/promises';
 import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave,inHand} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
@@ -18,14 +19,23 @@ await review('village-activities',async({browser,base,report,shot})=>{
   const found=critter(id),card=page.getByTestId('catch-card'),panel=page.getByTestId('village-panel');await card.waitFor();
   assert(await card.getAttribute('data-species')===id,`first ${found.kind}: the right species has its card`);
   assert(await card.locator('h2').textContent()===found.name&&await card.locator('.catch-phrase').textContent()===found.description,'the card names the catch and gives its own phrase');
-  await card.locator('img').evaluate(i=>i.decode());assert(await card.locator('img').evaluate(i=>i.naturalWidth===128),'the real C1 portrait is loaded');
+  const portrait=await card.locator('img').evaluate(async image=>{
+   await image.decode();
+   return {src:image.currentSrc,width:image.naturalWidth,height:image.naturalHeight};
+  });
+  assert(portrait.width===128&&portrait.height===128,'the C1 portrait decodes at its native size');
+  const source=new URL(portrait.src);
+  assert(source.origin===new URL(page.url()).origin,'the portrait is served by the game');
+  const expected=await readFile(new URL(`../src/assets/item-icons/${id}.png`,import.meta.url));
+  const response=await page.request.get(source.href,{maxRedirects:0});
+  assert(response.ok()&&(await response.body()).equals(expected),`${id}: the card loads the portrait of its own species`);
   assert((await card.textContent()).includes('Nouveau !')&&(await card.textContent()).includes('Bonbonthèque'),'new discovery is named for the Bonbonthèque');
   assert(await panel.getAttribute('aria-label')===`Première découverte · ${found.name}`&&await page.getByTestId('catch-continue').evaluate(b=>b===document.activeElement),'the named dialog focuses its continue button');
   const saved=await waitForVillageSave(page,s=>s.collection[id]);assert(saved.pockets.some(p=>p.item===id)&&!saved.museum.donated[id],'the card follows a saved discovery, not a museum donation');
   await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');assert(await page.getByTestId('catch-continue').evaluate(b=>b===document.activeElement),'focus stays within the card');
   for(const width of [1440,390,320]){await page.setViewportSize({width,height:width===1440?900:740});await page.waitForTimeout(250);assert(await card.evaluate(c=>{const b=c.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight;}),'the catch fits the viewport');await shot(page,`${label}-${width}`);}
   await page.emulateMedia({reducedMotion:'reduce'});assert(await card.locator('img').evaluate(i=>getComputedStyle(i).animationName==='none'),'reduced motion disables the reveal');
-  report.cards.push({id,kind:found.kind,name:found.name,phrase:found.description,accessible:await panel.ariaSnapshot(),saved:true});
+  report.cards.push({id,kind:found.kind,name:found.name,phrase:found.description,portrait:portrait.src,accessible:await panel.ariaSnapshot(),saved:true});
   if(finish==='pad'){
    await page.evaluate(()=>{window.__catchPads=navigator.getGamepads.bind(navigator);window.__catchA=false;navigator.getGamepads=()=>[{connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:16},(_,i)=>({pressed:i===0&&window.__catchA}))}];});
    await page.waitForTimeout(250);await page.evaluate(()=>{window.__catchA=true;});await page.waitForTimeout(200);await page.evaluate(()=>{window.__catchA=false;});await page.waitForTimeout(200);await page.evaluate(()=>{navigator.getGamepads=window.__catchPads;});

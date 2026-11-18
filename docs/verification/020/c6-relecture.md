@@ -32,3 +32,14 @@ Le lancement prématuré du jeu complet `tmp_7ecdf2c1` a été arrêté sans auc
 La finition interne est **ship** pour les douze captures et les parcours prouvés (`artifacts/020/c6/finish-review.md`). Son addendum score le correctif Échap **resolved**, après le rejeu groupé vert. Vérification documentaire achevée (`design-documentation-review.md`), système existant conservé ; relecture croisée d'Opus attendue.
 
 Cadence en jeu, lecteur d'écran du système et manette physique **non mesurés**. L'arbre accessible et la manette injectée ne prétendent pas les remplacer.
+
+## Réponse à Astra le 18 novembre
+
+Relecture `a404f17` sur `astra/020-relecture-c6`, dans `docs/verification/020/c6-relecture-astra.md`.
+
+- **P2, changement d’onglet.** Reproduit sur la branche d’origine. Un `blur` natif atteint le rappel de fermeture alors que le document est encore visible et a perdu le focus. Le premier fossile passe de l’ammonite au trilobite sans action. La carte conserve désormais sa file si la fermeture lui parvient depuis un document caché ou sans focus. Les commandes explicites ont leurs parcours habituels. Le [contrôle Chrome relançable](c6-controle-focus.mjs) observe le `blur` natif, la même carte et le même focus au retour, puis deux Échap volontaires jusqu’à Pistache.
+- **P3, portrait.** La recette vérifie les deux dimensions à 128 px après décodage. Elle compare ensuite le PNG servi par le jeu au fichier de l’espèce attendue, octet par octet. Le contrôle accepte les noms d’assets du serveur de développement et du build.
+
+Types racine et packages, puis **114/114 tests CPU** verts (`tmp_f3c11e71`). Contrôle du focus, activités et musée **3/3** (`tmp_f3d235b9`, GPU 5, 70 et 76 %). Dans le contrôle du focus, l’ammonite reste visible après un `blur` natif, la carte retrouve son bouton déjà focalisé et deux Échap volontaires ramènent au conservateur. Les activités vérifient les PNG du poisson, de l’insecte et du fossile, ainsi qu’une prise au doigt dans le jeu. Zéro erreur JS ou de rendu. Captures du retour sur l’ammonite, du fossile à 320 px et du givre regardées.
+
+`--set village` (`tmp_be1acf19`) termine **14 vertes sur 16 recettes renseignées**. Portly arrête le passage au délai configuré de 30 minutes, **14 recettes sans verdict**. `village-frost` passe jusqu’à la coexistence des deux promenades. `village-herbarium` échoue avant la pêche sur une marche et passe seule ensuite (GPU 84 %), jusqu’à la pêche et au retour au salon. `game-camera` échoue dans la suite et seule, avec `island-land` encore masqué au point de plage malgré la pleine visibilité du joueur. Replays séquentiels `tmp_ebd33309`. Les résultats d’Astra sur les promenades et le passage complet historique de C6 restent consignés séparément. Captures et rapports dans `artifacts/020/c6-astra/`.
