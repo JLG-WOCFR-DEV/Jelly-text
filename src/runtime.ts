@@ -22,6 +22,7 @@ import townNightLightmapUrl from "./assets/town-lightmap-night.webp?url";
 import { TownLand } from "./graphics/town-land.ts";
 import { sightLine } from "./graphics/sight-line.ts";
 import { worldBend } from "./graphics/world-bend.ts";
+import { groundHeight, townIsland } from "#world/island.ts";
 import { bodyHalfHeight } from "./sdf/field.ts";
 import { GAME_CAMERA, gameCameraRange, tilesAcross, tilesAhead } from "./runtime/game-camera.ts";
 import { TOWN_SCALE } from "./physics/town-layout.ts";
@@ -123,6 +124,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   const eatenLetters=new EatenLetters();scene.add(eatenLetters.group);
   const props=new PropMeshes();scene.add(props.group);
   sightLine.watch(town.group,salon.group,candy.group,props.group);let sightTick=0;
+  const villageGround=(x:number,z:number)=>groundHeight(townIsland(),x,z);
+  // `contactOff` lets a recette picture the same view without contact shadows (plan 020, B4).
+  let contactShown=true;
   let bendClock=performance.now(),bendTick=0;
   const reducedQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
   const host=new EngineHost(renderer,scene,material,()=>reducedQuery.matches);
@@ -330,7 +334,9 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     eatenLetters.update(liveDocument,samples,id=>host.physicalId(id));
     if(host.hybrid)props.update(liveDocument);
     const lightOf=(body:import("./sdf/field.ts").BodySample)=>groundLight(body,simTime,reduced,breath(body.id),moods.look(body.id)?.tint,!!isolated?.has(body.id));
-    contactShadows.update(host.hybrid?samples:[],hasSalon(liveDocument.floor),props.solids(liveDocument),lightOf,salonShiftZ(liveDocument.floor));
+    // In the village each shadow lies on the island's ground under its body, not on the salon's floor hidden below it (plan 020, B4).
+    {const shown=!renderer.domElement.dataset.contactOff;if(shown!==contactShown){contactShown=shown;const decor=scene.getObjectByName("island-contact-shadows");if(decor)decor.visible=shown;}}
+    contactShadows.update(host.hybrid?samples:[],hasSalon(liveDocument.floor),props.solids(liveDocument),lightOf,salonShiftZ(liveDocument.floor),inVillage&&!renderer.domElement.dataset.contactOff?villageGround:null);
     caustics.updateGround(host.hybrid?samples:[],lightOf,hasBasin(liveDocument.floor));
     if(changed){caustics.updateBounds(host.bounds());lighting.invalidateShadow();}
     // The caustics are drawn from the light, in the true world: three hands the gel's displaced vertices to that pass too, so the bend is put down for it.

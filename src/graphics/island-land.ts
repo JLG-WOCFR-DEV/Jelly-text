@@ -1,11 +1,12 @@
 import * as THREE from "three/webgpu";
-import { groundAt, islandDecor, islandRivers, landBlocks, levelAt, SHELF, TILE, WATER_LEVEL, LEVEL_TOP, type Island } from "#world/island.ts";
+import { groundAt, islandDecor, islandRivers, landBlocks, levelAt, SHELF, TILE, WATER_LEVEL, LEVEL_TOP, type Island, type IslandDecor } from "#world/island.ts";
 import { TOWN, TOWN_SCALE as K } from "../physics/town-layout.ts";
 import { riverMaterial, seaMaterial } from "./water-material.ts";
 import { abs, attribute, color, dot, exp, float, floor, fract, length, max, min, mix, mx_noise_float, normalWorld, positionWorld, sin, smoothstep, texture, uniform, vec2, vec3, vec4, vertexColor } from "three/tsl";
 import { pathMask } from "#world/paths.ts";
 import { SEASON_PALETTE, type Season } from "./seasons.ts";
 import { sightLine } from "./sight-line.ts";
+import { CONTACT_LIFT, VILLAGE_CAP, VILLAGE_CORE, VILLAGE_DEPTH, contactShadowGeometry, contactShadowMaterial } from "./contact-shadows.ts";
 
 type Scalar = THREE.Node<"float">;
 /** Island colours, matched to the town's cream fondant and rose syrup (scripts/candy_kit.py). */
@@ -111,7 +112,28 @@ export class IslandLand {
     place(trees.filter(d => d.puffs === 5), canopyGeometry(5), canopy, "island-canopies-5");
     place(decor.filter(d => d.kind === "gumdrop" && d.flavor === "red"), gumdropGeometry(), red, "island-gumdrops-red");
     place(decor.filter(d => d.kind === "gumdrop" && d.flavor === "pink"), gumdropGeometry(), pink, "island-gumdrops-pink");
+    this.groundDecor(decor);
     return canopy;
+  }
+  /**
+   * Plan 020, B4: what stands on the island touches its ground. A soft dark disc at the foot of each tree and under
+   * each gumdrop, the same as under a gel: the sun's shadow map covers only the view's middle, and fades by day,
+   * while these hold everywhere and at every hour. One draw for all of them; they never move.
+   */
+  private groundDecor(decor: readonly IslandDecor[]): void {
+    if (!decor.length) return;
+    const geometry = contactShadowGeometry(), strength = new Float32Array(decor.length);
+    geometry.setAttribute("contactStrength", new THREE.InstancedBufferAttribute(strength, 1));
+    const mesh = new THREE.InstancedMesh(geometry, contactShadowMaterial(VILLAGE_CORE), decor.length), matrix = new THREE.Matrix4();
+    decor.forEach((d, n) => {
+      // A tree: wider than its trunk, under the heart of its canopy. A gumdrop: a little wider than itself.
+      // The canopy hides the ground round its trunk from the game's camera: the disc reaches out beyond it.
+      const size = (d.kind === "tree" ? TOWN.tree.canopy * 2.6 : TOWN.gumdrop.radius * 3.4) * K * d.scale;
+      mesh.setMatrixAt(n, matrix.makeScale(size, 1, size).setPosition(d.x, d.ground + CONTACT_LIFT, d.z));
+      strength[n] = Math.min(VILLAGE_CAP, (d.kind === "tree" ? .4 : .44) * VILLAGE_DEPTH);
+    });
+    mesh.name = "island-contact-shadows"; mesh.renderOrder = 1; mesh.frustumCulled = false;
+    this.group.add(mesh); this.owned.push(mesh);
   }
   private add(geometry: THREE.BufferGeometry, material: THREE.Material, name: string, order: number, shadows = false): THREE.Mesh {
     const mesh = new THREE.Mesh(geometry, material);

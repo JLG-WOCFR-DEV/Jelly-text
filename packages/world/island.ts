@@ -250,3 +250,18 @@ export function islandWaters(island:Island):WaterRegion[]{
     ...seaRects(island).map(r=>({kind:"reach" as const,...r,level:WATER_LEVEL,fx:0,fz:0})),
   ];
 }
+
+/**
+ * Plan 020, B4: the height of what stands under a point of the island, for what is drawn on the ground (contact
+ * shadows): the town's base, a meadow or a beach at its level, the beach's shelf sloping into the sea. Null over
+ * open water and rivers: nothing is drawn there. The town's own raised parts (bridges, plinths) are not known here.
+ */
+export function groundHeight(island:Island,x:number,z:number):number|null{
+  const t=tileOf(island,x,z);
+  if(!t){const shelf=shelfTop(island,x,z);return shelf>WATER_LEVEL?shelf:null;}
+  const ground=groundAt(island,t.i,t.j);
+  if(ground==="town")return LEVEL_TOP[1];
+  if(isLand(ground))return LEVEL_TOP[levelAt(island,t.i,t.j)];
+  if(ground==="sea"){const shelf=shelfTop(island,x,z);return shelf>WATER_LEVEL?shelf:null;}
+  return null;
+}
