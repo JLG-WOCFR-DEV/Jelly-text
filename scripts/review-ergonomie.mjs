@@ -1,5 +1,7 @@
 // Real Chrome check of plan 010: phone toolbar, right-click colours, player settings, hints and living-room goals.
 import {review,assert} from './review-012-helpers.mjs';
+
+if(!process.argv[2])throw new Error('Indique l’URL du serveur Portly à vérifier, par exemple http://127.0.0.1:5274/.');
 await review('ergonomie',async({browser,base,report,shot})=>{
 const FORBIDDEN=/GPU|[Hh]ybride|[Ll]aboratoire|Profil du|Debug|Mesures/;
 async function open(options,query='?decor=salon',{keepHelp=false}={}){

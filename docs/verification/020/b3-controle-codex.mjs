@@ -38,14 +38,27 @@ if(process.argv.includes('--rules')){
  report.decor=[];
  for(let n=0;n<3;n++){
   const page=await fresh(browser,base,report,{viewport:{width:320,height:640},hasTouch:true,isMobile:true,deviceScaleFactor:2});
-  if(n===2)await page.emulateMedia({reducedMotion:'reduce'});
+  await page.emulateMedia({reducedMotion:n===2?'reduce':'no-preference'});
+  if(n===0)await page.evaluate(()=>{
+   function slowOpening(event){
+    const panel=document.querySelector('[data-testid="decor-panel"]');
+    if(event.target!==panel||event.animationName!=='jello-in')return;
+    document.removeEventListener('animationstart',slowOpening);
+    const animation=panel.getAnimations().find(a=>a.animationName===event.animationName&&a.playState==='running');
+    if(!animation){window.slowDecorOpening={active:false};return;}
+    const time=animation.currentTime;
+    animation.updatePlaybackRate(.1);
+    animation.ready.then(()=>{window.slowDecorOpening={active:true,name:animation.animationName,time,rate:animation.playbackRate};});
+   }
+   document.addEventListener('animationstart',slowOpening);
+  });
   await page.getByTestId('tool-more').click();await page.getByTestId('tc-menu-item-decor').click();
   const panel=page.getByTestId('decor-panel');
-  // Make the first opening deliberately slow. Wait for its real completion; never change the 44 px assertion.
-  if(n===0)await panel.evaluate(n=>n.getAnimations().forEach(a=>a.updatePlaybackRate(.1)));
+  const opening=n===0?await (await page.waitForFunction(()=>window.slowDecorOpening)).jsonValue():undefined;
+  if(n===0)assert(opening?.active&&opening.name==='jello-in'&&opening.rate===.1,'the active Decor opening is actually slowed to one tenth');
   await page.waitForFunction(()=>{const n=document.querySelector('[data-testid="decor-panel"]');return n&&!n.getAnimations().some(a=>a.pending||a.playState==='running');});
   const layout=await panel.evaluate(n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,bottom:r.bottom,position:getComputedStyle(n).position,overflow:document.documentElement.scrollWidth-innerWidth,small:[...n.querySelectorAll('button,input[type="range"]')].map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height];}).filter(([w,h])=>w<44||h<44)};});
-  report.decor.push({n,...layout});
+  report.decor.push({n,...layout,opening});
   assert(layout.position==='fixed'&&layout.left>=0&&layout.right<=320&&layout.bottom<=640&&layout.overflow===0&&!layout.small.length,'settled Decor sheet fits, with strictly 44 px targets');
   await shot(page,`decor-${n}`,layout);await page.close();
  }
