@@ -27,6 +27,8 @@ Les deux contrôles TypeScript et 115/115 tests CPU du groupe par défaut passen
 
 Les deux essais isolés de la sonde complémentaire reproduisent le P2 et le P3, GPU initial 72 puis 73 %. Les captures à 568 px montrent les huit commandes, les premières recettes encore à l’écran après quatre appuis, puis les outils situés au bas de la liste après défilement témoin.
 
+Un témoin supplémentaire reproduit le P2 avec **la croix et le stick** sur cette révision. À 320 × 568, j’ai rouvert la liste de 22 recettes pour chaque commande. Le jeu a émis 52 événements `ArrowDown` pour 52 appuis à la croix, puis 52 pour 52 inclinaisons distinctes du stick. Le panneau est resté à 0 px de défilement dans les deux cas. Seuls « Banc en guimauve » et « Lampadaire sucette » ont été entièrement lisibles. Le bandeau affichait aussi 08:09 à 08:10. GPU à 66 % au départ. Ce témoin observe les directions avant leur traitement par le jeu et vérifie chaque ligne visible pendant le parcours. [Croix](../../../artifacts/020/astra/c7/lecture-complete/2/croix-apres-descente.jpg) · [stick](../../../artifacts/020/astra/c7/lecture-complete/2/stick-apres-descente.jpg) · [rapport détaillé](../../../artifacts/020/astra/c7/lecture-complete/2/review.json)
+
 ## Limites
 
 Essais dans Chrome, tactile et manette simulés. Lecteur d’écran système, périphériques physiques et cadence en jeu non mesurés. Les 31 recettes du passage complet et le build de distribution sont des résultats de l’auteur. Les deux rouges d’herbier sur la branche C6 restent consignés dans sa propre relecture.
