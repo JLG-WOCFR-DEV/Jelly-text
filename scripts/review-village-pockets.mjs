@@ -18,7 +18,8 @@ await review('village-pockets',async({browser,base,out,report,shot})=>{
  await page.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.grounded==='1');
  const slot=n=>page.getByTestId(`pocket-slot-${n}`),focused=async n=>assert(await slot(n).evaluate(e=>document.activeElement===e),`case ${n+1} has keyboard focus`);
  report.keyboardHelp=await page.locator('#explore-pad-hint').textContent();
- report.futureTool=await page.evaluate(async()=>{try{const {wheelNext}=await import('/src/ui/tool-wheel.ts');return {next:wheelNext('empty','ArrowUp',['rod','net','shovel','watering-can','future-tool'])};}catch(error){return {error:String(error)};}});
+ report.futureTool=await page.evaluate(async()=>{try{const {wheelNext}=await import('/src/ui/tool-wheel.ts');return {next:wheelNext('empty','ArrowUp',['rod','net','shovel','watering-can','future-tool']),sparseRight:wheelNext('empty','ArrowRight',['net']),sparseUp:wheelNext('empty','ArrowUp',['net'])};}catch(error){return {error:String(error)};}});
+ assert(report.futureTool.sparseRight==='net'&&report.futureTool.sparseUp==='empty','the short wheel API keeps the net on the right when owned alone');
  await page.keyboard.press('i');await focused(0);
  assert(await page.getByRole('grid',{name:'Les vingt cases de tes poches'}).count()===1,'the grid has its accessible name');
  assert(await page.getByRole('gridcell').count()===20&&await page.getByRole('row').count()===4,'twenty cells in four rows');

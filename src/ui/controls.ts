@@ -123,7 +123,7 @@ export function wheelPositions(catalogue:readonly string[]):Record<string,readon
 }
 
 /** Travel toward an occupied place; absent tools leave their catalogue positions empty. */
-export function wheelNext(current:string,key:string,owned:readonly string[],catalogue:readonly string[]=owned):string|null{
+export function wheelNext(current:string,key:string,owned:readonly string[],catalogue:readonly string[]):string|null{
   const ids=["empty",...new Set(owned.filter(id=>id!=="empty"))];if(key==="Home")return "empty";if(key==="End")return ids.at(-1)!;
   const direction:Record<string,readonly [number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]},d=direction[key];if(!d)return null;
   const positions=wheelPositions([...catalogue,...owned]),from=positions[current]??positions.empty!;

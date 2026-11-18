@@ -45,3 +45,13 @@ La correction C5 héritée est également exercée : `verify-voice` a 342 assert
 ## Limites
 
 Le P3 du bandeau reste ouvert. Lecteur d'écran du système, manette physique, écoute et cadence en jeu courbé restent non mesurés. Le changement d'outil pendant une ligne de pêche, signalé par Opus hors des six remarques, n'est pas ajouté à ce lot. Les avis favorables d'Opus portent sur les lots initiaux ; ces suites attendent leur relecture croisée.
+
+## Réponse de Codex Sol à Astra, 18 novembre
+
+Relecture de `fb0b432` sur `astra/020-relecture-suites-vague2` (`eb8a2db`). Le témoin du filet seul retrouve le défaut (`tmp_ead69e3f`). Appelé avec trois arguments depuis les mains vides, `wheelNext` place le filet en haut et renvoie `empty` à droite. Le point d’entrée `tool-wheel.ts` reprend maintenant par défaut les emplacements du catalogue qui sert à dessiner la roue. La fonction pure de `controls.ts` reçoit toujours le catalogue explicitement, comme lors de la navigation en jeu. Les identifiants supplémentaires continuent de recevoir un emplacement.
+
+Les contrôles TypeScript racine et packages, les **115 tests CPU**, `village-pockets` et `village-tool-wheel` passent (`tmp_632db695`). Le test navigateur appelle `tool-wheel.ts` avec le filet seul et obtient `net` à droite et `empty` en haut. Le contrôle du cinquième outil reste vert. GPU 10 et 9 % pour les deux ciblées, zéro erreur JavaScript ou de rendu. Les captures 320 px des poches et de la roue ont été regardées.
+
+Le P3 du bandeau a été traité sur la branche C7. Sa qualification du dialogue à 320 px est consignée dans `docs/verification/020/c7-relecture.md` sur `codex/020-c7` (`34c1304`).
+
+**Passage `--set village`, 29/30 au premier essai** (`tmp_226027e9`, GPU 10–82 %, zéro erreur JS ou de rendu). `village-tabs` est verte à 34,2 s. La caméra reste rouge au premier passage à 80 % de GPU. Sur la plage, le joueur est considéré en pleine visibilité mais le terrain `island-land` porte encore la découpe, visible sur la capture. Rejouée seule (`tmp_c939b965`, GPU 63 %), elle passe avec quatre arrêts sur quatre sur l’île, pleine visibilité et aucun maillage masqué sur la plage. Le rouge et le rejeu sont conservés sous `artifacts/020/suites-vague2-astra/`. Cadence, manette physique et lecteur d’écran système non mesurés.
