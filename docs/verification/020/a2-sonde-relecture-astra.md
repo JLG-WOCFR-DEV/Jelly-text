@@ -36,8 +36,14 @@ Les deux projets TypeScript compilent et **114/114 tests CPU passent**. Les quat
 
 J’ai regardé les 33 captures de chaque tour. On retrouve le courrier du givre et celui de l’herbier aux largeurs 320 et 390, le banc dans le contexte neuf et la pêche près du salon. Les deux vues des onglets montrent successivement le conflit et sa résolution.
 
+## Trois tours supplémentaires avec GPU libre au départ
+
+**12/12 au premier essai, trois tours consécutifs.** Les mêmes quatre scripts de `village-pages` se sont succédé dans l’ordre onglets, givre, mobilier, herbier, sur la même révision. Entre deux recettes, le lanceur Astra a attendu deux relevés IOAccelerator sous 30 % espacés d’une seconde avant d’ouvrir Chrome. Le dernier relevé précédant chaque lancement vaut 0 ou 1 %. Les douze rapports officiels relèvent chacun **0 % avant d’ouvrir le navigateur**. Ces valeurs décrivent la charge au départ. [Relevés et codes des douze passages](../../../artifacts/020/astra/a2-sonde/gpu-libre/results.json).
+
+Chaque tour conserve ses 33 captures et ses quatre rapports, sans erreur JavaScript ou de rendu. Les 99 captures ont été regardées. Le conflit d’onglet puis sa résolution, le carnet de givre, le banc dans le contexte neuf et le courrier de l’herbier restent visibles. [Onglets, tour 1](../../../artifacts/020/astra/a2-sonde/gpu-libre/tour-1/village-tabs/review.json), [mobilier, tour 2](../../../artifacts/020/astra/a2-sonde/gpu-libre/tour-2/village-furnishing/review.json) et [herbier, tour 3](../../../artifacts/020/astra/a2-sonde/gpu-libre/tour-3/village-herbarium/review.json).
+
 ## Limites
 
-**Les trois tours GPU libre restent non mesurés.** Au deuxième tour, le lanceur voit 19 % avant les onglets, puis la recette elle-même relève 69 %. Le mobilier voit 0 % dans le processus enfant après 72 % dans le lanceur. Aucun tour complet ne satisfait le seuil de 30 % sur les quatre recettes. Cadence non mesurée.
+Les premiers tours du tableau incluaient un lancement à 19 % suivi d’un relevé enfant à 69 % pour les onglets et un lancement à 72 % suivi de 0 % pour le mobilier. Les trois tours supplémentaires qualifient séparément le critère GPU libre. Cadence non mesurée dans ces recettes fonctionnelles.
 
 Le témoin à 20 s reproduit l’attente réseau sur un village déjà affiché. La cause du blocage spontané avec le statut « Initialisation WebGPU… » encore visible au délai de 90 s demeure inconnue. La campagne village à 30/30 est celle de Sol. Le rejeu Astra couvre les quatre recettes multipages et les témoins ci-dessus.
