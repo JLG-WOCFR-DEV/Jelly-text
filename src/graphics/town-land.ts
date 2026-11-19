@@ -1,5 +1,5 @@
 import * as THREE from "three/webgpu";
-import { color, float, positionWorld, smoothstep, uniform, vec3 } from "three/tsl";
+import { color, float, mix, positionWorld, smoothstep, uniform, vec2, vec3 } from "three/tsl";
 import { fountainMaterial, riverMaterial } from "./water-material.ts";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TOWN, TOWN_SCALE } from "../physics/town-layout.ts";
@@ -13,7 +13,7 @@ import { TOWN_ART } from "../physics/town-art.ts";
 import { trimTownLegacy, prepareTownArt, lightTownArt, type TownArtLight } from "./town-art.ts";
 import { IslandLand } from "./island-land.ts";
 import { SEASON_PALETTE, type Season } from "./seasons.ts";
-import { townIsland } from "#world/island.ts";
+import { ISLAND_DEPTH, ISLAND_WIDTH, SHELF, TILE, townIsland } from "#world/island.ts";
 
 /** Baked irradiance is stored at half scale (scripts/bake-town.py); this restores it and sets its weight against the live lights. */
 const LIGHTMAP_GAIN = 2 * 1.1;
@@ -89,7 +89,17 @@ export class TownLand {
     this.addOwned(riverGeometry, riverMaterial(this.flowTime, { scale: TOWN_SCALE, speed: river.speed, bounds: river.segments, bends: true }), [0, river.level, 0], "town-river", 2);
     const pool = fountainMaterial(this.flowTime, { scale: TOWN_SCALE, x: fountain.x, z: fountain.z, radius: fountain.radius - fountain.rimThickness });
     this.addOwned(new THREE.CircleGeometry(fountain.radius - fountain.rimThickness, 64).rotateX(-Math.PI / 2), pool, [fountain.x, fountain.level, fountain.z], "town-fountain-water", 2);
-    this.addOwned(new THREE.CircleGeometry(8, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: "#efdfc7", roughness: .95 }), [0, -.0004, 0], "town-ground", 0, true);
+    // The sea bed: under the island and its shelf, seen through the clear sea near the shore. From the time before the
+    // island it was a disc of 14.4 m; in the game's bent world (world-bend.ts) its far part stood above the horizon, a
+    // cream band at the top of the picture, grey at night, where the sky should be (plan 020, B5). It now ends a
+    // shelf's width past the island, in plan units like the rest of this group.
+    const bed = { x: ISLAND_WIDTH * TILE / 2 + SHELF * 1.5, z: ISLAND_DEPTH * TILE / 2 + SHELF * 1.5 };
+    // Past the beach's shelf the bed goes deep: it darkens to the syrup's own deep rose, so the open sea seen through
+    // the clear water does not read as a cream floor standing at the horizon.
+    const seabed = new THREE.MeshStandardNodeMaterial({ roughness: .95 });
+    const offshore = positionWorld.xz.abs().sub(vec2(ISLAND_WIDTH * TILE / 2, ISLAND_DEPTH * TILE / 2)).max(0).length();
+    seabed.colorNode = mix(color("#efdfc7"), color("#9c4a6c"), smoothstep(SHELF * .6, SHELF * 1.4, offshore));
+    this.addOwned(new THREE.PlaneGeometry(bed.x * 2 / TOWN_SCALE, bed.z * 2 / TOWN_SCALE).rotateX(-Math.PI / 2), seabed, [0, -.0004, 0], "town-ground", 0, true);
     // The statue's night glow reaches the square: one shadowless light, dark by day.
     this.statueLight.position.set(fountain.x, base.top + TOWN_ART.fountain.pedestalHeight + .05, fountain.z);
     this.statueLight.name = "town-statue-glow"; this.group.add(this.statueLight);

@@ -133,15 +133,16 @@ export class CausticField {
   }
   render(renderer:THREE.WebGPURenderer,scene:THREE.Scene,_jelly:THREE.Mesh,force=false):void{
     if(!this.dirty&&!force)return;
-    const override=scene.overrideMaterial,background=scene.background,fog=scene.fog,target=renderer.getRenderTarget(),currentMrt=renderer.getMRT();
+    // The village's sky is a background node (environment.ts): drawn into these passes, its pipeline lacks their second output.
+    const override=scene.overrideMaterial,background=scene.background,backgroundNode=scene.backgroundNode,fog=scene.fog,target=renderer.getRenderTarget(),currentMrt=renderer.getMRT();
     const color=renderer.getClearColor(new THREE.Color()),alpha=renderer.getClearAlpha();
     try {
-      scene.background=null;scene.fog=null;renderer.setClearColor(0,0);renderer.setMRT(null);
+      scene.background=null;scene.backgroundNode=null;scene.fog=null;renderer.setClearColor(0,0);renderer.setMRT(null);
       scene.overrideMaterial=this.front;renderer.setRenderTarget(this.entry);renderer.clear();renderer.render(scene,this.lightCamera);
       scene.overrideMaterial=this.back;renderer.setRenderTarget(this.exit);renderer.clear();renderer.render(scene,this.lightCamera);
       renderer.setRenderTarget(this.target);renderer.clear();renderer.render(this.projectionScene,this.floorCamera);
       this.dirty=false;
-    }finally{scene.overrideMaterial=override;scene.background=background;scene.fog=fog;renderer.setMRT(currentMrt);renderer.setRenderTarget(target);renderer.setClearColor(color,alpha);}
+    }finally{scene.overrideMaterial=override;scene.background=background;scene.backgroundNode=backgroundNode;scene.fog=fog;renderer.setMRT(currentMrt);renderer.setRenderTarget(target);renderer.setClearColor(color,alpha);}
   }
   dispose():void{this.target.dispose();this.entry.dispose();this.exit.dispose();this.front.dispose();this.back.dispose();this.projection.geometry.dispose();this.projectionMaterial.dispose();}
 }

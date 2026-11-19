@@ -284,6 +284,10 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     const inVillage=village.inVillage();
     // In play the village rolls away from the camera (graphics/world-bend.ts); `bendOff` lets a recette picture the same view flat.
     const bendNow=performance.now();
+    // The weather falls round what the camera looks at, and with the season it colours the village's sky (plan 020, B5).
+    villageGraphics.villageEvents.follow(input.controls.target.x,input.controls.target.z);
+    env.setSky(inVillage&&town.isLoaded()?{season:town.currentSeason,weather:villageGraphics.villageEvents.weather}:null);
+    renderer.domElement.dataset.weather=inVillage?villageGraphics.villageEvents.weather:"";renderer.domElement.dataset.sky=scene.background instanceof THREE.Color?`#${scene.background.getHexString()}${scene.backgroundNode?"+":""}`:"";
     worldBend.update(input.controls.target.z,game&&inVillage&&input.mode==="explore"&&!renderer.domElement.dataset.bendOff,(bendNow-bendClock)/1000);bendClock=bendNow;
     village.frame();
 
