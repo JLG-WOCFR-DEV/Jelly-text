@@ -99,16 +99,15 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   const panelStops=(directional=false)=>[...panel.querySelectorAll<HTMLElement>(
     `button:not(:disabled):not([hidden]):not([tabindex="-1"]),${recipeRows}${directional?'':'[tabindex="0"]'}`,
   )];
-  function focusPanelStop(target:HTMLElement|undefined){
-    if(!target)return;
-    if(target.dataset.phoneRecipe){
-      const previous=panel.querySelector<HTMLElement>(`${recipeRows}[tabindex="0"]`);
-      if(previous)previous.tabIndex=-1;
-      target.tabIndex=0;
-      focusedRecipe=target.dataset.phoneRecipe;
-    }
-    target.focus();
-  }
+  panel.addEventListener("focusin",event=>{
+    if(!(event.target instanceof HTMLElement))return;
+    const target=event.target,id=target.dataset.phoneRecipe;
+    if(!id||id===focusedRecipe)return;
+    const previous=panel.querySelector<HTMLElement>(`${recipeRows}[tabindex="0"]`);
+    if(previous)previous.tabIndex=-1;
+    target.tabIndex=0;
+    focusedRecipe=id;
+  });
   const focusPocket=(index:number,actions=false)=>{
     const slot=panel.querySelector<HTMLButtonElement>(`.pocket-slot[data-slot="${index}"]`),target=(actions?panel.querySelector<HTMLButtonElement>(".pocket-actions button:not(:disabled)"):null)??slot;
     target?.focus({preventScroll:true});target?.scrollIntoView({block:"nearest",inline:"nearest"});
@@ -284,13 +283,13 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
         else if(e.key==="End")next=last;
         else if(inRecipes)next=Math.min(last,Math.max(0,next));
         else next=(next+stops.length)%stops.length;
-        e.preventDefault();e.stopImmediatePropagation();focusPanelStop(stops[next]);
+        e.preventDefault();e.stopImmediatePropagation();stops[next]?.focus();
       }
       if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();shut();}
       if(e.key==="Tab"){
         const stops=panelStops(),current=stops.indexOf(active as HTMLElement),step=e.shiftKey?-1:1;
         const next=current<0?(e.shiftKey?stops.length-1:0):(current+step+stops.length)%stops.length;
-        e.preventDefault();e.stopImmediatePropagation();focusPanelStop(stops[next]);
+        e.preventDefault();e.stopImmediatePropagation();stops[next]?.focus();
       }
       return;
     }

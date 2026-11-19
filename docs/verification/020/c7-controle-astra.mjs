@@ -61,5 +61,23 @@ await review('c7-astra-controle',async({browser,base,report,shot})=>{
  await phone.focus();await page.keyboard.press('Enter');await page.getByRole('dialog',{name:'Sucrophone',exact:true}).waitFor();
  await page.keyboard.press('Escape');await page.getByTestId('village-panel').waitFor({state:'hidden'});
  assert(await phone.evaluate(b=>document.activeElement===b),'Escape restores focus after activation of the Sucrophone button');
+ await page.setViewportSize({width:390,height:740});
+ report.mixedFocus=[];
+ for(const pointer of ['click','tap']){
+  await phone[pointer]();await page.getByTestId('village-recipes')[pointer]();
+  const row=list.locator('li').nth(12);
+  await row[pointer]();
+  const sample=()=>row.evaluate(recipe=>{
+   const list=recipe.closest('ul'),panel=list.closest('[role="dialog"]');
+   return {name:recipe.querySelector('h3').textContent,active:document.activeElement===recipe,
+    tabIndex:recipe.tabIndex,tabbable:list.querySelectorAll('li[tabindex="0"]').length,scroll:panel.scrollTop};
+  });
+  const before=await sample();assert(before.active&&before.scroll>0,`${pointer} focuses a recipe below the fold`);
+  await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');
+  const after=await sample();report.mixedFocus.push({pointer,before,after});
+  await shot(page,`reprise-${pointer}`,after);
+  assert(after.active&&after.tabIndex===0&&after.tabbable===1&&after.scroll>0,`${pointer} keeps the same recipe in the tab cycle`);
+  await page.keyboard.press('Escape');await panel.waitFor({state:'hidden'});
+ }
  assert(JSON.stringify(report.clock)===JSON.stringify(['08:09','08:10','08:11']),'the real clock displays every sampled minute');
 });

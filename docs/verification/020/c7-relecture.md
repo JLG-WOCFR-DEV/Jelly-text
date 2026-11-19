@@ -43,3 +43,13 @@ Ce correctif reprend aussi la garde de focus des cartes C6 et la vérification d
 Racine et packages TypeScript, puis **115/115 tests CPU** (`tmp_d1246715`, sortie 0 enregistrée par Portly malgré une coupure du client d’attente). Les quatre ciblées du rejeu `tmp_bb28d1c2` sont vertes. La sonde confirme 08:09, 08:10 et 08:11, puis la dernière recette visible à 1 940 px de défilement. Elle vérifie aussi Début, Fin, Tab, Maj+Tab et les deux retours de focus après Échap. Le premier rejeu, conservé dans `after/`, supposait le focus sur le bouton après une ouverture avec P alors que ce raccourci restitue le focus au plateau. Le nouveau contrôle vérifie les deux modes d’ouverture. `village-phone`, la sonde de perte de focus C6 et `village-activities` passent aussi. GPU initial de 56 à 83 %, zéro erreur JavaScript et de rendu. Captures du menu, de la dernière recette à 320 px et des cartes C6 regardées. Rapports dans `artifacts/020/c7-astra/`.
 
 **Passage `--set village` après relecture, 31/31 vertes au premier essai** (`tmp_7be62614`, GPU du lanceur 10–85 %). Zéro erreur JS ou de rendu. Caméra, promenades et onglets verts aussi. Captures du dialogue en largeur 320 et de l’avertissement de conflit de sauvegarde regardées. Cadence, manette physique, téléphone physique et lecteur d’écran système non mesurés.
+
+## Reprise de lecture après le pointeur, 19 novembre
+
+Astra a levé les réserves sur la manette et l’horloge et relevé un cas de reprise au clavier dans `575a74f`. Sur `34c1304`, le clic donne bien le focus à la treizième recette, « Statue de nounours ». Après Tab puis Maj+Tab, le focus revient au banc et le défilement passe de 961 à 0 px (`tmp_8dbd39c9`, GPU 58 %).
+
+Le panneau mémorise désormais la recette qui reçoit le focus. À 390 × 740, après un clic comme après un toucher, Tab puis Maj+Tab rétablissent le focus sur la statue et le défilement revient à 961 px. Une seule recette participe au cycle Tab. La [sonde C7](c7-controle-astra.mjs) vérifie également les flèches, la croix, le stick, l’horloge et le retour après Échap. Captures du retour au banc et de la reprise sur la statue regardées.
+
+Types racine et packages, **115/115 CPU** et deux ciblées vertes dans `tmp_ae16b6fc`. GPU initial 39 % pour la sonde et 78 % pour `village-phone`. Aucun rapport ne relève d’erreur JavaScript ou de rendu. Preuves sous `artifacts/020/c7-focus-mixte/`.
+
+**31/31 recettes village vertes au premier essai** sur cette correction (`tmp_3df36c6f`, GPU du lanceur 51–90 %, zéro erreur JS ou de rendu). Cadence, manette et téléphone physiques et lecteur d’écran système non mesurés.
