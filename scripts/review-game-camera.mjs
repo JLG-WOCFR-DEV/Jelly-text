@@ -76,21 +76,33 @@ await review('game-camera',async({browser,base,report,shot,out})=>{
 
  // 2. Two walked tours: round the town behind its houses and under its trees, then out across the meadow to the beach.
  const stop=(x,z)=>nav.nearest({x,z});
- const beach=[...Array(60).keys()].map(n=>nav.nearest({x:-3.3+n*.02,z:.4})).find(p=>groundAt(island,...Object.values(tileOf(island,p.x,p.z)))==='sand');
+ // Stay on the inland row of sand near the same beach, one full tile from the sea.
+ const beach=stop(-3.015,.405),beachTile=tileOf(island,beach.x,beach.z);
+ assert(beachTile&&groundAt(island,beachTile.i,beachTile.j)==='sand'&&[[-1,0],[1,0],[0,-1],[0,1]].every(([di,dj])=>{
+  const ground=groundAt(island,beachTile.i+di,beachTile.j+dj);return ground==='sand'||ground==='grass';
+ }),'the beach target is on sand with dry neighbors');
+ const beachState=s=>{
+  const [x,y,z]=s.mascot.split(',').map(Number),tile=tileOf(island,x,z);
+  return {target:beach,mascot:{x,y,z},tile,ground:tile?groundAt(island,tile.i,tile.j):'sea',
+   distance:Math.hypot(x-beach.x,z-beach.z),grounded:s.grounded==='1',heightError:Math.abs(y-top(island,x,z)-stand),sight:s.sight,wearing:s.sightWorn};
+ };
+ const landedOnSand=s=>s.ground==='sand'&&s.grounded&&s.heightError<.006&&s.distance<.08;
  // Stops the sweep found fully hidden before the cut (behind a house, under a tree), away from the river.
  const tours={ville:[stop(-.91,.03),stop(-.87,.43),stop(-1.15,.71),stop(-1.23,-.49),stop(-.67,-.61),start],ile:[stop(-1.63,.11),stop(-2.03,-.41),stop(-2.71,.19),beach]};
  report.tours={};
  for(const [name,stops] of Object.entries(tours)){
   const samples=[];let reached=0;
-  for(const goal of stops){
+  for(const [index,goal] of stops.entries()){
    const from=await position(page);
    try{
     const path=nav.path({x:from.x,z:from.z},goal);assert(path.length,'a path leads to the stop');
     for(const p of path)await walkTownTo(page,[p.x/K,p.z/K],{maxSteps:220,tolerance:.012,hopOverObstacles:true,axis:GAME_AXIS,
      stopWhen:async()=>{const s=await state(page),[seen,raw]=s.sight.split(',').map(Number);samples.push({mascot:s.mascot,seen,raw,why:s.sightWhy,camera:s.gameCamera,worn:Number(s.sight.split(',')[5]),wearing:s.sightWorn});return false;}});
-    const at=await position(page);if(Math.hypot(at.x-goal.x,at.z-goal.z)<.08)reached++;await page.waitForTimeout(900);
-    const s=await state(page),[seen,raw]=s.sight.split(',').map(Number);samples.push({mascot:s.mascot,seen,raw,why:s.sightWhy,camera:s.gameCamera,worn:Number(s.sight.split(',')[5])});
-    await shot(page,`02-${name}-${reached}`,{mascot:s.mascot,sight:s.sight,why:s.sightWhy,wearing:s.sightWorn});
+    const at=await position(page);await page.waitForTimeout(900);
+    const s=await state(page),[seen,raw]=s.sight.split(',').map(Number);
+    if(goal===beach?landedOnSand(beachState(s)):Math.hypot(at.x-goal.x,at.z-goal.z)<.08)reached++;
+    samples.push({mascot:s.mascot,seen,raw,why:s.sightWhy,camera:s.gameCamera,worn:Number(s.sight.split(',')[5])});
+    await shot(page,`02-${name}-${index+1}`,{mascot:s.mascot,sight:s.sight,why:s.sightWhy,wearing:s.sightWorn});
    }catch(error){report.steps.push({name:`02-${name}-arret-manque`,goal,error:String(error)});}
   }
   const frames=samples.map(s=>s.camera.split(',').map(Number));
@@ -99,7 +111,7 @@ await review('game-camera',async({browser,base,report,shot,out})=>{
  }
  const s=await state(page);report.probeMs=Number(s.sight.split(',')[2]);
  // The island tour ends on the open beach: there no mesh wears the cut, the decor renders with its own materials as before the lot.
- report.onTheBeach={sight:s.sight,wearing:s.sightWorn};
+ report.onTheBeach=beachState(s);
  await page.close();
 
  // 3. An upright phone: the width decides the distance.
@@ -111,6 +123,7 @@ await review('game-camera',async({browser,base,report,shot,out})=>{
  assert(report.sweep.before.inView>.8&&report.sweep.before.inView<.92&&report.sweep.before.fullyHidden>400,`the probe sees the decor as it is: before the cut the player is lost in more than 400 places (${JSON.stringify(report.sweep.before)})`);
  assert(!hidden.length,`every walkable place keeps the player in view (${hidden.length} hidden of ${swept.length})`);
  assert(Math.abs(report.phone.pitch-45)<.5&&report.phone.across>4.4,`an upright phone keeps the dive and four and a half tiles across (${JSON.stringify(report.phone)})`);
+ assert(landedOnSand(report.onTheBeach),`the player is settled on dry sand at the beach stop (${JSON.stringify(report.onTheBeach)})`);
  assert(report.onTheBeach.sight.startsWith('1.00,1.00')&&report.onTheBeach.wearing==='',`on the open beach the player is in full view and no mesh wears the cut (${JSON.stringify(report.onTheBeach)})`);
  for(const [name,tour] of Object.entries(report.tours)){
   assert(tour.reached===tour.stops,`the ${name} tour reaches its ${tour.stops} stops (${tour.reached})`);
