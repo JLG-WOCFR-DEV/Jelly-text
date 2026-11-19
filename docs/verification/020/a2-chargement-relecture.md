@@ -32,3 +32,15 @@ La recette instrumentée avec deux scènes Chrome de charge (`tmp_35d4d62c`) est
 **Passage complet `--set village`, 30/30 au premier essai** (`tmp_7e8ab79e`, GPU du lanceur 43–94 %, zéro erreur JavaScript ou de rendu). `village-tabs` passe en 25,4 s à 56 % de GPU. Les quatre visites atteignent `ready`, avec deux onglets simultanés et les réglages sauvegardés après rechargement.
 
 **Critère GPU libre non mesuré.** Les six relevés inter-recettes de fin de qualification vont de 40 à 65 % (`tmp_0b8bb807`). Le témoin du chargement différé est passé ponctuellement à 17 %, mais il ne couvre qu’une des quatre recettes. La cause du blocage historique quand le statut WebGPU reste affiché demeure ouverte. Cadence non mesurée.
+
+## URL à fragment dans la sonde, 19 novembre
+
+Astra confirme le correctif de navigation dans `46ec177`. Ses deux pannes imposées vérifient que la recette distingue le refus de navigation du blocage de l’adaptateur WebGPU. Sa réserve P3 concerne la sonde d’image lente. Avec `/#sol`, l’ancien témoin se termine à 0 et les quatre statuts sont masqués sur des documents `complete`, sans demande d’image retenue (`tmp_569fa322`, GPU 71 %).
+
+La sonde utilise l’URL de requête sans fragment et numérote les images des quatre visites. Chaque visite doit atteindre l’état prêt sur un document `interactive`, avec l’image incomplète et sa requête encore retenue. Un succès de la recette sans ces quatre preuves donne une sortie 1 de la sonde.
+
+Types racine et packages et **114/114 CPU**, puis sonde verte avec et sans fragment à 1 % de GPU (`tmp_6817177b`). Le journal atteste `[1,2,3,4]` dans les deux cas. Les deux onglets et le rechargement sont exercés. Capture finale du parcours à fragment regardée, zéro erreur JS/rendu. Le témoin qui laisse passer les quatre documents sans image (`tmp_320e2c5c`, GPU 45 %) sort à 1 sur l’exigence de la sonde, avec 0 preuve sur 4. Les étapes de sauvegarde de la recette elle-même avaient abouti. Rapports et journaux sous `artifacts/020/a2-sonde/`.
+
+Trois nouveaux tours multipages ont été lancés dans la fenêtre observée au début des ciblées (`tmp_b56f9847`). Les **12/12 recettes sont vertes**, mais les GPU effectivement relevés par le lanceur sont de 57 à 79 %. La fenêtre à 1 % des deux sondes ciblées ne s’est pas maintenue. Les trois tours du critère GPU libre restent non mesurés.
+
+**30/30 recettes village au premier essai** après la correction de la sonde (`tmp_1dadf087`, GPU du lanceur 45–80 %), zéro erreur JavaScript ou de rendu. Les onglets passent en 22,6 s. Le démarrage WebGPU bloqué spontanément reste une question ouverte d’A2. Cadence non mesurée.
