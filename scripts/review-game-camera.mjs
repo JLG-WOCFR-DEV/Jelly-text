@@ -94,16 +94,18 @@ await review('game-camera',async({browser,base,report,shot,out})=>{
   const samples=[];let reached=0;
   for(const [index,goal] of stops.entries()){
    const from=await position(page);
+   let arrival;
    try{
     const path=nav.path({x:from.x,z:from.z},goal);assert(path.length,'a path leads to the stop');
     for(const p of path)await walkTownTo(page,[p.x/K,p.z/K],{maxSteps:220,tolerance:.012,hopOverObstacles:true,axis:GAME_AXIS,
      stopWhen:async()=>{const s=await state(page),[seen,raw]=s.sight.split(',').map(Number);samples.push({mascot:s.mascot,seen,raw,why:s.sightWhy,camera:s.gameCamera,worn:Number(s.sight.split(',')[5]),wearing:s.sightWorn});return false;}});
     const at=await position(page);await page.waitForTimeout(900);
-    const s=await state(page),[seen,raw]=s.sight.split(',').map(Number);
-    if(goal===beach?landedOnSand(beachState(s)):Math.hypot(at.x-goal.x,at.z-goal.z)<.08)reached++;
-    samples.push({mascot:s.mascot,seen,raw,why:s.sightWhy,camera:s.gameCamera,worn:Number(s.sight.split(',')[5])});
-    await shot(page,`02-${name}-${index+1}`,{mascot:s.mascot,sight:s.sight,why:s.sightWhy,wearing:s.sightWorn});
-   }catch(error){report.steps.push({name:`02-${name}-arret-manque`,goal,error:String(error)});}
+    arrival=await state(page);
+    const [seen,raw]=arrival.sight.split(',').map(Number);
+    if(goal===beach?landedOnSand(beachState(arrival)):Math.hypot(at.x-goal.x,at.z-goal.z)<.08)reached++;
+    samples.push({mascot:arrival.mascot,seen,raw,why:arrival.sightWhy,camera:arrival.gameCamera,worn:Number(arrival.sight.split(',')[5])});
+   }catch(error){report.steps.push({name:`02-${name}-arret-manque`,goal,error:String(error)});continue;}
+   await shot(page,`02-${name}-${index+1}`,{mascot:arrival.mascot,sight:arrival.sight,why:arrival.sightWhy,wearing:arrival.sightWorn});
   }
   const frames=samples.map(s=>s.camera.split(',').map(Number));
   report.tours[name]={stops:stops.length,reached,samples:samples.length,pitch:[Math.min(...frames.map(f=>f[0])),Math.max(...frames.map(f=>f[0]))],ahead:[Math.min(...frames.map(f=>f[2])),Math.max(...frames.map(f=>f[2]))],worn:{most:Math.max(...samples.map(s=>s.worn)),none:+(samples.filter(s=>s.worn===0).length/samples.length).toFixed(3)},before:+share(samples,'raw').toFixed(4),after:+share(samples,'seen').toFixed(4),lost:samples.filter(s=>s.seen<IN_VIEW).slice(0,8)};
