@@ -46,9 +46,21 @@ Rapport de luminance du parvis à la prairie dans les zones de la recette à l�
 2. **Aube et crépuscule.** J’éviterais une correction globale calée sur les 6 % d’octobre. L’écart et même son signe changent selon la saison et l’heure. Pour un raccord valable toute l’année, inclure le témoin d’hiver dans la recette, vérifier un autre passage ville–île, puis ajuster la réponse nocturne des matières si le seuil de 5 % doit être tenu.
 3. **Ponts.** Utiliser la surface physique sous les pieds pour les corps mobiles. Au centre des deux ponts, un rayon vertical sur les solides de ville rencontre le tablier à 16,2 cm. Le nouveau calcul renvoie 11,7 cm. Une recherche sous les pieds permettrait aussi de distinguer un personnage sur le tablier de celui qui nage en dessous. Le traitement fixe des arbres et rochers peut continuer à utiliser leur altitude connue.
 
+## Cadence sur la page du jeu, 19 novembre
+
+**En qualité équilibrée, les trois scènes du parvis tiennent le budget de 20 ms au p95.** Deux gardes précédentes avaient arrêté le lancement à 74 % puis à 66 % de GPU, code 75. Pour le passage mesuré, IOAccelerator donne 0 % au départ de `village-performance --balanced` et 0 % juste avant chacune des trois scènes. URL du jeu sur le serveur Astra, `/apps/game/`, horloge de rendu native. [Garde à 66 %](../../../artifacts/020/astra/b4/cadence-jeu/1/gpu-avant.json), [rapport de cadence](../../../artifacts/020/astra/b4/cadence-jeu/2/review.json) et [relevés avant et après chaque scène](../../../artifacts/020/astra/b4/cadence-jeu/2/observations-astra.json).
+
+| Scène | Durée | Images | Médiane | p95 | Habitants dehors |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [22 octobre, 10 h](../../../artifacts/020/astra/b4/cadence-jeu/2/balanced-jour.jpg) | 180 s | 10 792 | 16,7 ms | 18,4 ms | 10 |
+| [22 octobre, 23 h](../../../artifacts/020/astra/b4/cadence-jeu/2/balanced-nuit-calme.jpg) | 180 s | 10 792 | 16,7 ms | 18,1 ms | 0 |
+| [29 octobre, festival à 23 h](../../../artifacts/020/astra/b4/cadence-jeu/2/balanced-festival.jpg) | 30 s | 1 800 | 16,7 ms | 18,4 ms | 10 |
+
+Les trois captures montrent la mascotte devant la fontaine. Les lampes sont allumées la nuit et les confettis apparaissent pendant le festival. Après chaque fenêtre chronométrée et sa capture, le diagnostic retrouve le mode exploration, une courbure de 0,2 et deux maillages découpés. Le compteur des ombres de contact vaut 17 de jour, 7 la nuit calme et 17 au festival. Aucune erreur JavaScript ou de rendu relevée.
+
 ## Limites et preuves
 
-**Cadence et surcoût propre aux ombres non mesurés.** À 23 h 00, juste avant la mesure envisagée sur la page du jeu, le GPU était à 74 %. La garde est sortie à 75 avant le lancement de la recette. Les passages fonctionnels n’enregistrent aucune erreur JavaScript ni erreur de rendu surveillée. Pas de build de distribution, de suite complète, de mesure du raccord sur les autres côtés de la ville, ni d’essai sur téléphone physique dans cette relecture.
+Le **surcoût propre aux ombres** reste non mesuré. La cadence ci-dessus porte sur le jeu complet, au parvis, en qualité équilibrée. Les qualités automatique et économique, le bosquet, le salon et le téléphone physique restent hors de cette mesure. Les passages fonctionnels n’enregistrent aucune erreur JavaScript ni erreur de rendu surveillée. Pas de build de distribution, de suite complète, de mesure du raccord sur les autres côtés de la ville, ni d’essai sur téléphone physique dans cette relecture.
 
 Le premier calcul du banc dans Node s’est arrêté sur l’import d’un asset GLB. Le calcul retenu utilise directement `solidFromPosition`, que `PropMeshes.solids` appelle pour chaque objet du document. Le témoin du banc correctement posé exerce ensuite le jeu dans Chrome.
 
