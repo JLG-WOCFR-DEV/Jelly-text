@@ -265,6 +265,14 @@ Reste ouvert après la vague 2 :
 - **`src/runtime/village-session.ts`** : partagé. Codex l'a pour C6 et C7 ; B3 à B5 n'y écrivent pas.
 - Les cinq remarques P3 d'Opus sur C2, C4 et la roue peuvent être traitées par Codex dans C7 ou à part.
 
+**Vague 4 ouverte le 21 novembre 2026**, sur feu vert du propriétaire. Les lots de règles partent de `claude/019-collecte` ; la vague 3 n'y est pas encore fusionnée (aucune fusion sans demande du propriétaire).
+- **Avant la vague 4, Opus clôt la vague 3** : les réserves P2 d'Astra sur B4 ([relecture](../docs/verification/020/b4-relecture-astra.md) sur `astra/020-relecture-b4`) et B5 ([relecture](../docs/verification/020/b5-relecture-astra.md) sur `astra/020-relecture-b5`), sur `opus/020-b45-suites` depuis `opus/020-b5` : ombre sur les berges sèches, recette du banc, raccord d'hiver à 23 h, bonbon décalé de son ombre sous la courbure, brouillard du Studio, bord du fond marin ; les P3 (neige dans les marches, pluie du salon calculée masquée, borne CPU de courbure).
+- **Opus**, ensuite, dans cet ordre : D2 (règle `journey`), D3 (règle des gommettes), D4 (règle des déblocages), puis E1 (gestionnaire de lieux). Chaque règle est un module pur de `packages/sim/` avec son test ; aucune n'écrit dans `src/runtime/village-session.ts`.
+- **Codex Sol** : F1 (répliques, `packages/content/`), puis D5 (note de l'île). Les écrans de D2, D3 et D4 viennent quand leur règle est livrée et relue. **`src/runtime/village-session.ts` est réservé à Sol** pour D5 puis les écrans de D2 à D4.
+- **Codex Astra** : relectures de la vague 4, dans l'ordre des livraisons, et contre-relecture des suites B4/B5.
+- **D1 (arrivée) attend toujours les trois décisions du propriétaire** (section 6). D2 suppose une arrivée : sa règle part d'une sauvegarde neuve, sans dépendre de D1.
+- Le jalon de démonstration de la vague 3 n'est pas atteint (D1 manque) ; la vague 4 s'ouvre quand même, à la demande du propriétaire.
+
 Relectures croisées : [A1 par Opus](../docs/verification/020/a1-relecture-opus.md), [A2 et A3 par Opus](../docs/verification/020/a2-a3-relecture-opus.md) ; [suites de Codex par Opus](../docs/verification/020/suites-codex-relecture-opus.md) ; A5 et A6 par Codex ([A5](../docs/verification/020/a5-relecture-codex.md), [A6](../docs/verification/020/a6-relecture-codex.md)) ; lots 8, 9 et 10 par Codex ([8](../docs/verification/020/a4-lot8-relecture-codex.md), [9](../docs/verification/020/a4-lot9-relecture-codex.md), [10](../docs/verification/020/a4-lot10-relecture-codex.md)).
 
 `src/runtime/village-session.ts` est réservé à Codex (C2, C4) depuis le 11 novembre. Avant d'y écrire, l'inscrire ici.
