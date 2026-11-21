@@ -9,7 +9,7 @@ import {PRALINE_LEAVES,observeLeaf,gatherLeaf,pralineWalkAvailable,herbariumComp
 import {HERBARIUM_TEA,type HerbariumLeaf} from "#world/herbarium-placement.ts";
 import {FROST_SITES,frostWalkAvailable,observeFrost,frostRitual,receiveFrostGift,frostHint,isFrostSite,type FrostSiteId,type FrostRitual} from "#sim/frost.ts";
 import {outsideResidents,residentBudget} from "#sim/schedule.ts";
-import {VILLAGERS,type VillagerId} from "#sim/residents.ts";
+import {VILLAGERS,type Resident,type VillagerId} from "#sim/residents.ts";
 import {nextLine,talk,acceptRequest,offer,dailyRequests,dailyMail} from "#sim/lines.ts";
 import {shopStock,sellPrice,sell,buy,itemOfDay} from "#sim/economy.ts";
 import {claimReward} from "#sim/rewards.ts";
@@ -45,7 +45,8 @@ import {VillageEvents} from "../graphics/village-events.ts";
 import {sceneWaters} from "../physics/scene-waters.ts";
 import {worldBend} from "../graphics/world-bend.ts";
 import {TOWN,TOWN_SCALE} from "../physics/town-layout.ts";
-import {mountVillage} from "../ui/village.ts";
+import {mountVillage,type VillageChoice} from "../ui/village.ts";
+import {islandNote} from "../ui/island-note.ts";
 import {withFurniture} from "../app/scene.ts";
 import type {TownLand} from "../graphics/town-land.ts";
 import type {PropMeshes} from "../graphics/props.ts";
@@ -378,24 +379,45 @@ export function createVillageSession(ports:VillageSessionPorts){
   };
   /** For recettes, since the page opened: syllables asked of the synthesiser, and those it really sounded (it refuses a sound begun less than 35 ms after another). */
   let babbled=0,sounded=0;
-  const speak=(id:VillagerId,text?:string)=>{
-    const resident=VILLAGERS.find(v=>v.id===id)!;conversationId=doc().objects.find(o=>o.villager===id)?.id??null;
+  // Calisson gives the note when outside. Another resident can give it when he is home, including in Eco.
+  const islandNoteReader=():VillagerId|undefined=>{
+    const player=explorer.mascotBody(),bodies=host.hybrid?.world.bodies;
+    const outside=doc().objects.filter(o=>{
+      if(!o.villager)return false;
+      const id=host.physicalId(o.id);
+      return id!==player?.id&&bodies?.some(b=>b.id===id);
+    });
+    return (outside.find(o=>o.villager==="calisson")??outside[0])?.villager;
+  };
+  const showConversation=(resident:Resident,title:string,text:string,choices:VillageChoice[],progress="")=>{
+    const {id}=resident;
+    conversationId=doc().objects.find(o=>o.villager===id)?.id??null;
     const physical=conversationId?host.physicalId(conversationId):null,body=host.hybrid?.world.bodies.find(b=>b.id===physical),player=explorer.mascotBody();
     if(body&&player){body.control={x:0,z:0,jump:false,running:false};body.yaw=Math.atan2(player.px-body.px,player.pz-body.pz);moods.stimulate(body.id,{type:"tickle"});}
-    if(!text)store.change(s=>{text=nextLine(s,id,{hour:villageHour(doc().light.hour,s.realTime,true,new Date())??15,recent:recentlyFound,event:eventLabel(s.day)||undefined,chimera:!!host.hybrid?.grafts().length,wet:player?!!host.hybrid?.world.wading(player):false});});
-    const s=snapshot,request=dailyRequests(s.day).find(r=>r.resident===id);
-    const choices=[{label:"Discuter",run:()=>{store.change(s=>talk(s,id));speak(id);}}, {label:"Offrir…",run:()=>villageUi?.show(`Offrir à ${resident.name}`,"Choisis une trouvaille dans tes poches.",snapshot.pockets.map(p=>({label:`${itemName(p.item)} · ${p.quantity}`,run:()=>{let result={ok:false,request:false};store.change(s=>{result=offer(s,id,p.item);});const line=result.ok?result.request?"Merci, tu as tout trouvé ! Voici des pépites et une recette.":"Merci pour cette petite attention !":"Il en manque encore un peu pour ma demande.";ui()?.announce(line);speak(id,line);}})))}];
-    if(request&&!s.requests[id])choices.push({label:`Accepter : ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}`,run:()=>{store.change(s=>{acceptRequest(s,id);});speak(id,"Prends ton temps. Je serai dans le village.");}});
-    if(id==="dragee"&&pralineWalkAvailable(s))choices.push({label:"Un indice pour l'herbier",run:()=>speak(id,herbariumHint(snapshot))});
-    if(id==="caramel"&&frostWalkAvailable(s))choices.push({label:"Un indice pour le givre",run:()=>speak(id,frostHint(snapshot))});
-    choices.push({label:"Au revoir",run:()=>{villageUi?.close();}});
-    const progress=request&&s.requests[id]===1?`\nDemande : ${countItem(s,request.item)} / ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}.`:"";
     if(body){const screen=new Vector3(body.px,body.py+.07-worldBend.drop(body.pz),body.pz).project(camera),box=canvas.getBoundingClientRect();villageUi?.anchor(box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}
     // The speaker babbles the line as its bubble writes it: one sound per syllable, in its own voice (plan 020, C5).
     // Nothing sounds when the village's ambience is at zero, nor when the line shows at once (reduced motion, skipped).
-    const said=text!+progress,babble=babbler(characterTimbre(id,resident.personality),said,()=>snapshot.ambience??(reduced()?0:.05),cue=>{if(ports.play(cue))sounded++;babbled++;canvas.dataset.babble=`${id}:${babbled}:${Math.round(cue.from)}:${sounded}`;});
+    const said=text+progress,babble=babbler(characterTimbre(id,resident.personality),said,()=>snapshot.ambience??(reduced()?0:.05),cue=>{if(ports.play(cue))sounded++;babbled++;canvas.dataset.babble=`${id}:${babbled}:${Math.round(cue.from)}:${sounded}`;});
     const voice=(from:number,to:number):void=>{babble(from,to);};
-    villageUi?.talk(`${resident.name} · ${"♥".repeat(s.friendship[id])}${"♡".repeat(5-s.friendship[id])}`,said,choices,voice);ui()?.announce(`${resident.name} : ${text}`);
+    villageUi?.talk(title,said,choices,voice);ui()?.announce(`${resident.name} : ${text}`);
+  };
+  const speak=(id:VillagerId,text?:string)=>{
+    const resident=VILLAGERS.find(v=>v.id===id)!;
+    const player=explorer.mascotBody();
+    if(!text)store.change(s=>{text=nextLine(s,id,{hour:villageHour(doc().light.hour,s.realTime,true,new Date())??15,recent:recentlyFound,event:eventLabel(s.day)||undefined,chimera:!!host.hybrid?.grafts().length,wet:player?!!host.hybrid?.world.wading(player):false});});
+    const s=snapshot,request=dailyRequests(s.day).find(r=>r.resident===id);
+    const choices:VillageChoice[]=[{label:"Discuter",run:()=>{store.change(s=>talk(s,id));speak(id);}}, {label:"Offrir…",run:()=>villageUi?.show(`Offrir à ${resident.name}`,"Choisis une trouvaille dans tes poches.",snapshot.pockets.map(p=>({label:`${itemName(p.item)} · ${p.quantity}`,run:()=>{let result={ok:false,request:false};store.change(s=>{result=offer(s,id,p.item);});const line=result.ok?result.request?"Merci, tu as tout trouvé ! Voici des pépites et une recette.":"Merci pour cette petite attention !":"Il en manque encore un peu pour ma demande.";ui()?.announce(line);speak(id,line);}})))}];
+    if(request&&!s.requests[id])choices.push({label:`Accepter : ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}`,run:()=>{store.change(s=>{acceptRequest(s,id);});speak(id,"Prends ton temps. Je serai dans le village.");}});
+    if(id==="dragee"&&pralineWalkAvailable(s))choices.push({label:"Un indice pour l'herbier",run:()=>speak(id,herbariumHint(snapshot))});
+    if(id==="caramel"&&frostWalkAvailable(s))choices.push({label:"Un indice pour le givre",run:()=>speak(id,frostHint(snapshot))});
+    const goodbye={label:"Au revoir",run:()=>{villageUi?.close();}};
+    if(islandNoteReader()===id)choices.push({label:"Note de l’île",run:()=>showConversation(
+      resident,`Note de l’île · ${resident.name}`,islandNote(snapshot,id),
+      [{label:"Retour à la conversation",run:()=>speak(id,text)},goodbye],
+    )});
+    choices.push(goodbye);
+    const progress=request&&s.requests[id]===1?`\nDemande : ${countItem(s,request.item)} / ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}.`:"";
+    showConversation(resident,`${resident.name} · ${"♥".repeat(s.friendship[id])}${"♡".repeat(5-s.friendship[id])}`,text!,choices,progress);
   };
   const readVillageMail=()=>{
     store.change(s=>{dailyMail(s);s.mail.forEach(m=>{m.read=true;});});

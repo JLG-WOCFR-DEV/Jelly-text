@@ -55,7 +55,7 @@ for(const app of fs.existsSync(path.join(root,"apps"))?fs.readdirSync(path.join(
 
 // Plan 020, A5: the game never mounts the editor. From its entry, static imports reach only these interface modules;
 // the Studio's chrome, toolbar and panels are loaded by the Studio alone. Type-only and dynamic imports cost nothing.
-const GAME_UI=["announcer.ts","controls.ts","conversation.ts","explore-pad.ts","frost.ts","game-chrome.ts","herbarium.ts","item-icons.ts","pockets.ts","tool-wheel.ts","village.ts"];
+const GAME_UI=["announcer.ts","controls.ts","conversation.ts","explore-pad.ts","frost.ts","game-chrome.ts","herbarium.ts","item-icons.ts","island-note.ts","pockets.ts","tool-wheel.ts","village.ts"];
 const statics=file=>[...fs.readFileSync(file,"utf8").replace(/^\s*\/\/.*$/gm,"").matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:[^"';]*?\sfrom\s*)?["']([^"']+)["']/gm)].map(m=>m[1]);
 const resolveModule=(from,spec)=>{
   const target=spec.startsWith("#")?path.join(root,"packages",spec.slice(1)):spec.startsWith(".")?path.resolve(path.dirname(from),spec):null;
