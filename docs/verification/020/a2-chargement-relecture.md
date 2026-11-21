@@ -44,3 +44,7 @@ Types racine et packages et **114/114 CPU**, puis sonde verte avec et sans fragm
 Trois nouveaux tours multipages ont été lancés dans la fenêtre observée au début des ciblées (`tmp_b56f9847`). Les **12/12 recettes sont vertes**, mais les GPU effectivement relevés par le lanceur sont de 57 à 79 %. La fenêtre à 1 % des deux sondes ciblées ne s’est pas maintenue. Les trois tours du critère GPU libre restent non mesurés.
 
 **30/30 recettes village au premier essai** après la correction de la sonde (`tmp_1dadf087`, GPU du lanceur 45–80 %), zéro erreur JavaScript ou de rendu. Les onglets passent en 22,6 s. Le démarrage WebGPU bloqué spontanément reste une question ouverte d’A2. Cadence non mesurée.
+
+## Trois tours GPU libre vérifiés par Astra, 21 novembre
+
+Le complément de relecture `7e531c6` qualifie les trois tours GPU libre sur `8127669`. Les douze recettes passent au premier essai, dans l’ordre onglets, givre, mobilier et herbier, avec deux relevés successifs sous 30 % avant chaque lancement. Le dernier relevé vaut 0 ou 1 % pour le lanceur, et les douze recettes rapportent 0 % avant Chrome. Astra a regardé les 99 captures, sans erreur JavaScript ou de rendu relevée dans les rapports. Cette mesure décrit le départ des recettes. Le blocage WebGPU spontané et sa cause demeurent ouverts. Cadence non mesurée.
