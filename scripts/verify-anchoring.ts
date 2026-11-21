@@ -1,7 +1,7 @@
 // Plan 020, B4: what stands on the island touches its ground. The ground under a point, and the contact shadows that
 // lie on it in the village (they used to lie on the salon's floor, at y = 0, under the island's ground).
 import * as THREE from "three/webgpu";
-import {LEVEL_TOP,WATER_LEVEL,groundAt,groundHeight,levelAt,tileCenter,townIsland} from "#world/island.ts";
+import {LEVEL_TOP,WATER_LEVEL,groundAt,groundHeight,landBlocks,levelAt,tileCenter,townIsland} from "#world/island.ts";
 import {CONTACT_LIFT,SalonContactShadows,VILLAGE_CAP,VILLAGE_SPREAD,contactShadowGeometry} from "../src/graphics/contact-shadows.ts";
 import {bodyHalfHeight,type BodySample} from "../src/sdf/field.ts";
 import type {SolidBody} from "../src/physics/solids.ts";
@@ -21,6 +21,11 @@ assert(groundHeight(island,river.x,river.z)===null&&groundHeight(island,sea.x,se
 // The beach's shelf slopes into the sea: a little beyond the sand, the ground is still there, lower.
 const edge=find((i,j)=>groundAt(island,i,j)==="sand"&&groundAt(island,i-1,j)==="sea"),shelf=groundHeight(island,edge.x-.045-.02,edge.z);
 assert(shelf!==null&&shelf<LEVEL_TOP[1]&&shelf>WATER_LEVEL,`just off the beach, the shelf (${shelf})`);
+// Every piece of land the physics stands on has its ground: the dry strips beside a river channel too (Astra's review
+// of B4 found a gel standing on two of them, at (0.459, -1.980) and (0.459, -1.395), with no shadow).
+const blocks=landBlocks(island),missing=blocks.filter(b=>groundHeight(island,(b.x0+b.x1)/2,(b.z0+b.z1)/2)!==b.top);
+assert(missing.length===0,`each of the ${blocks.length} land blocks, bank strips included, has its own top as ground (${missing.length} without)`);
+assert([[.459,-1.98],[.459,-1.395]].every(([x,z])=>groundHeight(island,x!,z!)!==null),"the two bank strips of the review have a ground");
 
 // 2. Shadows on that ground. A gel standing on a plateau, one in the air above a meadow, one swimming, one in the salon.
 const blob=(px:number,py:number,pz:number,id:number):BodySample=>({id,char:"blob",flavor:"strawberry",px,py,pz,squash:1,scale:1,slurp:0,grabbing:false,grabLocalX:0,grabLocalY:0,grabLocalZ:0,grabDispX:0,grabDispY:0,grabDispZ:0,fusion:0,radius:.03});
@@ -49,7 +54,8 @@ shadows.dispose();
 
 // 3. The disc follows the bend of the game's world: cut finely, no part of it sinks below the curved ground.
 const g=contactShadowGeometry(),p=g.getAttribute("position");let widest=0;for(let i=0;i<p.count;i++)for(let k=0;k<p.count;k++)if(Math.abs(p.getX(i)-p.getX(k))<1e-9)widest=Math.max(widest,Math.abs(p.getZ(i)-p.getZ(k)));
-let step=Infinity;const zs=[...new Set(Array.from({length:p.count},(_,i)=>+p.getZ(i).toFixed(6)))].sort((a,b)=>a-b);for(let n=1;n<zs.length;n++)step=Math.min(step,zs[n]!-zs[n-1]!);
+// The widest gap between rows decides the worst sag (Astra's review of B4: the narrowest would let one fine row hide a wide one).
+let step=0;const zs=[...new Set(Array.from({length:p.count},(_,i)=>+p.getZ(i).toFixed(6)))].sort((a,b)=>a-b);for(let n=1;n<zs.length;n++)step=Math.max(step,zs[n]!-zs[n-1]!);
 // The widest disc drawn: a tree's, 2.6 canopies wide at scale 1.25.
 const widestDisc=.042*2.6*1.8*1.25,sink=BEND.curve*(widestDisc*step/2)**2;
 assert(sink<CONTACT_LIFT/10,`cut into steps of ${(widestDisc*step*100).toFixed(1)} cm, the widest disc sinks ${(sink*1000).toFixed(3)} mm at most below the curve, well under its ${CONTACT_LIFT*1000} mm lift`);

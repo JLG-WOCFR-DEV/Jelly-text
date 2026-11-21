@@ -8,6 +8,7 @@ import {LEVEL_TOP,groundHeight,townIsland} from "#world/island.ts";
 export const WEATHER = { reach: 1.8, drops: 420, height: .6 } as const;
 /** Sprinkles of every colour of the shop: the rain is vermicelli. */
 const SPRINKLES = ["#f39ab6", "#8fd3c4", "#f6d36b", "#b6a0e8", "#ffffff", "#f7a96c"] as const;
+const FORWARD=new THREE.Vector3(0,0,1);
 /** A number from 0 to 1 per index, the same every time, scattered. */
 const scatter = (n: number, k: number): number => { let h = Math.imul(n * 2654435761 ^ k * 40503, 2246822519); h ^= h >>> 15; return ((Math.imul(h, 3266489917) ^ (h >>> 13)) >>> 0) / 4294967296; };
 
@@ -45,14 +46,15 @@ export class VillageEvents {
   const falling=rainEnabled(day,eco,reduced),frost=villageSeason(day)==="frost";
   this.weather=falling?frost?"snow":"rain":"clear";
   this.rain.visible=this.weather==="rain";this.snow.visible=this.weather==="snow";this.umbrellas.visible=this.weather==="rain";this.stall.visible=dayEvents(day).market;
-  if(!falling)return;
+  // Nothing to place when nothing falls, or when the group is hidden (the salon on a rainy day: Astra's review of B5).
+  if(!falling||!this.group.visible)return;
   const mesh=frost?this.snow:this.rain,island=townIsland(),{reach,height}=WEATHER,speed=frost?.12:.55;
   for(let i=0;i<WEATHER.drops;i++){
    // Its place in a square of the world that tiles the plane: the square round the camera shows the same drops wherever it is.
    const x=this.centre.x+(((scatter(i,1)*reach-this.centre.x)%reach+reach*1.5)%reach-reach/2),z=this.centre.z+(((scatter(i,2)*reach-this.centre.z)%reach+reach*1.5)%reach-reach/2);
-   const ground=groundHeight(island,x,z)??LEVEL_TOP[0]-.04,fall=(time*speed/height+scatter(i,3))%1,y=ground+(1-fall)*height;
-   const sway=frost?Math.sin(time*1.7+i)*.012:0;
-   this.spot.set(x+sway,y,z);this.turn.setFromAxisAngle(this.spot.clone().set(0,0,1),frost?time*(.6+scatter(i,4)):.25);
+   // The ground is read where the flake is drawn, after its sway: read before, a crystal swaying over a plateau's edge fell into the step (Astra's review of B5).
+   const sway=frost?Math.sin(time*1.7+i)*.012:0,ground=groundHeight(island,x+sway,z)??LEVEL_TOP[0]-.04,fall=(time*speed/height+scatter(i,3))%1,y=ground+(1-fall)*height;
+   this.spot.set(x+sway,y,z);this.turn.setFromAxisAngle(FORWARD,frost?time*(.6+scatter(i,4)):.25);
    this.matrix.compose(this.spot,this.turn,this.scale);mesh.setMatrixAt(i,this.matrix);
   }
   mesh.instanceMatrix.needsUpdate=true;

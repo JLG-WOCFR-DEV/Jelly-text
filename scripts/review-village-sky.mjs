@@ -53,7 +53,8 @@ await review('village-sky',async({browser,base,report,shot})=>{
  assert(report.seasonApart.every(p=>p.distance>=8),`each season has its own noon sky (${JSON.stringify(report.seasonApart)})`);
  // The sand in front of the player, still on a clear day, crossed by the flakes between two instants (the sea moves of
  // itself, so it is left out).
- const ground={x:200,y:480,width:880,height:300};report.weather={};
+ // Left of the tree that stands in front of the camera on this beach: sand only.
+ const ground={x:0,y:380,width:560,height:240};report.weather={};
  for(const [kind,iso] of [['rain','2026-10-13T11:00:00+02:00'],['snow','2027-01-07T11:00:00+01:00'],['clear','2026-10-07T11:00:00+02:00']]){
   const page=await open(beach,iso,'sky-'+kind),told=(await state(page)).weather;
   const first=await pixels(page,ground);await page.evaluate(()=>new Promise(r=>{let n=0;const t=()=>{if(++n>=20)r();else requestAnimationFrame(t);};requestAnimationFrame(t);}));

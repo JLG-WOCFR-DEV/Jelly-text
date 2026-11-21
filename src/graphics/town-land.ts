@@ -15,6 +15,11 @@ import { IslandLand } from "./island-land.ts";
 import { SEASON_PALETTE, type Season } from "./seasons.ts";
 import { ISLAND_DEPTH, ISLAND_WIDTH, SHELF, TILE, townIsland } from "#world/island.ts";
 
+/** How far the sea bed reaches past the island (metres): past the fog, and dropped below the horizon by the bend. */
+export const SEABED_REACH = 3.5;
+/** The width of its bands from north to south (metres): a band sags 1 mm under the bend's curve. */
+export const SEABED_BAND = .2;
+
 /** Baked irradiance is stored at half scale (scripts/bake-town.py); this restores it and sets its weight against the live lights. */
 const LIGHTMAP_GAIN = 2 * 1.1;
 
@@ -91,15 +96,17 @@ export class TownLand {
     this.addOwned(new THREE.CircleGeometry(fountain.radius - fountain.rimThickness, 64).rotateX(-Math.PI / 2), pool, [fountain.x, fountain.level, fountain.z], "town-fountain-water", 2);
     // The sea bed: under the island and its shelf, seen through the clear sea near the shore. From the time before the
     // island it was a disc of 14.4 m; in the game's bent world (world-bend.ts) its far part stood above the horizon, a
-    // cream band at the top of the picture, grey at night, where the sky should be (plan 020, B5). It now ends a
-    // shelf's width past the island, in plan units like the rest of this group.
-    const bed = { x: ISLAND_WIDTH * TILE / 2 + SHELF * 1.5, z: ISLAND_DEPTH * TILE / 2 + SHELF * 1.5 };
+    // cream band at the top of the picture, grey at night, where the sky should be (plan 020, B5): two triangles do
+    // not bend in their middle. It is now cut in bands from north to south, the direction the world bends in, and
+    // reaches far enough past the island that the bend takes its edge below the horizon and into the fog: a shorter
+    // bed drew a straight line across the sea where it ended (Astra's review of B5). In plan units, like this group.
+    const bed = { x: ISLAND_WIDTH * TILE / 2 + SEABED_REACH, z: ISLAND_DEPTH * TILE / 2 + SEABED_REACH };
     // Past the beach's shelf the bed goes deep: it darkens to the syrup's own deep rose, so the open sea seen through
     // the clear water does not read as a cream floor standing at the horizon.
     const seabed = new THREE.MeshStandardNodeMaterial({ roughness: .95 });
     const offshore = positionWorld.xz.abs().sub(vec2(ISLAND_WIDTH * TILE / 2, ISLAND_DEPTH * TILE / 2)).max(0).length();
     seabed.colorNode = mix(color("#efdfc7"), color("#9c4a6c"), smoothstep(SHELF * .6, SHELF * 1.4, offshore));
-    this.addOwned(new THREE.PlaneGeometry(bed.x * 2 / TOWN_SCALE, bed.z * 2 / TOWN_SCALE).rotateX(-Math.PI / 2), seabed, [0, -.0004, 0], "town-ground", 0, true);
+    this.addOwned(new THREE.PlaneGeometry(bed.x * 2 / TOWN_SCALE, bed.z * 2 / TOWN_SCALE, 1, Math.ceil(bed.z * 2 / SEABED_BAND)).rotateX(-Math.PI / 2), seabed, [0, -.0004, 0], "town-ground", 0, true);
     // The statue's night glow reaches the square: one shadowless light, dark by day.
     this.statueLight.position.set(fountain.x, base.top + TOWN_ART.fountain.pedestalHeight + .05, fountain.z);
     this.statueLight.name = "town-statue-glow"; this.group.add(this.statueLight);
@@ -202,6 +209,9 @@ export class TownLand {
     lightTownArt(this.detailLights, day.night);
     this.ensureNightLightmap();
     const nightMap = day.night > .5 ? this.nightLightmap : null;
+    // Snow under the night's blue light turns brighter than the baked town, which knows no season: the island's snow
+    // dims with the night to keep the seam (Astra's review of B4; the town's baked light barely shows at night).
+    this.island.setSnowNight(this.season === "frost" ? day.night : 0);
     for (const m of this.baked) {
       const map = nightMap ?? this.lightmap;
       if (m.lightMap !== map) { m.lightMap = map; m.needsUpdate = true; }
@@ -221,7 +231,7 @@ export class TownLand {
   private season:Season="strawberry";
   private readonly canopies:THREE.MeshStandardMaterial[]=[];
   /** The island's meadows and the town's cotton-candy canopies take the season's colours. */
-  setSeason(season:Season):void{if(this.season===season)return;this.season=season;this.island.setSeason(season);for(const m of this.canopies)m.color.set(SEASON_PALETTE[season].canopy);}
+  setSeason(season:Season):void{if(this.season===season)return;this.season=season;this.island.setSeason(season);for(const m of this.canopies)m.color.set(SEASON_PALETTE[season].canopy);this.setDaylight(this.day);}
   get currentSeason():Season{return this.season;}
   setFrost(active:boolean):void{if(this.frost===active)return;this.frost=active;for(const m of this.windows)m.emissive.set(active?"#ffd3a1":TOWN_NIGHT_PALETTE.window);}
   nightAtmosphere(): { swarms: number; fireflies: number; chimneys: number } {

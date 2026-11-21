@@ -23,6 +23,15 @@ for(const [x,z] of [[0,0],[-2.9,.4],[2.6,-1.9],[-1.1,2]] as const){
   const inner=drops.filter(p=>Math.abs(p.x-x)<.4&&Math.abs(p.z-z)<.3).length;assert(inner>=WEATHER.drops*.05,`and the view's middle has its share (${inner})`);
   assert(drops.every(p=>{const g=groundHeight(island,p.x,p.z);return g===null||(p.y>=g-1e-6&&p.y<=g+WEATHER.height+1e-6);}),"each falls from above its own ground down to it");
 }
+// Snow sways: each crystal still falls to the ground under where it is drawn, at a plateau's edge too (Astra's review of
+// B5 found crystals 8.8 cm inside a step when the ground was read before the sway).
+const island2=island,edge=(()=>{for(let j=1;j<island2.depth-1;j++)for(let i=1;i<island2.width-1;i++){const x=island2.x0+(i+.5)*.09,z=island2.z0+(j+.5)*.09,a=groundHeight(island2,x,z),b=groundHeight(island2,x+.09,z);if(a!==null&&b!==null&&b-a>.05)return {x:x+.045,z};}throw new Error("no plateau edge");})();
+let sunk=0,seen=0;events.follow(edge.x,edge.z);
+for(let k=0;k<120;k++){events.update(snowyWinter,k*.37,false,false,[]);for(const p of places()){const g=groundHeight(island,p.x,p.z);if(g===null)continue;seen++;if(p.y<g-.002)sunk++;}}
+assert(seen>10000&&sunk===0,`at a plateau's edge, ${sunk} of ${seen} snow places fall below the ground under them`);
+// Hidden (the salon on a rainy day), the weather places nothing.
+{const m=mesh("village-rain");events.follow(0,0);events.update(rainyAutumn,1,false,false,[]);const snap=Float32Array.from(m.instanceMatrix.array);events.group.visible=false;events.update(rainyAutumn,2,false,false,[]);
+ assert(m.instanceMatrix.array.every((v,i)=>v===snap[i]),"hidden, the rain's places are not computed");events.group.visible=true;}
 // Walking does not drag the rain along: a drop keeps its place in the world while the square moves past it.
 events.follow(0,0);events.update(rainyAutumn,5,false,false,[]);const before=places();
 events.follow(.05,0);events.update(rainyAutumn,5,false,false,[]);const after=places();

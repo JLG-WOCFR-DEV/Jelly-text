@@ -136,6 +136,11 @@ export class WorldBend {
 
   private bend(material: THREE.Material): void {
     const slots = material as unknown as Slots;
+    // three uploads an object's uniforms again only when it sees a reason: a material with no node of its own on a
+    // still mesh keeps the values of its first frame. The curve eases in from zero, so the island's gumdrops and trees
+    // stood unbent while the ground and their shadows fell away (Astra's review of B4). A node among the material's
+    // properties makes three refresh it every frame; the curve itself is the one that matters.
+    (material as unknown as { bendNode?: unknown }).bendNode = this.curve;
     // Classic materials (the town's model) carry the node as a plain property: three copies it into the node material it builds.
     if ((slots.transmission ?? 0) > 0 || slots.transmissionNode) {
       this.seen.set(material, "displaced");

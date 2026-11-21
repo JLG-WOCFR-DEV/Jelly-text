@@ -14,6 +14,8 @@ export const ISLAND_PALETTE = { grass: "#cfe3a6", sand: "#f8e6c9", cliff: "#e6c1
 /** Metres between two motifs of the grass, and how high up the sand the wash climbs. */
 const MOTIF = .03, SWASH = .007;
 /** The grass motif of each season, as weights for dots, dashes, diamonds and crosses. */
+/** How much the island's snow dims at the heart of a winter night (measured by `island-anchoring`). */
+export const SNOW_NIGHT_DIM = .08;
 export const SEASON_MOTIF: Readonly<Record<Season, readonly [number, number, number, number]>> = { strawberry: [1, 0, 0, 0], lemon: [0, 1, 0, 0], praline: [0, 0, 1, 0], frost: [0, 0, 0, 1] };
 
 /**
@@ -27,11 +29,16 @@ export class IslandLand {
   private readonly grass = uniform(new THREE.Color(SEASON_PALETTE.strawberry.grass));
   private readonly sand = uniform(new THREE.Color(SEASON_PALETTE.strawberry.sand));
   /** Repaints meadows and beaches for the season; cliffs keep their biscuit. */
+  /** On a winter night, how dark the snow turns (0 by day and out of the frost season): from `TownLand.setDaylight`. */
+  private readonly snowNight = uniform(0);
+  setSnowNight(night: number): void { this.snowNight.value = night; }
   setSeason(season: Season): void { this.grass.value.set(SEASON_PALETTE[season].grass); this.sand.value.set(SEASON_PALETTE[season].sand); this.motif.value.set(...SEASON_MOTIF[season]); }
   constructor(island: Island, time: Scalar) {
     this.group.name = "jelly-island";
     const land = new THREE.MeshStandardNodeMaterial({ roughness: .9 });
-    land.colorNode = this.paint(island, time);
+    // Snow under the night's blue light read brighter than the baked town beside it: 7 % at 23 h in December, against
+    // 1.6 % in October (Astra's review of B4). It dims with the night, in the frost season only.
+    land.colorNode = this.paint(island, time).mul(float(1).sub(this.snowNight.mul(SNOW_NIGHT_DIM)));
     // Cliffs open like the rest of the decor when they stand between the game camera and the player.
     sightLine.veil(this.add(landGeometry(island), land, "island-land", 0, true));
     const rivers = islandRivers(island);
