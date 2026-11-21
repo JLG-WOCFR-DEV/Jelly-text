@@ -3,6 +3,9 @@ import {review,assert,state} from './review-012-helpers.mjs';
 import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
+import {VILLAGER_CONTENT} from '#content/index.ts';
+import {dayEvents} from '#sim/events.ts';
+import {villageSeason} from '#sim/herbarium.ts';
 import {syllables} from '../src/jelly-sound.ts';
 import {dailyPickups} from '#sim/items.ts';
 import {outsideResidents} from '#sim/schedule.ts';
@@ -40,9 +43,17 @@ await review('village-dialogue',async({browser,base,out,report,shot})=>{
   }
   assert(false,`${id} could not be approached in eight tries`);
  }
+ const checkGreeting=(id,text)=>{
+  const {lines}=VILLAGER_CONTENT.find(v=>v.id===id);
+  const weather=dayEvents(day).rain?'rain':'dry';
+  const allowed=[...lines.everyday,...lines.hour.morning,...lines.season[villageSeason(day)],...lines.weather[weather]];
+  assert(allowed.includes(text),`${id} says an eligible authored morning line to a new player`);
+  report.authored??={};report.authored[id]=text;
+ };
  await approach('guimauve');
  const line=page.getByTestId('conversation-line');await line.waitFor();
  const partial=await line.locator('.conversation-writing').textContent(),full=await line.locator('.conversation-readable').textContent();
+ checkGreeting('guimauve',full);
  assert(await line.getAttribute('data-writing')==='true'&&partial.length<full.length,'the visible sentence is being written while its accessible text is already complete');
  report.typing={partial,full,accessibility:await page.getByTestId('village-panel').ariaSnapshot()};
  await page.waitForFunction(()=>(document.querySelector('canvas[data-engine]').dataset.babble??'').startsWith('guimauve:'));
@@ -64,6 +75,7 @@ await review('village-dialogue',async({browser,base,out,report,shot})=>{
  const beforeReglisse=(await babble()).count;await approach('reglisse');
  // Left to write itself, the line is babbled to its last syllable, in a voice much lower than Guimauve's.
  {const l=page.getByTestId('conversation-line');await l.waitFor();const text=await l.locator('.conversation-readable').textContent(),from=beforeReglisse;
+  checkGreeting('reglisse',text);
   await page.waitForFunction(()=>document.querySelector('[data-testid=conversation-line]')?.dataset.writing==='false');const done=await babble();
   report.voice.reglisse={...done,syllablesInLine:syllables(text).length,babbled:done.count-from};
   assert(done.who==='reglisse'&&done.count-from===syllables(text).length,`every syllable of Réglisse's line was asked of the synthesiser (${done.count-from} of ${syllables(text).length})`);

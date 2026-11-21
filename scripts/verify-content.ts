@@ -1,10 +1,13 @@
 // Plan 019, lot 2: the content files decode against their schemas and agree with each other and with the code.
 import * as Schema from "effect/Schema";
-import {Critters, Dialogue, Flowers, Items, Museum, Recipes, Villagers} from "#content/schema.ts";
-import {CRITTER_DEFS, DIALOGUE, FLOWER_DEFS, ITEM_DEFS, MUSEUM_DEF, RECIPE_DEFS, VILLAGER_DEFS} from "#content/index.ts";
+import {Critters, Flowers, Items, Museum, Recipes, Villagers} from "#content/schema.ts";
+import {CRITTER_DEFS, FLOWER_DEFS, ITEM_DEFS, MUSEUM_DEF, RECIPE_DEFS, VILLAGER_CONTENT, VILLAGER_DEFS} from "#content/index.ts";
 import {KIND_PLACES} from "#sim/critters.ts";
 import {DECOR_IDS} from "#sim/catalogue.ts";
-import {VILLAGER_IDS} from "#sim/residents.ts";
+import {VILLAGERS,VILLAGER_IDS} from "#sim/residents.ts";
+import {dayEvents} from "#sim/events.ts";
+import {LINES,nextLine} from "#sim/lines.ts";
+import {initialVillage} from "#sim/store.ts";
 import {MASCOT_SHAPES} from "../src/sdf/mascot-shapes.ts";
 import {FLAVOR_ORDER} from "../src/flavors.ts";
 import {TOWN} from "../src/physics/town-layout.ts";
@@ -17,8 +20,7 @@ const decodes=(schema: Schema.Top, value: unknown, file: string)=>{
 };
 decodes(Items,ITEM_DEFS,"items.json");
 decodes(Recipes,RECIPE_DEFS,"recipes.json");
-decodes(Villagers,VILLAGER_DEFS,"villagers.json");
-decodes(Dialogue,DIALOGUE,"dialogue.json");
+decodes(Villagers,VILLAGER_CONTENT,"villagers.json");
 decodes(Critters,CRITTER_DEFS,"critters.json");
 decodes(Museum,MUSEUM_DEF,"museum.json");
 decodes(Flowers,FLOWER_DEFS,"flowers.json");
@@ -57,10 +59,32 @@ for(const v of VILLAGER_DEFS){
   assert(flavors.has(v.flavor),`${v.id} : parfum ${v.flavor} inconnu`);
   assert(houses.has(v.house)||v.house==="hall",`${v.id} : maison ${v.house} absente du plan de ville`);
   assert(items.has(v.likes)||CRITTER_DEFS.some(c=>c.id===v.likes),`${v.id} : aime ${v.likes}, objet ou créature inconnus`);
-  assert(v.lines.length>=5&&v.lines.every(line=>line.trim()===line&&line.length>0),`${v.id} : répliques vides ou trop peu nombreuses`);
-  assert(new Set(v.lines).size===v.lines.length,`${v.id} : réplique en double`);
+  assert(v.lines.length===80,`${v.id} : 80 répliques`);
 }
-assert(DIALOGUE.endings.length>0&&DIALOGUE.endings.every(end=>end===""||end.startsWith(" ")),"chaque fin de réplique commence par une espace");
+assert(new Set(VILLAGER_DEFS.flatMap(v=>v.lines)).size===800,"800 répliques distinctes");
+
+// Exhaust the pool of each resident across the clock boundaries, seasons, weather and friendship threshold.
+const hours=[[0,"night"],[4.99,"night"],[5,"morning"],[11.99,"morning"],[12,"afternoon"],
+  [17.99,"afternoon"],[18,"evening"],[20.99,"evening"],[21,"night"],[23.99,"night"]] as const;
+const seasons=[[1,"frost"],[4,"strawberry"],[7,"lemon"],[10,"praline"]] as const;
+for(const [month,season] of seasons)for(const weather of ["dry","rain"] as const){
+  const dates=Array.from({length:28},(_,i)=>new Date(2026,month-1,i+1,12));
+  const date=dates.find(date=>dayEvents(initialVillage(date).day).rain===(weather==="rain"));
+  assert(date,`jour témoin ${season}, ${weather}`);
+  for(const [hour,period] of hours)for(const hearts of [2,3])for(const resident of VILLAGERS){
+    const save=initialVillage(date!);
+    save.friendship[resident.id]=hearts;
+    const {lines}=VILLAGER_CONTENT.find(v=>v.id===resident.id)!;
+    const expected=new Set([...lines.everyday,...lines.hour[period],...lines.season[season],...lines.weather[weather],...(hearts===3?lines.friends:[])]);
+    const legacyObservations={hour,event:"fête inventée",recent:"trouvaille absente",wet:true,chimera:true};
+    const spoken=Array.from({length:expected.size},()=>nextLine(save,resident.id,legacyObservations));
+    assert(spoken.every(line=>expected.has(line))&&new Set(spoken).size===expected.size,
+      `${resident.id}, ${season}, ${weather}, ${hour} h, ${hearts} cœurs : pool éligible sans répétition`);
+    assert(nextLine(save,resident.id,{hour})===spoken[0],`${resident.id} : boucle déterministe`);
+    assert(LINES[resident.id].length===80&&spoken.every(line=>LINES[resident.id].includes(line)),
+      `${resident.id} : totalité du catalogue exposée au babil`);
+  }
+}
 
 // Creatures share the pockets with items: their ids must never collide.
 const critterIds=new Set(CRITTER_DEFS.map(c=>c.id));
