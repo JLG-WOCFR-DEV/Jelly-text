@@ -7,13 +7,118 @@
     "house": "house-2",
     "personality": "douce",
     "likes": "cotton",
-    "lines": [
-      "Tu as bien dormi ?",
-      "La place est plus douce quand tu es là.",
-      "Je garde un nuage pour toi.",
-      "La barbe à papa a poussé cette nuit.",
-      "Prends le temps de regarder la rivière."
-    ]
+    "lines": {
+      "everyday": [
+        "Prends le temps de regarder la rivière. Elle sait faire des pauses, entre deux remous.",
+        "Bonjour, petit flocon de sucre. Tu préfères parler ou rester là un instant ?",
+        "Les coins tranquilles méritent autant de visites que les grandes places.",
+        "J’aimerais tricoter une écharpe qui aurait la légèreté des nuages.",
+        "Si un bruit te fait sursauter, pose les yeux sur quelque chose de doux.",
+        "Un banc, c’est une invitation à poser ses pensées deux petites minutes.",
+        "Comment plierais-tu un sourire pour qu’il tienne dans une poche ?",
+        "Un pas de côté suffit parfois à trouver une lumière plus jolie.",
+        "Je chercherais bien un mot qui rime avec douceur et qui sente la fraise.",
+        "Si tu ne sais plus où aller, choisis un coin qui te donne envie de souffler.",
+        "La meilleure place pour réfléchir, c’est celle où l’on peut se taire ensemble.",
+        "J’aime imaginer les graines qui hésitent un peu avant de devenir des fleurs.",
+        "Qu’est-ce qui ferait un beau cadeau ? Quelque chose qu’on a choisi en pensant à quelqu’un.",
+        "Une promenade sans destination a le droit de durer exactement le temps qu’elle veut.",
+        "Si la gelée gardait une empreinte de chaque câlin, à quoi ressemblerions-nous ?",
+        "Je voudrais écrire sur un papier assez léger pour flotter sans s’envoler.",
+        "À ton avis, qu’est-ce qui rassure le plus, une voix basse ou une lumière douce ?",
+        "Pose tes pieds ici un instant. Il n’y a aucune course à gagner.",
+        "Les mots timides sont parfois les plus agréables à écouter.",
+        "Le bord de l’eau me donne envie de parler moins fort. Toi aussi ?",
+        "Si nous inventions une fête silencieuse, je choisirais des lampes en sucre filé.",
+        "Tout le monde mérite un endroit où prendre son temps, même en plein milieu de la place.",
+        "Quelle couleur donnerais-tu à un bon souvenir, si tu pouvais le peindre ?",
+        "J’aimerais trouver une façon de dire merci qui tiendrait dans un tout petit bouton de fleur.",
+        "Il y a des jours où une promenade d’un seul pont est juste assez longue.",
+        "Quand je cherche une idée, je commence par détendre mes épaules en gelée.",
+        "Est-ce que les fleurs trouveraient nos conversations un peu trop rapides ?",
+        "On peut toujours remettre les grands plans à plus tard et penser à une seule chose agréable."
+      ],
+      "hour": {
+        "morning": [
+          "Bon matin. Laisse le premier pas décider de la vitesse des autres.",
+          "J’aime les débuts de journée où l’on n’a encore rien promis à son agenda.",
+          "Si tu fais une boucle ce matin, garde un petit détour pour toi.",
+          "Bonjour. Tu peux laisser tes pensées s’étirer avant de leur demander un effort.",
+          "Au réveil, je choisirais des mots plus légers qu’une cuillerée de sucre.",
+          "Il est encore assez tôt pour prendre tout son temps, tu ne crois pas ?"
+        ],
+        "afternoon": [
+          "Cet après-midi, on peut très bien faire de la place à une petite pause.",
+          "Si tu avais un goûter à choisir maintenant, tu prendrais quelque chose de tendre ou de croquant ?",
+          "Une fin de promenade douce, c’est une belle façon d’occuper l’après-midi.",
+          "J’aime le milieu de journée. On peut encore changer tous ses plans.",
+          "C’est une bonne heure pour regarder les couleurs que le soleil dessine.",
+          "Si tu veux poser tes pensées un moment cet après-midi, je peux t’écouter."
+        ],
+        "evening": [
+          "Bonsoir. Je trouve que les mots peuvent se faire plus légers à cette heure.",
+          "Ce soir, j’aimerais que chaque pas laisse juste un soupçon de douceur derrière lui.",
+          "Les promenades du soir sont mes préférées pour les questions sans réponse.",
+          "Si tu as envie de rester un peu, le début de soirée s’y prête bien.",
+          "On pourrait inventer un nom pour la couleur d’un soir paisible.",
+          "Au moment de rentrer, je garde toujours une place pour un dernier regard vers l’eau."
+        ],
+        "night": [
+          "Bonne nuit si tu rentres, bonne promenade si tu continues encore un peu.",
+          "À cette heure, même le mot « vite » me paraît trop bruyant.",
+          "J’aime les conversations de nuit qui tiennent toutes dans un murmure.",
+          "Si tu cherches un endroit pour réfléchir, la nuit laisse de la place aux idées douces.",
+          "Une petite lampe ferait une excellente compagne pour une promenade nocturne.",
+          "La nuit, j’imagine que les nuages en guimauve peuvent enfin se reposer."
+        ]
+      },
+      "season": {
+        "strawberry": [
+          "La saison fraise me donne envie de choisir du rose jusque dans mes rubans.",
+          "Au printemps, j’aimerais écrire une lettre qui s’ouvre comme un bouton de fleur.",
+          "Si le printemps avait un parfum, je lui laisserais le droit d’hésiter entre la terre et la fraise.",
+          "En saison fraise, même mes idées de goûter prennent un peu de couleur."
+        ],
+        "lemon": [
+          "En saison citron, j’imagine un plaid que l’on pourrait tisser avec de la lumière.",
+          "L’été, je préfère imaginer un goûter à l’ombre qu’une grande course au soleil.",
+          "Si tu trouves l’été trop vif, laisse une petite place aux couleurs tendres.",
+          "Tu aurais une recette pour faire tenir un rayon d’été dans une tasse ?"
+        ],
+        "praline": [
+          "La saison praliné me donne envie de dessiner des feuilles avec un crayon brun.",
+          "Un goûter d’automne devrait être assez chaud pour réchauffer les deux mains.",
+          "À l’automne, je trouve joli de marcher à la vitesse d’une feuille qui descend.",
+          "Si le praliné était un tissu, j’en ferais des rideaux pour laisser passer la lumière."
+        ],
+        "frost": [
+          "En hiver, je me demande quelle laine conviendrait à une si petite gelée.",
+          "La saison du givre me donne envie de mettre de la douceur dans chaque salut.",
+          "Un jour de givre, je choisirais deux tasses plutôt qu’une grande couverture.",
+          "L’hiver donne envie d’inventer des mots chauds à offrir de main en main."
+        ]
+      },
+      "weather": {
+        "rain": [
+          "Quand le ciel se met à tomber un peu, j’aime parler encore plus doucement.",
+          "Écouter le ciel depuis un auvent, ça te plairait par ce temps ?",
+          "Si le ciel veut jouer sa petite musique aujourd’hui, laissons-lui un peu de place.",
+          "Un ciel remuant me donne envie de dessiner un tout petit abri en guimauve."
+        ],
+        "dry": [
+          "Sans précipitations prévues, on peut laisser le parapluie à son imagination.",
+          "Puisque le ciel nous épargne son averse, tu ferais un détour de plus ?",
+          "Un jour sec me donne envie de choisir un banc pour une pause à ciel ouvert.",
+          "Si le ciel reste tranquille, je lui laisserai toutes les couleurs qu’il veut."
+        ]
+      },
+      "friends": [
+        "Je suis contente de te connaître assez pour parler aussi des toutes petites choses.",
+        "Entre nous, un silence tranquille est déjà une jolie façon de se tenir compagnie.",
+        "On se connaît bien maintenant. Même tes bonjours les plus discrets me font plaisir.",
+        "Je peux te dire quelque chose sans l’emballer ? Notre amitié compte pour moi."
+      ]
+    }
   },
   {
     "id": "reglisse",
@@ -23,13 +128,118 @@
     "house": "house-1",
     "personality": "grognon",
     "likes": "berlingot",
-    "lines": [
-      "Hum. Te voilà.",
-      "J’ai rangé mes berlingots. Enfin, presque.",
-      "Ce banc pourrait être plus près du goûter.",
-      "Je surveille le pont. Quelqu’un doit le faire.",
-      "Ne dis pas aux autres que je t’attendais."
-    ]
+    "lines": {
+      "everyday": [
+        "Hum. Te voilà. Tu peux rester, du moment que tu ne piétines pas mes phrases.",
+        "Les berlingots, ça se range par poids. Non, je ne compte pas expliquer pourquoi.",
+        "Je ne surveille pas le pont. Je vérifie simplement qu’il reste à sa place.",
+        "Si un bonbon se dit fondant, qu’il commence par le prouver sans coller aux dents.",
+        "On pourrait faire le tour du village. Le petit tour. Le très petit.",
+        "La meilleure décoration d’une place est un coin où personne ne déplace vos affaires.",
+        "Je préfère les questions avec une réponse courte et une bonne chaise à côté.",
+        "Un banc près de la pâtisserie ? C’est une idée. Je n’ai pas dit une mauvaise idée.",
+        "Les gens qui courent savent-ils combien de choses on rate en allant trop vite ?",
+        "Je ne peux pas juger la qualité d’un berlingot au bruit. Il faut au moins deux essais.",
+        "Avoir raison à voix basse, c’est presque aussi agréable qu’avoir raison tout court.",
+        "Si tu veux mon avis, demande-le avant d’avoir déjà décidé de ne pas l’écouter.",
+        "Il faut bien quelqu’un pour rappeler que les friandises ont une face collante.",
+        "À mon époque ? Je n’ai pas d’époque. J’ai juste quelques bons arguments de plus.",
+        "Le problème des grandes occasions, c’est qu’on en fait souvent tout un plat.",
+        "J’aime les promenades où l’on n’est pas obligé d’être de bonne humeur en même temps.",
+        "Le réglisse n’a pas besoin de sucre en plus pour savoir ce qu’il vaut.",
+        "Est-ce que trois berlingots bien choisis valent mieux qu’un sac entier ? Évidemment, mais j’écoute.",
+        "Si la rivière pouvait signer un contrat, je lui demanderais de faire moins de détours.",
+        "J’ai une idée pour embellir la place. Un silence de trois minutes, pour commencer.",
+        "Les filets ont des trous. On l’oublie, puis on se demande pourquoi ils ne portent pas l’eau.",
+        "Je n’ai rien contre les fleurs. Je préfère seulement qu’elles ne me donnent pas de conseils.",
+        "On peut faire un compliment sans ajouter de fanfare. Par exemple, ta présence est tolérable.",
+        "Les excuses en papier de bonbon ne valent rien si on les jette par terre.",
+        "Un pont est plus agréable quand on ne vous oblige pas à aimer la vue depuis le milieu.",
+        "J’imagine un monde où tout le monde remet ses outils au bon endroit. Ça me fatigue déjà.",
+        "Faire une pause est une décision réfléchie. Surtout si tu tiens un berlingot.",
+        "Si tu vas bavarder ailleurs, ne dis pas que je t’ai particulièrement bien accueilli."
+      ],
+      "hour": {
+        "morning": [
+          "Bonjour. Laisse au matin le temps de mettre ses idées en ordre avant de parler plus fort.",
+          "Tôt comme ça, je n’ai qu’un conseil. Commence petit et garde les grandes phrases pour plus tard.",
+          "Ce matin, j’accepterais volontiers une promenade à la cadence d’un berlingot dans sa boîte.",
+          "Il fait encore assez tôt pour ne pas annoncer de grand programme. Profitons-en.",
+          "Mieux vaut un vrai bonjour ce matin que trois annonces qu’on regrette à midi.",
+          "Pour un début de journée, tu fais à peu près le bon niveau de bruit."
+        ],
+        "afternoon": [
+          "L’après-midi, j’aime compter combien de temps il reste avant qu’on cesse de m’interrompre.",
+          "Si tu cherches une activité d’après-midi, essaie la grande discipline de s’asseoir cinq minutes.",
+          "À cette heure, c’est trop tard pour un petit déjeuner et trop tôt pour me presser.",
+          "Le milieu de la journée donne à tout le monde des idées. Il faut bien que quelqu’un les trie.",
+          "Si le goûter appartient à l’après-midi, le calme d’après devrait faire partie du marché.",
+          "C’est une heure convenable pour aller voir le pont. On peut revenir sans en faire un récit."
+        ],
+        "evening": [
+          "Bonsoir. Rien ne t’oblige à raconter toute ta journée avant de reprendre ton souffle.",
+          "En début de soirée, les meilleurs plans sont ceux qu’on peut raccourcir sans prévenir personne.",
+          "Le soir, j’aimerais qu’on compte les bonnes idées à part des idées simplement bruyantes.",
+          "On peut partager le calme de cette heure. À condition de ne pas lui donner un discours.",
+          "La soirée commence, et je n’ai toujours pas l’intention de devenir aimable sur commande.",
+          "Je ferais bien un bout de chemin ce soir, si le bout en question reste vraiment un bout."
+        ],
+        "night": [
+          "La nuit a au moins une qualité. Elle contient moins de gens qui demandent quelle heure il est.",
+          "Tu marches tard. Très bien, à condition de ne pas réveiller les berlingots.",
+          "À cette heure, même mes objections ont droit à une couverture.",
+          "Il faut une raison pour parler si fort en pleine nuit. Un bonbon perdu peut-être, et encore.",
+          "Je ne prétends pas veiller sur le village de nuit. Le mot « veiller » fait beaucoup trop noble.",
+          "Si tu continues cette promenade tardive, laisse le pont dormir tout de même."
+        ]
+      },
+      "season": {
+        "strawberry": [
+          "Le printemps a un mérite. Je peux dire que j’aime le vert sans encourager tous les rubans roses.",
+          "La saison fraise annonce des couleurs partout. Je réclame une exception pour mon réglisse.",
+          "Au printemps, je préfère une fleur à une tirade sur la renaissance des fleurs.",
+          "Je goûterais bien un berlingot fraise, pour vérifier cette saison de l’intérieur."
+        ],
+        "lemon": [
+          "Le citron a le bon goût de ne pas prétendre être doux. Une qualité, en été comme ailleurs.",
+          "En été, on me conseille des promenades longues. Je conseille des bancs plus nombreux.",
+          "La saison citron demande un peu de tenue. On peut commencer par garder sa tête à l’ombre.",
+          "Si l’été veut qu’on bouge, il peut très bien commencer par faire le tour du village lui-même."
+        ],
+        "praline": [
+          "À l’automne, une feuille biscuit a au moins le mérite de donner faim en tombant.",
+          "La saison praliné serait excellente si les gens ne faisaient pas tant de commentaires sur ses couleurs.",
+          "L’automne donne de bonnes excuses pour prendre une pause qui sente un peu la noisette.",
+          "À cette saison, je choisirais le croquant de la praline et je laisserais le discours au goûter."
+        ],
+        "frost": [
+          "En hiver, le problème des mains dans les poches est qu’on n’a plus de main pour tenir les bonbons.",
+          "Le givre est une belle affaire tant qu’il se contente d’être joli à distance.",
+          "Je donnerais au froid un seul compliment. Il fait rentrer plus tôt ceux qui parlent trop.",
+          "Une promenade d’hiver devrait toujours pouvoir finir près d’une boisson chaude."
+        ]
+      },
+      "weather": {
+        "rain": [
+          "Le ciel fait son numéro aujourd’hui. J’espère qu’il connaît aussi la sortie.",
+          "Quand le ciel se met à tomber, je recommande un abri qui laisse la place de maugréer.",
+          "Si ça tombe du ciel, ça n’a pas besoin de tomber dans mes berlingots. Règle simple.",
+          "On ne choisit pas le temps. On peut choisir de ne pas lui faire tout un commentaire."
+        ],
+        "dry": [
+          "Pas de précipitations annoncées. Voilà un ciel qui sait rester à sa place.",
+          "Un jour sec est idéal pour se promener sans avoir à débattre de la taille des parapluies.",
+          "Le ciel nous dispense de son spectacle aujourd’hui. Je trouve ça presque poli.",
+          "Sans averse, on peut traverser la place sans faire de plan d’urgence pour le goûter."
+        ]
+      },
+      "friends": [
+        "Je peux bien te le dire. C’est agréable de connaître quelqu’un qui supporte mes détours.",
+        "Je t’apprécie même quand tu as raison. N’attends pas que je répète ça devant les autres.",
+        "Entre amis, on peut se disputer sur les berlingots sans perdre la moitié de son goûter.",
+        "Tu me connais bien. Si je te réserve un peu de silence, prends-le comme un compliment."
+      ]
+    }
   },
   {
     "id": "praline",
@@ -39,13 +249,118 @@
     "house": "house-5",
     "personality": "sportive",
     "likes": "marshmallow",
-    "lines": [
-      "On fait le tour du village ?",
-      "J’ai encore battu mon record de promenade !",
-      "Les ponts sont parfaits pour s’échauffer.",
-      "Un bon goûter, et on repart !",
-      "La rivière me donne envie de pêcher."
-    ]
+    "lines": {
+      "everyday": [
+        "On fait le tour du village ? On peut choisir en route entre le pas et le trot.",
+        "Un pont, c’est un départ et une arrivée avec juste assez d’eau entre les deux.",
+        "J’aime fixer un but que je peux voir, même quand ce n’est que le prochain arbre.",
+        "Pour une bonne promenade, l’échauffement compte autant que la dernière foulée.",
+        "Tu connais la course la plus facile à organiser ? Celle où chacun choisit son rythme.",
+        "Si tu tournes trop souvent du même côté, essaie le même chemin dans l’autre sens.",
+        "Le goûter est un très bon motif pour finir son tour. Le paysage aussi, je suppose.",
+        "Je préfère une reprise tranquille à un départ fulgurant qui ne dure pas.",
+        "On devrait avoir un nom pour les petites victoires qu’on gagne sans chronomètre.",
+        "D’après toi, à quel moment une marche devient-elle une aventure ? Au premier détour ?",
+        "Si tu veux faire un grand tour, commence par repérer où tu aimerais faire une pause.",
+        "Les sauts sont plus amusants quand on voit bien où l’on veut retomber.",
+        "Je rêve d’une semelle en nougat qui donnerait du ressort sans coller au sol.",
+        "Choisis un coin où tu te sens à l’aise. Tout bon parcours peut commencer là.",
+        "On peut pêcher juste après une marche. C’est une autre façon de travailler sa patience.",
+        "Une petite boucle, c’est assez pour voir si tes jambes ont envie d’en faire une grande.",
+        "Si je devais inventer une médaille, elle ressemblerait à un biscuit qu’on peut partager.",
+        "Tu veux parler stratégie ? Moi, je choisis toujours le prochain repère avant d’accélérer.",
+        "Le long de l’eau, je préfère les pas réguliers aux grandes enjambées.",
+        "Un parcours avec une pause dedans reste un parcours. Je tiens à ce règlement.",
+        "Les meilleures lignes d’arrivée sont celles où l’on a envie de lever les yeux.",
+        "Une forme de nuage n’est pas une excuse pour ne pas travailler son atterrissage.",
+        "Faisons un pari sans enjeu. Qui inventera le nom le plus drôle pour un circuit de deux virages ?",
+        "Une bonne allure, c’est celle à laquelle on peut encore rire de sa propre course.",
+        "La prochaine fois que le terrain te surprend, regarde d’abord où tu voudrais mettre le pied.",
+        "Le tour parfait n’existe pas. Le tour qui te donne envie d’en refaire un, oui.",
+        "Un chemin monte, un chemin descend. Dans les deux cas, c’est toi qui décides du départ.",
+        "Et si on réservait le titre de champion à la personne qui sait quand s’arrêter ?"
+      ],
+      "hour": {
+        "morning": [
+          "Bon matin ! Prends le premier virage tranquille. Le reste de la journée est encore long.",
+          "Ce matin, je commencerais par bouger les bras avant de penser aux grandes foulées.",
+          "Au réveil, je préfère un tour court que je fais vraiment à une course que je remets.",
+          "J’aime l’idée d’une promenade avant que le programme du matin ne prenne toute la place.",
+          "Une question pour ce matin. Si tu pars à gauche, où veux-tu finir ton premier tour ?",
+          "Pourquoi ne pas donner au premier pas du matin le droit d’être juste un pas ?"
+        ],
+        "afternoon": [
+          "Cet après-midi, je vote pour une boucle avec une pause assez longue pour le goûter.",
+          "À cette heure, le meilleur exercice, c’est choisir son allure et s’y tenir.",
+          "S’il te reste un peu d’après-midi, cherche un chemin qui te donnera envie de revenir demain.",
+          "Je garderais les grandes enjambées pour plus tard. Au milieu du jour, j’aime un train régulier.",
+          "Un jeu d’après-midi, ça peut être choisir trois repères et les rejoindre sans regarder l’heure.",
+          "Au milieu de la journée, on peut raccourcir un parcours et garder tout le plaisir du départ."
+        ],
+        "evening": [
+          "Bonsoir ! Ce soir, la règle du dernier tour est de pouvoir encore en sourire en rentrant.",
+          "Je choisirais un chemin familier pour la promenade du soir, juste pour voir ce qui change.",
+          "À cette heure, j’aime terminer sur un pas léger, même quand j’ai envie de refaire la boucle.",
+          "Le soir, une marche vaut aussi bien qu’une course pour délier les idées.",
+          "Si tu sors encore un peu ce soir, garde un œil pour la lumière et un pour le chemin.",
+          "On peut finir la journée par un détour facile, puis laisser ses jambes décider de la suite."
+        ],
+        "night": [
+          "À cette heure, je garde mes grandes foulées pour un rêve de compétition.",
+          "Une balade nocturne est une bonne excuse pour apprendre à marcher sans se hâter.",
+          "La nuit, je préfère repérer chaque virage avant de m’engager. Ça laisse le temps d’écouter.",
+          "Si tu veux encore un tour cette nuit, choisis le genre de boucle que tu connais déjà.",
+          "À une heure pareille, mes jambes sont partantes, mais mes yeux demandent un trajet simple.",
+          "Bon retour si tu termines ton tour de nuit. Revenir, c’est aussi franchir une arrivée."
+        ]
+      },
+      "season": {
+        "strawberry": [
+          "En saison fraise, j’aimerais dessiner un circuit qui tourne autour d’une fleur sans la toucher.",
+          "Le printemps m’inspire un règlement. Un nouveau détour par promenade, et le droit de ralentir.",
+          "Pour une boucle de printemps, je choisirais un départ assez tranquille pour suivre les bourgeons du regard.",
+          "J’appellerais « Fraise fraîche » une petite course dont le seul prix serait le premier rayon de soleil."
+        ],
+        "lemon": [
+          "En été, un parcours qui compte ses coins d’ombre me plaît davantage qu’un parcours qui compte ses mètres.",
+          "La saison citron mérite un tour vif de nom et doux d’allure. J’essaierais ça volontiers.",
+          "Au milieu d’un tour d’été, je choisirais une pause bien avant d’avoir besoin de la demander.",
+          "Si le citron pouvait arbitrer une course, je parie qu’il nous obligerait à boire un bon verre entre deux tours."
+        ],
+        "praline": [
+          "Un circuit d’automne devrait comporter un arrêt obligatoire pour regarder une feuille descendre.",
+          "La saison praliné a le bon goût de faire penser au goûter avant même qu’on ait fixé l’arrivée.",
+          "En automne, j’aimerais essayer un parcours à pas feutrés. La discrétion compte aussi comme un sport.",
+          "Si j’inventais une coupe pralinée, elle récompenserait le meilleur détour, pas le meilleur temps."
+        ],
+        "frost": [
+          "En hiver, je commence par des pas courts. Il faut laisser le temps aux pieds de se mettre d’accord.",
+          "Un parcours de givre vaut bien une version courte et une arrivée près d’une boisson chaude.",
+          "La saison froide remet le départ à plat. On peut réussir un tour sans chercher un record.",
+          "Pour un défi d’hiver, je choisirais de terminer avec assez de souffle pour raconter le trajet."
+        ]
+      },
+      "weather": {
+        "rain": [
+          "Un jour de précipitations, je compte les pauses à l’abri dans le parcours.",
+          "Le ciel complique un peu le départ. Ça me donne envie d’un tour court avec plusieurs sorties possibles.",
+          "Si le ciel nous prend pour une piste aujourd’hui, on peut lui opposer un départ bien tranquille.",
+          "Quand ça tombe dehors, un parcours réduit laisse plus de temps pour choisir où mettre les pieds."
+        ],
+        "dry": [
+          "Pas de précipitations prévues. Voilà de quoi choisir une boucle sans ajouter d’arrêt à l’abri.",
+          "Un jour sec, je partirais bien assez loin pour regarder la place depuis un autre angle.",
+          "Le ciel se tient tranquille aujourd’hui. On peut donc choisir ses propres distractions en chemin.",
+          "Si le ciel nous laisse faire, je propose une arrivée au soleil et une pause à l’ombre."
+        ]
+      },
+      "friends": [
+        "Maintenant qu’on se connaît, je peux l’avouer. Je préfère partir avec toi que battre un record imaginaire.",
+        "J’aime bien notre façon de marcher ensemble. Chacun peut proposer un détour.",
+        "Avec toi, je serais prête à raccourcir le parcours juste pour prolonger la conversation.",
+        "Un jour, on pourrait baptiser notre parcours préféré. Son nom ferait un bon trophée."
+      ]
+    }
   },
   {
     "id": "berlingot",
@@ -55,13 +370,118 @@
     "house": "house-6",
     "personality": "théâtral",
     "likes": "feather",
-    "lines": [
-      "Quelle entrée remarquable !",
-      "Ce village a besoin d’un peu de panache.",
-      "Ma couleur va très bien avec le ciel.",
-      "Admire la lumière sur cette fontaine.",
-      "Le bon goût commence par un bon bonbon."
-    ]
+    "lines": {
+      "everyday": [
+        "Quelle entrée remarquable ! Le public, c’est moi, mais il est très enthousiaste.",
+        "Le village mérite du panache. Commençons par un salut qui ne renverse aucune gelée.",
+        "Le décor idéal laisse toujours une place à quelqu’un qui n’a pas encore trouvé son rôle.",
+        "Un bon mot, c’est comme un sucre d’orge. Il faut une forme simple et juste assez de torsion.",
+        "Je rêve d’un rideau assez léger pour s’écarter quand on lui dit bonjour.",
+        "Une fontaine de sirop, voilà une scène où même le décor a quelque chose à dire.",
+        "À ta place, je donnerais un nom à chacun de mes détours. Plus personne ne dirait que tu hésites.",
+        "Je cherche encore un rôle assez petit pour tenir sur une seule pancarte, mais assez grand pour un bonbon entier.",
+        "Une plume peut faire un costume magnifique. Il faut seulement qu’elle ne se prenne pas pour tout le spectacle.",
+        "Tu saurais deviner le genre d’histoire que raconterait une ombre si elle avait la parole ?",
+        "Les meilleures entrées sont celles où personne ne sait encore qu’il faut applaudir.",
+        "Si un banc prenait la parole, je lui conseillerais de commencer par « asseyez-vous ».",
+        "J’admire les personnages qui savent sortir sans emporter le décor dans leurs poches.",
+        "Une promenade peut se jouer en deux actes. Le premier mène au pont et le second à une autre idée.",
+        "Je trouve charmant de faire un compliment à quelqu’un qui s’attend seulement à traverser la place.",
+        "Quelle réplique donnerais-tu à une gelée qui a beaucoup de choses à dire et pas assez de voyelles ?",
+        "Si la rivière nous prêtait sa voix, même une liste de courses aurait de l’allure.",
+        "Il y a des jours où je voudrais saluer la lumière avant les gens. Par ordre d’apparition.",
+        "Un ton solennel rend presque tout plus drôle. « Voici donc mon berlingot. »",
+        "Garde un peu de blanc entre tes mots. Sur scène, on appelle ça laisser entrer le public.",
+        "Un chapeau ferait-il de moi un grand personnage ou simplement un berlingot avec un chapeau ?",
+        "Le bon goût commence par un bon bonbon. La suite peut se discuter avec élégance.",
+        "As-tu déjà pensé qu’un chemin pouvait avoir du trac avant qu’on le traverse ?",
+        "Je voudrais écrire un monologue où le personnage principal serait une petite lampe trop fière de sa lueur.",
+        "À quoi bon prévoir toutes ses répliques ? Les meilleures arrivent souvent en traversant un pont.",
+        "Si tu veux jouer un mystère, parle d’abord du goûter. Le contraste fera le reste.",
+        "Une scène vide a un avantage. On y entend très bien les idées arriver au fond.",
+        "Je t’accorde toute la place que prendrait un beau salut dans une histoire bien menée."
+      ],
+      "hour": {
+        "morning": [
+          "Bonjour ! Le matin est une première scène, avec tout l’espace du monde pour entrer dignement.",
+          "J’aime les matins où l’on peut encore choisir le titre de la journée.",
+          "Avant midi, je me donne le droit de répéter un bonjour avant de tenter une grande réplique.",
+          "Le matin réclame de la lumière, et un peu moins de trompette qu’on ne croit.",
+          "Si tu montais cette matinée sur scène, ouvrirais-tu le rideau lentement ou d’un seul geste ?",
+          "Au premier acte du jour, je donnerais volontiers le rôle principal à quelqu’un de discret."
+        ],
+        "afternoon": [
+          "Cet après-midi, je laisserais le premier rôle au goûter et la dernière réplique à une cuillère.",
+          "Le milieu du jour est un excellent entracte. Tu peux revenir avec une idée complètement différente.",
+          "Une bonne scène d’après-midi devrait contenir un rayon placé à propos et un fauteuil assez confortable.",
+          "À cette heure, l’héroïsme consiste peut-être à prendre assez de temps pour terminer sa tasse.",
+          "J’improviserais bien un dialogue d’après-midi entre un éventail et un morceau de nougat.",
+          "Il reste du temps avant le soir. Ça suffit pour commencer une scène même sans savoir comment elle finit."
+        ],
+        "evening": [
+          "Bonsoir ! Je trouve que la lumière du soir se passe fort bien d’un éclairagiste bavard.",
+          "La soirée commence, et je ne choisirais comme programme qu’un beau détour et deux bons saluts.",
+          "En début de soirée, la place ferait un décor parfait pour une histoire où l’on parle peu.",
+          "Ce soir, j’imagine une sortie de scène à tout petits pas, pour que la lumière reste un peu seule.",
+          "J’aime annoncer le soir comme un deuxième acte, avec des couleurs plus graves et des phrases plus courtes.",
+          "À cette heure, un bonsoir bien placé peut tenir lieu de petit spectacle."
+        ],
+        "night": [
+          "La nuit est une grande salle où chaque lampe tient son propre rôle.",
+          "À cette heure, je dis mes grandes phrases tout bas. L’effet n’en est que meilleur.",
+          "Pour jouer dehors pendant la nuit, je ne demanderais qu’un petit cercle de lumière.",
+          "Si tu croises une ombre nocturne, ne lui demande pas d’applaudir. Elle tient déjà le décor.",
+          "J’aime le titre « Dernière scène avant l’aube ». On peut encore y faire entrer beaucoup de silence.",
+          "Marcher tard, c’est donner à ses pas un public de petites choses qui ne font pas de bruit."
+        ]
+      },
+      "season": {
+        "strawberry": [
+          "La saison fraise a une palette si généreuse qu’un costume rose peut presque passer pour une entrée discrète.",
+          "Je monterais bien une scène de printemps où les bourgeons répéteraient chacun leur première réplique.",
+          "Au printemps, mon costume imaginaire serait en pétales, avec un gros bouton en bonbon.",
+          "Je donnerais à la saison fraise un lever de rideau très lent et un titre qui sente les premières fleurs."
+        ],
+        "lemon": [
+          "En été, le citron pourrait jouer un rôle piquant sans avoir besoin d’élever la voix.",
+          "La lumière d’été suffit à beaucoup de décors. J’y ajouterais un personnage qui cherche de l’ombre.",
+          "Dans ma pièce de saison citron, le soleil a une longue réplique et les promeneurs un excellent entracte.",
+          "Un costume d’été devrait pouvoir s’aérer sans mettre en péril sa dignité."
+        ],
+        "praline": [
+          "La saison praliné ferait un superbe décor d’automne, même pour une pièce qui ne parle que du goûter.",
+          "Je donnerais à une feuille d’automne le rôle d’une actrice qui sait très bien réussir sa descente.",
+          "Pour saluer le praliné, je choisirais un ton doré et un final assez court pour laisser de la place à la faim.",
+          "Le goût de l’automne m’inspire une scène écrite pour une tasse, deux fauteuils et beaucoup de silence."
+        ],
+        "frost": [
+          "L’hiver est la saison parfaite pour donner à un manteau un rôle plus important qu’au personnage.",
+          "Sur une scène de givre, je choisirais un décor blanc et une seule toute petite touche de couleur.",
+          "Si je devais mettre l’hiver en scène, la première entrée serait celle d’une écharpe à l’air très sérieux.",
+          "Je trouve que le froid rend un bon salut plus admirable. Il faut déjà sortir les mains de ses poches."
+        ]
+      },
+      "weather": {
+        "rain": [
+          "Aujourd’hui, le ciel assure ses propres effets spéciaux. Le décor peut souffler un peu.",
+          "Un jour de précipitations, j’engagerais volontiers un auvent comme vedette de la pièce.",
+          "Si le ciel veut faire du bruit dans le premier acte, que le deuxième garde une place pour le calme.",
+          "On entendrait mieux les petits mots si les précipitations daignaient respecter les silences du texte."
+        ],
+        "dry": [
+          "Le ciel se tient tranquille aujourd’hui. Il nous confie toute la bande-son, quelle responsabilité !",
+          "Pas de précipitations prévues. Je jouerais volontiers un petit dialogue sans rideau ni parapluie.",
+          "Un jour sec, même un décor en papier de bonbon peut prendre l’air sans mal tourner.",
+          "J’apprécie un ciel qui sait laisser la scène libre quand les personnages ont envie de parler."
+        ]
+      },
+      "friends": [
+        "Entre nous, je peux bien jouer sans costume. Ton amitié a meilleur goût que les applaudissements.",
+        "Tu me connais assez pour entendre quand j’en fais un peu trop. Je considère ça comme un talent rare.",
+        "Pour toi, je laisserais tomber la grande entrée et je commencerais simplement par dire que tu me fais plaisir.",
+        "Quand je te vois, j’aime penser que nous n’avons pas besoin de public pour que le dialogue soit réussi."
+      ]
+    }
   },
   {
     "id": "caramel",
@@ -71,13 +491,118 @@
     "house": "house-7",
     "personality": "gourmand",
     "likes": "soft-caramel",
-    "lines": [
-      "Il est déjà l’heure du goûter ?",
-      "J’ai rêvé d’un coussin en guimauve.",
-      "Je marche lentement pour garder mon énergie.",
-      "Ce coin est parfait pour une sieste.",
-      "Tu crois que les nuages sont fourrés ?"
-    ]
+    "lines": {
+      "everyday": [
+        "Il est déjà l’heure du goûter ? On peut toujours réfléchir à ce qu’on choisirait.",
+        "J’ai une théorie. Un coussin en guimauve devrait se manger par le coin le moins confortable.",
+        "Tu prendrais le caramel avant le biscuit, ou tu garderais le meilleur pour le milieu ?",
+        "Si je devais inventer une sieste, elle commencerait par une tasse et finirait par un sourire.",
+        "Qu’est-ce qui fait une bonne croûte ? Un tout petit bruit qui donne envie de recommencer.",
+        "Parfois je m’arrête juste pour penser au prochain goûter. C’est une forme de préparation.",
+        "Est-ce qu’un nuage pourrait être fourré sans perdre sa légèreté ? J’aimerais beaucoup savoir.",
+        "La pâtisserie m’inspire des plans très simples. Se renseigner, choisir, puis faire une pause.",
+        "Un plat qui sent bon mérite une assiette où personne n’a dessiné de flèche pour vous presser.",
+        "On pourrait donner aux pauses des noms de garnitures. La courte serait « pincée de praliné ».",
+        "J’aimerais bien une recette qui prévoie un endroit où s’asseoir dans la liste des ingrédients.",
+        "Le caramel dur et le caramel tendre se défendent tous les deux. Il faut simplement choisir ses dents.",
+        "Un détour qui mène à un endroit confortable me paraît parfaitement raisonnable.",
+        "Si les rêves avaient des parfums, je demanderais à prendre le mien en petite part.",
+        "On peut perdre la notion de l’heure en regardant de jolies choses. On peut aussi gagner une bonne pause.",
+        "Je choisirais le biscuit qui casse proprement. C’est plus facile pour proposer la moitié.",
+        "Quel est le meuble le plus utile à un gourmand ? Un banc, si le goûter est loin.",
+        "Je voudrais savoir de quoi est faite l’odeur d’un goûter avant qu’on ouvre la boîte.",
+        "Si une recette demande du temps, c’est peut-être qu’elle nous autorise à rester tranquilles un moment.",
+        "Une petite gelée n’a pas besoin d’un gros dessert pour réfléchir à de grandes bouchées.",
+        "On peut concevoir un goûter sans sucre. Mais il faudrait m’expliquer à quel moment je dois applaudir.",
+        "Trois choses donnent envie de rentrer. Un coussin, une boisson chaude et quelqu’un qui laisse une place.",
+        "J’aimerais un gâteau assez léger pour servir de coussin sans me laisser de miettes dans le dos.",
+        "Faire un tour au pas lent laisse aussi du temps pour penser aux bonnes sauces.",
+        "Le dernier morceau, on devrait pouvoir le garder pour un autre jour sans qu’il s’en offense.",
+        "Je mesure le confort d’un banc au nombre de bons projets qu’on peut remettre à plus tard dessus.",
+        "Je rêve d’une cuillère qui indiquerait la bonne température juste en fronçant un peu le manche.",
+        "Est-ce qu’un bonbon peut avoir deux centres fondants ? Il y a des questions qui méritent des expériences."
+      ],
+      "hour": {
+        "morning": [
+          "Au petit matin, je choisirais d’abord une tartine et ensuite seulement des ambitions.",
+          "Bonjour. Une journée qui commence par un choix de confiture a déjà un bel avenir.",
+          "Ce matin, je servirais quelque chose d’assez simple pour que chacun puisse encore rêver en le mangeant.",
+          "J’aime penser au petit déjeuner quand le matin n’a pas encore demandé le moindre effort.",
+          "Il est tôt, mais on peut toujours décider quel parfum aurait la première bouchée.",
+          "Au réveil, une tasse posée près d’un siège me semble une excellente façon de dire bonjour."
+        ],
+        "afternoon": [
+          "Cet après-midi, je fais confiance au goûter pour séparer les choses pressées des autres.",
+          "À l’heure du goûter, mon idée d’une aventure tient parfois dans le choix entre deux parfums.",
+          "Si tu veux un plan pour le milieu du jour, je saurais t’en proposer un qui commence par s’asseoir.",
+          "L’après-midi, un dessert pas trop gros laisse encore la place à une petite marche.",
+          "J’imagine le goûter idéal pour cette heure. Une bouchée croquante suivie d’un long silence moelleux.",
+          "Un après-midi qui laisse une pause au sucre a déjà fait une bonne partie du travail."
+        ],
+        "evening": [
+          "Bonsoir. J’essaie de choisir des idées de desserts assez simples pour qu’on puisse aussi parler.",
+          "Ce soir, je prendrais une bouchée chaude et le temps de la manger sans courir.",
+          "Au début de la soirée, je fais des projets très calmes. Choisir une tasse peut en faire partie.",
+          "J’aime les fins de journée où le repas éventuel n’a plus besoin d’être une grande affaire.",
+          "Si la soirée doit finir en promenade, je la voudrais assez lente pour garder le parfum du goûter.",
+          "Le soir, même un caramel peut s’autoriser le luxe d’un petit silence avant de fondre."
+        ],
+        "night": [
+          "La nuit, je fais des plans pour un petit déjeuner qui ne demande pas de se lever trop vite.",
+          "À cette heure, je choisirais un goûter qu’on peut manger sans froisser le moindre papier.",
+          "Un rêve nocturne où je suis chef finit généralement avec quelqu’un qui me prête un coussin.",
+          "Il est tard. Même les biscuits imaginaires méritent qu’on les laisse refroidir en paix.",
+          "La nuit, je me demande toujours si les tasses vides rêvent de ce qu’elles pourraient contenir.",
+          "Bonne nuit si tu rentres. Garde un petit coin de ton oreiller pour tes idées les plus tendres."
+        ]
+      },
+      "season": {
+        "strawberry": [
+          "En saison fraise, je mettrais le parfum avant le sucre. Il faut laisser un peu parler le fruit.",
+          "Un goûter de printemps pourrait commencer par une idée fraîche et finir sur une miette rose.",
+          "Au printemps, je rêve d’une confiture assez légère pour tenir dans une fleur de papier.",
+          "La saison fraise me plaît en part assez fine pour qu’on ait envie de la partager."
+        ],
+        "lemon": [
+          "Un dessert d’été mérite un endroit à l’ombre et une cuillère qui n’est pas trop chaude.",
+          "La saison citron me donne envie d’une crème assez vive pour réveiller un goûter un peu mou.",
+          "En été, je choisirais quelque chose de frais que je puisse manger avant de décider où m’asseoir.",
+          "Au soleil d’été, je préférerais garder mon caramel dans sa boîte et mon visage à l’ombre."
+        ],
+        "praline": [
+          "La saison praliné se comprend mieux, à mon avis, quand on imagine un goûter qui craque sous la dent.",
+          "L’automne me donne des idées pour les desserts qu’on tient entre les mains comme une soucoupe chaude.",
+          "Un goûter praliné pourrait être un très bon prétexte pour faire plus longuement la pause.",
+          "Pour l’automne, je choisirais une seule noisette bien grillée avant de décider du reste."
+        ],
+        "frost": [
+          "En hiver, je juge la générosité d’un goûter au temps qu’une tasse peut garder les mains chaudes.",
+          "La saison du givre me donne envie de faire fondre un tout petit peu de caramel, à l’abri.",
+          "Quand vient l’hiver, mon dessert imaginaire s’habille d’une couverture de crème bien épaisse.",
+          "Si le givre était comestible, j’essaierais d’abord une pincée avec du chocolat tiède."
+        ]
+      },
+      "weather": {
+        "rain": [
+          "Un jour de précipitations, j’aimerais un goûter sous un toit assez grand pour tout le monde.",
+          "Le ciel ajoute un peu de bruit aujourd’hui. C’est le bon moment d’imaginer une bouchée silencieuse.",
+          "Si ça tombe dehors, garde une place à l’abri pour la boîte de biscuits et pour ceux qui l’ouvrent.",
+          "Les jours où le ciel s’agite, je pense au contraste d’une tasse stable entre deux mains."
+        ],
+        "dry": [
+          "Pas de précipitations prévues. J’imagine déjà de quelle taille devrait être un goûter dehors.",
+          "Un ciel tranquille me donne envie d’ouvrir une boîte à biscuits, rien que pour le petit déclic.",
+          "Un jour sec, une serviette suffit pour transformer un banc en idée de pique-nique.",
+          "Si le ciel nous laisse toute la place, je choisirais un coin où manger une bouchée en regardant loin."
+        ]
+      },
+      "friends": [
+        "Mon idée du partage a évolué depuis qu’on se connaît. Le dernier morceau vaut mieux à deux.",
+        "Avec toi, j’aime bien choisir le goûter même quand on n’a encore rien prévu de manger.",
+        "Je trouve précieux qu’on puisse parler de choses sérieuses et garder tout de même de la place pour la douceur.",
+        "À un ami comme toi, je peux bien confier que le meilleur du goûter, c’est la compagnie."
+      ]
+    }
   },
   {
     "id": "dragee",
@@ -87,13 +612,118 @@
     "house": "house-8",
     "personality": "curieuse",
     "likes": "sugar-firefly",
-    "lines": [
-      "Tu as vu ce petit éclat ?",
-      "J’ai une nouvelle question pour la rivière.",
-      "Il reste tant de coins à explorer !",
-      "Les lucioles connaissent-elles nos noms ?",
-      "Viens, on regarde derrière cet arbre."
-    ]
+    "lines": {
+      "everyday": [
+        "Tu t’es déjà demandé ce que voit une luciole quand elle regarde sous une feuille ?",
+        "J’ai une question pour la rivière. Si elle dessinait elle-même son chemin, où mettrait-elle ses virages ?",
+        "Les choses minuscules me plaisent. Elles rendent les grandes explications un peu moins sûres d’elles.",
+        "Je me demande comment un arbre distingue une gelée qui marche d’une gelée qui sautille.",
+        "Si tu voyais une étincelle entre deux cailloux, est-ce que tu regarderais d’abord en haut ou en bas ?",
+        "J’aimerais fabriquer un carnet avec une page spéciale pour les questions sans point d’interrogation.",
+        "Peut-être qu’un bord de chemin, c’est juste un milieu qu’on regarde depuis un autre endroit.",
+        "Qu’est-ce qui te ferait t’arrêter au milieu d’une promenade ? Moi, il suffit d’un éclat un peu étrange.",
+        "Si je pouvais suivre un insecte sans le déranger, je noterais surtout les endroits où il décide de faire une pause.",
+        "On pourrait inventer des noms différents pour les bruits de l’eau qui se répondent.",
+        "Je me demande pourquoi un reflet donne souvent envie de regarder aussi derrière soi.",
+        "Qu’est-ce que tu dessinerais pour montrer le poids d’un nuage sans montrer le nuage ?",
+        "J’aimerais compter les virages d’un chemin dans l’autre sens et voir ce que je remarque de neuf.",
+        "J’hésite entre deux façons de ranger mes questions, par taille ou par ordre d’apparition.",
+        "Un arbre est une bonne idée de point de départ, même quand on veut parler de quelque chose de tout autre.",
+        "Je connais un bon jeu d’observation. Regarde un coin puis décris seulement ce qui t’a surpris.",
+        "Si un poisson pouvait poser des questions, je parie qu’il commencerait par notre façon de marcher.",
+        "Les plantes feraient-elles autant d’efforts pour pousser si elles connaissaient la longueur de l’attente ?",
+        "Pour mon prochain carnet, je voudrais une couverture qui ressemble à une enveloppe de graine.",
+        "Le mot « explorer » ne dit pas combien de temps il faut rester au même endroit. Tant mieux.",
+        "Si je devais comparer un souvenir à une texture, je commencerais peut-être par une feuille froissée.",
+        "As-tu une couleur que tu reconnaîtrais même sans savoir lui donner de nom ?",
+        "J’aimerais demander à un papillon comment il choisit exactement le moment de changer de direction.",
+        "On ne peut pas tout décrire sur une feuille. Ça donne une bonne raison d’en tourner une autre.",
+        "Je me demande si une idée de tige pousse plus vite que la tige elle-même.",
+        "Ce qui m’intéresse dans une boîte fermée, c’est aussi la forme de l’ombre qu’elle laisse.",
+        "Imagine un herbier qui n’accepterait que des feuilles dessinées de mémoire. Qu’est-ce qu’on oublierait ?",
+        "À quoi ressemblerait un plan qui aurait le droit d’ajouter un chemin chaque fois qu’on y pense ?"
+      ],
+      "hour": {
+        "morning": [
+          "Ce matin, je me demande ce qui semble le plus grand avant qu’on ait bien ouvert les yeux.",
+          "J’aime les débuts de journée où la première découverte peut être un bruit plutôt qu’une image.",
+          "Une question de matin. Si tu devais choisir le premier endroit à observer, irais-tu vers l’eau ou les arbres ?",
+          "Avant midi, je collectionnerais plutôt des impressions que des réponses bien écrites.",
+          "Au réveil, j’aimerais pouvoir relire les petites questions que ma tête invente toute seule.",
+          "Ce matin, essaie de regarder une chose familière à la hauteur d’une toute petite gelée."
+        ],
+        "afternoon": [
+          "Cet après-midi, pourquoi ne pas mesurer la longueur d’une ombre en pas de promeneur ?",
+          "Au milieu de la journée, je me demande quels détails deviennent invisibles quand on regarde trop vite.",
+          "Une expérience d’après-midi. Fixe un endroit déjà connu et attends que quelque chose t’y surprenne.",
+          "À cette heure, je voudrais comparer deux feuilles qui ont reçu des lumières différentes.",
+          "J’aime gribouiller un plan au milieu du jour, quand on peut encore vérifier un petit détour.",
+          "Cet après-midi, j’inventerais bien une énigme dont la réponse ne se trouve qu’en changeant d’angle."
+        ],
+        "evening": [
+          "En début de soirée, regarde comment un même endroit change à mesure que l’on s’en éloigne.",
+          "J’aimerais mettre la lumière de ce soir dans un dessin sans employer le mot « orange ».",
+          "Les questions du soir méritent qu’on les laisse ouvertes jusqu’au lendemain.",
+          "Une idée pour ce soir. Choisis deux endroits d’où regarder la même lueur et compare la vue.",
+          "À la fin du jour, je trouve fascinant que les contours s’effacent avant qu’on cesse de savoir ce qu’on regarde.",
+          "Bonsoir. Tu inventerais quel nom pour une ombre qu’on n’arrive pas à suivre jusqu’au bout ?"
+        ],
+        "night": [
+          "La nuit, j’aimerais dessiner ce que je ne vois que du coin de l’œil, juste pour comparer après.",
+          "À cette heure, les petits bruits ont chacun une distance. Est-ce qu’on pourrait la dessiner ?",
+          "Une idée nocturne. Tente de deviner la forme d’un trajet rien qu’au son de tes pas.",
+          "Si la nuit avait un carnet à elle, tu crois qu’elle écrirait en blanc ou en couleur ?",
+          "J’aime les énigmes de nuit qui ne demandent pas d’aller bien loin pour commencer à les résoudre.",
+          "Je me demande si, à cette heure, les insectes prennent autant de notes sur nous que nous sur eux."
+        ]
+      },
+      "season": {
+        "strawberry": [
+          "En saison fraise, je me demande s’il faut regarder d’abord la couleur d’une pousse ou l’endroit où elle choisit de sortir.",
+          "Pour un herbier de printemps, j’aimerais noter aussi la forme des petites ombres entre les feuilles.",
+          "Au printemps, une fleur imaginaire pourrait avoir des pétales qui n’ont pas tous le même âge.",
+          "Si la saison fraise donnait une énigme à l’île, j’irais chercher le premier indice près de la terre."
+        ],
+        "lemon": [
+          "En été, je choisirais un coin d’ombre pour observer ce qui change juste de l’autre côté.",
+          "La saison citron donne envie de se demander comment une couleur peut rappeler un goût.",
+          "J’aimerais capturer une minute d’été dans un dessin où l’on distinguerait les petits remous.",
+          "Un jour d’été, je comparerais volontiers deux sons de l’eau selon qu’on les écoute de près ou de loin."
+        ],
+        "praline": [
+          "En saison praliné, j’aimerais dessiner les nervures d’une feuille avant de décider de sa couleur.",
+          "L’automne est une bonne occasion de se demander ce qu’une feuille change à un chemin en tombant.",
+          "Pour un herbier d’automne, je voudrais une page entière consacrée à la forme des bords.",
+          "La saison praliné me donne envie de classer les teintes brunes en leur donnant des noms de texture."
+        ],
+        "frost": [
+          "En hiver, j’aimerais savoir si un cristal se reconnaît mieux par ses branches ou par les espaces entre elles.",
+          "Une question de givre. Si deux dessins ont la même taille, comment savoir si leur forme est vraiment la même ?",
+          "L’hiver donne une bonne raison de regarder aussi la couleur des ombres claires.",
+          "En saison froide, je dessinerais des cristaux assez grands pour ne pas devoir coller mon nez dessus."
+        ]
+      },
+      "weather": {
+        "rain": [
+          "Quand le ciel s’agite, j’ai envie d’observer à quelle distance on commence à entendre ses précipitations.",
+          "Un jour de précipitations permet d’imaginer un carnet dessiné autour des sons, avec très peu de mots.",
+          "Si le ciel laisse des traces aujourd’hui, tu les reconnaîtrais mieux sur l’eau ou sur le feuillage ?",
+          "Les jours où ça tombe du ciel, je voudrais mesurer le temps entre deux éclats sur une même surface."
+        ],
+        "dry": [
+          "Par temps sec, je regarderais volontiers les ombres sans avoir à protéger les pages de mon carnet.",
+          "Quand le ciel reste calme comme aujourd’hui, je me demande de quel bruit la place a l’air la plus proche.",
+          "Pas de précipitations prévues. Je choisirais une expérience qui demande deux pages de papier dehors.",
+          "Un ciel sec laisse tout le temps de chercher à quoi ressemble une couleur au bord d’une autre."
+        ]
+      },
+      "friends": [
+        "J’aime qu’on puisse se poser des questions ensemble et que tu ne réclames pas toujours une réponse.",
+        "Puisqu’on se connaît bien, je t’échange volontiers une idée bizarre contre une des tiennes.",
+        "Les choses nouvelles me plaisent, mais avec toi je trouve aussi de bonnes raisons de revoir les mêmes coins.",
+        "Tu es de ces amis auprès desquels je peux dire « je ne sais pas » et avoir encore envie de chercher."
+      ]
+    }
   },
   {
     "id": "nougat",
@@ -103,13 +733,118 @@
     "house": "house-3",
     "personality": "chic",
     "likes": "sugar-firefly",
-    "lines": [
-      "Une gelée bien tenue, c’est tout un art.",
-      "J’ai lustré mes oreilles ce matin.",
-      "Les lucioles ont un goût exquis pour la décoration.",
-      "On reconnaît un village à ses bancs.",
-      "Ne marche pas trop vite, on te regarde."
-    ]
+    "lines": {
+      "everyday": [
+        "Une gelée bien tenue, c’est tout un art. La meilleure règle est de rester à l’aise.",
+        "Un beau banc ne devrait jamais avoir besoin qu’on le prenne pour une sculpture.",
+        "J’aime les objets dont on comprend l’élégance en les regardant d’un peu plus près.",
+        "Tu choisirais quelle couleur pour un ruban qui doit aller avec tous les parfums ?",
+        "Si j’aménageais une place, je commencerais par savoir où les gens ont envie de s’arrêter.",
+        "On peut avoir du goût et aimer les bonbons qui laissent des traces sur la langue.",
+        "Je trouve qu’une poignée bien dessinée suffit souvent à rendre une boîte agréable à ouvrir.",
+        "Deux couleurs suffisent pour une belle composition, si chacune accepte de laisser respirer l’autre.",
+        "Tu vois tout ce qu’on peut dire avec un seul joli bouton, quand on le met à la bonne place ?",
+        "Si on me demandait de dessiner le banc parfait, je ferais d’abord asseoir deux personnes sur le brouillon.",
+        "J’aimerais inventer un vernis qui ressemble à un reflet sans avoir peur des empreintes.",
+        "La lumière de biais est un beau cadeau pour les objets qui n’osent pas trop briller.",
+        "Un meuble bien placé se remarque aussi à la façon dont il donne envie de regarder ailleurs.",
+        "L’accord du nougat avec le citron est une question de mesure. Comme beaucoup d’accords, d’ailleurs.",
+        "On peut choisir un détail audacieux et laisser les autres tranquilles. Ça lui fera plaisir.",
+        "Je rêve d’un fil assez fin pour laisser un souvenir sans marquer la gelée.",
+        "Un joli pli fait plus pour l’allure qu’un long discours sur l’art de se tenir.",
+        "Comment choisirais-tu la couleur d’un objet destiné à quelqu’un dont tu ignores le parfum préféré ?",
+        "Une plume peut s’offrir simplement. Le soin se voit dans la manière de ne pas la froisser.",
+        "J’apprécie les choses qui ont l’air bien à leur place, même lorsqu’on ne sait pas pourquoi.",
+        "Un coin agréable laisse toujours assez de place pour quelqu’un qui arrive sans prévenir.",
+        "À quoi bon une belle chaise si l’on n’ose pas la déplacer d’une petite largeur de main ?",
+        "Je choisirais une décoration qui surprend de près et repose les yeux de loin.",
+        "Il n’est pas nécessaire de parler fort pour porter une couleur franche.",
+        "Quand je regarde un objet en gelée, je me demande toujours ce que la lumière voit à travers.",
+        "Si un cadeau ne tient pas dans une boîte, peut-être qu’il tient très bien dans une phrase.",
+        "Je trouve plus agréable d’habiller un endroit pour la conversation que pour une photo.",
+        "L’élégance, pour moi, c’est laisser assez de place autour des choses pour qu’on puisse les regarder."
+      ],
+      "hour": {
+        "morning": [
+          "Le matin, je choisirais un seul détail brillant, le reste pourra toujours attendre.",
+          "Bonjour. La lumière de début de journée donne un excellent prétexte pour regarder les nuances.",
+          "Ce matin, je prendrais le temps de choisir une couleur avant d’en choisir une deuxième.",
+          "À cette heure, un salut soigné se porte plus facilement qu’un grand discours.",
+          "Au réveil, il suffit parfois d’étirer ses oreilles pour avoir l’impression de bien commencer.",
+          "Tant qu’il est encore tôt, je me laisse le droit d’hésiter sur le ton de la journée."
+        ],
+        "afternoon": [
+          "Au milieu du jour, j’aimerais comparer la même couleur à l’ombre et en pleine lumière.",
+          "Cet après-midi, je choisirais des détails simples. Le soleil peut faire le reste du travail.",
+          "Une promenade en milieu de journée mérite des couleurs qu’on arrive à regarder longtemps.",
+          "L’après-midi, j’ai envie d’imaginer un meuble dont la lumière changerait toute seule.",
+          "À cette heure, je laisserais un grand aplat tranquille et je soignerais seulement ses bords.",
+          "Un goûter d’après-midi peut être élégant sans demander à tout le monde de rester bien droit."
+        ],
+        "evening": [
+          "Bonsoir. J’aime quand la lumière commence à faire ressortir les couleurs les plus calmes.",
+          "En début de soirée, je choisirais une matière douce qui sait attraper juste un peu de lueur.",
+          "La promenade du soir se prête mieux à un joli détail qu’à une tenue qui cherche le regard.",
+          "Si je pouvais emporter une couleur de ce soir, je l’essaierais d’abord sur un bout de ruban.",
+          "En fin de journée, les bonnes conversations me semblent aussi agréables que les belles étoffes.",
+          "Le soir, j’imagine l’effet d’une petite lampe avant même d’avoir choisi l’endroit où la poser."
+        ],
+        "night": [
+          "De nuit, une couleur discrète peut être un excellent choix, à condition qu’on sache où regarder.",
+          "À cette heure, j’apprécie la compagnie d’un seul petit point de lumière à la fois.",
+          "La nuit, un peu de contraste suffit pour dessiner toute une silhouette.",
+          "Un vêtement de nuit devrait avoir de belles coutures même lorsqu’on ne les voit presque pas.",
+          "Bonsoir, si on peut encore dire bonsoir si tard. Le mot a tout de même belle allure.",
+          "Pour une promenade nocturne, je mettrais l’accent sur la lampe plutôt que sur les rubans."
+        ]
+      },
+      "season": {
+        "strawberry": [
+          "Le printemps admet très bien une touche de rose, du moment qu’elle garde une compagnie un peu plus calme.",
+          "En saison fraise, j’essaierais volontiers d’assortir un ruban à un bourgeon plutôt qu’à une fleur entière.",
+          "Je trouve le printemps plus élégant quand on lui laisse le droit de commencer sans grand défilé.",
+          "Le rose de la saison fraise m’intéresse surtout lorsqu’il a un peu de vert à côté de lui."
+        ],
+        "lemon": [
+          "En été, une étoffe légère a l’avantage de bouger avant qu’on ait besoin de la faire remarquer.",
+          "La saison citron me donne envie de choisir des bords nets pour une couleur qui pique un peu.",
+          "Pour un goûter d’été, je choisirais une nappe qui a de l’allure aussi bien au soleil qu’à l’ombre.",
+          "En été, une petite touche claire peut rendre les couleurs sombres étonnamment fraîches."
+        ],
+        "praline": [
+          "La saison praliné me rappelle qu’un brun élégant contient plus de lumière qu’on ne croit.",
+          "Pour une composition d’automne, j’essaierais deux bruns voisins et une seule feuille en accent.",
+          "À l’automne, je donnerais aux matières mates la place qu’on réserve d’habitude aux grandes lueurs.",
+          "Le praliné a le mérite d’être une couleur qu’on peut imaginer avec le bout des doigts."
+        ],
+        "frost": [
+          "Quand vient le givre, je choisirais une matière où le blanc peut respirer à côté d’un gris doux.",
+          "En hiver, on comprend l’allure d’une écharpe quand on peut vraiment s’en servir.",
+          "La saison froide me donnerait envie de dessiner un objet dont les reflets changent au moindre mouvement.",
+          "Je trouve que le froid met bien en valeur les couleurs qu’on aurait dites trop discrètes en été."
+        ]
+      },
+      "weather": {
+        "rain": [
+          "Ce temps me donne envie de comparer l’allure d’un tissu sec et celle d’un reflet qui bouge.",
+          "Un jour de précipitations, un bon auvent vaut plus qu’un parapluie assorti à toute sa tenue.",
+          "Le ciel choisit ses ornements aujourd’hui. Je préfère ne lui proposer que des couleurs tranquilles.",
+          "Sous un ciel de précipitations, j’observerais la lumière depuis un endroit où l’on peut rester à l’abri."
+        ],
+        "dry": [
+          "Aujourd’hui, on peut faire prendre l’air à ses bonnes idées sans les protéger avec un parapluie.",
+          "Un ciel sec, c’est une bonne occasion de regarder si deux teintes s’accordent à l’extérieur.",
+          "Sans précipitations annoncées, j’installerais volontiers un petit échantillon de couleur au grand air.",
+          "J’aime quand le ciel laisse à chaque matière le temps de montrer sa texture."
+        ]
+      },
+      "friends": [
+        "Entre amis, on peut dire qu’une couleur va mal avec une autre sans gâcher le goûter.",
+        "J’apprécie la confiance qu’on a maintenant. Avec toi, je peux laisser une idée encore en brouillon.",
+        "Ton amitié me plaît jusque dans ces petits moments où l’on cherche ensemble le bon mot.",
+        "Je suis heureux qu’on se connaisse assez pour pouvoir choisir le confort avant l’apparat."
+      ]
+    }
   },
   {
     "id": "pastille",
@@ -119,13 +854,118 @@
     "house": "house-4",
     "personality": "grande sœur",
     "likes": "lost-lollipop",
-    "lines": [
-      "Si quelqu’un t’embête, tu viens me voir.",
-      "Tu as mangé quelque chose ce matin ?",
-      "J’ai retrouvé une sucette dans la rivière, comme d’habitude.",
-      "Les nouveaux, je les ai à l’œil.",
-      "Allez, on se bouge, la journée n’attend pas."
-    ]
+    "lines": {
+      "everyday": [
+        "Si quelqu’un t’embête, tu peux venir me voir. On prendra le temps d’en parler.",
+        "Pense à choisir un trajet qui te laisse toujours le droit de rentrer plus tôt.",
+        "Une fois arrivé près de l’eau, regarde où tu pourrais remonter avant de t’en approcher davantage.",
+        "Si tu as l’impression d’avoir une liste trop longue, pose-la et choisis seulement la première chose.",
+        "Il n’y a pas de petite demande quand c’est toi qui as besoin d’aide.",
+        "D’abord, on trouve un endroit pour s’asseoir. Ensuite, on décide si l’on veut régler quelque chose.",
+        "Pour apprendre à sauter, je commencerais par choisir une arrivée qui ne bouge pas.",
+        "Une sucette vaut mieux dans une poche avec un peu de place. Les miettes finissent toujours par discuter entre elles.",
+        "À quoi sert de connaître tous les chemins si l’on ne pense pas à proposer de raccompagner quelqu’un ?",
+        "Tu veux mon avis ? Une journée chargée gagne à commencer par une intention facile à tenir.",
+        "On peut être courageux et laisser aux autres la chance d’aider un peu.",
+        "Si un coin te paraît trop compliqué à traverser, chercher un détour est aussi une solution.",
+        "Laisse un peu de place à une surprise dans tes poches et une autre dans l’emploi du temps.",
+        "Les grandes personnes devraient avoir le droit de demander de l’aide en une toute petite phrase.",
+        "J’aime bien les bonbons qui restent tendres, même quand on leur demande des choses sérieuses.",
+        "Fais un bout du chemin qui t’intéresse. La suite pourra décider elle-même si elle vaut le détour.",
+        "C’est souvent plus facile de demander ce qu’il manque avant de proposer de tout porter.",
+        "On peut laisser un désaccord au bord d’un banc, le temps de savoir comment on veut le reprendre.",
+        "Si tu veux parler en marchant, choisis une allure à laquelle on peut vraiment s’écouter.",
+        "La bonne taille d’une pause dépend un peu de ce qu’on a dû laisser derrière soi pour la prendre.",
+        "Plutôt que répéter « dépêche-toi », j’essaie de demander ce qui aiderait au prochain pas.",
+        "Si tu as un objet à offrir, réfléchis aussi au bon moment pour dire pourquoi tu l’as choisi.",
+        "Il vaut mieux faire de la place chez soi que se forcer à remplir celle qu’on vient de gagner.",
+        "Qui a dit qu’une gelée avait besoin de rester debout pour réfléchir courageusement ?",
+        "On peut choisir d’attendre au bord du chemin et appeler ça prendre une bonne décision.",
+        "Si tu commences à hésiter trop souvent, essaie un chemin facile où tu peux retrouver tes repères.",
+        "Le plaisir de donner une idée n’enlève rien à celui de laisser quelqu’un trouver la sienne.",
+        "Quand une journée prend trop de place, je conseille un siège et un petit verre avant les grandes décisions."
+      ],
+      "hour": {
+        "morning": [
+          "Bonjour. Choisis une décision facile ce matin. On n’a pas besoin de commencer par la plus grosse.",
+          "Au réveil, laisse les autres commencer leur journée à l’heure qui leur convient.",
+          "Ce matin, j’aime l’idée de préparer un endroit où faire une pause avant même d’en avoir besoin.",
+          "Le premier bonjour de la journée peut se suffire à lui-même. Tu peux garder les explications pour après.",
+          "Avant midi, on a encore le droit de changer d’avis sur la taille de la promenade.",
+          "Si tu pars tôt, décide où tu aimerais faire le point avant de prendre le chemin du retour."
+        ],
+        "afternoon": [
+          "Cet après-midi, garder un peu de temps pour soi est aussi une façon de bien remplir la journée.",
+          "À l’heure du goûter, une petite pause est plus facile à proposer qu’une longue explication.",
+          "Au milieu de la journée, on peut changer de plan sans avoir raté quelque chose.",
+          "J’aime les après-midis où chacun peut s’éloigner un peu et revenir sans avoir à se justifier.",
+          "Si tu te donnes un but cet après-midi, choisis un endroit où ton arrivée te fera vraiment plaisir.",
+          "Quand le jour est déjà bien avancé, on a aussi le droit de s’arrêter après une seule bonne chose."
+        ],
+        "evening": [
+          "Bonsoir. Garde assez de lumière pour voir où tu poses le pied si tu continues ta promenade.",
+          "Ce soir, trouve un endroit où tu pourras finir ta journée à l’allure qui te convient.",
+          "La soirée peut être une bonne heure pour reprendre une question qu’on a laissée de côté.",
+          "En début de soirée, je préfère qu’on me dise honnêtement « je rentre bientôt » que « on verra bien ».",
+          "J’aime les soirs où il y a assez de calme pour demander à quelqu’un comment la journée s’est passée.",
+          "À cette heure, un bout de chemin connu peut être plus agréable qu’un grand détour décidé à la hâte."
+        ],
+        "night": [
+          "Si tu continues à cette heure, choisis un chemin que tes pieds connaissent un peu.",
+          "On peut aimer la nuit et décider tout de même de ne pas marcher trop loin.",
+          "À une heure pareille, je conseillerais une lampe et une route facile à retrouver.",
+          "Bonne nuit si tu rentres. Tu peux remettre ce qui reste de la journée à demain.",
+          "Un trajet de nuit mérite un repère qui se reconnaît sans courir jusqu’à lui.",
+          "À cette heure, je préfère demander « tu veux de la compagnie ? » plutôt que décider à la place de quelqu’un."
+        ]
+      },
+      "season": {
+        "strawberry": [
+          "Le printemps donne envie de faire beaucoup de choses. On peut en choisir une à la fois.",
+          "En saison fraise, laisse au premier détour la chance d’être juste un petit détour.",
+          "Un bon plan de printemps laisse un peu de temps libre pour regarder ce qui commence à pousser.",
+          "La saison fraise mérite qu’on laisse encore de la place aux débuts hésitants."
+        ],
+        "lemon": [
+          "En été, n’attends pas d’être de mauvaise humeur pour chercher un coin d’ombre.",
+          "Une balade de saison citron peut commencer par choisir où prendre une pause à l’abri du soleil.",
+          "En été, je préfère qu’on fasse un petit tour confortable plutôt qu’un grand tour décidé pour faire plaisir.",
+          "Si tu veux donner un goût de citron à ton après-midi d’été, garde aussi le droit de choisir ta dose."
+        ],
+        "praline": [
+          "À l’automne, une boisson chaude et une conversation tranquille peuvent faire un bon plan à elles deux.",
+          "En saison praliné, on peut choisir un chemin juste parce qu’on a envie d’en regarder les couleurs.",
+          "Je trouve qu’un goûter d’automne est un bon prétexte pour demander aux gens où ils en sont.",
+          "L’automne laisse assez de place pour prendre une décision et la laisser reposer avant d’en prendre une autre."
+        ],
+        "frost": [
+          "Par temps d’hiver, pense à choisir un endroit où te réchauffer avant d’aller bien loin.",
+          "La saison froide donne une bonne raison de proposer de marcher avec quelqu’un, sans l’y obliger.",
+          "En hiver, j’aime les petits plans dont on sait quand ils commencent et où l’on pourra s’arrêter.",
+          "Le givre est joli même quand on prend le temps de le regarder depuis un endroit bien stable."
+        ]
+      },
+      "weather": {
+        "rain": [
+          "Un jour de précipitations, je choisirais l’endroit pour faire une pause avant même de fixer la destination.",
+          "Puisque le ciel s’agite aujourd’hui, on peut raccourcir la promenade sans se priver de compagnie.",
+          "Si ça tombe dehors, laisse une place sous l’abri où une autre gelée pourrait venir se tenir.",
+          "Les jours où le ciel manque de patience, on a parfaitement le droit d’en garder pour soi."
+        ],
+        "dry": [
+          "Par temps sec, un banc dehors peut suffire pour parler sans avoir besoin d’un grand plan.",
+          "Pas de précipitations prévues. Tu peux choisir ton détour pour le plaisir de le faire.",
+          "Le ciel semble nous laisser tranquilles aujourd’hui. Fais une pause dehors si l’idée te plaît.",
+          "Un jour sec laisse plus de choix pour les pauses. Je prendrais celle où l’on peut vraiment s’entendre."
+        ]
+      },
+      "friends": [
+        "Je te connais assez pour te demander ton avis sans essayer de trouver la réponse avant toi.",
+        "Entre amis, on s’aide aussi en laissant à l’autre la place d’essayer comme il veut.",
+        "Ta compagnie compte pour moi, même les jours où l’on n’a rien de particulier à raconter.",
+        "On se connaît mieux, et j’aime qu’on puisse se dire quand on a besoin d’un peu de temps."
+      ]
+    }
   },
   {
     "id": "calisson",
@@ -135,13 +975,118 @@
     "house": "hall",
     "personality": "grognon",
     "likes": "biscuit-leaf",
-    "lines": [
-      "La mairie, ça grince la nuit.",
-      "Je ne suis pas d’humeur, mais reste un peu.",
-      "Une maison à moi, ça viendra. Un jour.",
-      "Les feuilles de biscuit, c’est le seul bon souvenir de l’automne.",
-      "Hmpf. Bonjour quand même."
-    ]
+    "lines": {
+      "everyday": [
+        "Hmpf. Bonjour quand même. Je te préviens, je n’ai pas préparé de discours.",
+        "À la mairie, je choisirais un fauteuil avant de choisir l’endroit où faire les discours.",
+        "J’ai un faible pour les idées qu’on peut tracer sur un petit coin de papier.",
+        "Si le village avait un règlement pour les bonbons, je demanderais un article sur le droit de les savourer.",
+        "Un panneau qui indique deux directions devrait avoir la modestie de s’arrêter là.",
+        "Tout le monde dit « un petit effort ». Est-ce qu’on pourrait aussi dire « un grand repos » ?",
+        "Je prendrais bien le temps de comparer un vrai calisson avec un calisson parfaitement dessiné.",
+        "On parle beaucoup de la place. Moi, j’aimerais savoir ce que l’on fait de ses bords.",
+        "Je trouve les listes plus utiles quand elles donnent aussi un endroit où mettre le crayon.",
+        "Même une idée de mairie n’a pas besoin d’un tampon avant d’avoir fait ses preuves.",
+        "Si j’avais un bureau à moi, j’y laisserais un coin pour ceux qui ne savent pas quoi demander.",
+        "Le village a assez de chemins pour qu’on n’ait pas besoin de décider de tous les trajets à l’avance.",
+        "Je préférerais un banc qui ne grince pas à une inauguration avec trois discours.",
+        "Dans un ordre du jour raisonnable, je laisserais une ligne vide entre les affaires importantes.",
+        "C’est facile d’avoir un avis sur la pente tant qu’on reste à côté pour en parler.",
+        "La mairie pourrait bien prêter son sérieux à une boîte de bonbons. Elle servirait enfin à quelque chose.",
+        "D’abord, il faut savoir ce qu’on veut construire. Ensuite seulement on peut discuter de la couleur du ruban.",
+        "Si tu as une réclamation, je t’écoute. Si elle fait six pages, je t’écoute assis.",
+        "Le meilleur moyen de faire un projet raisonnable est peut-être de laisser une marge dans chaque coin.",
+        "Les feuilles de biscuit méritent leur place au goûter. Le reste dépendra des arguments.",
+        "Je n’ai rien contre les inaugurations. Je me méfie un peu des gens qui les préfèrent aux choses inaugurées.",
+        "Ce que j’aime dans une carte, c’est le droit qu’elle nous donne de choisir notre propre détour.",
+        "J’imagine une règle simple pour les longues réunions. La première chaise disponible décide de la durée.",
+        "Un bon calisson a une forme claire. Tu ne devrais pas avoir besoin d’un plan pour savoir où commencer.",
+        "Si tu définis une limite, laisse assez de place aux autres pour qu’ils puissent tourner autour.",
+        "Mon idée d’une bonne annonce tient sur un bout de papier qu’on peut lire debout.",
+        "Il y a des jours où je voterais pour un banc et un peu moins de canne à sucre dans les discours.",
+        "Je ne suis pas spécialement d’humeur. Ça nous laisse toute la place pour discuter sans cérémonie."
+      ],
+      "hour": {
+        "morning": [
+          "Bonjour. Ce matin, je suis prêt à examiner un plan qui commence par quelque chose de simple.",
+          "Avant midi, il reste possible de ne pas remplir toute la journée avec des choses supposées urgentes.",
+          "Ce matin, j’inscrirais une seule chose à l’ordre du jour. Laisser un peu de place aux imprévus.",
+          "Un bon début de journée se reconnaît à ce qu’il n’a pas besoin d’être annoncé plusieurs fois.",
+          "Au réveil, je trouve que le village gagne à parler moins fort que les papiers qu’on déplie.",
+          "Tôt comme ça, je suis disposé à écouter tes idées. Présente d’abord les plus courtes."
+        ],
+        "afternoon": [
+          "Cet après-midi, j’imaginerais bien une réunion qui finirait avant l’arrivée du goûter.",
+          "Le milieu du jour est une bonne heure pour se demander à quoi servira vraiment le plan.",
+          "Si tu as deux choses à faire cet après-midi, vois d’abord si la première mérite une pause après elle.",
+          "À cette heure, je commencerais par vérifier les bancs avant de rajouter des marches à une promenade.",
+          "Les après-midis sont assez longs pour faire une bonne chose et oublier deux petites formalités.",
+          "En milieu de journée, je peux te prêter mon avis, si tu ne le rends pas raturé de partout."
+        ],
+        "evening": [
+          "Bonsoir. Je n’ai rien contre un dernier tour du village, à condition qu’il n’ouvre pas une séance.",
+          "Ce soir, je laisserais reposer les plans qui demandent encore trois bonnes explications.",
+          "En début de soirée, les urgences que je préfère sont celles qu’on peut remettre à demain.",
+          "Si tu continues à cette heure, garde un repère pour le retour. On ne vote pas l’emplacement des chemins.",
+          "Le soir, les bonnes idées se défendent très bien sans papier à en-tête.",
+          "Si je devais faire une annonce en fin de journée, je me contenterais volontiers d’un simple bonsoir."
+        ],
+        "night": [
+          "La nuit, je recommande de garder les grandes formalités pour la première personne qui les réclamera demain.",
+          "À cette heure, une petite lampe vaut davantage qu’un bel avis affiché dans le noir.",
+          "Si un panneau semble indiquer deux sens la nuit, choisis celui que tes pieds connaissent.",
+          "Il est tard. Voilà enfin une raison qui vaut la peine de tenir une réunion très courte.",
+          "Les idées nocturnes méritent une marge et une façon simple de les relire au jour.",
+          "Je te laisse la nuit et ses petites promenades. Garde tes grandes décisions pour une page encore lisible."
+        ]
+      },
+      "season": {
+        "strawberry": [
+          "Au printemps, je laisserais un peu de place aux choses qui poussent sans qu’on leur ait remis un dossier.",
+          "La saison fraise est une bonne période pour vérifier si les rubans roses rendent réellement un service.",
+          "Si le printemps avait un règlement, je demanderais qu’il laisse chaque bourgeon choisir l’heure de son ouverture.",
+          "Pour fêter la saison fraise, je propose une seule guirlande imaginaire et aucun discours obligatoire."
+        ],
+        "lemon": [
+          "En saison citron, les idées qui tiennent à l’ombre me semblent les plus raisonnables.",
+          "L’été donne envie de demander pourquoi on ne dessine pas plus souvent des bancs assez grands pour deux.",
+          "Pour un projet d’été, je choisirais un chemin qui contient aussi une bonne raison de ralentir.",
+          "La saison citron ferait un bon sujet de réunion, à condition de commencer par un verre frais."
+        ],
+        "praline": [
+          "En saison praliné, les feuilles de biscuit constituent mon principal argument en faveur de l’automne.",
+          "L’automne me rappelle que les meilleurs papiers ne sont pas toujours ceux qu’on a le droit de ranger.",
+          "Pour une décision d’automne, je choisirais une chaise solide et quelque chose de bon à grignoter.",
+          "Si je devais mettre la saison praliné à l’ordre du jour, je donnerais la parole au goûter en premier."
+        ],
+        "frost": [
+          "L’hiver a des arguments solides pour mettre un banc là où l’on peut se réchauffer après s’être assis.",
+          "En saison de givre, je recommanderais une seule règle urgente. Rentrer avant de ne plus sentir ses bonnes idées.",
+          "S’il fallait dessiner un trajet d’hiver, je commencerais par tracer les endroits où l’on peut choisir d’écourter.",
+          "L’hiver n’a pas besoin d’un règlement différent pour chaque écharpe. Tant mieux pour les archivistes."
+        ]
+      },
+      "weather": {
+        "rain": [
+          "Quand le ciel se mêle du programme, je choisis un abri qui ne demande aucune formalité.",
+          "Un jour de précipitations, je préférerais une bonne gouttière à un très beau compte rendu.",
+          "Si ça tombe du ciel, je suis prêt à retirer l’épreuve de marche du programme imaginaire de la journée.",
+          "Le ciel a visiblement son propre ordre du jour. Laissons-lui la priorité dehors, si ça lui plaît."
+        ],
+        "dry": [
+          "Pas de précipitations prévues. Une bonne occasion de tenir une conversation hors du bureau.",
+          "Le ciel nous dispense de prévoir des abris aujourd’hui. Voilà une formalité de moins.",
+          "Un jour sec est parfait pour ouvrir un plan de village dehors sans avoir à essuyer ses idées.",
+          "En l’absence de précipitations, je trouve qu’on peut raccourcir le discours et rallonger le détour."
+        ]
+      },
+      "friends": [
+        "Entre nous, je peux jeter mon brouillon de discours et dire directement que je suis content de te voir.",
+        "Tu as assez de patience pour mes hésitations. Celle-là, je suis disposé à l’écrire noir sur blanc.",
+        "Notre amitié est une des rares bonnes choses que je trouve peu utile de mettre à l’ordre du jour.",
+        "Avec toi, je n’ai pas à préparer trois raisons pour demander de la compagnie."
+      ]
+    }
   },
   {
     "id": "chouquette",
@@ -151,12 +1096,117 @@
     "house": "hall",
     "personality": "sportive",
     "likes": "sugar",
-    "lines": [
-      "Trois tours de la place avant le goûter !",
-      "Je dors à la mairie, mais je cours partout.",
-      "Le sucre, c’est mon carburant.",
-      "Tu sautes plus haut qu’hier, je l’ai vu.",
-      "On fait la course jusqu’au pont ?"
-    ]
+    "lines": {
+      "everyday": [
+        "On fait la course jusqu’au pont ? Chacun choisit un départ, et personne n’est obligé de gagner.",
+        "Le sucre, c’est mon carburant. Une bonne idée de raccourci, c’est mon moteur de rechange.",
+        "J’aimerais inventer une volte-face assez vive pour faire tourner mon ombre à ma place.",
+        "Devine combien de pas il faut pour faire un tour. Attends, on peut changer la taille des pas !",
+        "Je trouve dommage de garder tous ses sauts pour les obstacles. Certains méritent juste un bonjour.",
+        "Si tu veux un jeu facile, choisis un repère proche et donne-lui un nom de champion.",
+        "Mon entraînement imaginaire d’aujourd’hui consiste à partir très vite dans une direction très raisonnable.",
+        "Je rêve d’une médaille qu’on pourrait tourner pour qu’elle dise « bravo » dans les deux sens.",
+        "Les places me donnent envie de faire des huit, et les ponts ont l’air de préférer les lignes droites.",
+        "On devrait essayer de faire une course où le premier à rire distribue toutes les récompenses.",
+        "Si un saut met d’accord les pieds et le sourire, l’atterrissage fera le reste.",
+        "Imagine des chaussures aussi légères qu’une chouquette et inoubliables comme le sucre sur les doigts.",
+        "J’aime regarder les coins de l’île où l’on peut faire exactement un saut, puis changer d’idée.",
+        "Un record que je saurais battre ? Le plus de bonnes excuses pour partir en trottinant.",
+        "Même une petite marche peut devenir un défi si tu annonces l’arrivée avec assez d’enthousiasme.",
+        "Je donnerais à chaque pause un nom d’exercice. La plus facile serait « délier les oreilles ».",
+        "Si on faisait un tour à deux vitesses, je choisirais vite au départ et curieuse à l’arrivée.",
+        "J’ai une idée de concours. Chacun invente une façon de dire « prêt » sans bouger des pieds.",
+        "Le meilleur départ est parfois celui qu’on prend avant d’avoir fini d’en compter les raisons.",
+        "On peut faire un petit saut de gratitude au milieu d’une journée très ordinaire.",
+        "Je cherche le nom d’une allure entre le galop et l’envie de lire toutes les pancartes.",
+        "Un virage serré est une bonne occasion de vérifier si le reste de la gelée est d’accord avec les pieds.",
+        "Le trajet le plus court ne gagne pas toujours. Le plus drôle est très fort dans sa catégorie.",
+        "Je rêverais d’un parcours où il faut raconter une blague avant de franchir le dernier virage.",
+        "On peut réserver un beau saut pour la ligne d’arrivée, mais il faut le dire gentiment aux pieds.",
+        "Trois tours de place ? Je peux aussi en faire un seul en imaginant trois façons de le raconter.",
+        "Si quelqu’un te demande ce que tu entraînes, réponds que tu apprends à reconnaître le bon moment pour ralentir.",
+        "Une chouquette en forme n’a pas besoin d’un podium très haut. Juste d’une place où rebondir."
+      ],
+      "hour": {
+        "morning": [
+          "Bon matin ! Tu préfères réveiller les jambes avec un pas de géant ou trois pas de souris ?",
+          "Ce matin, je mettrais un tout petit saut avant le début officiel de la journée.",
+          "À l’heure du premier bonjour, je choisirais un repère proche pour un départ tout neuf.",
+          "Au réveil, j’aime les projets qui laissent la place de s’étirer entre deux grandes idées.",
+          "Si tu fais un petit tour avant midi, tu pourrais garder les applaudissements pour le dernier pas.",
+          "Ce matin, je parie qu’un virage tranquille peut prendre une allure de victoire."
+        ],
+        "afternoon": [
+          "Cet après-midi, je tenterais un record de détours qui finissent près d’un goûter.",
+          "Au milieu du jour, un départ amusant peut compter autant qu’un bon résultat.",
+          "Après le milieu de la journée, je choisirais un parcours pas trop loin d’un endroit où souffler.",
+          "Cet après-midi, j’organiserais une course où chaque pause donne le droit d’inventer une nouvelle règle.",
+          "Il reste assez de jour pour donner un nom au prochain virage. Si on l’appelait « détour du sucre » ?",
+          "Une idée pour l’après-midi. Fais un tour à ton rythme, puis refais-le juste avec les mots."
+        ],
+        "evening": [
+          "Bonsoir ! Pour la dernière boucle du jour, je vote pour des virages doux et une arrivée sans fanfare.",
+          "Ce soir, je préfère un petit tour avec un vrai sourire à une grande course à laquelle on pense demain.",
+          "En début de soirée, je donnerais aux grands bonds un fauteuil et aux petits pas le premier prix.",
+          "Si tu marches encore ce soir, tu peux décider qu’un coin familier compte comme une dernière découverte.",
+          "Le soir, j’aimerais donner le départ à une course qui s’appelle « on rentre quand on veut ».",
+          "Si le soir dessinait une ligne d’arrivée, où lui demanderais-tu de la tracer ?"
+        ],
+        "night": [
+          "Cette nuit, je réserve mes plus grands bonds aux rêves.",
+          "Un parcours nocturne devrait avoir l’air tout simple quand on l’explique en chuchotant.",
+          "À cette heure, je cours surtout dans ma tête. Ça compte comme échauffement des rêves.",
+          "Il est tard ! On peut remettre les virages compliqués à un moment où on les voit de plus loin.",
+          "Si tu fais un dernier bout de chemin de nuit, épargne tes grands sauts pour un repère bien éclairé.",
+          "Bonne nuit, champion de la catégorie des promenades qui savent aussi se terminer."
+        ]
+      },
+      "season": {
+        "strawberry": [
+          "Pour une course de saison fraise, je choisirais une fleur comme départ et un petit sourire comme arrivée.",
+          "Au printemps, j’aimerais essayer un saut qui laisse les bourgeons exactement où ils veulent pousser.",
+          "La saison fraise ferait un excellent nom pour une boucle qui se partage aussi bien qu’un bonbon.",
+          "Un parcours de printemps pourrait donner des points pour chaque nouveau détour inventé en route."
+        ],
+        "lemon": [
+          "En saison citron, je courrais bien jusqu’au prochain coin d’ombre. Juste jusqu’au prochain.",
+          "Un record d’été me tente. Le plus long moment passé à ne pas se presser après un petit tour.",
+          "Une épreuve de saison citron pourrait récompenser le sourire le plus vif après une pause fraîche.",
+          "En été, je préférerais un goûter sous un arbre à un trophée qui attend en plein soleil."
+        ],
+        "praline": [
+          "En saison praliné, je choisirais une noisette imaginaire comme médaille du meilleur atterrissage.",
+          "Pour une promenade d’automne, j’appellerais « petit slalom » le fait de garder son calme entre deux virages.",
+          "Si l’automne lançait une course, je lui demanderais un goûter qui croustille comme prix de participation.",
+          "La saison praliné me donne envie d’essayer des petits bonds à la place de grands discours sur le sport."
+        ],
+        "frost": [
+          "En hiver, je compte les petits pas comme des points d’échauffement. Ça donne très vite un bon score.",
+          "Un défi de givre devrait commencer court et finir près de quelque chose qui réchauffe les doigts.",
+          "Je ferais bien une course d’hiver où l’on applaudit surtout celui qui a choisi le trajet le plus facile.",
+          "La saison froide met mon imagination au défi. À quoi ressemblerait un saut avec une écharpe dans le vent ?"
+        ]
+      },
+      "weather": {
+        "rain": [
+          "Un jour de précipitations, je donne le premier prix au trajet qui sait exactement où trouver un abri.",
+          "Puisque le ciel s’amuse dehors, on peut lui laisser les grandes enjambées et garder les petits tours.",
+          "Aujourd’hui, je dessinerais une ligne de départ assez proche d’un toit pour protéger le goûter.",
+          "Quand ça tombe du ciel, ma compétition préférée serait de trouver une idée qui tient en une seule flaque imaginaire."
+        ],
+        "dry": [
+          "Pas de précipitations prévues. On peut annoncer un petit départ sans prévoir d’interruption météo.",
+          "Un jour sec donne envie de chercher le prochain repère avant même d’avoir fini de proposer le tour.",
+          "Si le ciel reste aussi tranquille, j’aurai assez de souffle pour lui inventer un nom de course.",
+          "Sans averse annoncée, j’imagine une marche qui ne tient son programme que de nos envies de détour."
+        ]
+      },
+      "friends": [
+        "Avec toi, même quand on ne s’est promis qu’une pause, j’ai l’impression d’être partie pour une bonne aventure.",
+        "Je te choisirais comme partenaire pour une course dont le meilleur prix serait de rester amis après l’arrivée.",
+        "On se connaît assez pour se dire « doucement » sans avoir l’impression d’abandonner le jeu.",
+        "Tu peux me lancer un défi tout petit. Entre amis, on peut le trouver merveilleux sans lui construire un podium."
+      ]
+    }
   }
 ]

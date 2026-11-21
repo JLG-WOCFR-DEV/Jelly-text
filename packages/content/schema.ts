@@ -24,6 +24,18 @@ export const Items = Schema.Array(Item);
 export const Recipes = Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Number));
 export type Recipes = typeof Recipes.Type;
 
+const line = Schema.String.check(Schema.isTrimmed(), Schema.isMinLength(20), Schema.isMaxLength(130));
+const lines = (count: number) => Schema.Array(line).check(Schema.isMinLength(count), Schema.isMaxLength(count));
+const fourLines = lines(4);
+const sixLines = lines(6);
+const VillagerLines = Schema.Struct({
+  everyday: lines(28),
+  hour: Schema.Struct({morning: sixLines, afternoon: sixLines, evening: sixLines, night: sixLines}),
+  season: Schema.Struct({strawberry: fourLines, lemon: fourLines, praline: fourLines, frost: fourLines}),
+  weather: Schema.Struct({rain: fourLines, dry: fourLines}),
+  friends: fourLines,
+});
+
 export const Villager = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
@@ -34,8 +46,7 @@ export const Villager = Schema.Struct({
   personality: Schema.String,
   /** The gift that earns a second heart. */
   likes: Schema.String,
-  /** Base lines; each is said with every dialogue ending. */
-  lines: Schema.Array(Schema.String),
+  lines: VillagerLines,
 });
 export type Villager = typeof Villager.Type;
 export const Villagers = Schema.Array(Villager);
@@ -63,9 +74,6 @@ export const Critter = Schema.Struct({
 });
 export type Critter = typeof Critter.Type;
 export const Critters = Schema.Array(Critter);
-
-export const Dialogue = Schema.Struct({endings: Schema.Array(Schema.String)});
-export type Dialogue = typeof Dialogue.Type;
 
 /** The confectioner's garden (plan 019, phase 3, lot 8): three plants, their colours and what two colours give together. */
 export const Flowers = Schema.Struct({
