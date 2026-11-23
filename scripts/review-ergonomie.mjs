@@ -1,10 +1,8 @@
-import {recipeOutput} from './recipe-output.mjs';
 // Real Chrome check of plan 010: phone toolbar, right-click colours, player settings, hints and living-room goals.
-import {createRequire} from 'node:module';import {mkdir,writeFile} from 'node:fs/promises';import {join} from 'node:path';
-const require=createRequire(import.meta.url),{chromium}=require('playwright-core');
-const base=process.argv[2]??'http://127.0.0.1:5273/',out=process.argv[3]??recipeOutput('ergonomie');await mkdir(out,{recursive:true});
-const browser=await chromium.launch({channel:'chrome',headless:false});const report={base,errors:[],steps:[]};
-const assert=(ok,message)=>{if(!ok)throw new Error(message);};
+import {review,assert} from './review-012-helpers.mjs';
+
+if(!process.argv[2])throw new Error('Indique l’URL du serveur Portly à vérifier, par exemple http://127.0.0.1:5274/.');
+await review('ergonomie',async({browser,base,report,shot})=>{
 const FORBIDDEN=/GPU|[Hh]ybride|[Ll]aboratoire|Profil du|Debug|Mesures/;
 async function open(options,query='?decor=salon',{keepHelp=false}={}){
  const page=await browser.newPage(options);page.on('pageerror',e=>report.errors.push(String(e)));
@@ -15,14 +13,12 @@ async function open(options,query='?decor=salon',{keepHelp=false}={}){
  return page;
 }
 const canvas=page=>page.locator('canvas[data-engine]').evaluate(c=>({...c.dataset}));
-const shot=async(page,name,extra={})=>{await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:82});report.steps.push({name,...extra});console.log(name,JSON.stringify(extra));};
 async function findShape(page){
  for(const y of [560,600,640,520])for(let x=420;x<=900;x+=30){await page.mouse.move(x,y);await page.mouse.down();const hit=(await canvas(page)).hit;await page.mouse.up();if(hit&&/^\d+$/.test(hit))return {x,y};}
  throw new Error('no shape under the probe grid');
 }
 /** Visible text plus accessible names of every visible element. */
 const spoken=page=>page.evaluate(()=>{const parts=[document.body.innerText];for(const node of document.querySelectorAll('[aria-label],[title]')){if(node.closest('[hidden]')||!node.getClientRects().length)continue;parts.push(node.getAttribute('aria-label')??'',node.getAttribute('title')??'');}return parts.join('\n');});
-try{
  // 1. Phone toolbar: never scrolls, every action within two gestures.
  for(const [width,height] of [[320,640],[320,844],[360,844],[390,844],[414,844],[600,844],[1280,844]]){
   const page=await open({viewport:{width,height},hasTouch:width<800,isMobile:width<800,deviceScaleFactor:2});
@@ -33,7 +29,9 @@ try{
   assert(rail.scroll<=rail.client+1&&pageScroll<=0,`toolbar fits at ${width}px`);assert(!small.length,`44 px targets at ${width}px: ${JSON.stringify(small)}`);
   if(width===320&&height===640||width===390){
    await page.getByTestId('tool-more').click();await page.getByTestId('tc-menu-item-decor').click();
-   const panel=page.getByTestId('decor-panel');await page.waitForTimeout(500);
+   const panel=page.getByTestId('decor-panel');
+   // Measure the final sheet: under load jello-in can still scale 44 px buttons below 44 at 500 ms.
+   await page.waitForFunction(()=>{const n=document.querySelector('[data-testid="decor-panel"]');return n&&!n.getAnimations().some(a=>a.pending||a.playState==='running');});
    const layout=await panel.evaluate(n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,bottom:r.bottom,position:getComputedStyle(n).position,overflow:document.documentElement.scrollWidth-innerWidth};});
    const smallDecor=await panel.locator('button,input[type="range"]').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return [r.width,r.height];}).filter(([w,h])=>w<44||h<44));
    assert(layout.position==='fixed'&&layout.left>=0&&layout.right<=width&&layout.bottom<=height&&layout.overflow===0&&!smallDecor.length,`bottom decor sheet and 44 px targets at ${width} × ${height}`);
@@ -91,4 +89,4 @@ try{
  await coach.close();
  await (await import('./village-ergonomie.mjs')).reviewVillageErgonomie({browser,base,report,shot});
  assert(!report.errors.length,'no browser error');
-}catch(e){report.failure=String(e);throw e;}finally{await writeFile(join(out,'review.json'),JSON.stringify(report,null,2));await browser.close();}
+});

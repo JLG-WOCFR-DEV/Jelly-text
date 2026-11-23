@@ -1,0 +1,2612 @@
+{
+  "date": "2026-11-17",
+  "branch": "codex/020-relecture-b3",
+  "base": "b70e915",
+  "reviewedLot": "2580307",
+  "server": "http://127.0.0.1:5274/",
+  "productChanged": false,
+  "checks": {
+    "types": {
+      "root": 0,
+      "packages": 0
+    },
+    "npmTest": {
+      "passed": 115,
+      "total": 115,
+      "log": "artifacts/020/b3-review/cpu.log"
+    },
+    "check": {
+      "passed": 124,
+      "total": 124,
+      "build": 0,
+      "distAssets": 198,
+      "log": "artifacts/020/b3-review/check.log"
+    }
+  },
+  "baselineDecorC7": {
+    "commit": "caa3326",
+    "gpu": {
+      "status": "busy",
+      "checkedAt": "2026-11-17T15:20:44.286Z",
+      "load": [
+        24.54443359375,
+        26.2666015625,
+        28.62158203125
+      ],
+      "limit": 30,
+      "percent": 99,
+      "counters": [
+        {
+          "name": "Tiler Utilization %",
+          "percent": 99
+        },
+        {
+          "name": "Renderer Utilization %",
+          "percent": 99
+        },
+        {
+          "name": "Device Utilization %",
+          "percent": 99
+        }
+      ]
+    },
+    "elapsedSeconds": 18.817,
+    "errors": [],
+    "renderErrors": [],
+    "failure": "Error: original 500 ms Decor assertion",
+    "captures": [
+      "decor-0-500ms",
+      "decor-1-500ms",
+      "decor-2-500ms"
+    ],
+    "cases": [
+      {
+        "n": 0,
+        "early": {
+          "left": 11.943756103515625,
+          "right": 308.0562438964844,
+          "top": 56,
+          "bottom": 627.6739501953125,
+          "position": "fixed",
+          "overflow": 0,
+          "transform": "matrix(1.00038, 0, 0, 0.99943, 0, 0)",
+          "small": [
+            {
+              "label": "Mini-ville",
+              "w": 124.047119140625,
+              "h": 43.97491455078125
+            },
+            {
+              "label": "Rivière de bonbons",
+              "w": 124.04713439941406,
+              "h": 43.97491455078125
+            },
+            {
+              "label": "Salon",
+              "w": 124.047119140625,
+              "h": 43.97491455078125
+            },
+            {
+              "label": "Salon et bassin",
+              "w": 124.04713439941406,
+              "h": 43.97491455078125
+            },
+            {
+              "label": "Bassin d’eau",
+              "w": 124.047119140625,
+              "h": 43.97491455078125
+            },
+            {
+              "label": "Plancher",
+              "w": 124.04713439941406,
+              "h": 43.97491455078125
+            },
+            {
+              "label": "Céramique",
+              "w": 124.047119140625,
+              "h": 43.97491455078125
+            },
+            {
+              "label": "Travertin",
+              "w": 124.04713439941406,
+              "h": 43.97491455078125
+            },
+            {
+              "label": "Matin",
+              "w": 59.022422790527344,
+              "h": 43.974945068359375
+            },
+            {
+              "label": "Midi",
+              "w": 59.02241516113281,
+              "h": 43.974945068359375
+            },
+            {
+              "label": "Soir",
+              "w": 59.02241516113281,
+              "h": 43.974945068359375
+            },
+            {
+              "label": "Nuit",
+              "w": 59.022430419921875,
+              "h": 43.974945068359375
+            },
+            {
+              "label": "",
+              "w": 254.09654235839844,
+              "h": 43.974945068359375
+            }
+          ],
+          "animations": [
+            {
+              "state": "running",
+              "time": 383.5900000199675,
+              "duration": 420
+            }
+          ]
+        },
+        "earlyValid": false,
+        "late": {
+          "left": 12,
+          "right": 308,
+          "top": 56,
+          "bottom": 628,
+          "position": "fixed",
+          "overflow": 0,
+          "transform": "none",
+          "small": [],
+          "animations": []
+        },
+        "lateValid": true
+      },
+      {
+        "n": 1,
+        "early": {
+          "left": 12,
+          "right": 308,
+          "top": 56,
+          "bottom": 628,
+          "position": "fixed",
+          "overflow": 0,
+          "transform": "none",
+          "small": [],
+          "animations": [
+            {
+              "state": "running",
+              "time": 117.0609999723733,
+              "duration": 140
+            },
+            {
+              "state": "running",
+              "time": 117.0609999723733,
+              "duration": 140
+            }
+          ]
+        },
+        "earlyValid": true,
+        "late": {
+          "left": 12,
+          "right": 308,
+          "top": 56,
+          "bottom": 628,
+          "position": "fixed",
+          "overflow": 0,
+          "transform": "none",
+          "small": [],
+          "animations": []
+        },
+        "lateValid": true
+      },
+      {
+        "n": 2,
+        "early": {
+          "left": 12,
+          "right": 308,
+          "top": 56,
+          "bottom": 628,
+          "position": "fixed",
+          "overflow": 0,
+          "transform": "none",
+          "small": [],
+          "animations": []
+        },
+        "earlyValid": true,
+        "late": {
+          "left": 12,
+          "right": 308,
+          "top": 56,
+          "bottom": 628,
+          "position": "fixed",
+          "overflow": 0,
+          "transform": "none",
+          "small": [],
+          "animations": []
+        },
+        "lateValid": true
+      }
+    ]
+  },
+  "baselinePlateau": {
+    "gpu": {
+      "status": "busy",
+      "checkedAt": "2026-11-17T15:27:34.988Z",
+      "load": [
+        25.6162109375,
+        27.1748046875,
+        28.158203125
+      ],
+      "limit": 30,
+      "percent": 99,
+      "counters": [
+        {
+          "name": "Tiler Utilization %",
+          "percent": 99
+        },
+        {
+          "name": "Renderer Utilization %",
+          "percent": 99
+        },
+        {
+          "name": "Device Utilization %",
+          "percent": 99
+        }
+      ]
+    },
+    "elapsedSeconds": 6.653,
+    "errors": [],
+    "renderErrors": [],
+    "failure": "Error: shared placement puts the player on the plateau, not inside it",
+    "captures": [
+      "plateau"
+    ],
+    "at": {
+      "x": -1.935,
+      "z": -1.665
+    },
+    "mascot": "-1.935,0.040,-1.636,0.000",
+    "top": 0.20700000000000002,
+    "physics": [
+      {
+        "at": {
+          "x": -1.9349999999999998,
+          "z": -1.665
+        },
+        "top": 0.20700000000000002,
+        "initialY": 0.22,
+        "initialBottom": 0.18370500043233234,
+        "settledY": 0.036295420955970166,
+        "bottom": 5.9431658178121793e-8,
+        "grounded": true
+      },
+      {
+        "at": {
+          "x": -1.9349999999999998,
+          "z": -1.665
+        },
+        "top": 0.20700000000000002,
+        "initialY": 0.30700000000000005,
+        "initialBottom": 0.2707050004323324,
+        "settledY": 0.2432951762602841,
+        "bottom": 0.20699999778124398,
+        "grounded": true
+      }
+    ]
+  },
+  "rules": {
+    "seeds": 100,
+    "missingPaths": [],
+    "invalidPaths": [],
+    "finalCommand": "node docs/verification/020/b3-controle-codex.mjs --rules",
+    "finalCommandExit": 0,
+    "log": "artifacts/020/b3-review/control.log"
+  },
+  "control": {
+    "gpu": {
+      "status": "busy",
+      "checkedAt": "2026-11-17T15:30:40.541Z",
+      "load": [
+        24.22314453125,
+        25.6484375,
+        27.29248046875
+      ],
+      "limit": 30,
+      "percent": 99,
+      "counters": [
+        {
+          "name": "Tiler Utilization %",
+          "percent": 99
+        },
+        {
+          "name": "Renderer Utilization %",
+          "percent": 99
+        },
+        {
+          "name": "Device Utilization %",
+          "percent": 99
+        }
+      ]
+    },
+    "elapsedSeconds": 22.417,
+    "errors": [],
+    "renderErrors": [],
+    "failure": null,
+    "captures": [
+      "decor-0",
+      "decor-1",
+      "decor-2",
+      "plateau"
+    ],
+    "decor": [
+      {
+        "n": 0,
+        "left": 12,
+        "right": 308,
+        "bottom": 628,
+        "position": "fixed",
+        "overflow": 0,
+        "small": []
+      },
+      {
+        "n": 1,
+        "left": 12,
+        "right": 308,
+        "bottom": 628,
+        "position": "fixed",
+        "overflow": 0,
+        "small": []
+      },
+      {
+        "n": 2,
+        "left": 12,
+        "right": 308,
+        "bottom": 628,
+        "position": "fixed",
+        "overflow": 0,
+        "small": []
+      }
+    ],
+    "placement": [
+      {
+        "requestedY": "automatic",
+        "mascot": "-1.935,0.246,-1.665,0.000"
+      },
+      {
+        "requestedY": 0.267,
+        "mascot": "-1.935,0.245,-1.665,0.000"
+      }
+    ]
+  },
+  "ground": {
+    "gpu": {
+      "status": "busy",
+      "checkedAt": "2026-11-17T15:25:21.348Z",
+      "load": [
+        26.74365234375,
+        26.9833984375,
+        28.216796875
+      ],
+      "limit": 30,
+      "percent": 99,
+      "counters": [
+        {
+          "name": "Tiler Utilization %",
+          "percent": 99
+        },
+        {
+          "name": "Renderer Utilization %",
+          "percent": 99
+        },
+        {
+          "name": "Device Utilization %",
+          "percent": 99
+        }
+      ]
+    },
+    "elapsedSeconds": 56.507,
+    "errors": [],
+    "renderErrors": [],
+    "failure": null,
+    "captures": [
+      "01-prairie-strawberry",
+      "01-prairie-lemon",
+      "01-prairie-praline",
+      "01-prairie-frost",
+      "02-plage-instant-1",
+      "02-plage-instant-2",
+      "02-plage-mouvement-reduit",
+      "03-falaise-et-chemin"
+    ],
+    "seasons": {
+      "strawberry": {
+        "mean": [
+          186.2,
+          193.1,
+          172.2
+        ],
+        "spread": 1.61
+      },
+      "lemon": {
+        "mean": [
+          181.7,
+          189,
+          155.3
+        ],
+        "spread": 1.68
+      },
+      "praline": {
+        "mean": [
+          193.3,
+          182,
+          157.5
+        ],
+        "spread": 1.62
+      },
+      "frost": {
+        "mean": [
+          197.2,
+          198.6,
+          200
+        ],
+        "spread": 1.35
+      }
+    },
+    "apart": [
+      {
+        "pair": "strawberry/lemon",
+        "distance": 18
+      },
+      {
+        "pair": "strawberry/praline",
+        "distance": 19.7
+      },
+      {
+        "pair": "strawberry/frost",
+        "distance": 30.4
+      },
+      {
+        "pair": "lemon/praline",
+        "distance": 13.7
+      },
+      {
+        "pair": "lemon/frost",
+        "distance": 48.3
+      },
+      {
+        "pair": "praline/frost",
+        "distance": 45.8
+      }
+    ],
+    "shore": {
+      "moving": 0.25685096153846154,
+      "reducedTries": [
+        0.00043870192307692306,
+        0.000030048076923076925,
+        0.000006009615384615385
+      ],
+      "reduced": 0.000006009615384615385
+    }
+  },
+  "ergonomie": {
+    "gpu": {
+      "status": "busy",
+      "checkedAt": "2026-11-17T15:33:48.533Z",
+      "load": [
+        26.16943359375,
+        26.42529296875,
+        27.32080078125
+      ],
+      "limit": 30,
+      "percent": 99,
+      "counters": [
+        {
+          "name": "Tiler Utilization %",
+          "percent": 99
+        },
+        {
+          "name": "Renderer Utilization %",
+          "percent": 99
+        },
+        {
+          "name": "Device Utilization %",
+          "percent": 99
+        }
+      ]
+    },
+    "elapsedSeconds": 139.619,
+    "errors": [],
+    "renderErrors": [],
+    "failure": null,
+    "captures": [
+      "01-barre-320-640",
+      "decor-320-640",
+      "01-barre-320-844",
+      "01-barre-360-844",
+      "01-barre-390-844",
+      "decor-390-844",
+      "02-menu-plus-390",
+      "01-barre-414-844",
+      "01-barre-600-844",
+      "01-barre-1280-844",
+      "03-clic-droit-couleurs",
+      "04-couleur-appliquee",
+      "05-reglages-joueur",
+      "06-reglages-dev",
+      "07-indice-fleches",
+      "08-defi-canape",
+      "09-carte-defis",
+      "village-accueil-390",
+      "village-poches-390",
+      "village-dialogue-390",
+      "village-amenager-390",
+      "village-atelier-390",
+      "village-accueil-320",
+      "village-poches-320",
+      "village-dialogue-320",
+      "village-amenager-320",
+      "village-atelier-320"
+    ]
+  },
+  "village": {
+    "started": "2026-11-17T15:36:09.400Z",
+    "finished": "2026-11-17T16:01:57.256Z",
+    "passed": 30,
+    "total": 31,
+    "firstAttemptOnly": true,
+    "results": [
+      {
+        "subject": "village",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 25.936,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:36:09.407Z",
+          "load": [
+            26.08837890625,
+            26.6337890625,
+            27.28759765625
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:36:10.219Z",
+          "load": [
+            26.2412109375,
+            26.65625,
+            27.29150390625
+          ],
+          "limit": 30,
+          "percent": 98,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 98
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village/attempt-1/"
+      },
+      {
+        "subject": "game",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 16.307,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:36:35.343Z",
+          "load": [
+            26.6123046875,
+            26.71337890625,
+            27.29345703125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:36:36.032Z",
+          "load": [
+            26.6123046875,
+            26.71337890625,
+            27.29345703125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/game/attempt-1/"
+      },
+      {
+        "subject": "island",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 45.584,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:36:51.652Z",
+          "load": [
+            24.95166015625,
+            26.3486328125,
+            27.1533203125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:36:52.360Z",
+          "load": [
+            24.95166015625,
+            26.3486328125,
+            27.1533203125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/island/attempt-1/"
+      },
+      {
+        "subject": "island-ground",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 58.917,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:37:37.237Z",
+          "load": [
+            24.74169921875,
+            26.095703125,
+            27.01708984375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:37:38.159Z",
+          "load": [
+            24.74169921875,
+            26.095703125,
+            27.01708984375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/island-ground/attempt-1/"
+      },
+      {
+        "subject": "game-camera",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 84.875,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:38:36.159Z",
+          "load": [
+            36.130859375,
+            29.3505859375,
+            28.185546875
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:38:37.182Z",
+          "load": [
+            36.130859375,
+            29.3505859375,
+            28.185546875
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/game-camera/attempt-1/"
+      },
+      {
+        "subject": "world-bend",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 60.429,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:40:01.035Z",
+          "load": [
+            29.50537109375,
+            29.01416015625,
+            28.1748046875
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:40:01.866Z",
+          "load": [
+            29.50537109375,
+            29.01416015625,
+            28.1748046875
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/world-bend/attempt-1/"
+      },
+      {
+        "subject": "gamepad",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 17.894,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:41:01.468Z",
+          "load": [
+            27.89453125,
+            28.7509765625,
+            28.13916015625
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:41:02.160Z",
+          "load": [
+            27.89453125,
+            28.7509765625,
+            28.13916015625
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/gamepad/attempt-1/"
+      },
+      {
+        "subject": "seasons",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 26.825,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:41:19.363Z",
+          "load": [
+            26.3115234375,
+            28.3681640625,
+            28.013671875
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:41:20.342Z",
+          "load": [
+            26.4462890625,
+            28.36181640625,
+            28.01318359375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/seasons/attempt-1/"
+      },
+      {
+        "subject": "village-items",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 41.477,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:41:46.191Z",
+          "load": [
+            24.638671875,
+            27.7587890625,
+            27.8037109375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:41:46.872Z",
+          "load": [
+            24.638671875,
+            27.7587890625,
+            27.8037109375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-items/attempt-1/"
+      },
+      {
+        "subject": "village-icons",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 15.334,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:42:27.669Z",
+          "load": [
+            22.6123046875,
+            26.80859375,
+            27.45068359375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:42:28.406Z",
+          "load": [
+            22.6123046875,
+            26.80859375,
+            27.45068359375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-icons/attempt-1/"
+      },
+      {
+        "subject": "village-pockets",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 26.561,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:42:43.005Z",
+          "load": [
+            23.0166015625,
+            26.6875,
+            27.39599609375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:42:43.868Z",
+          "load": [
+            23.0166015625,
+            26.6875,
+            27.39599609375
+          ],
+          "limit": 30,
+          "percent": 98,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 98
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-pockets/attempt-1/"
+      },
+      {
+        "subject": "village-herbarium-loading",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 12.4,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:43:09.569Z",
+          "load": [
+            23.05517578125,
+            26.443359375,
+            27.28955078125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:43:10.469Z",
+          "load": [
+            24.01123046875,
+            26.5849609375,
+            27.33447265625
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "loading": {
+          "requests": 1,
+          "replies": 1,
+          "frames": 3,
+          "ticks": 31,
+          "sentAt": 3756.100000143051,
+          "elapsedMs": 158.29999995231628,
+          "postMs": 0.09999990463256836,
+          "url": "http://127.0.0.1:5274/src/services/herbarium-placement.worker.ts?worker_file&type=module"
+        },
+        "artifacts": "artifacts/020/b3-review/village/village-herbarium-loading/attempt-1/"
+      },
+      {
+        "subject": "village-herbarium",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 77.823,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:43:21.971Z",
+          "load": [
+            22.93310546875,
+            26.26904296875,
+            27.212890625
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:43:22.795Z",
+          "load": [
+            22.93310546875,
+            26.26904296875,
+            27.212890625
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-herbarium/attempt-1/"
+      },
+      {
+        "subject": "village-frost",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 80.269,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:44:39.796Z",
+          "load": [
+            23.08203125,
+            25.56591796875,
+            26.86376953125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:44:40.551Z",
+          "load": [
+            23.7958984375,
+            25.67236328125,
+            26.8935546875
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-frost/attempt-1/"
+      },
+      {
+        "subject": "village-residents",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 387.651,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:46:00.068Z",
+          "load": [
+            20.61474609375,
+            24.18115234375,
+            26.21044921875
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:46:00.802Z",
+          "load": [
+            20.61474609375,
+            24.18115234375,
+            26.21044921875
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-residents/attempt-1/"
+      },
+      {
+        "subject": "village-dialogue",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 48.229,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:52:27.725Z",
+          "load": [
+            20.45849609375,
+            22.078125,
+            24.318359375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:52:28.397Z",
+          "load": [
+            20.45849609375,
+            22.078125,
+            24.318359375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-dialogue/attempt-1/"
+      },
+      {
+        "subject": "village-economy",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 15.989,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:53:15.964Z",
+          "load": [
+            22.28173828125,
+            22.35888671875,
+            24.296875
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:53:16.472Z",
+          "load": [
+            22.28173828125,
+            22.35888671875,
+            24.296875
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-economy/attempt-1/"
+      },
+      {
+        "subject": "village-furnishing",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 25.451,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:53:31.955Z",
+          "load": [
+            23.53466796875,
+            22.6337890625,
+            24.36083984375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:53:33.242Z",
+          "load": [
+            23.53466796875,
+            22.6337890625,
+            24.36083984375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-furnishing/attempt-1/"
+      },
+      {
+        "subject": "village-tabs",
+        "code": 1,
+        "attempts": 1,
+        "seconds": 105.193,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:53:57.408Z",
+          "load": [
+            29.03564453125,
+            23.99658203125,
+            24.80126953125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:53:59.017Z",
+          "load": [
+            29.03564453125,
+            23.99658203125,
+            24.80126953125
+          ],
+          "limit": 30,
+          "percent": 98,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 98
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": "TimeoutError: page.waitForSelector: Timeout 90000ms exceeded.\nCall log:\n  - waiting for locator('#status[hidden]')\n",
+        "loading": {
+          "url": "http://127.0.0.1:5274/",
+          "readyState": "complete",
+          "visibility": "visible",
+          "status": "Initialisation WebGPU…",
+          "hidden": false,
+          "gpu": {
+            "status": "busy",
+            "checkedAt": "2026-11-17T15:55:34.963Z",
+            "load": [
+              76.25048828125,
+              41.46435546875,
+              31.455078125
+            ],
+            "limit": 30,
+            "percent": 99,
+            "counters": [
+              {
+                "name": "Tiler Utilization %",
+                "percent": 99
+              },
+              {
+                "name": "Renderer Utilization %",
+                "percent": 99
+              },
+              {
+                "name": "Device Utilization %",
+                "percent": 99
+              }
+            ]
+          },
+          "screenshot": "loading-timeout.jpg"
+        },
+        "artifacts": "artifacts/020/b3-review/village/village-tabs/attempt-1/"
+      },
+      {
+        "subject": "village-import",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 28.51,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:55:42.608Z",
+          "load": [
+            71.63427734375,
+            41.6279296875,
+            31.63037109375
+          ],
+          "limit": 30,
+          "percent": 98,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 98
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:55:44.257Z",
+          "load": [
+            71.63427734375,
+            41.6279296875,
+            31.63037109375
+          ],
+          "limit": 30,
+          "percent": 98,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 98
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-import/attempt-1/"
+      },
+      {
+        "subject": "village-activities",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 33.675,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:56:11.120Z",
+          "load": [
+            67.05126953125,
+            43.53515625,
+            32.67578125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:56:12.803Z",
+          "load": [
+            67.05126953125,
+            43.53515625,
+            32.67578125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-activities/attempt-1/"
+      },
+      {
+        "subject": "village-museum",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 19.4,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:56:44.801Z",
+          "load": [
+            66.71533203125,
+            45.91259765625,
+            33.92626953125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:56:46.279Z",
+          "load": [
+            66.97802734375,
+            46.31201171875,
+            34.13720703125
+          ],
+          "limit": 30,
+          "percent": 98,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 98
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-museum/attempt-1/"
+      },
+      {
+        "subject": "village-orchard",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 22.425,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:57:04.228Z",
+          "load": [
+            62.314453125,
+            46.29541015625,
+            34.34375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:57:05.873Z",
+          "load": [
+            61.328125,
+            46.3564453125,
+            34.43505859375
+          ],
+          "limit": 30,
+          "percent": 98,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 98
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-orchard/attempt-1/"
+      },
+      {
+        "subject": "village-garden",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 21.119,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:57:26.656Z",
+          "load": [
+            55.9521484375,
+            46.1298828125,
+            34.6318359375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:57:27.779Z",
+          "load": [
+            55.9521484375,
+            46.1298828125,
+            34.6318359375
+          ],
+          "limit": 30,
+          "percent": 98,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 98
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-garden/attempt-1/"
+      },
+      {
+        "subject": "village-tools",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 32.481,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:57:47.781Z",
+          "load": [
+            51.14208984375,
+            45.7060546875,
+            34.74853515625
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:57:49.044Z",
+          "load": [
+            51.14208984375,
+            45.7060546875,
+            34.74853515625
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-tools/attempt-1/"
+      },
+      {
+        "subject": "village-tool-wheel",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 19.262,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:58:20.264Z",
+          "load": [
+            43.4638671875,
+            44.5546875,
+            34.77978515625
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:58:21.586Z",
+          "load": [
+            43.4638671875,
+            44.5546875,
+            34.77978515625
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-tool-wheel/attempt-1/"
+      },
+      {
+        "subject": "village-hand",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 28.829,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:58:39.528Z",
+          "load": [
+            38.9990234375,
+            43.52734375,
+            34.583984375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:58:40.479Z",
+          "load": [
+            38.8388671875,
+            43.4189453125,
+            34.59765625
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 98
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-hand/attempt-1/"
+      },
+      {
+        "subject": "village-events",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 21.833,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:59:08.360Z",
+          "load": [
+            33.34228515625,
+            41.77392578125,
+            34.26025390625
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:59:08.913Z",
+          "load": [
+            33.34228515625,
+            41.77392578125,
+            34.26025390625
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-events/attempt-1/"
+      },
+      {
+        "subject": "village-ergonomie",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 89.625,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:59:30.195Z",
+          "load": [
+            31.56982421875,
+            40.681640625,
+            34.0830078125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T15:59:30.633Z",
+          "load": [
+            31.56982421875,
+            40.681640625,
+            34.0830078125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-ergonomie/attempt-1/"
+      },
+      {
+        "subject": "village-keyboard",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 33.235,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T16:00:59.823Z",
+          "load": [
+            23.6845703125,
+            35.8154296875,
+            32.8369140625
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T16:01:00.803Z",
+          "load": [
+            23.78955078125,
+            35.6357421875,
+            32.79052734375
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-keyboard/attempt-1/"
+      },
+      {
+        "subject": "village-demo",
+        "code": 0,
+        "attempts": 1,
+        "seconds": 24.194,
+        "gpuRunner": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T16:01:33.060Z",
+          "load": [
+            23.90283203125,
+            34.52392578125,
+            32.48486328125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "gpuChild": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T16:01:33.886Z",
+          "load": [
+            23.90283203125,
+            34.52392578125,
+            32.48486328125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "errors": [],
+        "renderErrors": [],
+        "failure": null,
+        "artifacts": "artifacts/020/b3-review/village/village-demo/attempt-1/"
+      }
+    ]
+  },
+  "replays": {
+    "village-tabs": {
+      "gpu": {
+        "status": "busy",
+        "checkedAt": "2026-11-17T16:02:54.289Z",
+        "load": [
+          22.26513671875,
+          31.5263671875,
+          31.5224609375
+        ],
+        "limit": 30,
+        "percent": 99,
+        "counters": [
+          {
+            "name": "Tiler Utilization %",
+            "percent": 99
+          },
+          {
+            "name": "Renderer Utilization %",
+            "percent": 99
+          },
+          {
+            "name": "Device Utilization %",
+            "percent": 99
+          }
+        ]
+      },
+      "elapsedSeconds": 95.293,
+      "errors": [],
+      "renderErrors": [],
+      "failure": "TimeoutError: page.waitForSelector: Timeout 90000ms exceeded.\nCall log:\n  - waiting for locator('#status[hidden]')\n",
+      "loading": {
+        "url": "http://127.0.0.1:5274/",
+        "readyState": "complete",
+        "visibility": "visible",
+        "status": "Initialisation WebGPU…",
+        "hidden": false,
+        "gpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T16:04:29.459Z",
+          "load": [
+            23.447265625,
+            29.48095703125,
+            30.73486328125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "screenshot": "loading-timeout.jpg"
+      },
+      "captures": []
+    }
+  },
+  "performance": {
+    "base": "http://127.0.0.1:5274/",
+    "set": "performance",
+    "out": "artifacts/020/b3-review/performance",
+    "started": "2026-11-17T16:04:45.724Z",
+    "results": [
+      {
+        "subject": "village-performance",
+        "attempts": [
+          {
+            "attempt": 1,
+            "code": 75,
+            "seconds": 0,
+            "lastError": "Error: GPU occupé (99 %, seuil 30 %). Cadence non mesurée ; attendre puis relancer. Aucun autre projet n'a été arrêté.",
+            "gpu": {
+              "status": "busy",
+              "checkedAt": "2026-11-17T16:04:45.727Z",
+              "load": [
+                25.919921875,
+                29.65869140625,
+                30.76953125
+              ],
+              "limit": 30,
+              "percent": 99,
+              "counters": [
+                {
+                  "name": "Tiler Utilization %",
+                  "percent": 99
+                },
+                {
+                  "name": "Renderer Utilization %",
+                  "percent": 99
+                },
+                {
+                  "name": "Device Utilization %",
+                  "percent": 99
+                }
+              ]
+            },
+            "artifacts": "artifacts/020/b3-review/performance/village-performance/attempt-1"
+          }
+        ],
+        "attempt": 1,
+        "code": 75,
+        "seconds": 0,
+        "lastError": "Error: GPU occupé (99 %, seuil 30 %). Cadence non mesurée ; attendre puis relancer. Aucun autre projet n'a été arrêté.",
+        "gpu": {
+          "status": "busy",
+          "checkedAt": "2026-11-17T16:04:45.727Z",
+          "load": [
+            25.919921875,
+            29.65869140625,
+            30.76953125
+          ],
+          "limit": 30,
+          "percent": 99,
+          "counters": [
+            {
+              "name": "Tiler Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Renderer Utilization %",
+              "percent": 99
+            },
+            {
+              "name": "Device Utilization %",
+              "percent": 99
+            }
+          ]
+        },
+        "artifacts": "artifacts/020/b3-review/performance/village-performance/attempt-1"
+      }
+    ],
+    "blocked": "GPU occupé : ensemble interrompu, recettes suivantes non lancées",
+    "finished": "2026-11-17T16:04:45.745Z"
+  },
+  "limits": [
+    "La mesure du rivage inclut la mer animée ; elle ne sépare pas la nouvelle écume.",
+    "La dispersion de luminosité ne prouve pas à elle seule un motif saisonnier.",
+    "Le minimum de trois intervalles constate un intervalle calme, pas tous les instants futurs.",
+    "Les branches C6 et C7 ne sont pas dans la base B3 relue.",
+    "Aucun push ni fusion."
+  ]
+}

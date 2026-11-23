@@ -6,7 +6,7 @@ const GAME_AXIS=[0,1];
 import {installVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
-import {waitForVillageSave,selectPocketItem} from './village-review-kit.mjs';
+import {waitForVillageSave,selectPocketItem,villageSpawnHeight} from './village-review-kit.mjs';
 import {NavGrid} from '#world/navgrid.ts';
 import {groundAt,tileOf,townIsland} from '#world/island.ts';
 import {TOWN,TOWN_SCALE as K} from '../src/physics/town-layout.ts';
@@ -18,7 +18,7 @@ await review('island',async({browser,base,report,shot})=>{
  // The westmost walking point at this latitude: the beach is the last strip before the sea.
  const beach=[...Array(60).keys()].map(n=>nav.nearest({x:-3.3+n*.02,z:.4})).find(p=>groundAt(island,...Object.values(tileOf(island,p.x,p.z)))==='sand');
  assert(beach,'the walk ends on the beach');report.goals={meadow,beach};
- doc.objects[0].position=[start.x,.22,start.z];doc.quality='balanced';
+ doc.objects[0].position=[start.x,villageSpawnHeight(start.x,start.z),start.z];doc.quality='balanced';
  const save=initialVillage(date);save.pockets=[{item:'bench',quantity:1}];
  const page=await browser.newPage({viewport:{width:1280,height:860}});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));
  await installVillageDate(page,date);
@@ -60,7 +60,7 @@ await review('island',async({browser,base,report,shot})=>{
 
  // By finger: on a phone, the touch stick walks the meadow north, then east, like the keyboard.
  const phone=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});phone.setDefaultTimeout(90000);phone.on('pageerror',e=>report.errors.push(String(e)));
- const meadowDoc=structuredClone(doc);meadowDoc.objects[0].position=[meadow.x,.22,meadow.z];
+ const meadowDoc=structuredClone(doc);meadowDoc.objects[0].position=[meadow.x,villageSpawnHeight(meadow.x,meadow.z),meadow.z];
  await installVillageDate(phone,date);await phone.addInitScript(doc=>{if(!sessionStorage.getItem('phone-seeded')){localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));indexedDB.deleteDatabase('jelly-save');sessionStorage.setItem('phone-seeded','1');}},meadowDoc);
  await phone.goto(new URL('apps/game/',base).href);
  await phone.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});
