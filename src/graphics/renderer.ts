@@ -5,6 +5,7 @@ import { renderPixelRatio } from "../services/quality.ts";
 export async function createRenderer(
   host: HTMLElement,
   onFatal: (error: Error) => void,
+  startupSignal?: AbortSignal,
 ): Promise<{
   renderer: THREE.WebGPURenderer;
   camera: THREE.PerspectiveCamera;
@@ -32,6 +33,10 @@ export async function createRenderer(
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.onDeviceLost = (info) => { onFatal(new Error(`Le périphérique WebGPU a été perdu : ${info.message || info.reason}. Relance la scène pour le restaurer.`)); };
   await renderer.init();
+  if (startupSignal?.aborted) {
+    renderer.dispose();
+    startupSignal.throwIfAborted();
+  }
 
   const backend = renderer.backend as unknown as { isWebGPUBackend?: boolean };
   if (!backend.isWebGPUBackend) {

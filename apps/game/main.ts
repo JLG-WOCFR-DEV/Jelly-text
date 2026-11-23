@@ -13,6 +13,8 @@ if (!viewport || !chrome) throw new Error("Page du jeu incomplète.");
 let stop: (() => void) | undefined;
 let cancelled = false;
 let generation = 0;
+let startup: AbortController | undefined;
+const STARTUP_STAGE_TIMEOUT_MS = 30_000;
 
 function showStatus(message: string, fatal = false): void {
   if (!status) return;
@@ -22,13 +24,13 @@ function showStatus(message: string, fatal = false): void {
   status.classList.toggle("is-fatal", fatal);
 }
 
-function fatal(error: Error): void {
+function fatal(error: Error, retry: () => void = () => { void launch(); }): void {
   showStatus(error.message, true);
   if (!status) return;
   const recover = window.document.createElement("button");
   recover.type = "button";
   recover.textContent = "Relancer le village";
-  recover.addEventListener("click", () => { recover.disabled = true; void launch(); }, { once: true });
+  recover.addEventListener("click", () => { recover.disabled = true; retry(); }, { once: true });
   status.append(window.document.createElement("br"), recover);
 }
 
@@ -41,16 +43,48 @@ function villageDocument(): SceneDocument {
 async function launch(): Promise<void> {
   const current = ++generation;
   stop?.(); stop = undefined;
+  const attempt = new AbortController();
+  startup = attempt;
+  const isCurrent = () => !cancelled && current === generation;
+  let deadline: number | undefined;
+  const clearDeadline = () => window.clearTimeout(deadline);
+  attempt.signal.addEventListener("abort", clearDeadline, { once: true });
+  const reload = () => location.reload();
   showStatus("Le village se réveille…");
   try {
     const dispose = await startGame(viewport!, chrome!, message => {
-      if (!cancelled && current === generation) showStatus(message);
+      if (!isCurrent()) return;
+      clearDeadline();
+      showStatus(message);
+      if (!message) return;
+      const stage = message.replace(/…$/, "");
+      const startedAt = performance.now();
+      deadline = window.setTimeout(() => {
+        if (!isCurrent()) return;
+        const error = new Error(`${stage} n’a pas abouti en ${STARTUP_STAGE_TIMEOUT_MS / 1000} s.`);
+        ++generation;
+        attempt.abort(error);
+        if (status) {
+          status.dataset.startupStage = stage;
+          status.dataset.startupElapsedMs = String(Math.round(performance.now() - startedAt));
+        }
+        // A native GPU request may still be pending. A new document releases its context.
+        fatal(error, reload);
+      }, STARTUP_STAGE_TIMEOUT_MS);
     }, error => {
-      if (!cancelled && current === generation) fatal(error);
-    }, villageDocument(), { profile: "game", mountUi: mountGameChrome });
-    if (cancelled || current !== generation) dispose(); else stop = dispose;
+      if (!isCurrent()) return;
+      if (startup === attempt) {
+        ++generation;
+        attempt.abort(error);
+        fatal(error, reload);
+      } else fatal(error);
+    }, villageDocument(), { profile: "game", mountUi: mountGameChrome, startupSignal: attempt.signal });
+    if (isCurrent()) stop = dispose; else dispose();
   } catch (error) {
-    if (!cancelled && current === generation) fatal(error instanceof Error ? error : new Error(String(error)));
+    if (isCurrent()) fatal(error instanceof Error ? error : new Error(String(error)));
+  } finally {
+    clearDeadline();
+    if (startup === attempt) startup = undefined;
   }
 }
 
@@ -69,4 +103,4 @@ function mountMeasureReadout(): () => void {
 }
 const unmountReadout = mountMeasureReadout();
 void launch();
-if (import.meta.hot) import.meta.hot.dispose(() => { cancelled = true; ++generation; stop?.(); unmountReadout(); });
+if (import.meta.hot) import.meta.hot.dispose(() => { cancelled = true; ++generation; startup?.abort(); stop?.(); unmountReadout(); });

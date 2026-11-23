@@ -87,11 +87,13 @@ type Checkpoint={engine:EngineCheckpoint;paused:boolean;time:number;moods:Return
 /** `game` (apps/game) plays the village without the editor's tools; `studio` is the full editor. */
 export type StartOptions={profile?:"studio"|"game";
   /** The interface around the scene. Each app passes its own; without one, the Studio's is loaded on demand. */
-  mountUi?:MountRuntimeUi};
+  mountUi?:MountRuntimeUi;
+  startupSignal?:AbortSignal};
 export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onStage:(message:string)=>void,onFatal:(error:Error,document?:SceneDocument)=>void,initialDocument:SceneDocument=createVillageDocument(),options:StartOptions={}):Promise<()=>void>{
   // The save opens (IndexedDB) while the renderer starts; the village reads it below.
   const villageOpening=openVillageStore();
   const game=options.profile==="game";
+  const startupSignal=options.startupSignal;
   let running=true,disposed=false,paused=false,simTime=0,manual=false,hidden=document.hidden;
   let villageQualityWarmUntil=0;
   let simulationError:string|null=null;
@@ -106,7 +108,12 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     if(hasSalon(floor))await salon.ensure();
   };
   onStage("Initialisation WebGPU…");
-  const rendererHandle=await createRenderer(viewport,error=>fatalHandler(error)).catch(error=>{salon.dispose();floorTextures.dispose();throw error;});
+  const rendererHandle=await createRenderer(viewport,error=>fatalHandler(error),startupSignal).catch(error=>{salon.dispose();floorTextures.dispose();throw error;});
+  if(game)onStage("Lecture de la sauvegarde…");
+  const villageStore=await villageOpening.then(store=>{
+    startupSignal?.throwIfAborted();
+    return store;
+  }).catch(error=>{rendererHandle.dispose();salon.dispose();floorTextures.dispose();throw error;});
   const {renderer,camera}=rendererHandle;
   const scene=new THREE.Scene(),env=createEnvironment(renderer,scene),caustics=new CausticField(),table=createTable(caustics,floorTextures),lighting=new SceneLighting(scene,caustics);
   const contactShadows=new SalonContactShadows();
@@ -187,7 +194,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     return surfaceTouch({bodies,hover,press:held?{bodyId:held.id,x:held.x,y:held.y,z:held.z}:null,right,up,reduced:reducedQuery.matches,imprint:true,stroke});
   };
   let liveDocument:Readonly<SceneDocument>=initialDocument;
-  const villageStore=await villageOpening; void villageStore.flush();
+  void villageStore.flush();
   initialDocument=withSavedFurniture(villageStore,initialDocument);liveDocument=initialDocument;
   /** The game always plays as the player mascot: whatever leaves Incarner (furnishing, the pad, Escape) hands it back once idle. */
   /** The game's camera, tilted like Animal Crossing's and looking north; zoom only, the view never swings round. */
@@ -277,7 +284,14 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     }
     caustics.invalidate();
   };
-  const prepare=async(doc:Readonly<SceneDocument>):Promise<void>=>{await ensureDecor(doc.floor);const projected=village.projection(doc);await host.prepare(projected);projectedDocument=projected;simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();companion.resetWaterSound();moodTime=0;replay.reset();applyPresentation(doc);caustics.updateBounds(host.bounds());canvasDiagnostics.reset();};
+  const prepare=async(doc:Readonly<SceneDocument>,signal?:AbortSignal):Promise<void>=>{
+    await ensureDecor(doc.floor);
+    signal?.throwIfAborted();
+    const projected=village.projection(doc);
+    await host.prepare(projected);
+    signal?.throwIfAborted();
+    projectedDocument=projected;simulationError=null;liveDocument=doc;simTime=0;pokes.clear();moods.clear();companion.resetWaterSound();moodTime=0;replay.reset();applyPresentation(doc);caustics.updateBounds(host.bounds());canvasDiagnostics.reset();
+  };
   const beginGpuFrame=(timestamp:number):void=>{measuredTimestamp=timestamp;beginDiagnosticGpuFrame(host,measuredTimestamp,collector,benchmarkGpuListener);};
   const render=(cpu:StageDurations={}):void=>{
     const reduced=reducedQuery.matches;
@@ -523,7 +537,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       }
     },
   };
-  try{onStage("Préparation de la surface GPU…");await prepare(initialDocument);}catch(error){village.dispose();host.dispose();input.dispose();voice.dispose();table.dispose();salon.dispose();candy.dispose();town.dispose();basin.dispose();contactShadows.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
+  try{onStage("Préparation de la surface GPU…");await prepare(initialDocument,startupSignal);}catch(error){village.dispose();host.dispose();input.dispose();voice.dispose();table.dispose();salon.dispose();candy.dispose();town.dispose();basin.dispose();contactShadows.dispose();caustics.dispose();lighting.dispose();material.dispose();mascotFaces.dispose();freeBubbles.dispose();mascotBubbles.dispose();inclusions.dispose();eatenLetters.dispose();props.dispose();composite.dispose();env.dispose();rendererHandle.dispose();throw error;}
   const app=createJellyApp(adapter,initialDocument);
   // Local facade edits (name, frame-all) also belong to the document. A temporary
   // replay owns its own document until the interactive checkpoint is restored.
@@ -680,7 +694,13 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   // Through the composite's pass: its target is the one the scene is drawn into, so these pipelines are the ones used.
   // Bent before the first pipelines are compiled, so nothing is built twice.
   worldBend.dress(scene,camera);
-  try{await composite.warm();render();await (renderer.backend as unknown as {device:GPUDevice}).device.queue.onSubmittedWorkDone();}catch(error){stop();throw error;}
+  try{
+    await composite.warm();
+    startupSignal?.throwIfAborted();
+    render();
+    await (renderer.backend as unknown as {device:GPUDevice}).device.queue.onSubmittedWorkDone();
+    startupSignal?.throwIfAborted();
+  }catch(error){stop();throw error;}
   ignoreDt=true;last=0;loopOrigin=0;
   onStage("");
   renderer.setAnimationLoop(frame);
