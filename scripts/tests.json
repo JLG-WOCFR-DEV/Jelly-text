@@ -4,6 +4,7 @@
     "scripts/review-gpu.test.mjs",
     "scripts/review-loading.test.mjs",
     "scripts/review-console.test.mjs",
+    "scripts/review-menu-input.test.mjs",
     "scripts/verify-content.ts",
     "scripts/verify-critters.ts",
     "scripts/verify-habitats.ts",

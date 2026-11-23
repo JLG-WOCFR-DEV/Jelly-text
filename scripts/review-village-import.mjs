@@ -1,7 +1,7 @@
 // Audit of 28 October, B1: importing a save file through the real file chooser brings back its furniture, pockets
 // and nuggets, at once, after play resumes and after a reload, into an empty village and into a furnished one.
 import {review,assert,ready,state} from './review-012-helpers.mjs';
-import {freshVillage,readVillageSave,waitForVillageSave} from './village-review-kit.mjs';
+import {freshVillage,readVillageSave,waitForVillageSave,openVillageMenu} from './village-review-kit.mjs';
 import {initialVillage} from '#sim/store.ts';
 import {encodeSave} from '#save/envelope.ts';
 
@@ -10,7 +10,7 @@ await review('village-import',async({browser,base,report,shot})=>{
  const fileWith=(nuggets,pockets,furniture)=>{const save=initialVillage(date);save.nuggets=nuggets;save.pockets=pockets;save.world={version:1,furniture};return encodeSave(save,date);};
  const importFile=async(page,name,text)=>{
   if(await page.getByTestId('village-panel').isVisible())await page.getByTestId('village-close').click();
-  await page.getByTestId('village-options').click();
+  await openVillageMenu(page,'village-options');
   const chooser=page.waitForEvent('filechooser');await page.getByTestId('village-import').click();
   await (await chooser).setFiles({name,mimeType:'application/json',buffer:Buffer.from(text)});
   await page.getByTestId('village-import-confirm').click();

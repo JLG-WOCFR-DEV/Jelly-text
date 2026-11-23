@@ -21,7 +21,7 @@ export function mountExplorePad(options: {
   const head = el("div", "explore-pad-head");
   // A touch screen gets touch wording; keyboard shortcuts are noise on a phone.
   const coarse = typeof matchMedia === "function" && matchMedia("(any-pointer: coarse)").matches;
-  const instructions = coarse ? "Pousse le stick pour marcher · au bord pour courir" : "ZQSD ou flèches · Maj courir · Espace sauter"+(document.documentElement.dataset.profile==="game"?" · E agir · I poches":" · Échap");
+  const instructions = coarse ? "Pousse le stick pour marcher · au bord pour courir" : "ZQSD ou flèches · Maj courir · Espace sauter"+(document.documentElement.dataset.profile==="game"?" · E agir · I poches · O outils · P Sucrophone":" · Échap");
   const hint = el("p", "control-hint", instructions);
   hint.id = "explore-pad-hint";
   const leave = createButton("Terminer", options.onLeave);

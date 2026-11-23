@@ -3,8 +3,18 @@
 .village-banner .chrome-button {min-height:44px;font-size:12px;padding:0 10px;}
 .village-unsaved {color:#8a3b12;font-weight:650;}
 .village-unsaved[hidden] {display:none;}
-.village-panel {position:fixed;right:16px;top:160px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;z-index:40;pointer-events:auto;background:#faf7f0f5;color:#2a2218;border:1px solid #fff9;border-radius:14px;padding:20px;box-shadow:0 3px 8px #30201418,0 20px 60px #30201426;font:13px/1.4 ui-sans-serif,system-ui,sans-serif;}
+.village-panel {position:fixed;right:16px;top:160px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;z-index:40;pointer-events:auto;background:#faf7f0;color:#2a2218;border:1px solid #fff9;border-radius:14px;padding:20px;box-shadow:0 3px 8px #30201418,0 20px 60px #30201426;font:13px/1.4 ui-sans-serif,system-ui,sans-serif;}
 .village-panel[hidden],.village-target[hidden]{display:none;}
+.village-panel.village-catch {left:50%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);box-sizing:border-box;width:min(360px,calc(100vw - 32px));max-height:calc(100dvh - 32px);background:#faf7f0;}
+.catch-card {display:flex;flex-direction:column;align-items:center;text-align:center;}
+.catch-card .village-preview {width:144px;height:144px;max-height:25dvh;}
+.village-panel .catch-card h2 {font-size:23px;line-height:1.2;text-wrap:balance;margin:14px 0 10px;}
+.catch-phrase {font-size:16px;line-height:1.5;margin:0;}
+.catch-new {color:#33452c;font-size:17px;font-weight:700;margin:22px 0 2px;}
+.catch-record {color:#675746;margin:0 0 24px;font-size:13px;}
+.catch-card .chrome-button {width:100%;justify-content:center;font-size:15px;}
+.catch-card .chrome-button:focus-visible {outline:2px solid #33452c;outline-offset:3px;}
+@media(prefers-reduced-motion:no-preference){.village-catch .village-preview{animation:catch-reveal 180ms cubic-bezier(.16,1,.3,1);} @keyframes catch-reveal{from{transform:translateY(6px) scale(.96);}to{transform:none;}}}
 .village-panel h2 {font-size:17px;margin:0 0 14px;}
 .village-dialogue {font-size:16px;line-height:1.55;margin:18px 0;white-space:pre-line;}
 .village-panel > .chrome-button {display:block;width:100%;margin-top:8px;text-align:left;}
@@ -40,3 +50,34 @@
 @media(max-width:800px){.village-panel {top:auto;bottom:12px;right:12px;width:calc(100vw - 24px);box-sizing:border-box;max-height:calc(100dvh - 160px);} .village-banner {gap:2px 10px;} }
 @media(max-width:800px) { .village-banner { top: 94px; left: 12px; max-width: calc(100vw - 24px); } }
 @media(max-width:800px) { .village-banner {top:88px;padding:2px 8px;gap:0 8px;font-size:11px;} .village-banner [data-testid=village-collection],.village-banner [data-testid=village-mail]{display:none;} .village-banner > span:first-child{max-width:160px;} .village-panel{max-height:calc(100dvh - 148px);padding:16px;} .village-grid{gap:8px;} .village-item .chrome-button{white-space:normal;} }
+
+/* C7: one launcher; the island's date, time and currency keep their own quiet line. */
+.village-hud {position:fixed;top:max(16px,env(safe-area-inset-top));left:16px;right:16px;display:flex;align-items:start;gap:8px;pointer-events:none;z-index:5;}
+.village-hud[hidden] {display:none;}
+.village-hud .village-banner {position:static;flex:0 1 auto;min-width:0;max-width:none;box-sizing:border-box;min-height:44px;gap:2px 12px;padding:7px 10px;font-size:12px;font-variant-numeric:tabular-nums;}
+.village-banner>span:first-child {max-width:none;}
+.village-phone {flex:none;margin-left:auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;background:#faf7f0;color:#2a2218;font:13px/1.3 system-ui,sans-serif;pointer-events:auto;-webkit-tap-highlight-color:#33452c26;}
+.village-phone[hidden] {display:none;}
+.village-phone svg {width:20px;height:20px;flex:none;}
+.village-phone:hover {background:#edf1e5;color:#33452c;}
+.village-phone:focus-visible {outline:2px solid #33452c;outline-offset:3px;}
+.village-panel {top:var(--village-panel-top,160px);max-height:calc(100dvh - var(--village-panel-top,160px) - 16px);}
+.phone-entries {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:14px;}
+.phone-entries .chrome-button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-height:80px;padding:10px 8px;background:transparent;box-shadow:none;font-size:13px;text-align:center;overflow-wrap:anywhere;}
+.phone-entries svg {width:24px;height:24px;flex:none;}
+.phone-entries .chrome-button:hover {background:#edf1e5;color:#33452c;}
+.phone-entries .chrome-button:focus-visible {outline:2px solid #33452c;outline-offset:-3px;background:#edf1e5;}
+.village-panel>.phone-return {width:auto;font-size:12px;min-height:44px;margin:0 0 12px;padding:4px 0;text-decoration:underline;text-underline-offset:3px;}
+.phone-page-intro {line-height:1.55;color:#675746;}
+.phone-map svg {display:block;width:100%;height:auto;border-radius:8px;}
+.phone-map-north {margin:14px 0 6px;color:#675746;font-size:12px;}
+.phone-map-position {margin:12px 0;line-height:1.5;}
+.phone-map-places {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;margin:14px 0 0;padding-left:24px;}
+.phone-recipes {list-style:none;padding:0;margin:18px 0;}
+.phone-recipes li {display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #67574622;}
+.phone-recipes li:focus {outline:2px solid #33452c;outline-offset:-2px;border-radius:8px;}
+.phone-recipes .village-preview {width:56px;height:56px;flex:none;}
+.phone-recipes h3 {margin:0 0 6px;font-size:15px;}
+.phone-recipes p {margin:0;line-height:1.55;color:#675746;}
+@media(max-width:800px){.village-hud{left:12px;right:12px;}.village-hud .village-banner{padding:6px 8px;}.village-panel{top:auto;max-height:calc(100dvh - var(--village-panel-top,148px) - 12px);}}
+@media(max-height:650px){.phone-entries{margin-top:6px;gap:4px;}.phone-entries .chrome-button{min-height:52px;gap:4px;padding:6px 8px;}.phone-entries svg{width:20px;height:20px;}.phone-entries~.pocket-key-hint{margin-top:8px;font-size:11px;}}

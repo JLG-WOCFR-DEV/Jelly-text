@@ -1,6 +1,6 @@
 // 020 C1: actual game pockets and all six collection rooms; loading and secret fossils included.
 import {review,assert} from './review-012-helpers.mjs';
-import {freshVillage} from './village-review-kit.mjs';
+import {freshVillage,openVillageMenu} from './village-review-kit.mjs';
 import {initialVillage} from '#sim/store.ts';
 import {ITEMS,itemName} from '#sim/items.ts';
 import {CRITTERS,unassessed} from '#sim/critters.ts';
@@ -18,7 +18,7 @@ await review('village-icons',async({browser,base,out,report,shot})=>{
  const portraits=panel.locator('img.village-preview');await decode(portraits);assert(await portraits.count()===samples.length,'every pocket entry has a picture, including plants and unknown fossils');assert(await panel.locator('.village-portrait').count()===0,'no letter portraits remain');
  const secret=panel.locator(`[data-item="${unassessed(fossil.id)}"]`);assert((await secret.textContent()).includes('Fossile à expertiser')&&(await secret.locator('img').getAttribute('src')).includes('/unassessed.png'),'an unassessed fossil has the common secret image');await shot(page,'01-poches-illustrees');
  report.pockets=await portraits.evaluateAll(images=>images.map(i=>({src:i.getAttribute('src'),width:i.naturalWidth})));
- await page.keyboard.press('Escape');await page.getByTestId('village-collection').click();report.rooms=[];const catalogue=[];
+ await page.keyboard.press('Escape');await openVillageMenu(page,'village-collection');report.rooms=[];const catalogue=[];
  for(const room of ['items','fish','bug','fossil','shell','plants']){
   await page.getByTestId(`collection-${room}`).click();const grid=page.getByTestId('collection-room'),images=grid.locator('img.village-preview');await decode(images);
   const expected=room==='items'?ITEMS.map(i=>i.id):room==='plants'?PLANT_IDS:CRITTERS.filter(c=>c.kind===room).map(c=>c.id);
@@ -29,7 +29,7 @@ await review('village-icons',async({browser,base,out,report,shot})=>{
  await page.setViewportSize({width:320,height:740});await page.getByTestId('collection-plants').click();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'collection does not overflow at 320 px');await shot(page,'03-plantes-320');
  await page.close();
  // A second, undiscovered village must not reveal a species or its portrait.
- const empty=await freshVillage(browser,gameBase(base),report,{date,save:initialVillage(date)});await empty.getByTestId('village-collection').click();await empty.getByTestId('collection-fish').click();assert(await empty.getByTestId('collection-room').locator('img').count()===0,'undiscovered fish have no revealing portraits');assert(!(await empty.getByTestId('collection-room').textContent()).includes(CRITTERS[0].name),'undiscovered names stay hidden');await empty.close();
+ const empty=await freshVillage(browser,gameBase(base),report,{date,save:initialVillage(date)});await openVillageMenu(empty,'village-collection');await empty.getByTestId('collection-fish').click();assert(await empty.getByTestId('collection-room').locator('img').count()===0,'undiscovered fish have no revealing portraits');assert(!(await empty.getByTestId('collection-room').textContent()).includes(CRITTERS[0].name),'undiscovered names stay hidden');await empty.close();
  // A contact sheet of all delivered PNGs, independent of the world camera.
  const sheet=await browser.newPage({viewport:{width:1200,height:900},deviceScaleFactor:1});await sheet.goto(new URL('apps/game/icon-studio.html',base).href);await sheet.waitForFunction(()=>!!window.iconStudio);await sheet.evaluate(()=>window.iconStudio.dispose());
  await sheet.setContent('<html lang="fr"><style>body{margin:16px;background:#f3f1eb;color:#252a24;font:11px system-ui}main{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}figure{margin:0;text-align:center;min-width:0}img{width:88px;height:88px;object-fit:contain}figcaption{height:32px}</style><main></main></html>');

@@ -1,6 +1,6 @@
 import {join} from 'node:path';
 import {review,assert,state} from './review-012-helpers.mjs';
-import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave} from './village-review-kit.mjs';
+import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave,openVillageMenu} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
 import {syllables} from '../src/jelly-sound.ts';
@@ -72,7 +72,7 @@ await review('village-dialogue',async({browser,base,out,report,shot})=>{
  await finishLine();await page.getByRole('button',{name:/Accepter : 3 berlingot/i}).click();await finishLine();await shot(page,'03-demande');await page.keyboard.press('Escape');
  for(const p of dailyPickups(day,doc).filter(p=>p.item==='berlingot').slice(0,3)){await moveVillagePlayer(page,p.x,p.z);await page.getByTestId('village-target').filter({hasText:'Ramasser'}).waitFor();await page.keyboard.press('e');}
  await approach('reglisse');await finishLine();await page.getByRole('button',{name:'Offrir…',exact:true}).click();assert(!(await page.getByTestId('village-panel').getAttribute('class')).includes('village-conversation'),'the object chooser keeps its panel');await page.getByRole('button',{name:/^Berlingot · 3$/}).click();await finishLine();await shot(page,'04-recompense');assert((await page.getByTestId('village-nuggets').textContent()).includes('60'),'request grants sixty nuggets');await page.keyboard.press('Escape');
- const tomorrow=new Date(date);tomorrow.setDate(tomorrow.getDate()+1);await setVillageDate(page,tomorrow);await page.waitForTimeout(500);await page.getByTestId('village-mail').click();await page.getByRole('dialog',{name:'Courrier du village'}).waitFor();assert(!(await page.getByTestId('village-panel').getAttribute('class')).includes('village-conversation'),'the letter keeps its panel');await shot(page,'05-lettre-du-lendemain');
+ const tomorrow=new Date(date);tomorrow.setDate(tomorrow.getDate()+1);await setVillageDate(page,tomorrow);await page.waitForTimeout(500);await openVillageMenu(page,'village-mail');await page.getByRole('dialog',{name:'Courrier du village'}).waitFor();assert(!(await page.getByTestId('village-panel').getAttribute('class')).includes('village-conversation'),'the letter keeps its panel');await shot(page,'05-lettre-du-lendemain');
  await page.waitForTimeout(400);const save=await readVillageSave(page);assert(save.mail.length===2&&save.recipes.includes('lamp'),'letter and rewarded recipe persist');report.day=day;await page.close();
  // The game page walks to the neighbour without the editor, then keeps the same dialogue while resizing.
  page=await freshVillage(browser,new URL('apps/game/',base).href,report,{doc,date,viewport:{width:1440,height:900},touch:true});
@@ -87,8 +87,9 @@ await review('village-dialogue',async({browser,base,out,report,shot})=>{
  await page.keyboard.press('Shift+Tab');assert(await page.getByRole('button',{name:'Au revoir',exact:true}).evaluate(e=>document.activeElement===e),'Shift+Tab from the dialogue text reaches the last reply');await page.keyboard.press('Tab');assert(await page.getByTestId('village-close').evaluate(e=>document.activeElement===e),'Tab wraps to Close');await page.keyboard.press('Tab');await page.getByRole('button',{name:'Discuter',exact:true}).tap();await page.waitForTimeout(200);
  assert(await page.getByTestId('conversation-line').getAttribute('data-writing')==='false','the next sentence is immediate too');
  const panel=page.getByTestId('village-panel');await page.waitForTimeout(300);
- report.phone=await panel.evaluate(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,tail:parseFloat(e.style.getPropertyValue('--conversation-tail')),overflow:e.scrollWidth>e.clientWidth};});
+ report.phone=await panel.evaluate(e=>{const r=e.getBoundingClientRect(),hudBottom=Math.max(...['village-banner','village-phone'].map(id=>document.querySelector(`[data-testid=${id}]`).getBoundingClientRect().bottom));return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,hudBottom,tail:parseFloat(e.style.getPropertyValue('--conversation-tail')),overflow:e.scrollWidth>e.clientWidth};});
  assert(report.phone.left>=11&&report.phone.right<=309&&report.phone.top>=11&&report.phone.bottom<=729&&!report.phone.overflow,'the anchored bubble fits the 320 px viewport');
+ assert(report.phone.top>=report.phone.hudBottom+10,'the conversation clears the actual date and Sucrophone controls');
  const replies=await page.locator('.conversation-choices button:not([hidden])').evaluateAll(nodes=>nodes.map(e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return r.top>=p.top-1&&r.bottom<=p.bottom+1;}));assert(replies.length===4&&replies.every(Boolean),'all four replies fit without scrolling at 320 px');
  assert(report.phone.tail>=20&&report.phone.tail<=report.phone.width-20,'the tail stays within the bubble after clamping');
  await page.keyboard.press('ArrowDown');await page.keyboard.press('End');assert(await page.getByRole('button',{name:'Au revoir',exact:true}).evaluate(e=>document.activeElement===e),'End focuses the last reply');
