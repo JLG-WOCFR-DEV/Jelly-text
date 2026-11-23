@@ -45,6 +45,8 @@ await review('game',async({browser,base,report,shot})=>{
  await page.close();
  const phone=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});phone.setDefaultTimeout(90000);phone.on('pageerror',e=>report.errors.push(String(e)));
  await installVillageDate(phone,date);await phone.goto(gameBase(base));
+ await phone.getByRole('textbox',{name:'Ton nom'}).fill('Lila');
+ await phone.getByRole('button',{name:'Entrer dans le village'}).tap();
  // Not ready(): it would close an editor help that must never open here.
  await phone.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});await phone.waitForTimeout(1500);
  await phone.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.tool==='explore');
