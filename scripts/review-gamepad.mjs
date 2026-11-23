@@ -1,5 +1,5 @@
 // Plan 019, phase 2, lot 4: the game camera looks north and never swings round; a gamepad plays the game.
-import {review,assert,state,ready} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state,ready} from './review-012-helpers.mjs';
 import {installVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {NavGrid} from '#world/navgrid.ts';
@@ -21,7 +21,7 @@ await review('gamepad',async({browser,base,report,shot})=>{
   window.__pad={axes:[0,0,0,0],buttons:Array(16).fill(false)};
   navigator.getGamepads=()=>[{id:'recette',index:0,connected:true,mapping:'standard',timestamp:performance.now(),axes:window.__pad.axes,buttons:window.__pad.buttons.map(p=>({pressed:p,touched:p,value:p?1:0}))}];
  },doc);
- await page.goto(new URL('apps/game/',base).href);await ready(page);
+ await page.goto(gameBase(base));await ready(page);
  await page.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.tool==='explore'&&document.querySelector('canvas[data-engine]').dataset.grounded==='1');
  await page.waitForTimeout(800);await shot(page,'01-camera-de-jeu');
 

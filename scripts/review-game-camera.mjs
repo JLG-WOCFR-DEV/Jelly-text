@@ -5,7 +5,7 @@
 // 3. An upright phone keeps the same dive, with the width deciding the distance.
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {review,assert,state,ready} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state,ready} from './review-012-helpers.mjs';
 import {walkTownTo} from './town-review-kit.mjs';
 import {installVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
@@ -32,7 +32,7 @@ await review('game-camera',async({browser,base,report,shot,out})=>{
   const page=await browser.newPage({viewport});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));
   await installVillageDate(page,date);
   await page.addInitScript(({doc,save,tag})=>{if(!sessionStorage.getItem(tag)){localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));localStorage.setItem('jelly-village-v1',JSON.stringify(save));indexedDB.deleteDatabase('jelly-save');sessionStorage.setItem(tag,'1');}},{doc,save,tag});
-  await page.goto(new URL('apps/game/',base).href);await ready(page);
+  await page.goto(gameBase(base));await ready(page);
   await page.waitForFunction(s=>document.querySelector(s)?.dataset.tool==='explore'&&document.querySelector(s).dataset.grounded==='1',canvas);
   // The probe answers once the town's model is in the scene (more than the island's own meshes).
   await page.locator(canvas).evaluate(c=>{c.dataset.sightProbe='1';});

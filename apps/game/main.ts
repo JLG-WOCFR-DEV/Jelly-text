@@ -4,7 +4,9 @@ import { startGame } from "../../src/runtime.ts";
 import { mountGameChrome } from "../../src/ui/game-chrome.ts";
 import type { SceneDocument } from "../../src/app/types.ts";
 import { readDraft } from "../../src/services/draft.ts";
-import { createVillageDocument, withAllResidents } from "../../src/app/scene.ts";
+import { createVillageDocument, withAllResidents, withVillageArrival } from "../../src/app/scene.ts";
+import { openVillageStore } from "../../src/services/village.ts";
+import { mountArrival } from "./arrival.ts";
 
 const status = document.querySelector<HTMLElement>("#status");
 const viewport = document.querySelector<HTMLElement>("#viewport");
@@ -14,6 +16,7 @@ let stop: (() => void) | undefined;
 let cancelled = false;
 let generation = 0;
 let startup: AbortController | undefined;
+let unmountArrival: (() => void) | undefined;
 const STARTUP_STAGE_TIMEOUT_MS = 30_000;
 
 function showStatus(message: string, fatal = false): void {
@@ -35,14 +38,14 @@ function fatal(error: Error, retry: () => void = () => { void launch(); }): void
 }
 
 /** The draft is the village only when it still is one; another composition from the editor is left alone. */
-function villageDocument(): SceneDocument {
-  const draft = readDraft();
+function villageDocument(draft: SceneDocument | undefined): SceneDocument {
   return draft?.floor === "town" && draft.objects.some(object => object.villager) ? withAllResidents(draft) : createVillageDocument();
 }
 
 async function launch(): Promise<void> {
   const current = ++generation;
   stop?.(); stop = undefined;
+  unmountArrival?.(); unmountArrival = undefined;
   const attempt = new AbortController();
   startup = attempt;
   const isCurrent = () => !cancelled && current === generation;
@@ -50,9 +53,7 @@ async function launch(): Promise<void> {
   const clearDeadline = () => window.clearTimeout(deadline);
   attempt.signal.addEventListener("abort", clearDeadline, { once: true });
   const reload = () => location.reload();
-  showStatus("Le village se réveille…");
-  try {
-    const dispose = await startGame(viewport!, chrome!, message => {
+  const stage = (message: string) => {
       if (!isCurrent()) return;
       clearDeadline();
       showStatus(message);
@@ -71,14 +72,34 @@ async function launch(): Promise<void> {
         // A native GPU request may still be pending. A new document releases its context.
         fatal(error, reload);
       }, STARTUP_STAGE_TIMEOUT_MS);
-    }, error => {
+  };
+  try {
+    stage("Lecture de la sauvegarde…");
+    const store = await openVillageStore();
+    if (!isCurrent()) return;
+    const draft = readDraft();
+    if (store.needsArrival && !(draft?.floor === "town" && draft.objects.some(object => object.villager))) {
+      viewport!.hidden = true;
+      stage("");
+      unmountArrival = mountArrival(async arrival => {
+        store.change(state => { state.arrival = arrival; });
+        await store.flush();
+        if (store.elsewhere) { reload(); return; }
+        if (!store.available) throw new Error("La sauvegarde est indisponible. Réessaie pour garder ton arrivée.");
+        void launch();
+      });
+      return;
+    }
+    viewport!.hidden = false;
+    const document = withVillageArrival(villageDocument(draft), store.snapshot.arrival);
+    const dispose = await startGame(viewport!, chrome!, stage, error => {
       if (!isCurrent()) return;
       if (startup === attempt) {
         ++generation;
         attempt.abort(error);
         fatal(error, reload);
       } else fatal(error);
-    }, villageDocument(), { profile: "game", mountUi: mountGameChrome, startupSignal: attempt.signal });
+    }, document, { profile: "game", mountUi: mountGameChrome, startupSignal: attempt.signal });
     if (isCurrent()) stop = dispose; else dispose();
   } catch (error) {
     if (isCurrent()) fatal(error instanceof Error ? error : new Error(String(error)));
@@ -103,4 +124,4 @@ function mountMeasureReadout(): () => void {
 }
 const unmountReadout = mountMeasureReadout();
 void launch();
-if (import.meta.hot) import.meta.hot.dispose(() => { cancelled = true; ++generation; startup?.abort(); stop?.(); unmountReadout(); });
+if (import.meta.hot) import.meta.hot.dispose(() => { cancelled = true; ++generation; startup?.abort(); stop?.(); unmountArrival?.(); unmountReadout(); });

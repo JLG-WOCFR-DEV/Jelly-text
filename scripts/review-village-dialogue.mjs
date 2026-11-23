@@ -1,5 +1,5 @@
 import {join} from 'node:path';
-import {review,assert,state} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state} from './review-012-helpers.mjs';
 import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave,openVillageMenu} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
@@ -75,7 +75,7 @@ await review('village-dialogue',async({browser,base,out,report,shot})=>{
  const tomorrow=new Date(date);tomorrow.setDate(tomorrow.getDate()+1);await setVillageDate(page,tomorrow);await page.waitForTimeout(500);await openVillageMenu(page,'village-mail');await page.getByRole('dialog',{name:'Courrier du village'}).waitFor();assert(!(await page.getByTestId('village-panel').getAttribute('class')).includes('village-conversation'),'the letter keeps its panel');await shot(page,'05-lettre-du-lendemain');
  await page.waitForTimeout(400);const save=await readVillageSave(page);assert(save.mail.length===2&&save.recipes.includes('lamp'),'letter and rewarded recipe persist');report.day=day;await page.close();
  // The game page walks to the neighbour without the editor, then keeps the same dialogue while resizing.
- page=await freshVillage(browser,new URL('apps/game/',base).href,report,{doc,date,viewport:{width:1440,height:900},touch:true});
+ page=await freshVillage(browser,gameBase(base),report,{doc,date,viewport:{width:1440,height:900},touch:true});
  await approach('guimauve');await finishLine();await shot(page,'06-bulle-en-jeu');await page.screenshot({path:join(out,'desktop.png'),fullPage:true});
  await page.getByRole('button',{name:'Discuter',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-testid=conversation-line]')?.dataset.writing==='true');
  await page.setViewportSize({width:320,height:740});await page.emulateMedia({reducedMotion:'reduce'});

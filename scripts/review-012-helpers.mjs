@@ -7,8 +7,20 @@ import {join} from 'node:path';
 const require=createRequire(import.meta.url);
 export const {chromium}=require('playwright-core');
 export const assert=(ok,message)=>{if(!ok)throw new Error(message);};
+export function projectRoot(base){
+ const url=new URL(base);
+ return /\/apps\/(?:studio|game)\/(?:index\.html)?$/.test(url.pathname)?new URL('../../',url):new URL('./',url);
+}
+export function studioBase(base){
+ const url=new URL(base);
+ if(/\/apps\/(?:studio|game)\/(?:index\.html)?$/.test(url.pathname)||!url.pathname.endsWith('/'))return url;
+ const studio=new URL('apps/studio/',url);
+ studio.search=url.search;studio.hash=url.hash;
+ return studio;
+}
+export const gameBase=base=>projectRoot(base).href;
 export async function review(subject,run){
- const base=process.argv[2]??'http://127.0.0.1:5282/',out=process.argv[3]??recipeOutput(subject);
+ const base=studioBase(process.argv[2]??'http://127.0.0.1:5282/').href,out=process.argv[3]??recipeOutput(subject);
  await mkdir(out,{recursive:true});let browser;
  const report={base,errors:[],renderErrors:[],steps:[]};const start=Date.now();
  const shot=async(page,name,extra={})=>{await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:84});report.steps.push({name,...extra});console.log(name,JSON.stringify(extra));};

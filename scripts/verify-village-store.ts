@@ -2,7 +2,8 @@ import {dayKey, hash, villageHour} from "#sim/clock.ts";
 import {initialVillage, validateVillage} from "#sim/store.ts";
 import {memoryBackend, VillageStore, type SaveBackend} from "#save/store.ts";
 import {decodeSave, encodeSave, LEGACY_VILLAGE_KEY, SAVE_FORMAT, SAVE_VERSION} from "#save/envelope.ts";
-import {createVillageDocument, encodeScene, decodeScene, withAllResidents, withFurniture} from "../src/app/scene.ts";
+import {createVillageDocument, encodeScene, decodeScene, withAllResidents, withFurniture, withVillageArrival} from "../src/app/scene.ts";
+import {validateArrival} from "#sim/arrival.ts";
 let assertions=0;
 function assert(value: unknown, message: string) {assertions++; if(!value)throw new Error(message);}
 let now=new Date(2026,9,22,4,59);
@@ -13,8 +14,10 @@ assert(dayKey(new Date(2026,2,29,4,59))==="2026-03-28","DST date uses calendar a
 assert(hash("jour:guimauve")===hash("jour:guimauve")&&hash("a")!==hash("b"),"stable independent seeds");
 const backend=memoryBackend();
 const store=await VillageStore.open(backend,()=>now);assert(store.snapshot.realTime&&store.snapshot.pockets.length===0,"migration from nothing");
+assert(store.needsArrival,"an empty readable backend offers the arrival");
 store.change(s=>{s.nuggets=123;s.collected=["one"];});await store.flush();
 const reload=await VillageStore.open(backend,()=>now);assert(reload.snapshot.nuggets===123,"reload keeps currency");
+assert(!reload.needsArrival,"an established village skips arrival even if it has no profile module");
 now=new Date(2026,9,23,5);reload.rollover();assert(reload.snapshot.day==="2026-10-23"&&reload.snapshot.collected.length===0&&reload.snapshot.nuggets===123,"new day retains permanent progress");
 now=new Date(2026,9,22,5);assert(!reload.rollover(),"backward clock does not duplicate a day");
 const snap=reload.snapshot;snap.nuggets=0;assert(reload.snapshot.nuggets===123,"readers cannot edit the owner");
@@ -90,6 +93,17 @@ assert(target.snapshot.nuggets===400&&JSON.parse(target.exportText()).modules.li
 for(const bad of ["{oops",JSON.stringify({format:"other"}),newerText]){let refused=false;try{target.importText(bad);}catch{refused=true;}assert(refused&&target.snapshot.nuggets===400,"a damaged or newer file leaves the village unchanged");}
 
 const doc=createVillageDocument(), before=encodeScene(doc);
+const arrival=validateArrival({player:"  Lila ",island:" Île Sucrée ",shape:"bunny",flavor:"strawberry",coating:"bonbon"});
+assert(arrival?.player==="Lila"&&arrival.island==="Île Sucrée","identity is trimmed and retains accents");
+const settled=withVillageArrival(doc,arrival);
+assert(settled.name===arrival?.island&&settled.objects[0]?.mascotShape==="bunny"&&settled.objects[0]?.flavor==="strawberry"&&settled.objects[0]?.recipeId==="bonbon","the chosen avatar appears in the actual scene");
+assert(settled.text==="ILE SUCREE"&&decodeScene(encodeScene(settled)).text===settled.text,"island name becomes gel lettering and survives encoding");
+const identityStore=await VillageStore.open(memoryBackend(),()=>now);
+identityStore.change(s=>{s.arrival=arrival;});await identityStore.flush();
+assert(!identityStore.needsArrival&&decodeSave(identityStore.exportText(),now).state.arrival?.player==="Lila","arrival module survives export and disables first-run");
+identityStore.importText(keptText);
+assert(!identityStore.snapshot.arrival&&!identityStore.needsArrival,"importing an old village replaces the profile and skips arrival");
+await identityStore.dispose();
 assert(doc.objects.filter(o=>o.villager).length===10&&doc.objects[0]!.mascotShape==="ghost"&&doc.objects[0]!.flavor==="blueberry","ten residents and blueberry ghost");
 assert(decodeScene(before).objects.filter(o=>o.villager).length===10,"resident identities survive encoding");
 assert(villageHour(doc.light.hour,true,true,new Date(2026,9,22,10,30))===10.5,"real clock resolves to the minute");

@@ -1,5 +1,5 @@
 // Plan 019, phase 3, lot 6: the Bonbonthèque-museum at the clock tower. Assess a fossil, give a fossil, a fish and a bug, visit the rooms.
-import {review,assert,ready} from './review-012-helpers.mjs';
+import {gameBase,review,assert,ready} from './review-012-helpers.mjs';
 import {freshVillage,readVillageSave,waitForVillageSave} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
@@ -37,7 +37,7 @@ await review('village-museum',async({browser,base,report,shot})=>{
  const fossils=CRITTERS.filter(c=>c.kind==='fossil').slice(0,3),batch=initialVillage(date);batch.collection[fossils[0].id]=batch.day;
  batch.collected=dailyPickups(batch.day,doc).map(p=>p.id);
  batch.pockets=fossils.map((c,i)=>({item:unassessed(c.id),quantity:i===1?2:1}));
- const grouped=await freshVillage(browser,new URL('apps/game/',base).href,report,{doc,date,save:batch});await grouped.getByTestId('village-target').filter({hasText:'Bonbonthèque'}).waitFor();await grouped.keyboard.press('e');await grouped.getByTestId('museum-assess').click();
+ const grouped=await freshVillage(browser,gameBase(base),report,{doc,date,save:batch});await grouped.getByTestId('village-target').filter({hasText:'Bonbonthèque'}).waitFor();await grouped.keyboard.press('e');await grouped.getByTestId('museum-assess').click();
  report.grouped=[];for(const [i,c] of fossils.slice(1).entries()){const card=grouped.getByTestId('catch-card');await card.waitFor();assert(await card.getAttribute('data-species')===c.id,'grouped assessment presents the next unknown species');assert((await grouped.getByTestId('village-panel').getAttribute('aria-label')).includes(c.name),'the dialog name follows the next species');assert(await grouped.getByTestId('catch-continue').textContent()===(i===0?'Prise suivante':'Continuer'),'duplicates and known fossils are skipped');report.grouped.push(c.id);await grouped.keyboard.press(i===0?'Enter':'Escape');}
  await grouped.getByTestId('museum-visit').waitFor();assert(!await grouped.getByTestId('catch-card').count(),'the last card returns to the counter');
 });

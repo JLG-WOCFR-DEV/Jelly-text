@@ -1,6 +1,6 @@
 import {join} from 'node:path';
 // C2: the real pocket grid, using the keyboard, a standard pad and touch at 320 px.
-import {review,assert,state} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state} from './review-012-helpers.mjs';
 import {freshVillage,moveVillagePlayer,waitForVillageSave,openVillageMenu} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
@@ -14,7 +14,7 @@ await review('village-pockets',async({browser,base,out,report,shot})=>{
  doc.objects[0].position=[start.x,.22,start.z];
  save.pockets=[{item:'rod',quantity:1},{item:'net',quantity:1},{item:'shovel',quantity:1},{item:WATERING_CAN,quantity:1},{item:'berlingot',quantity:2},{item:'lamp',quantity:1},{item:'sugar',quantity:3}];
  save.tools={version:2,wear:{rod:29},broken:{},held:null};save.collected=dailyPickups(save.day,doc).map(p=>p.id);
- const game=new URL('apps/game/',base).href,page=await freshVillage(browser,game,report,{doc,date,save,viewport:{width:1440,height:900}});
+ const game=gameBase(base),page=await freshVillage(browser,game,report,{doc,date,save,viewport:{width:1440,height:900}});
  await page.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.grounded==='1');
  const slot=n=>page.getByTestId(`pocket-slot-${n}`),focused=async n=>assert(await slot(n).evaluate(e=>document.activeElement===e),`case ${n+1} has keyboard focus`);
  report.keyboardHelp=await page.locator('#explore-pad-hint').textContent();

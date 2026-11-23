@@ -7,6 +7,7 @@ import {initialMuseum,validateMuseum,type MuseumState} from "./museum.ts";
 import {initialOrchard,validateOrchard,type OrchardState} from "./orchard.ts";
 import {initialGarden,validateGarden,type GardenState} from "./garden.ts";
 import {initialTools,settleTools,validateTools,type ToolsState} from "./tools.ts";
+import {validateArrival,type Arrival} from "./arrival.ts";
 
 export type Pocket = { item: string; quantity: number };
 export type VillageState = {
@@ -26,6 +27,7 @@ export type VillageState = {
   garden:GardenState;
   /** The wear of the tools in use (phase 3, lot 9). */
   tools:ToolsState;
+  arrival?: Arrival;
   /** Furniture on the island; absent until the village has adopted the draft's (plan 019, phase 2). */
   world?:FurnitureState;
 };
@@ -59,6 +61,8 @@ export function validateVillage(raw: unknown, now: Date): VillageState {
   if (!v.collection || typeof v.collection !== "object" || Array.isArray(v.collection) || !Object.entries(v.collection).every(([k, d]) => id(k) && validDay(d))) throw new Error("Collection invalide.");
   if (![v.recipes, v.collected ?? []].every(a => Array.isArray(a) && a.length <= 2000 && a.every(id))) throw new Error("Liste invalide.");
   if (!Array.isArray(v.mail) || v.mail.length > 60 || !v.mail.every(m => m && validDay(m.day) && typeof m.text === "string" && m.text.length <= 800 && typeof m.read === "boolean")) throw new Error("Courrier invalide.");
+  const arrival = validateArrival(v.arrival);
   return structuredClone({version: 1, day: v.day, nuggets: v.nuggets, ambience:v.ambience, pockets: v.pockets.map(renamed), pending:(v.pending??[]).map(renamed), collection: renamedCollection(v.collection), friendship,
+    ...(arrival ? {arrival} : {}),
     requests: v.requests, recipes: [...new Set([...v.recipes,"rod","net","shovel","watering-can"])], mail: v.mail, realTime: v.realTime, collected: v.collected ?? [], daily: v.daily ?? {}, lessReflex: v.lessReflex === true,herbarium:validateHerbarium(v.herbarium),frost:validateFrost(v.frost),museum:validateMuseum(v.museum),orchard:validateOrchard(v.orchard),garden:validateGarden(v.garden,v.day),tools:settleTools(validateTools(v.tools),v.pockets),...(v.world!==undefined?{world:validateFurniture(v.world)}:{})});
 }

@@ -1,5 +1,5 @@
 // Plan 019, phase 2, lot 3: the player walks out of the town, across the meadow, down to the beach.
-import {review,assert,state,ready} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state,ready} from './review-012-helpers.mjs';
 import {walkTownTo} from './town-review-kit.mjs';
 /** The game camera looks north. */
 const GAME_AXIS=[0,1];
@@ -23,7 +23,7 @@ await review('island',async({browser,base,report,shot})=>{
  const page=await browser.newPage({viewport:{width:1280,height:860}});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));
  await installVillageDate(page,date);
  await page.addInitScript(({doc,save})=>{if(!sessionStorage.getItem('island-seeded')){localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));localStorage.setItem('jelly-village-v1',JSON.stringify(save));indexedDB.deleteDatabase('jelly-save');sessionStorage.setItem('island-seeded','1');}},{doc,save});
- await page.goto(new URL('apps/game/',base).href);await ready(page);
+ await page.goto(gameBase(base));await ready(page);
  await page.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.tool==='explore'&&document.querySelector('canvas[data-engine]').dataset.grounded==='1');
  await shot(page,'01-depart-en-ville',{mascot:(await state(page)).mascot});
 
@@ -62,7 +62,7 @@ await review('island',async({browser,base,report,shot})=>{
  const phone=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});phone.setDefaultTimeout(90000);phone.on('pageerror',e=>report.errors.push(String(e)));
  const meadowDoc=structuredClone(doc);meadowDoc.objects[0].position=[meadow.x,villageSpawnHeight(meadow.x,meadow.z),meadow.z];
  await installVillageDate(phone,date);await phone.addInitScript(doc=>{if(!sessionStorage.getItem('phone-seeded')){localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));indexedDB.deleteDatabase('jelly-save');sessionStorage.setItem('phone-seeded','1');}},meadowDoc);
- await phone.goto(new URL('apps/game/',base).href);
+ await phone.goto(gameBase(base));
  await phone.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});
  await phone.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.tool==='explore'&&document.querySelector('canvas[data-engine]').dataset.grounded==='1');
  const touch=await phone.context().newCDPSession(phone),stick=await phone.getByTestId('explore-stick').boundingBox(),cx=stick.x+60,cy=stick.y+60;

@@ -154,7 +154,8 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     if(tab==="phone"){
       const header=el("div","pocket-header");header.append(el("h2",undefined,"Sucrophone"),close);
       const entries=el("nav","phone-entries");entries.setAttribute("aria-label","Les applications du Sucrophone");entries.append(...phoneEntries);
-      panel.replaceChildren(header,entries,el("p","pocket-key-hint","Flèches : choisir · Entrée ou A : ouvrir · Échap ou B : fermer."));restoreFocus();return;
+      const identity=s.arrival?el("p","phone-page-intro",`${s.arrival.player} · ${s.arrival.island}`):null;
+      panel.replaceChildren(header,...(identity?[identity]:[]),entries,el("p","pocket-key-hint","Flèches : choisir · Entrée ou A : ouvrir · Échap ou B : fermer."));restoreFocus();return;
     }
     if(tab==="map"){
       panel.replaceChildren(el("h2",undefined,"Carte de l’île"),close,islandMapPage(ports.map?.()));restoreFocus();return;

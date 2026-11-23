@@ -1,13 +1,13 @@
 // Rebuild: node scripts/review-render-icons.mjs <worktree-url> <report-dir> --write
 // Without --write, all renders stay in the report directory; the checked-in assets are not changed.
-import {review,assert} from './review-012-helpers.mjs';
+import {projectRoot,review,assert} from './review-012-helpers.mjs';
 import {mkdir,writeFile,copyFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {resolve,join} from 'node:path';
 await review('render-icons',async({browser,base,out,report})=>{
  // Stage outside Vite's image glob. Adding assets during the render would trigger HMR and destroy the scene.
  const target=join(out,'renders');await mkdir(target,{recursive:true});
- const page=await browser.newPage({viewport:{width:1024,height:768}});page.on('pageerror',e=>report.errors.push(String(e)));await page.goto(new URL('apps/game/icon-studio.html',base).href);
+ const page=await browser.newPage({viewport:{width:1024,height:768}});page.on('pageerror',e=>report.errors.push(String(e)));await page.goto(new URL('apps/game/icon-studio.html',projectRoot(base)).href);
  await page.waitForFunction(()=>!!window.iconStudio,{},{timeout:90000});
  const ids=await page.evaluate(()=>window.iconStudio.ids);assert(new Set(ids).size===ids.length,'portrait ids are unique');report.icons=[];
  for(const id of ids){

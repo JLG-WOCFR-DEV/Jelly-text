@@ -1,5 +1,7 @@
 # Jelly Text
 
+Sur la branche bêta, **Jelly World** s’ouvre à `/` et le **Studio Jelly Text** à `/apps/studio/`. Les anciens liens de composition à la racine restent utilisables. `/apps/game/` redirige vers le jeu. Voir [les points d’entrée](apps/README.md) et [le plan de bêta](plans/021-beta-publiable.md).
+
 Playground WebGPU de caractères en gelée. TypeScript 7.1 bêta, Vite 8 et Three.js r186, sans framework UI.
 
 La [mise à jour des dépendances](docs/dependencies.md) détaille les versions, les usages des nouveaux types ES2026/WebGPU et les pistes restantes. TypeScript est fixé à `7.1.0-beta`, la version 7.1 publiée au moment de cette migration.

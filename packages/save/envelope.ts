@@ -6,7 +6,7 @@ export const SAVE_VERSION = 2;
 /** The first save format, one localStorage key. Migrated once, then left untouched as a way back. */
 export const LEGACY_VILLAGE_KEY = "jelly-village-v1";
 /** Module versions this build reads and writes. A newer one is protected: never overwritten, never half-read. */
-export const MODULE_VERSIONS = {village: 1, herbarium: 1, frost: 1, world: 1, museum: 1, orchard: 1, garden: 1, tools: 2} as const;
+export const MODULE_VERSIONS = {village: 1, herbarium: 1, frost: 1, world: 1, museum: 1, orchard: 1, garden: 1, tools: 2, arrival: 1} as const;
 type ModuleId = keyof typeof MODULE_VERSIONS;
 
 export type SaveModule = {version: number; data: unknown};
@@ -22,7 +22,7 @@ export type LoadedSave = {
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 
 export function encodeSave(state: VillageState, savedAt: Date, extra: Readonly<Record<string, SaveModule>> = {}): string {
-  const {version: _version, herbarium, frost, world, museum, orchard, garden, tools, ...village} = state;
+  const {version: _version, herbarium, frost, world, museum, orchard, garden, tools, arrival, ...village} = state;
   const modules: Record<string, SaveModule> = {...extra,
     village: {version: MODULE_VERSIONS.village, data: village},
     herbarium: {version: herbarium.version, data: herbarium},
@@ -31,6 +31,7 @@ export function encodeSave(state: VillageState, savedAt: Date, extra: Readonly<R
     orchard: {version: orchard.version, data: orchard},
     garden: {version: garden.version, data: garden},
     tools: {version: tools.version, data: tools},
+    ...(arrival ? {arrival: {version: MODULE_VERSIONS.arrival, data: arrival}} : {}),
     ...(world ? {world: {version: world.version, data: world}} : {}),
   };
   return JSON.stringify({format: SAVE_FORMAT, version: SAVE_VERSION, savedAt: savedAt.toISOString(), modules} satisfies SaveEnvelope);
@@ -49,7 +50,7 @@ export function decodeSave(text: string, now: Date): LoadedSave {
     known[id as ModuleId] = module.data;
   }
   if (!object(known.village)) throw new Error("Module village absent.");
-  return {state: validateVillage({...known.village, version: 1, herbarium: known.herbarium, frost: known.frost, world: known.world, museum: known.museum, orchard: known.orchard, garden: known.garden, tools: known.tools}, now), protected: false, extra};
+  return {state: validateVillage({...known.village, version: 1, herbarium: known.herbarium, frost: known.frost, world: known.world, museum: known.museum, orchard: known.orchard, garden: known.garden, tools: known.tools, arrival: known.arrival}, now), protected: false, extra};
 }
 
 /** Reads the `jelly-village-v1` value exactly as the first format did, including its protection rules. */

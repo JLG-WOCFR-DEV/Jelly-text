@@ -1,4 +1,4 @@
-import {review,assert,state} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state} from './review-012-helpers.mjs';
 import {readFile} from 'node:fs/promises';
 import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave,inHand} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
@@ -108,7 +108,7 @@ await review('village-activities',async({browser,base,report,shot})=>{
   old.pockets=full?[{item:'net',quantity:1},...ITEMS.filter(i=>i.id!=='net').slice(0,19).map(i=>({item:i.id,quantity:1}))]:[{item:'net',quantity:1}];
   if(mode==='known')for(const c of CRITTERS.filter(c=>c.kind==='bug'))old.collection[c.id]=old.day;
   old.collected=dailyPickups(old.day,oldDoc).map(p=>p.id);
-  const again=await freshVillage(browser,new URL('apps/game/',base).href,report,{doc:oldDoc,date,save:old,touch:true});await again.getByTestId('village-target').filter({hasText:'Attraper'}).waitFor();await again.keyboard.press('e');
+  const again=await freshVillage(browser,gameBase(base),report,{doc:oldDoc,date,save:old,touch:true});await again.getByTestId('village-target').filter({hasText:'Attraper'}).waitFor();await again.keyboard.press('e');
   await again.getByTestId('announcer').filter({hasText:full?'Tes poches sont pleines':'Attrapé :'}).waitFor();
   if(mode==='new'){const caught=(await waitForVillageSave(again,s=>s.pockets.some(p=>critter(p.item)?.kind==='bug'))).pockets.find(p=>critter(p.item)?.kind==='bug');await discovery(again,caught.item,'09-carte-dans-le-jeu','touch');await again.close();continue;}
   assert(!await again.getByTestId('catch-card').isVisible(),full?'failed catch has no card':'known species has no first-discovery card');

@@ -1,5 +1,5 @@
 // Plan 019, lot 4: apps/game plays the village as the player mascot, without the editor's tools.
-import {review,assert,state,ready,hold} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state,ready,hold} from './review-012-helpers.mjs';
 import {walkTownTo} from './town-review-kit.mjs';
 /** The game camera looks north. */
 const GAME_AXIS=[0,1];
@@ -18,8 +18,8 @@ await review('game',async({browser,base,report,shot})=>{
  await installVillageDate(page,date);
  // The game reads the village from the shared draft (phase 0); a fresh context has no save yet.
  await page.addInitScript(doc=>{if(!sessionStorage.getItem('game-seeded')){localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));sessionStorage.setItem('game-seeded','1');}},doc);
- await page.goto(new URL('apps/game/',base).href);await ready(page);
- assert(await page.title()==='Village bonbon','game page title');
+ await page.goto(gameBase(base));await ready(page);
+ assert(await page.title()==='Jelly World','game page title');
  await page.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.tool==='explore');
  assert(!(await visible(page,'chrome-toolbar'))&&!(await visible(page,'explore-leave'))&&await visible(page,'village-banner'),'no editor toolbar, no way out of Incarner, village banner shown');
  await page.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.grounded==='1');
@@ -44,7 +44,7 @@ await review('game',async({browser,base,report,shot})=>{
  // One live WebGPU page at a time: a second village starting beside the first can starve on a loaded machine.
  await page.close();
  const phone=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});phone.setDefaultTimeout(90000);phone.on('pageerror',e=>report.errors.push(String(e)));
- await installVillageDate(phone,date);await phone.goto(new URL('apps/game/',base).href);
+ await installVillageDate(phone,date);await phone.goto(gameBase(base));
  // Not ready(): it would close an editor help that must never open here.
  await phone.waitForSelector('#status[hidden]',{state:'attached',timeout:90000});await phone.waitForTimeout(1500);
  await phone.waitForFunction(()=>document.querySelector('canvas[data-engine]')?.dataset.tool==='explore');

@@ -1,4 +1,4 @@
-import {review,assert} from '../../../scripts/review-012-helpers.mjs';
+import {gameBase,review,assert} from '../../../scripts/review-012-helpers.mjs';
 import {freshVillage} from '../../../scripts/village-review-kit.mjs';
 import {createVillageDocument} from '../../../src/app/scene.ts';
 import {initialVillage} from '../../../packages/sim/store.ts';
@@ -14,7 +14,7 @@ await review('c6-focus',async({browser,base,report,shot})=>{
  save.collected=dailyPickups(save.day,doc).map(p=>p.id);
  save.pockets=fossils.map(c=>({item:unassessed(c.id),quantity:1}));
  const context=await browser.newContext({viewport:{width:1280,height:860}});
- const page=await freshVillage({newPage:()=>context.newPage()},new URL('apps/game/',base).href,report,{date,doc,save});
+ const page=await freshVillage({newPage:()=>context.newPage()},gameBase(base),report,{date,doc,save});
  const target=page.getByTestId('village-target');
  await target.filter({hasText:'Bonbonthèque'}).waitFor();
  await page.keyboard.press('e');

@@ -2,6 +2,7 @@ import { chromium, assert } from './review-012-helpers.mjs';
 import { checkGpu, requireFreeGpu } from './review-gpu.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createVillageDocument } from '../src/app/scene.ts';
 
 const [url, out, mode = 'blocked', countText = '10'] = process.argv.slice(2);
 if (!url || !out) throw new Error('Usage: review-game-startup.mjs <HTTPS game URL> <output directory> [blocked|cold|tabs] [count]');
@@ -11,20 +12,38 @@ if (!['blocked', 'cold', 'tabs'].includes(mode) || !Number.isSafeInteger(count) 
 const report = { url, mode, gpu: checkGpu(), visits: [], errors: [] };
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: false });
-const newContext = () => browser.newContext({
-  // The checkout's Portly preview uses a local certificate. Public hosting needs its own test.
-  ignoreHTTPSErrors: new URL(url).hostname === '127.0.0.1',
-  viewport: { width: 1280, height: 860 },
-});
+const newContext = async () => {
+  const context = await browser.newContext({
+    // Public hosting needs its own certificate check.
+    ignoreHTTPSErrors: new URL(url).hostname === '127.0.0.1',
+    viewport: { width: 1280, height: 860 },
+  });
+  // A returning player goes through the GPU startup this recipe measures, with a fresh browser context.
+  await context.addInitScript(draft => {
+    if (!localStorage.getItem('jelly-text-draft-v1')) localStorage.setItem('jelly-text-draft-v1', draft);
+  }, JSON.stringify(createVillageDocument()));
+  return context;
+};
 const watch = page => {
   page.on('pageerror', error => report.errors.push(String(error)));
   page.on('console', message => {
     if (message.type() === 'error' && /shader|WebGPU|validation/i.test(message.text())) report.errors.push(message.text());
   });
 };
+async function gpuBeforeVisit() {
+  if (mode !== 'cold') return checkGpu();
+  // The GPU counter can still include a previous context that has just closed.
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const reading = checkGpu();
+    if (reading.status === 'ready') return reading;
+    if (reading.status === 'unavailable') throw new Error(reading.reason);
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  return requireFreeGpu();
+}
 async function measure(page, visit) {
+  const gpu = await gpuBeforeVisit();
   const start = Date.now();
-  const gpu = mode === 'cold' ? requireFreeGpu() : checkGpu();
   watch(page);
   await page.goto(url, { waitUntil: 'commit', timeout: 15000 });
   try {

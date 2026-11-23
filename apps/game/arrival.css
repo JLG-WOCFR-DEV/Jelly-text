@@ -1,0 +1,52 @@
+.arrival {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+}
+.arrival-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 376px);
+  width: min(100%, 760px);
+  overflow: hidden;
+  background: var(--bar);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 20px 52px #4937221f, 0 3px 9px #49372212;
+}
+.arrival-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 32px;
+  background: var(--studio-selected);
+}
+.arrival h1 { margin: 0; font-size: clamp(32px, 6vw, 58px); letter-spacing: -.055em; line-height: 1; }
+.arrival-portrait { width: min(75%, 180px); aspect-ratio: 64 / 72; }
+.arrival-form { display: grid; gap: 12px; min-width: 0; padding: 24px; }
+.arrival-field { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+.arrival-field :is(input, select) {
+  width: 100%;
+  padding: 0 12px;
+  background: var(--bar);
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.arrival fieldset { display: grid; gap: 8px; margin: 0; padding: 8px 0 0; border: 0; min-width: 0; }
+.arrival legend { padding: 0; font-weight: 700; }
+.arrival-recipe { margin: 0; color: var(--muted); font-size: 13px; }
+.arrival-error { margin: 0; color: #8d302b; font-size: 14px; font-weight: 450; }
+.arrival-error:empty { display: none; }
+.arrival input[aria-invalid="true"] { border-color: #8d302b; }
+.arrival-submit { width: 100%; border: 0; border-radius: 9px; background: var(--studio-accent); color: white; font-weight: 650; }
+.arrival-studio { min-height: 44px; width: fit-content; display: inline-flex; align-items: center; color: var(--studio-accent); }
+@media (max-width: 640px) {
+  .arrival-card { grid-template-columns: minmax(0, 1fr); max-width: 416px; }
+  .arrival-intro { flex-direction: row; justify-content: space-between; gap: 12px; padding: 16px 24px; }
+  .arrival-portrait { width: 58px; flex: none; }
+  .arrival-form { padding: 16px 24px; }
+}

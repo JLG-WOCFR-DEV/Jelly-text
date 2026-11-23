@@ -1,5 +1,5 @@
 import {join} from 'node:path';
-import {review,assert,state,ready} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state,ready} from './review-012-helpers.mjs';
 import {freshVillage,waitForVillageSave,openVillageMenu} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
@@ -10,7 +10,7 @@ await review('village-tool-wheel',async({browser,base,out,report,shot})=>{
  const date=new Date('2026-10-22T10:00:00+02:00'),doc=createVillageDocument(),save=initialVillage(date),nav=new NavGrid(doc);
  save.pockets=TOOLS.map(t=>({item:t.id,quantity:1}));save.tools.held='net';save.tools.wear.rod=29;
  const spot=nav.nearest({x:-2.35,z:1.71});doc.objects[0].position=[spot.x,.22,spot.z];report.spot=spot;
- const game=new URL('apps/game/',base).href,page=await freshVillage(browser,game,report,{doc,date,save,viewport:{width:1440,height:900}});
+ const game=gameBase(base),page=await freshVillage(browser,game,report,{doc,date,save,viewport:{width:1440,height:900}});
  await page.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.grounded==='1'&&document.querySelector('canvas[data-engine]').dataset.heldTool==='net');
  await page.keyboard.press('o');await page.getByTestId('tool-wheel').waitFor();
  assert(await page.getByTestId('tool-wheel').getByRole('button').count()===5,'four owned tools and empty hands');

@@ -3,7 +3,7 @@
 // 2. Pictures before and after, from the same place: in town, on the island, on an upright phone.
 // 3. The sight line (B1) still keeps the player in view where the decor stands in front, with the world bent.
 // 4. Out of play (furnishing), the bend is gone.
-import {review,assert,state,ready} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state,ready} from './review-012-helpers.mjs';
 import {installVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
@@ -20,7 +20,7 @@ await review('world-bend',async({browser,base,report,shot})=>{
   const page=await browser.newPage({viewport});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));
   await installVillageDate(page,date);
   await page.addInitScript(({doc,save,tag})=>{if(!sessionStorage.getItem(tag)){localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));localStorage.setItem('jelly-village-v1',JSON.stringify(save));indexedDB.deleteDatabase('jelly-save');sessionStorage.setItem(tag,'1');}},{doc,save,tag});
-  await page.goto(new URL('apps/game/',base).href);await ready(page);
+  await page.goto(gameBase(base));await ready(page);
   await page.waitForFunction(s=>document.querySelector(s)?.dataset.tool==='explore'&&document.querySelector(s).dataset.grounded==='1',canvas);
   await page.locator(canvas).evaluate(c=>{c.dataset.sightProbe='1';c.dataset.bendAudit='1';});
   // The town's model is in the scene (the probe counts its meshes) and the bend has eased in.

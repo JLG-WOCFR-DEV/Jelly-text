@@ -1,6 +1,6 @@
 // Run with --import before review-village-tabs.mjs, followed by the explicit server URL.
-import {chromium} from '../../../scripts/review-012-helpers.mjs';
-const villageUrl=new URL(process.argv[2]);
+import {chromium,studioBase} from '../../../scripts/review-012-helpers.mjs';
+const villageUrl=studioBase(process.argv[2]);
 villageUrl.hash='';
 const imagePath='/__a2_noncritical.png';
 const readyPrefix='[DEBUG-a2] application ready ';

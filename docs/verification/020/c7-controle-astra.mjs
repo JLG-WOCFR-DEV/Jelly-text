@@ -1,4 +1,4 @@
-import {review,assert} from '../../../scripts/review-012-helpers.mjs';
+import {gameBase,review,assert} from '../../../scripts/review-012-helpers.mjs';
 import {freshVillage,readVillageSave} from '../../../scripts/village-review-kit.mjs';
 import {setVillageDate} from '../../../scripts/village-date-clock.mjs';
 import {createVillageDocument} from '../../../src/app/scene.ts';
@@ -8,7 +8,7 @@ import {itemName} from '../../../packages/sim/items.ts';
 await review('c7-astra-controle',async({browser,base,report,shot})=>{
  const date=new Date(2026,9,22,8,9),doc=createVillageDocument(),save=initialVillage(date);
  save.recipes=Object.keys(RECIPES);
- const page=await freshVillage(browser,new URL('apps/game/',base).href,report,{doc,date,save,viewport:{width:320,height:568},touch:true});
+ const page=await freshVillage(browser,gameBase(base),report,{doc,date,save,viewport:{width:320,height:568},touch:true});
  const frameFence=()=>page.evaluate(()=>new Promise(resolve=>{
   let frames=0;
   function frame(){if(++frames===10)resolve();else requestAnimationFrame(frame);}

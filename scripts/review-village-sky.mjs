@@ -3,7 +3,7 @@
 // 2. Noon in each of the four seasons: the sky's colour differs.
 // 3. A rainy day and a snowy day, on the north beach, far from the town where the rain used to stay:
 //    the weather is announced, and the picture of the ground changes between two instants (the flakes fall).
-import {review,assert,state,ready} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state,ready} from './review-012-helpers.mjs';
 import {installVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
@@ -26,7 +26,7 @@ await review('village-sky',async({browser,base,report,shot})=>{
   const page=await browser.newPage({viewport:{width:1280,height:860}});page.setDefaultTimeout(120000);page.on('pageerror',e=>report.errors.push(String(e)));
   await installVillageDate(page,date);
   await page.addInitScript(({doc,save,tag})=>{if(!sessionStorage.getItem(tag)){localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));localStorage.setItem('jelly-village-v1',JSON.stringify(save));indexedDB.deleteDatabase('jelly-save');sessionStorage.setItem(tag,'1');}},{doc,save:initialVillage(date),tag});
-  await page.goto(new URL('apps/game/',base).href);await ready(page);
+  await page.goto(gameBase(base));await ready(page);
   await page.waitForFunction(s=>document.querySelector(s)?.dataset.tool==='explore'&&document.querySelector(s).dataset.grounded==='1',canvas);
   await page.evaluate(()=>new Promise(r=>{let n=0;const t=()=>{if(++n>=200)r();else requestAnimationFrame(t);};requestAnimationFrame(t);}));
   // The sky's own pipeline compiles in the background once the village's sky is set: until then the old one shows.

@@ -9,6 +9,7 @@ import { TOWN, TOWN_SCALE } from "../physics/town-layout.ts";
 import { CANDY } from "../physics/candy-layout.ts";
 import { VILLAGERS, isVillagerId } from "#sim/residents.ts";
 import {isDecorItem,decorSpec,type DecorItemId} from "#sim/catalogue.ts";
+import type { Arrival } from "#sim/arrival.ts";
 
 export const MAX_SCENE_OBJECTS = 128;
 export const MAX_TEXT_LENGTH = 4096;
@@ -105,6 +106,41 @@ export function withAllResidents(doc: SceneDocument): SceneDocument {
   if (doc.floor !== "town" || !doc.objects.some(o => o.villager)) return doc;
   const missing = createVillageDocument().objects.filter(o => o.villager && !doc.objects.some(p => p.villager === o.villager || p.id === o.id));
   return missing.length ? {...doc, objects: [...doc.objects, ...missing]} : doc;
+}
+
+/** A village save owns the avatar. Letters already edited in the Studio keep their arrangement. */
+export function withVillageArrival(document: SceneDocument, arrival?: Arrival): SceneDocument {
+  if (!arrival || document.floor !== "town") return document;
+  const doc = clone(document);
+  doc.name = arrival.island;
+  const player = doc.objects.find(object => object.mascot && !object.villager);
+  if (player) {
+    player.mascotShape = arrival.shape;
+    player.flavor = arrival.flavor;
+    const recipe = RECIPES.find(candidate => candidate.id === arrival.coating)!;
+    player.recipeId = recipe.id;
+    player.parameters = { ...recipe.parameters };
+  }
+  // Reuse the welcome arc around the fountain for the island's name.
+  if (doc.text === "JELLY" && doc.objects.filter(object => object.char !== "blob").map(object => object.char).join("") === "JELLY") {
+    const text = parseText(arrival.island.normalize("NFD").replace(/\p{M}/gu, "")).text.trim();
+    if (text) {
+      doc.objects = doc.objects.filter(object => object.char === "blob");
+      doc.cursorX = 0;
+      doc.text = "";
+      const ids = appendText(doc, text);
+      const { fountain, base } = TOWN;
+      const size = Math.max(.25, Math.min(1, 5 / Math.max(1, ids.length)));
+      const letters = doc.objects.slice(-ids.length);
+      letters.forEach((letter, index) => {
+        const angle = (115 - index * Math.min(20, 110 / Math.max(1, ids.length - 1))) * Math.PI / 180;
+        letter.geometry = { ...letter.geometry, size };
+        letter.position = [(fountain.x + Math.cos(angle) * .145) * TOWN_SCALE,
+          base.top * TOWN_SCALE + .05 * size, (fountain.z + Math.sin(angle) * .145) * TOWN_SCALE];
+      });
+    }
+  }
+  return doc;
 }
 
 /** A piece of furniture as the scene stores it: a prop sized by its catalogue entry, in the document's defaults. */

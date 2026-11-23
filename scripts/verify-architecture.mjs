@@ -10,7 +10,7 @@ const root=path.resolve(import.meta.dirname,"..");
 /** Which packages each pure package may import. Anything else under packages/ or apps/ is refused. */
 const ALLOWED={content:[],sim:["content"],world:["content","sim"],save:["content","sim"]};
 /** Legacy modules still under src/ that pure packages may reach until phase 2 moves the world and the jelly engine. */
-const LEGACY=["src/app/types.ts","src/app/scene.ts","src/app/floor.ts","src/physics/","src/sdf/","src/flavors.ts","src/constants.ts","src/explore.ts","src/gel-touch.ts"];
+const LEGACY=["src/app/types.ts","src/app/scene.ts","src/app/floor.ts","src/app/registry.ts","src/physics/","src/sdf/","src/flavors.ts","src/constants.ts","src/explore.ts","src/gel-touch.ts"];
 const FORBIDDEN=/^(three|three\/.*)$/;
 
 const specifiers=file=>[...fs.readFileSync(file,"utf8").matchAll(/(?:from\s*|import\s*\(\s*|^import\s+)["']([^"']+)["']/gm)].map(m=>m[1]);
@@ -55,7 +55,7 @@ for(const app of fs.existsSync(path.join(root,"apps"))?fs.readdirSync(path.join(
 
 // Plan 020, A5: the game never mounts the editor. From its entry, static imports reach only these interface modules;
 // the Studio's chrome, toolbar and panels are loaded by the Studio alone. Type-only and dynamic imports cost nothing.
-const GAME_UI=["announcer.ts","controls.ts","conversation.ts","explore-pad.ts","frost.ts","game-chrome.ts","herbarium.ts","item-icons.ts","pockets.ts","tool-wheel.ts","village.ts"];
+const GAME_UI=["announcer.ts","controls.ts","conversation.ts","explore-pad.ts","frost.ts","game-chrome.ts","herbarium.ts","item-icons.ts","mascot-portrait.ts","pockets.ts","tool-wheel.ts","village.ts"];
 const statics=file=>[...fs.readFileSync(file,"utf8").replace(/^\s*\/\/.*$/gm,"").matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:[^"';]*?\sfrom\s*)?["']([^"']+)["']/gm)].map(m=>m[1]);
 const resolveModule=(from,spec)=>{
   const target=spec.startsWith("#")?path.join(root,"packages",spec.slice(1)):spec.startsWith(".")?path.resolve(path.dirname(from),spec):null;

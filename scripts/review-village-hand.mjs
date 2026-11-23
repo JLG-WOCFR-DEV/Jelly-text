@@ -1,7 +1,7 @@
 // Plan 020, C3: the tool in hand, on the game page. The mascot carries it, swings it, keeps it across a reload,
 // and stands still with it under reduced motion. What the action key does with it is covered by `village-activities`,
 // `village-orchard`, `village-garden` and `village-tools`.
-import {review,assert,state,ready} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state,ready} from './review-012-helpers.mjs';
 import {installVillageDate} from './village-date-clock.mjs';
 import {readVillageSave,waitForVillageSave,openVillageMenu} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
@@ -20,7 +20,7 @@ await review('village-hand',async({browser,base,report,shot})=>{
   if(media)await page.emulateMedia(media);
   await installVillageDate(page,date);
   await page.addInitScript(({doc,save,tag})=>{if(!sessionStorage.getItem(tag)){localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));localStorage.setItem('jelly-village-v1',JSON.stringify(save));indexedDB.deleteDatabase('jelly-save');sessionStorage.setItem(tag,'1');}},{doc,save,tag});
-  await page.goto(new URL('apps/game/',base).href);await ready(page);
+  await page.goto(gameBase(base));await ready(page);
   await page.waitForFunction(s=>document.querySelector(s)?.dataset.tool==='explore'&&document.querySelector(s).dataset.grounded==='1',canvas);
   await page.waitForTimeout(2500);
   return page;

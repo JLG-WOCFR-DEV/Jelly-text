@@ -1,5 +1,5 @@
 // C7: every former banner entry is reached through the actual Sucrophone in two activations.
-import {review,assert,state,ready} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state,ready} from './review-012-helpers.mjs';
 import {freshVillage,readVillageSave,waitForVillageSave} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
@@ -8,7 +8,7 @@ import {RECIPES} from '#sim/catalogue.ts';
 import {townIsland,tileOf} from '#world/island.ts';
 
 await review('village-phone',async({browser,base,report,shot})=>{
- const date=new Date('2026-10-22T10:00:00+02:00'),doc=createVillageDocument(),save=initialVillage(date),game=new URL('apps/game/',base).href;
+ const date=new Date('2026-10-22T10:00:00+02:00'),doc=createVillageDocument(),save=initialVillage(date),game=gameBase(base);
  save.nuggets=321;save.pockets=[{item:'rod',quantity:1},{item:'sugar',quantity:3}];save.recipes=['bench','rod'];save.collected=dailyPickups(save.day,doc).map(p=>p.id);
  const entries=[['village-map','Carte de l’île'],['village-collection','Bonbonthèque'],['village-herbarium','Herbier de praliné'],['village-mail','Courrier du village'],['village-recipes','Recettes connues'],['village-options','Réglages'],['village-pockets','Poches'],['village-tools','Outils']];
  report.routes=[];report.hud=[];

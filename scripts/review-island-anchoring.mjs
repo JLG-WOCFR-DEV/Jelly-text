@@ -5,7 +5,7 @@
 // 3. A gumdrop and its shadow together, the world bent or flat.
 // 4. The seam between the baked town and the island: the brightness of each side at 10 h, 23 h, dawn and dusk, and on a
 //    winter day and night.
-import {review,assert,state,ready} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state,ready} from './review-012-helpers.mjs';
 import {installVillageDate} from './village-date-clock.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
@@ -25,7 +25,7 @@ await review('island-anchoring',async({browser,base,report,shot})=>{
   const page=await browser.newPage({viewport:{width:1280,height:860}});page.setDefaultTimeout(120000);page.on('pageerror',e=>report.errors.push(String(e)));
   await installVillageDate(page,date);
   await page.addInitScript(({doc,save,tag})=>{if(!sessionStorage.getItem(tag)){localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));localStorage.setItem('jelly-village-v1',JSON.stringify(save));indexedDB.deleteDatabase('jelly-save');sessionStorage.setItem(tag,'1');}},{doc,save,tag});
-  await page.goto(new URL('apps/game/',base).href);await ready(page);
+  await page.goto(gameBase(base));await ready(page);
   await page.waitForFunction(s=>document.querySelector(s)?.dataset.tool==='explore'&&document.querySelector(s).dataset.grounded==='1',canvas);
   // Enough frames for the camera to arrive and the lightmaps to settle, however slow the machine.
   await page.evaluate(()=>new Promise(r=>{let n=0;const t=()=>{if(++n>=240)r();else requestAnimationFrame(t);};requestAnimationFrame(t);}));await page.waitForTimeout(1200);

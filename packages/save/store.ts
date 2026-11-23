@@ -36,6 +36,7 @@ export class VillageStore {
   private edits = 0;
   private saved = 0;
   private extra: Record<string, SaveModule>;
+  private fresh = false;
   available: boolean;
   /** Another page changed the save since this one read it: this page stops saving until it is reloaded. */
   elsewhere = false;
@@ -43,16 +44,19 @@ export class VillageStore {
   /** Loads the save; on first launch with this format, migrates `jelly-village-v1` and writes it at once. */
   static async open(backend: SaveBackend | null, now: () => Date, legacy: LegacyStorage | null = null, delay = 200): Promise<VillageStore> {
     let loaded: LoadedSave | null = null, text: string | null | undefined = null, available = !!backend, migrated = false, unread = false;
+    let noLegacySave = false;
     // An unreadable store keeps the session playable without persistence; a damaged save starts a new village, as before.
     try { text = await backend?.read(); } catch { available = false; unread = true; }
     try {
       if (text) loaded = decodeSave(text, now());
       else {
         const old = legacy?.getItem(LEGACY_VILLAGE_KEY);
+        noLegacySave = !old;
         if (old && old.length < 200000) { loaded = decodeLegacy(old, now()); migrated = !loaded.protected; }
       }
     } catch { loaded = null; }
     const store = new VillageStore(backend, now, loaded ?? {state: initialVillage(now()), protected: false, extra: {}}, available, delay);
+    store.fresh = text === null && noLegacySave && store.available;
     store.unread = unread; store.base = text ?? null;
     if (migrated) { store.edits++; await store.flush(); }
     store.rollover();
@@ -66,6 +70,7 @@ export class VillageStore {
   }
 
   get snapshot(): VillageState { return structuredClone(this.state); }
+  get needsArrival(): boolean { return this.fresh && !this.state.arrival && !this.elsewhere; }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => this.listeners.delete(listener); }
   change(edit: (next: VillageState) => void): void {
     const next = this.snapshot; edit(next); this.state = validateVillage(next, this.now()); this.edits++;
@@ -108,7 +113,8 @@ export class VillageStore {
     if (loaded.protected) throw new Error("Cette sauvegarde vient d'une version plus récente du jeu.");
     // Importing is the player's explicit choice to replace whatever the backend holds.
     this.extra = loaded.extra; this.protectedSave = this.elsewhere = this.unread = false; this.base = undefined;
-    this.change(s => Object.assign(s, loaded.state));
+    this.fresh = false;
+    this.change(s => { delete s.arrival; Object.assign(s, loaded.state); });
     this.rollover();
   }
   async dispose(): Promise<void> { await this.flush(); this.listeners.clear(); }

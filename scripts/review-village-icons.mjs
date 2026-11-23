@@ -1,5 +1,5 @@
 // 020 C1: actual game pockets and all six collection rooms; loading and secret fossils included.
-import {review,assert} from './review-012-helpers.mjs';
+import {gameBase,projectRoot,review,assert} from './review-012-helpers.mjs';
 import {freshVillage,openVillageMenu} from './village-review-kit.mjs';
 import {initialVillage} from '#sim/store.ts';
 import {ITEMS,itemName} from '#sim/items.ts';
@@ -7,7 +7,6 @@ import {CRITTERS,unassessed} from '#sim/critters.ts';
 import {PLANT_IDS} from '#sim/plants.ts';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-const gameBase=base=>new URL('apps/game/',base).href;
 await review('village-icons',async({browser,base,out,report,shot})=>{
  const date=new Date('2026-10-22T10:00:00+02:00'),save=initialVillage(date),ids=[...ITEMS.map(i=>i.id),...CRITTERS.map(c=>c.id),...PLANT_IDS];
  const fossil=CRITTERS.find(c=>c.kind==='fossil');
@@ -31,7 +30,7 @@ await review('village-icons',async({browser,base,out,report,shot})=>{
  // A second, undiscovered village must not reveal a species or its portrait.
  const empty=await freshVillage(browser,gameBase(base),report,{date,save:initialVillage(date)});await openVillageMenu(empty,'village-collection');await empty.getByTestId('collection-fish').click();assert(await empty.getByTestId('collection-room').locator('img').count()===0,'undiscovered fish have no revealing portraits');assert(!(await empty.getByTestId('collection-room').textContent()).includes(CRITTERS[0].name),'undiscovered names stay hidden');await empty.close();
  // A contact sheet of all delivered PNGs, independent of the world camera.
- const sheet=await browser.newPage({viewport:{width:1200,height:900},deviceScaleFactor:1});await sheet.goto(new URL('apps/game/icon-studio.html',base).href);await sheet.waitForFunction(()=>!!window.iconStudio);await sheet.evaluate(()=>window.iconStudio.dispose());
+ const sheet=await browser.newPage({viewport:{width:1200,height:900},deviceScaleFactor:1});await sheet.goto(new URL('apps/game/icon-studio.html',projectRoot(base)).href);await sheet.waitForFunction(()=>!!window.iconStudio);await sheet.evaluate(()=>window.iconStudio.dispose());
  await sheet.setContent('<html lang="fr"><style>body{margin:16px;background:#f3f1eb;color:#252a24;font:11px system-ui}main{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}figure{margin:0;text-align:center;min-width:0}img{width:88px;height:88px;object-fit:contain}figcaption{height:32px}</style><main></main></html>');
  await sheet.evaluate(entries=>{for(const {name,src} of entries){const figure=document.createElement('figure'),img=document.createElement('img'),caption=document.createElement('figcaption');img.src=src;img.alt='';caption.textContent=name;figure.append(img,caption);document.querySelector('main').append(figure);}},catalogue.map(c=>({...c,src:new URL(c.src,base).href})));
  await sheet.locator('img').evaluateAll(async images=>Promise.all(images.map(i=>i.decode())));await sheet.screenshot({path:join(out,'04-tous-les-portraits.png'),fullPage:true});await writeFile(join(out,'catalogue.json'),JSON.stringify(catalogue,null,2));
