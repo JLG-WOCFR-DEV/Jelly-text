@@ -1,16 +1,34 @@
 import * as THREE from "three/webgpu";
-import { float, uv } from "three/tsl";
+import { float, mix, screenUV, smoothstep, uniform, uv } from "three/tsl";
+import type { Season } from "./seasons.ts";
 import { daylight, type Daylight, type Rgb } from "./daylight.ts";
 
 /** Baked softboxes adapted from Softie (MIT); attribution in THIRD_PARTY.md. */
 export type SceneEnvironment = {
   setSalon: (active: boolean) => void; setBasin: (active: boolean) => void; setCandy: (active: boolean, extent?: number) => void;
-  setDaylight: (day: Daylight) => void; setPresetEnvironment: (level: number) => void; dispose: () => void;
+  setDaylight: (day: Daylight) => void; setPresetEnvironment: (level: number) => void;
+  /** In the village: the season and the weather colour the sky (plan 020, B5); `null` gives the decor's own sky back. */
+  setSky: (sky: { season: Season; weather: "clear" | "rain" | "snow" } | null) => void;
+  dispose: () => void;
 };
+
+/** The colour each season lends the village's horizon by day, and the deeper colour above it. */
+export const SEASON_SKY: Readonly<Record<Season, string>> = { strawberry: "#fbe0e8", lemon: "#dcf0fb", praline: "#f6e0c4", frost: "#e8eef6" };
+/** The village's fog, in metres from the camera: from just past the horizon of the bent world. */
+export const VILLAGE_FOG = { near: 1.5, far: 3.2 } as const;
+/** The colour above the horizon at dawn and dusk. */
+const TWILIGHT = new THREE.Color("#8c7fc8");
+/** Linear ink blue the village's night sky deepens to. */
+const NIGHT_INK = new THREE.Color().setRGB(.004, .008, .045);
+export const SEASON_ZENITH: Readonly<Record<Season, string>> = { strawberry: "#e9a7c4", lemon: "#86c3ec", praline: "#e7a873", frost: "#a9c0e2" };
 
 export function createEnvironment(renderer: THREE.WebGPURenderer, scene: THREE.Scene): SceneEnvironment {
   scene.background = new THREE.Color("#E9ECE7");
-  scene.fog = new THREE.Fog("#E9ECE7", 1.55, 3.4);
+  // One fog for the life of the scene, changed in place. three builds each material's fog from the fog object it
+  // first saw; a new object every hour left the materials with the first one, so the far ground and sea kept the
+  // grey of the first sky whatever the hour (plan 020, B5: a night horizon measured grey, 119-116-119).
+  const fog = new THREE.Fog("#E9ECE7", 1.55, 3.4);
+  scene.fog = fog;
   const studio = new THREE.Scene(); studio.background = new THREE.Color(0x8e98a4);
   const cards: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial>[] = [];
   const card = (x: number, y: number, z: number, width: number, height: number, strength: number) => {
@@ -37,10 +55,34 @@ export function createEnvironment(renderer: THREE.WebGPURenderer, scene: THREE.S
   let day: Daylight = daylight(undefined);
   const color = new THREE.Color();
   const tinted = (hex: string, tint: Rgb) => new THREE.Color(hex).multiply(color.setRGB(tint[0], tint[1], tint[2], THREE.SRGBColorSpace));
+  /**
+   * Plan 020, B5: the village's sky. By day each season lends its colour to the horizon (blossom, summer blue, amber,
+   * frost); rain and snow grey it. Above the horizon the sky deepens: the bent world (world-bend.ts) shows a strip of
+   * it at the top of the picture, painted from the horizon's colour to a deeper one, so hour and season read there.
+   * The fog keeps the horizon's colour, so the far ground melts into it.
+   */
+  let village: { season: Season; weather: "clear" | "rain" | "snow" } | null = null;
+  const horizon = uniform(new THREE.Color()), zenith = uniform(new THREE.Color());
+  const gradient = mix(zenith, horizon, smoothstep(0, .22, screenUV.y));
   const apply = () => {
     const sky = new THREE.Color(base.background).lerp(color.setRGB(day.sky[0], day.sky[1], day.sky[2], THREE.SRGBColorSpace), day.skyAmount);
+    if (village) {
+      // The season shows by day and fades with the light; bad weather greys whatever the hour.
+      sky.lerp(new THREE.Color(SEASON_SKY[village.season]), .7 * (1 - day.skyAmount));
+      if (village.weather !== "clear") sky.lerp(new THREE.Color(village.weather === "snow" ? "#e3e7ee" : "#c9c3cc"), .5);
+      // At night the village's sky turns an ink blue, deeper than the decor's grey-navy, as the light fades.
+      sky.lerp(NIGHT_INK, day.night * .8);
+      horizon.value.copy(sky);
+      // Above the horizon: the season's deeper colour by day, a lilac twilight at dawn and dusk, ink at night.
+      const above = new THREE.Color(village.weather === "clear" ? SEASON_ZENITH[village.season] : "#a9a6b4").lerp(TWILIGHT, Math.min(1, day.skyAmount * 1.4)).lerp(NIGHT_INK, day.night);
+      zenith.value.copy(sky).lerp(above, .6);
+      scene.backgroundNode = gradient;
+    } else scene.backgroundNode = null;
     scene.background = sky;
-    scene.fog = new THREE.Fog(sky.clone(), base.near, base.far);
+    // In the village the bent world (world-bend.ts) puts its horizon 1.3 m ahead; past it the camera only sees the sea
+    // bed through the clear sea, lit like the ground. The fog closes in so that it melts into the sky's colour there,
+    // the player and everything in reach staying clear of it.
+    fog.color.copy(scene.backgroundNode ? horizon.value : sky); fog.near = village ? VILLAGE_FOG.near : base.near; fog.far = village ? VILLAGE_FOG.far : base.far; scene.fog = fog;
     scene.environmentIntensity = base.environment * day.envGain;
     hemi.color.copy(tinted(base.hemiSky, day.hemiTint)); hemi.groundColor.copy(tinted(base.hemiGround, day.hemiTint));
     hemi.intensity = base.hemi * day.hemiGain;
@@ -60,6 +102,7 @@ export function createEnvironment(renderer: THREE.WebGPURenderer, scene: THREE.S
     setCandy(active, size = 1) { candy = active; extent = size; decor(); },
     setBasin(active) { basin = active; decor(); },
     setDaylight(next) { day = next; apply(); },
+    setSky(next) { if (next?.season === village?.season && next?.weather === village?.weather) return; village = next; apply(); },
     setPresetEnvironment(level) { if (!candy) { base.environment = level; apply(); } },
     dispose() { scene.remove(hemi); target.dispose(); pmrem.dispose(); }
   };

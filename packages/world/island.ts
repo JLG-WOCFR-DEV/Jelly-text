@@ -250,3 +250,24 @@ export function islandWaters(island:Island):WaterRegion[]{
     ...seaRects(island).map(r=>({kind:"reach" as const,...r,level:WATER_LEVEL,fx:0,fz:0})),
   ];
 }
+
+/**
+ * Plan 020, B4: the height of what stands under a point of the island, for what is drawn on the ground (contact
+ * shadows): the town's base, a meadow or a beach at its level, the beach's shelf sloping into the sea. Null over
+ * open water and rivers: nothing is drawn there. The town's own raised parts (bridges, plinths) are not known here.
+ */
+export function groundHeight(island:Island,x:number,z:number):number|null{
+  const t=tileOf(island,x,z);
+  if(!t){const shelf=shelfTop(island,x,z);return shelf>WATER_LEVEL?shelf:null;}
+  const ground=groundAt(island,t.i,t.j);
+  if(ground==="town")return LEVEL_TOP[1];
+  if(isLand(ground))return LEVEL_TOP[levelAt(island,t.i,t.j)];
+  if(ground==="sea"){const shelf=shelfTop(island,x,z);return shelf>WATER_LEVEL?shelf:null;}
+  // A river tile is water only inside the channel: the strip between the bank and the land beside it is that land
+  // (`landBlocks`), and a body standing there needs its shadow (Astra's review of B4).
+  if(ground==="river"&&!islandRivers(island).some(r=>x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1)){
+   const r=islandRivers(island).find(r=>z>=r.z0&&z<=r.z1&&Math.abs(x<r.x0?r.x0-x:x-r.x1)<TILE),side=r?t.i+(x<r.x0?-1:1):-1,g=side>=0?groundAt(island,side,t.j):null;
+   if(r&&(g==="sand"||g==="grass"))return LEVEL_TOP[levelAt(island,side,t.j)];
+  }
+  return null;
+}
