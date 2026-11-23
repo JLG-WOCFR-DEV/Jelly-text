@@ -3,6 +3,7 @@
 import { Vector3, type PerspectiveCamera, type Scene } from "three/webgpu";
 import type { VillageStore } from "#save/store.ts";
 import type { VillageState } from "#sim/store.ts";
+import {journeyStep,receiveJourneyRod,recordJourneyPickup,recordJourneySale,recordJourneyCatch,recordJourneyDonation} from "#sim/journey.ts";
 import { villageHour, hash as hashVillage } from "#sim/clock.ts";
 import {dailyPickups, fallenCotton, collect, countItem, itemName, takeItem, dryPoint, ITEMS, type Pickup, type ItemId} from "#sim/items.ts";
 import {PRALINE_LEAVES,observeLeaf,gatherLeaf,pralineWalkAvailable,herbariumComplete,herbariumHint,leafComment,serveHerbariumTea,receiveHerbariumGift,isPralineLeafId,type PralineLeafId,type TeaFlavor,villageSeason} from "#sim/herbarium.ts";
@@ -22,6 +23,7 @@ import {MUSEUM,MUSEUM_ROOMS,assessFossils,assessmentLine,donatable,donate,donati
 import {habitats} from "#world/habitats.ts";
 import {townIsland,tileOf,groundAt,levelAt,TILE} from "#world/island.ts";
 import {CAST_REACH,fishShadows,shadowLength,shadowName,swimAt} from "#world/shadows.ts";
+import {FIRST_BANK,FIRST_FIND,journeyShadow} from "#world/journey.ts";
 import {NET_REACH,bugAt,islandBugs} from "#world/bugs.ts";
 import {DIG_REACH,beachShells,fossilDigs} from "#world/finds.ts";
 import {PLANT_REACH,gardenTiles,plotAt,plotCenter} from "#world/garden.ts";
@@ -81,6 +83,7 @@ export function withSavedFurniture(store:VillageStore,doc:SceneDocument):SceneDo
 }
 
 export type VillageSessionPorts={
+  game:boolean;
   store:VillageStore;
   initial:Readonly<SceneDocument>;
   graphics:ReturnType<typeof createVillageGraphics>;
@@ -117,6 +120,8 @@ export function createVillageSession(ports:VillageSessionPorts){
   const {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageGarden,villageEvents,villageAmbience}=ports.graphics;
   const {document:doc,live,paused,time,reduced,ui,app}=ports;
   let snapshot:VillageState=store.snapshot;
+  const guide=()=>ports.game?journeyStep(snapshot):undefined;
+  const flushStep=(before:VillageState["journey"])=>{if(before?.step!==snapshot.journey?.step)void store.flush();};
   /** True while a save file replaces the village: what changes then is not something the player did. */
   let importing=false;
   /** Tools wear out: say so when one is nearly spent, and when one breaks. An imported save is not a use and says nothing. */
@@ -137,7 +142,7 @@ export function createVillageSession(ports:VillageSessionPorts){
   let villageUi:ReturnType<typeof mountVillage>|null=null;
   let villageSuspended=false;
   let pickupStamp="",pickupCache:Pickup[]=[],shellCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0,pickupDay="",cottonStamp="",cottonCache:Pickup[]=[],fruitStamp="",fruitCache:Pickup[]=[],pickupProps="";
-  let pickupDocument:Readonly<SceneDocument>|null=null;
+  let pickupDocument:Readonly<SceneDocument>|null=null,firstFindClear=false;
   let conversationId:string|null=null;
   let recentlyFound:string|undefined;
   const herbariumPlacement=new HerbariumPlacementClient();
@@ -239,11 +244,16 @@ export function createVillageSession(ports:VillageSessionPorts){
     ])};
     const p=explorer.mascotBody()!;return Math.hypot(p.px-frost.x,p.pz-frost.z)<=Math.hypot(p.px-praline.x,p.pz-praline.z)?frost:praline;
   };
-  let fishing:(Fishing&{x:number;y:number;z:number;fx:number;fz:number})|null=null,fishCue="";
+  let fishing:(Fishing&{day:string;x:number;y:number;z:number;fx:number;fz:number})|null=null,fishCue="";
   /** The hour's bugs not yet netted today, where they are now (still under reduced motion). */
   const liveBugs=(s:Readonly<VillageState>,hour:number,still:boolean)=>islandBugs(habitats(townIsland()),s.day,hour).filter(b=>!caughtBug(s,b.id)).map(b=>({b,...bugAt(b,still?0:time())}));
   /** The hour's shadows not yet reeled in today, where they swim now (still under reduced motion). */
-  const swimmingShadows=(s:Readonly<VillageState>,hour:number,still:boolean)=>fishShadows(habitats(townIsland()),s.day,hour).filter(f=>!caughtShadow(s,f.id)).map(f=>({f,...swimAt(f,still?0:time())}));
+  const swimmingShadows=(s:Readonly<VillageState>,hour:number,still:boolean)=>{
+    const regular=fishShadows(habitats(townIsland()),s.day,hour).filter(f=>!caughtShadow(s,f.id));
+    const guided=fishing?.biteWindow?fishing.shadow:undefined;
+    const shadows=guide()==="fish"?[{...journeyShadow(s),...(guided?{id:guided}:{})},...regular]:regular;
+    return shadows.map(f=>({f,...swimAt(f,still?0:time())}));
+  };
   /** A mascot stands about 1.5 cm above its ground; a plateau is 9 cm higher. Below a cliff, nothing on top is in reach. */
   const HEIGHT_REACH=.05;
   /** `leads` is the deed a tool is taken for: taking the rod at the water counts as fishing for whoever must give way to it. */
@@ -253,12 +263,32 @@ export function createVillageSession(ports:VillageSessionPorts){
   /** A deed done with a tool: the tool swings, and the gel gives under the effort. */
   const swing=(tool:string):void=>{gesture={tool,start:time(),count:(gesture?.count??0)+1};const body=explorer.mascotBody();if(body&&!reduced())body.squashV-=.9;};
   const withSwing=(tool:string,deed:Deed|null):Deed|null=>deed?{...deed,tool,run:()=>{swing(tool);deed.run();}}:null;
+  const castAt=(fish:ReturnType<typeof journeyShadow>,x:number,z:number,biteWindow?:number)=>{
+    const s=snapshot,attempt=s.daily.fishing??0;
+    const reach=sceneWaters(doc()).find(w=>w.kind==="reach"&&x>=w.x0&&x<=w.x1&&z>=w.z0&&z<=w.z1);
+    const fx=reach?.kind==="reach"?reach.fx:0,fz=reach?.kind==="reach"?reach.fz:0,flow=Math.max(.001,Math.hypot(fx,fz));
+    fishing={...castLine(s.day,attempt,time(),fish),day:s.day,x,y:fish.y+.004,z,fx:fx/flow,fz:fz/flow,biteWindow};
+    store.change(state=>{state.daily.fishing=attempt+1;});
+    ui()?.announce("Attends le plouf pour ferrer.");
+  };
+  const reelTarget=():Deed|null=>{
+    const line=fishing;
+    if(!line)return null;
+    if(line.day!==snapshot.day||heldTool(snapshot)!=="rod"){fishing=null;return null;}
+    const bite=fishingPhase(line,time(),snapshot.lessReflex)==="bite";
+    return withSwing("rod",{verb:bite?"Ferrer":"Pêcher",label:bite?"Plouf ! Ferre maintenant":"Le bouchon attend…",x:line.x,z:line.z,run:()=>{
+      if(line.biteWindow&&fishingPhase(line,time(),snapshot.lessReflex)==="waiting")return;
+      let ok=false;const {item}=line,before=snapshot,first=!before.collection[item];
+      store.change(s=>{ok=reelIn(s,line,time());if(ok&&ports.game)recordJourneyCatch(s,item);});
+      flushStep(before.journey);
+      ui()?.announce(ok?snapshot.journey?.step==="done"&&before.journey?.step!=="done"?"Premier jour terminé !":`Prise réussie : ${itemName(item)} !`:bite?"Tes poches sont pleines : la prise est repartie.":"La prise est repartie. Tu peux réessayer.");
+      fishing=null;if(ok&&first)villageUi?.discovery([item]);
+    }});
+  };
   const activityTarget=():Deed|null=>{
     if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
     const player=explorer.mascotBody();if(!player)return null;const s=snapshot,hour=villageHour(doc().light.hour,s.realTime,true,new Date())??15;
-    // Putting the rod away lets the line go.
-    if(fishing&&heldTool(s)!=="rod")fishing=null;
-    if(fishing)return withSwing("rod",{verb:fishingPhase(fishing,time(),s.lessReflex)==="bite"?"Ferrer":"Pêcher",label:fishingPhase(fishing,time(),s.lessReflex)==="bite"?"Plouf ! E pour ferrer":"Le bouchon attend…",x:fishing.x,z:fishing.z,run:()=>{let ok=false;const item=fishing!.item,first=!s.collection[item];const bite=fishingPhase(fishing!,time(),s.lessReflex)==="bite";store.change(s=>{ok=reelIn(s,fishing!,time());});ui()?.announce(ok?`Prise réussie : ${itemName(fishing!.item)} !`:bite?"Tes poches sont pleines : la prise est repartie.":"La prise est repartie. Tu peux réessayer.");fishing=null;if(ok&&first)villageUi?.discovery([item]);}})!;
+    if(fishing){const reel=reelTarget();if(reel)return reel;}
     const deeds:{tool:string|null;find:()=>Deed|null}[]=[
       // Bugs come before the tree: one resting on a trunk is netted, not shaken off.
       {tool:"net",find:()=>{
@@ -304,10 +334,7 @@ export function createVillageSession(ports:VillageSessionPorts){
         if(!dryPoint(doc(),player.px,player.pz,.005))return null;
         // The nearest shadow ahead, within a line's reach from the bank.
         const ahead=swimmingShadows(s,hour,reduced()).map(o=>({...o,d:Math.hypot(o.x-player.px,o.z-player.pz)})).filter(o=>o.d>.025&&o.d<CAST_REACH&&(Math.sin(player.yaw)*(o.x-player.px)+Math.cos(player.yaw)*(o.z-player.pz))>o.d*.25).sort((a,b)=>a.d-b.d)[0];
-        return ahead?{verb:"Pêcher",label:`Pêcher · ${shadowName(ahead.f.size).toLocaleLowerCase("fr")}`,x:ahead.x,z:ahead.z,run:()=>{
-        const attempt=s.daily.fishing??0,reach=sceneWaters(doc()).find(w=>w.kind==="reach"&&ahead.x>=w.x0&&ahead.x<=w.x1&&ahead.z>=w.z0&&ahead.z<=w.z1),fx=reach?.kind==="reach"?reach.fx:0,fz=reach?.kind==="reach"?reach.fz:0,flow=Math.max(.001,Math.hypot(fx,fz));
-        fishing={...castLine(s.day,attempt,time(),ahead.f),x:ahead.x,y:ahead.f.y+.004,z:ahead.z,fx:fx/flow,fz:fz/flow};store.change(s=>{s.daily.fishing=attempt+1;});ui()?.announce("Attends le plouf pour ferrer.");
-      }}:null;
+        return ahead?{verb:"Pêcher",label:`Pêcher · ${shadowName(ahead.f.size).toLocaleLowerCase("fr")}`,x:ahead.x,z:ahead.z,run:()=>castAt(ahead.f,ahead.x,ahead.z)}:null;
       }},
     ];
     // What the tool in hand does here, then what bare hands do, then the tool this place calls for (sim/tools.ts).
@@ -345,7 +372,24 @@ export function createVillageSession(ports:VillageSessionPorts){
   };
   const openCounter=()=>{
     const s=snapshot;
-    villageUi?.show("Comptoir de la pâtisserie",`Aujourd’hui : ${itemName(itemOfDay(s.day))}, +20 %. Choisis une pile à vendre.`,s.pockets.map((p,i)=>({p,i})).filter(({p})=>sellPrice(s.day,p.item)>0).map(({p,i})=>({label:`${itemName(p.item)} × ${p.quantity} · ${sellPrice(s.day,p.item)*p.quantity} pépites`,run:()=>villageUi?.show("Vendre cette pile ?",`${p.quantity} ${itemName(p.item).toLocaleLowerCase("fr")} contre ${sellPrice(s.day,p.item)*p.quantity} pépites.`,[{label:"Confirmer la vente",run:()=>{let earned=0;store.change(s=>{if(s.pockets[i]?.item===p.item&&s.pockets[i]?.quantity===p.quantity)earned=sell(s,i);});ui()?.announce(`${earned} pépites reçues.`);openCounter();}},{label:"Garder mes trouvailles",run:openCounter}])})));
+    const sales=s.pockets.map((p,i)=>({p,i})).filter(({p})=>sellPrice(s.day,p.item)>0).map(({p,i})=>({
+      label:`${itemName(p.item)} × ${p.quantity} · ${sellPrice(s.day,p.item)*p.quantity} pépites`,testid:`counter-sell-${i}`,
+      run:()=>villageUi?.show("Vendre cette pile ?",`${p.quantity} ${itemName(p.item).toLocaleLowerCase("fr")} contre ${sellPrice(s.day,p.item)*p.quantity} pépites.`,[
+        {label:"Confirmer la vente",run:()=>{
+          let earned=0;const before=snapshot.journey;
+          store.change(s=>{if(s.pockets[i]?.item===p.item&&s.pockets[i]?.quantity===p.quantity)earned=sell(s,i);if(earned&&ports.game)recordJourneySale(s);});
+          flushStep(before);ui()?.announce(`${earned} pépites reçues.`);openCounter();
+        }},{label:"Garder mes trouvailles",run:openCounter},
+      ]),
+    }));
+    const rod=guide()==="rod";
+    villageUi?.show("Comptoir de la pâtisserie",rod?"Voici une canne à guimauves pour pêcher dans la rivière.":`Aujourd’hui : ${itemName(itemOfDay(s.day))}, +20 %. Choisis une pile à vendre.`,[
+      ...(rod?[{label:"Recevoir la canne",testid:"journey-rod",run:()=>{
+        let accepted=false;store.change(s=>{accepted=receiveJourneyRod(s);});
+        if(!accepted){ui()?.announce("Libère une place dans tes poches pour recevoir la canne.");return;}
+        void store.flush();villageUi?.close();ui()?.announce("Canne en main. Suis le repère jusqu’à la rivière.");
+      }}]:[]),...sales,
+    ]);
   };
   const openShop=()=>{
     const s=snapshot;
@@ -359,16 +403,26 @@ export function createVillageSession(ports:VillageSessionPorts){
     const room=(item:string)=>MUSEUM_ROOMS.find(r=>r.kind===exhibitOf(item))!.name;
     villageUi?.show(`Bonbonthèque · ${MUSEUM.curator}`,fossils||gifts.length?line:`${line}\n${MUSEUM.nothing}`,[
       ...(fossils?[{label:`Faire expertiser ${fossils===1?"un fossile":`${fossils} fossiles`}`,testid:"museum-assess",run:()=>{const known=new Set(Object.keys(snapshot.collection));let named:string[]=[];store.change(s=>{named=assessFossils(s);});const said=assessmentLine(named);ui()?.announce(said);villageUi?.discovery(named.filter(id=>!known.has(id)),()=>openMuseum(said));}}]:[]),
-      ...(gifts.length?[{label:`Faire un don · ${gifts.length===1?"une espèce nouvelle":`${gifts.length} espèces nouvelles`}`,testid:"museum-donate",run:()=>villageUi?.show(`Faire un don à ${MUSEUM.curator}`,"Une seule pièce de chaque espèce rejoint sa salle.",gifts.map(item=>({label:`${itemName(item)} · ${room(item)}`,testid:`museum-give-${item}`,run:()=>{let ok=false;store.change(s=>{ok=donate(s,item);});if(!ok){openMuseum();return;}const said=donationLine(snapshot,item);ui()?.announce(said);openMuseum(said);}})).concat([{label:"Garder mes trouvailles",testid:"museum-keep",run:()=>openMuseum()}]))}]:[]),
+      ...(gifts.length?[{label:`Faire un don · ${gifts.length===1?"une espèce nouvelle":`${gifts.length} espèces nouvelles`}`,testid:"museum-donate",run:()=>villageUi?.show(`Faire un don à ${MUSEUM.curator}`,"Une seule pièce de chaque espèce rejoint sa salle.",gifts.map(item=>({label:`${itemName(item)} · ${room(item)}`,testid:`museum-give-${item}`,run:()=>{
+        let ok=false;const before=snapshot.journey;
+        store.change(s=>{ok=donate(s,item);if(ok&&ports.game)recordJourneyDonation(s,item);});
+        if(!ok){openMuseum();return;}
+        flushStep(before);
+        const said=donationLine(snapshot,item),finished=before?.step==="donate"&&snapshot.journey?.step==="done";
+        ui()?.announce(finished?"Premier jour terminé !":said);
+        if(finished)villageUi?.show("Premier jour terminé",`${said}\nLa rivière et le village te réservent encore des découvertes.`,[{label:"Continuer à explorer",run:()=>{villageUi?.close();}}]);
+        else openMuseum(said);
+      }})).concat([{label:"Garder mes trouvailles",testid:"museum-keep",run:()=>openMuseum()}]))}]:[]),
       {label:"Visiter les salles",testid:"museum-visit",run:()=>villageUi?.collection("fish")},
       {label:"Au revoir",run:()=>{villageUi?.close();}},
     ]);
   };
+  const counters=[{id:"patisserie",verb:"Vendre",label:"Vendre",run:openCounter},{id:"bakery",verb:"Acheter",label:"Acheter",run:openShop},{id:"hall",verb:"Fabriquer",label:"Fabriquer",run:openWorkshop},{id:MUSEUM.building,verb:"Entrer",label:"Entrer · Bonbonthèque",run:()=>openMuseum()}].map(b=>{const building=TOWN.buildings.find(t=>t.id===b.id)!;return {...b,x:(building.x+building.w*.3)*TOWN_SCALE,z:(building.z+building.d/2+.04)*TOWN_SCALE};});
   const businessTarget=()=>{
     if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
     const player=explorer.mascotBody();if(!player)return null;
     // The nearest counter: the museum's door and the pâtisserie's stand close to each other.
-    return [{id:"patisserie",verb:"Vendre",label:"Vendre",run:openCounter},{id:"bakery",verb:"Acheter",label:"Acheter",run:openShop},{id:"hall",verb:"Fabriquer",label:"Fabriquer",run:openWorkshop},{id:MUSEUM.building,verb:"Entrer",label:`Entrer · Bonbonthèque`,run:()=>openMuseum()}].map(b=>{const building=TOWN.buildings.find(t=>t.id===b.id)!;return {...b,x:(building.x+building.w*.3)*TOWN_SCALE,z:(building.z+building.d/2+.04)*TOWN_SCALE};})
+    return counters
       .filter(b=>Math.hypot(b.x-player.px,b.z-player.pz)<.17).sort((a,b)=>Math.hypot(a.x-player.px,a.z-player.pz)-Math.hypot(b.x-player.px,b.z-player.pz))[0]??null;
   };
   const residentTarget=(whilePocketsOpen=false)=>{
@@ -410,23 +464,56 @@ export function createVillageSession(ports:VillageSessionPorts){
   const groundPickups=():Pickup[]=>{
     if(pickupDocument!==doc()){pickupDocument=doc();pickupProps=JSON.stringify(doc().objects.filter(o=>o.prop));}
     const s=snapshot,stamp=s.day+pickupProps;
-    if(stamp!==pickupStamp){pickupStamp=stamp;pickupCache=dailyPickups(s.day,doc());shellCache=beachShells(habitats(townIsland()),s.day).filter(p=>dryPoint(doc(),p.x,p.z));if(pickupDay!==s.day){pickupDay=s.day;loosePickups=[];}}
+    if(stamp!==pickupStamp){pickupStamp=stamp;pickupCache=dailyPickups(s.day,doc());shellCache=beachShells(habitats(townIsland()),s.day).filter(p=>dryPoint(doc(),p.x,p.z));firstFindClear=ports.game&&dryPoint(doc(),FIRST_FIND.x,FIRST_FIND.z);if(pickupDay!==s.day){pickupDay=s.day;loosePickups=[];}}
     const cottonKey=stamp+TOWN.trees.map((_,i)=>s.daily[`tree:${i}`]??0).join();if(cottonKey!==cottonStamp){cottonStamp=cottonKey;cottonCache=fallenCotton(s.day,doc(),s.daily);}
     // The fruits shaken down today lie around their trunks until the day ends.
     const fruitKey=s.day+shakenToday(s).join();if(fruitKey!==fruitStamp){fruitStamp=fruitKey;const shaken=new Set(shakenToday(s));fruitCache=fruitTrees(townIsland()).filter(t=>shaken.has(t.id)).flatMap(t=>fallenFruit(t,s.day));}
-    return [...pickupCache,...shellCache,...cottonCache,...fruitCache,...loosePickups].filter(p=>!s.collected.includes(p.id));
+    const first=guide()==="gather"&&firstFindClear?[FIRST_FIND]:[];
+    return [...first,...pickupCache,...shellCache,...cottonCache,...fruitCache,...loosePickups].filter(p=>!s.collected.includes(p.id));
   };
   const pickupTarget=():Pickup|null=>{
     if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
     const body=explorer.mascotBody();if(!body)return null;
     return groundPickups().filter(p=>Math.hypot(p.x-body.px,p.z-body.pz)<=.06&&(p.y===undefined||Math.abs(p.y-body.py)<HEIGHT_REACH)).sort((a,b)=>Math.hypot(a.x-body.px,a.z-body.pz)-Math.hypot(b.x-body.px,b.z-body.pz))[0]??null;
   };
-  const villageAction=()=>{
-    const target=pickupTarget();if(!target){const herb=walkTarget();if(herb){herb.run();return;}const resident=residentTarget();if(resident)speak(resident.object.villager!);else if(mailboxTarget())readVillageMail();else {const business=businessTarget();if(business)business.run();else activityTarget()?.run();}return;}
-    let accepted=false;store.change(s=>{accepted=collect(s,target);});
+  const takePickup=(target:Pickup)=>{
+    let accepted=false;const before=snapshot.journey;
+    store.change(s=>{accepted=collect(s,target);if(accepted&&ports.game)recordJourneyPickup(s,target.item);});
+    flushStep(before);
     const body=explorer.mascotBody();
     if(accepted){recentlyFound=itemName(target.item).toLocaleLowerCase("fr");ui()?.announce(`Objet ramassé : ${itemName(target.item)} (${countItem(snapshot,target.item)}).`);if(body)ring(body.id,"tap");}
     else{ui()?.announce("Tes poches sont pleines.");if(body)ring(body.id,"purr");}
+  };
+  const guideDestination=():{x:number;y?:number;z:number;deed:Deed|null}|null=>{
+    const step=guide(),player=explorer.mascotBody();
+    if(!step||step==="done"||!player||!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
+    const near=(p:{x:number;z:number},reach:number)=>Math.hypot(p.x-player.px,p.z-player.pz)<reach;
+    if(step==="gather"){
+      const finds=groundPickups().filter(p=>sellPrice(snapshot.day,p.item)>0);
+      const target=finds.find(p=>p.id===FIRST_FIND.id)??finds.sort((a,b)=>Math.hypot(a.x-player.px,a.z-player.pz)-Math.hypot(b.x-player.px,b.z-player.pz))[0];
+      if(!target)return null;
+      const deed=near(target,.06)&&(target.y===undefined||Math.abs(target.y-player.py)<HEIGHT_REACH)?{...target,verb:"Ramasser",label:`Ramasser · ${itemName(target.item)}`,run:()=>takePickup(target)}:null;
+      return {...target,deed};
+    }
+    if(step==="fish"){
+      const reel=reelTarget();if(reel)return {x:reel.x,z:reel.z,deed:reel};
+      let deed:Deed|null=null;
+      if(near(FIRST_BANK,FIRST_BANK.reach)&&dryPoint(doc(),player.px,player.pz,.005)){
+        const fish=journeyShadow(snapshot);
+        deed=heldTool(snapshot)==="rod"?withSwing("rod",{...fish,verb:"Pêcher",label:"Lancer la ligne",run:()=>castAt(fish,fish.x,fish.z,3)}):
+          {...FIRST_BANK,verb:"Prendre",label:"Prendre la canne",run:()=>{store.change(s=>{holdTool(s,"rod");});}};
+      }
+      return {...FIRST_BANK,deed};
+    }
+    const counter=counters.find(c=>c.id===(step==="donate"?MUSEUM.building:"patisserie"))!;
+    const deed=near(counter,.17)?{...counter,label:step==="rod"?"Demander la canne":counter.label,verb:step==="rod"?"Entrer":counter.verb}:null;
+    return {...counter,deed};
+  };
+  const villageAction=()=>{
+    const guided=guideDestination()?.deed;if(guided){guided.run();return;}
+    const target=pickupTarget();if(target){takePickup(target);return;}
+    const herb=walkTarget();if(herb){herb.run();return;}
+    const resident=residentTarget();if(resident)speak(resident.object.villager!);else if(mailboxTarget())readVillageMail();else {const business=businessTarget();if(business)business.run();else activityTarget()?.run();}
   };
   const dropVillageItem=(item:string)=>{
     if(!inVillage()||!live())return;
@@ -504,10 +591,10 @@ export function createVillageSession(ports:VillageSessionPorts){
     villageAmbience.update(time(),hour??15,villageState.ambience??(still?0:.05),here&&live()&&!paused()&&!ports.hidden(),cue=>ports.play(cue));
     canvas.dataset.villageEvent=eventLabel(villageState.day);
     canvas.dataset.villageRain=String(here&&live()&&rainEnabled(villageState.day,ecoVillage,still));
-    if(fishing&&(!live()||!here||input.mode!=="explore"))fishing=null;
+    if(fishing&&(fishing.day!==villageState.day||!live()||!here||input.mode!=="explore"))fishing=null;
     const phase=fishing?fishingPhase(fishing,time(),villageState.lessReflex):"";
     canvas.dataset.villageFishing=phase;
-    if(phase!==fishCue){fishCue=phase;if(phase==="bite"){ui()?.announce("Plouf ! Appuie sur E ou Action.");const body=explorer.mascotBody();if(body)ring(body.id,"purr");}if(phase==="escaped"){ui()?.announce("La prise est repartie. Tu peux réessayer.");fishing=null;}}
+    if(phase!==fishCue){fishCue=phase;if(phase==="bite"){if(!fishing?.biteWindow)ui()?.announce("Plouf ! Appuie sur E ou Action.");const body=explorer.mascotBody();if(body)ring(body.id,"purr");}if(phase==="escaped"){ui()?.announce("La prise est repartie. Tu peux réessayer.");fishing=null;}}
     const treasureMarker=pickupCache[hashVillage(villageState.day)%Math.max(1,pickupCache.length)];
     villageActivities.group.visible=here&&live();
     const shadows=here&&live()?swimmingShadows(villageState,hour??15,still):[];
@@ -550,12 +637,32 @@ export function createVillageSession(ports:VillageSessionPorts){
     canvas.dataset.villageOutside=String(residents.length);
     canvas.dataset.simulatedBodies=String(host.hybrid?.world.bodies.length??0);
     canvas.dataset.villagers=JSON.stringify(residents.map(o=>{const b=host.hybrid!.world.bodies.find(b=>b.id===host.physicalId(o.id))!;return {id:o.villager,x:b.px,y:b.py,z:b.pz};}));
-    const target=pickupTarget(),herb=target?null:walkTarget(),resident=target||herb?null:residentTarget(),business=target||herb||resident?null:businessTarget(),activity=target||herb||resident||business?null:activityTarget();
-    const aim=target?{x:target.x,y:TOWN.base.top*TOWN_SCALE+.05,z:target.z,label:`Ramasser · ${itemName(target.item)}`,verb:"Ramasser"}:herb?{...herb,y:TOWN.base.top*TOWN_SCALE+.05}:resident?{x:resident.body!.px,y:resident.body!.py+.07,z:resident.body!.pz,label:`Parler · ${VILLAGERS.find(v=>v.id===resident.object.villager)!.name}`,verb:"Parler"}:business?{x:business.x,y:TOWN.base.top*TOWN_SCALE+.08,z:business.z,label:business.label,verb:business.verb}:activity?{x:activity.x,y:TOWN.base.top*TOWN_SCALE+.07,z:activity.z,label:activity.label,verb:activity.verb}:null;
+    const destination=guideDestination(),guided=destination?.deed;
+    const target=guided?null:pickupTarget(),herb=guided||target?null:walkTarget(),resident=guided||target||herb?null:residentTarget(),business=guided||target||herb||resident?null:businessTarget(),activity=guided||target||herb||resident||business?null:activityTarget();
+    const aim=guided?{...guided,y:TOWN.base.top*TOWN_SCALE+.065}:target?{x:target.x,y:TOWN.base.top*TOWN_SCALE+.05,z:target.z,label:`Ramasser · ${itemName(target.item)}`,verb:"Ramasser"}:herb?{...herb,y:TOWN.base.top*TOWN_SCALE+.05}:resident?{x:resident.body!.px,y:resident.body!.py+.07,z:resident.body!.pz,label:`Parler · ${VILLAGERS.find(v=>v.id===resident.object.villager)!.name}`,verb:"Parler"}:business?{x:business.x,y:TOWN.base.top*TOWN_SCALE+.08,z:business.z,label:business.label,verb:business.verb}:activity?{x:activity.x,y:TOWN.base.top*TOWN_SCALE+.07,z:activity.z,label:activity.label,verb:activity.verb}:null;
     ui()?.setVillageAction(here?aim?.verb??(mailboxTarget()?"Lire":"Action"):null);
     const talking=conversationId&&!villageUi?.isNotebook()?host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(conversationId!)):null;
     if(talking){const screen=new Vector3(talking.px,talking.py+.07-worldBend.drop(talking.pz),talking.pz).project(camera),box=canvas.getBoundingClientRect();villageUi?.anchor(box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.anchor();
-    if(aim){const screen=new Vector3(aim.x,aim.y-worldBend.drop(aim.z),aim.z).project(camera),box=canvas.getBoundingClientRect();villageUi?.target(aim.label,box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2,activity?.tool);}else villageUi?.target(null);
+    if(aim){const screen=new Vector3(aim.x,aim.y-worldBend.drop(aim.z),aim.z).project(camera),box=canvas.getBoundingClientRect();villageUi?.target(aim.label,box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2,guided?.tool??activity?.tool);}else villageUi?.target(null);
+    const journey=villageUi?.journey;
+    if(journey){
+      const step=here&&live()&&!villageUi?.isOpen()?guide():undefined;
+      const pin=destination&&!guided?guidePin(destination):undefined;
+      journey.render(step,pin,fishing&&step==="fish"?phase:undefined);
+    }
+  };
+  const guidePin=(point:{x:number;y?:number;z:number})=>{
+    const y=(point.y??TOWN.base.top*TOWN_SCALE)+.035;
+    const screen=new Vector3(point.x,y-worldBend.drop(point.z),point.z).applyMatrix4(camera.matrixWorldInverse);
+    const behind=screen.z>=0;
+    // Project a point behind the camera onto the corresponding viewport edge, without mirroring the direction.
+    screen.z=Math.min(-camera.near,behind?-screen.z:screen.z);
+    screen.applyMatrix4(camera.projectionMatrix);
+    const box=canvas.getBoundingClientRect();
+    const x=box.left+(screen.x+1)*box.width/2,sy=box.top+(1-screen.y)*box.height/2;
+    const left=box.left+18,right=box.right-18,top=box.top+Math.min(172,box.height*.38),bottom=box.bottom-Math.min(125,box.height*.25);
+    const px=Math.max(left,Math.min(right,x)),py=Math.max(top,Math.min(bottom,sy));
+    return {x:px,y:py,edge:px!==x||py!==sy,angle:Math.atan2(sy-py,x-px)};
   };
   /**
    * Audit of 28 October, B1: a save file replaces the village and the scene's furniture together. Meanwhile the scene
@@ -595,7 +702,7 @@ export function createVillageSession(ports:VillageSessionPorts){
       places:[{id:"hall",name:"Atelier de la halle"},{id:"bakery",name:"Boutique de la boulangerie"},{id:"patisserie",name:"Comptoir de la pâtisserie"},{id:MUSEUM.building,name:"Bonbonthèque"}].map(place=>{const building=TOWN.buildings.find(b=>b.id===place.id)!;return {name:place.name,i:((building.x+building.w*.3)*TOWN_SCALE-island.x0)/TILE,j:((building.z+building.d/2+.04)*TOWN_SCALE-island.z0)/TILE};})};
   };
   const mount=(root:HTMLElement)=>{
-    villageUi=mountVillage(root, store, {map:islandMap,hour:clockHour,setHour:hour=>{void app().dispatch({type:"setLight",value:{hour}});},importSave:importVillage,drop:dropVillageItem,hold:tool=>{if(holdVillageTool(tool)){villageUi?.close();ui()?.announce(tool?`${itemName(tool)} en main.`:"Mains vides.");}},recipient:()=>{const r=residentTarget(true);return r?{id:r.object.villager!,name:VILLAGERS.find(v=>v.id===r.object.villager)!.name}:null;},offer:offerPocket,exploring:()=>input.mode==="explore",action:villageAction,mail:readVillageMail,onOpen:()=>{explorer.keys.clear();explorer.keys.enabled=false;ui()?.closeHelp();ui()?.closeDecor();},onClose:()=>{conversationId=null;stopFurnishing();explorer.keys.enabled=input.mode==="explore";explorer.keys.clear();},install:id=>{void startFurnishing(id);},installed:()=>doc().objects.filter(o=>o.decorItem).map(o=>({id:o.id,name:itemName(decorBase(o.decorItem!))})),range:id=>{void rangeFurnishing(id);},key:e=>{if(!furnishing)return false;if(e.key==="Escape"){stopFurnishing();villageUi?.close();return true;}if(e.key.toLowerCase()==="r"){furnishing.id=decorId(decorBase(furnishing.id),decorTurn(furnishing.id)+1);paintFurnishing();return true;}if(e.key==="Enter"){void poseFurnishing();return true;}const shift:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};const v=shift[e.key];if(v){furnishing.x+=v[0]*PLACEMENT_STEP;furnishing.z+=v[1]*PLACEMENT_STEP;paintFurnishing();return true;}return false;}});
+    villageUi=mountVillage(root, store, {guided:ports.game,map:islandMap,hour:clockHour,setHour:hour=>{void app().dispatch({type:"setLight",value:{hour}});},importSave:importVillage,drop:dropVillageItem,hold:tool=>{if(holdVillageTool(tool)){villageUi?.close();ui()?.announce(tool?`${itemName(tool)} en main.`:"Mains vides.");}},recipient:()=>{const r=residentTarget(true);return r?{id:r.object.villager!,name:VILLAGERS.find(v=>v.id===r.object.villager)!.name}:null;},offer:offerPocket,exploring:()=>input.mode==="explore",action:villageAction,mail:readVillageMail,onOpen:()=>{explorer.keys.clear();explorer.keys.enabled=false;ui()?.closeHelp();ui()?.closeDecor();},onClose:()=>{conversationId=null;stopFurnishing();explorer.keys.enabled=input.mode==="explore";explorer.keys.clear();},install:id=>{void startFurnishing(id);},installed:()=>doc().objects.filter(o=>o.decorItem).map(o=>({id:o.id,name:itemName(decorBase(o.decorItem!))})),range:id=>{void rangeFurnishing(id);},key:e=>{if(!furnishing)return false;if(e.key==="Escape"){stopFurnishing();villageUi?.close();return true;}if(e.key.toLowerCase()==="r"){furnishing.id=decorId(decorBase(furnishing.id),decorTurn(furnishing.id)+1);paintFurnishing();return true;}if(e.key==="Enter"){void poseFurnishing();return true;}const shift:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};const v=shift[e.key];if(v){furnishing.x+=v[0]*PLACEMENT_STEP;furnishing.z+=v[1]*PLACEMENT_STEP;paintFurnishing();return true;}return false;}});
   };
   return {
     snapshot:()=>snapshot,

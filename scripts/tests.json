@@ -12,6 +12,7 @@
     "scripts/verify-bugs.ts",
     "scripts/verify-finds.ts",
     "scripts/verify-museum.ts",
+    "scripts/verify-journey.ts",
     "scripts/verify-orchard.ts",
     "scripts/verify-garden.ts",
     "scripts/verify-tools.ts",

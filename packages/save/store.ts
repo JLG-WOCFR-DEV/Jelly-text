@@ -114,7 +114,7 @@ export class VillageStore {
     // Importing is the player's explicit choice to replace whatever the backend holds.
     this.extra = loaded.extra; this.protectedSave = this.elsewhere = this.unread = false; this.base = undefined;
     this.fresh = false;
-    this.change(s => { delete s.arrival; Object.assign(s, loaded.state); });
+    this.change(s => { delete s.arrival; delete s.journey; Object.assign(s, loaded.state); });
     this.rollover();
   }
   async dispose(): Promise<void> { await this.flush(); this.listeners.clear(); }

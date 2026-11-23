@@ -20,6 +20,7 @@ import {frostPage,crystalDrawing} from "./frost.ts";
 import {matchFrost,type FrostPattern} from "#sim/frost.ts";
 import {RECIPES} from "#sim/catalogue.ts";
 import {soundEnabled,setSoundEnabled,onSoundChange} from "../jelly-sound.ts";
+import {mountJourney} from "./journey.ts";
 
 export type VillageMap={width:number;depth:number;terrain:readonly string[];player:{i:number;j:number;ground:string}|null;places:readonly {name:string;i:number;j:number}[]};
 
@@ -45,7 +46,7 @@ function islandMapPage(map:VillageMap|undefined){
 }
 
 export type VillageChoice = {label:string;run:()=>void|Promise<unknown>;disabled?:boolean;item?:string;testid?:string};
-export type VillageUiPorts = PocketPorts & {importSave?:(text:string)=>Promise<boolean>;action?:()=>void;mail?:()=>void;onClose?:()=>void;onOpen?:()=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;exploring?:()=>boolean;key?:(e:KeyboardEvent)=>boolean;map?:()=>VillageMap;hour?:()=>number|undefined;setHour?:(hour:number)=>void};
+export type VillageUiPorts = PocketPorts & {guided?:boolean;importSave?:(text:string)=>Promise<boolean>;action?:()=>void;mail?:()=>void;onClose?:()=>void;onOpen?:()=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;exploring?:()=>boolean;key?:(e:KeyboardEvent)=>boolean;map?:()=>VillageMap;hour?:()=>number|undefined;setHour?:(hour:number)=>void};
 export function mountVillage(root: HTMLElement, store: VillageStore, ports: VillageUiPorts = {}) {
   let snapshot=store.snapshot;
   const dayFormat=new Intl.DateTimeFormat("fr-FR",{weekday:"short",day:"numeric",month:"short"}),timeFormat=new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit"});
@@ -62,6 +63,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   element.append(date, nuggets, unsaved); root.append(element);
   const phone=createButton("Sucrophone",()=>open("phone"));phone.dataset.testid="village-phone";phone.dataset.jellyUi="true";phone.classList.add("village-phone");phone.prepend(phoneGlyph("phone"));phone.title="P : Sucrophone · Menu à la manette";phone.setAttribute("aria-haspopup","dialog");phone.setAttribute("aria-expanded","false");phone.setAttribute("aria-controls","village-panel");root.append(phone);
   const hud=el("div","village-hud");hud.dataset.jellyUi="true";hud.append(element,phone);root.append(hud);
+  const journey=ports.guided?mountJourney(root,hud):undefined;
   const mapButton=createButton("Carte de l’île",()=>open("map"));mapButton.dataset.testid="village-map";
   const recipesButton=createButton("Recettes connues",()=>open("recipes"));recipesButton.dataset.testid="village-recipes";
   const preferences=()=>{
@@ -316,7 +318,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   let promptKey="";
   let previousNuggets=store.snapshot.nuggets;
   let dateStamp="";
-  return {element,
+  return {element,journey,
     render(doc: Readonly<SceneDocument>, live: boolean) {
       element.hidden = !live || doc.floor !== "town" || !doc.objects.some(o => o.villager);
       hud.hidden=phone.hidden=element.hidden;
@@ -356,6 +358,6 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
       }else shut();
       return true;
     },
-    dispose() {clearConversation();panelLayout.disconnect();resizeObserver.disconnect();window.removeEventListener("resize",placeBanner);restoreInert();stopSound();unsubscribe();window.removeEventListener("keydown",keys,true);stopPanel();isolate();isolatePhone();hud.remove();panel.remove();prompt.remove();store.flush();},
+    dispose() {clearConversation();panelLayout.disconnect();resizeObserver.disconnect();window.removeEventListener("resize",placeBanner);restoreInert();stopSound();unsubscribe();window.removeEventListener("keydown",keys,true);stopPanel();isolate();isolatePhone();journey?.dispose();hud.remove();panel.remove();prompt.remove();store.flush();},
   };
 }

@@ -61,6 +61,16 @@
 .village-phone svg {width:20px;height:20px;flex:none;}
 .village-phone:hover {background:#edf1e5;color:#33452c;}
 .village-phone:focus-visible {outline:2px solid #33452c;outline-offset:3px;}
+.village-journey {position:absolute;top:calc(100% + 8px);right:0;box-sizing:border-box;width:min(212px,100%);padding:9px 12px;border-radius:12px;background:#faf7f0;color:#2a2218;box-shadow:0 1px 8px #211a1926;font:13px/1.35 system-ui,sans-serif;}
+.village-journey h2 {margin:3px 0;font-size:14px;line-height:1.3;}
+.village-journey p {margin:0;}
+.village-journey .journey-progress {color:#33452c;font-size:11px;font-weight:650;}
+.village-journey-pin {position:fixed;top:0;left:0;z-index:3;pointer-events:none;}
+.village-journey-pin::before {content:"";position:absolute;inset:-7px auto auto -7px;width:10px;height:10px;background:#33452c;border:2px solid #faf7f0;border-radius:3px;box-shadow:0 1px 4px #211a1966;transform:rotate(45deg);}
+.village-journey-pin.points-out::before,.village-journey-pin.points-out::after {content:"";position:absolute;clip-path:polygon(0 0,100% 50%,0 100%,28% 50%);transform:none;}
+.village-journey-pin.points-out::before {inset:-8px auto auto -9px;width:18px;height:16px;border:0;border-radius:0;background:#faf7f0;}
+.village-journey-pin.points-out::after {inset:-5px auto auto -5px;width:11px;height:10px;background:#33452c;}
+.village-journey[hidden],.village-journey-pin[hidden] {display:none;}
 .village-panel {top:var(--village-panel-top,160px);max-height:calc(100dvh - var(--village-panel-top,160px) - 16px);}
 .phone-entries {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:14px;}
 .phone-entries .chrome-button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-height:80px;padding:10px 8px;background:transparent;box-shadow:none;font-size:13px;text-align:center;overflow-wrap:anywhere;}

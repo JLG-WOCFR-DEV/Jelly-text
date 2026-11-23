@@ -63,6 +63,7 @@ await review('game-arrival', async ({ browser, base, report, shot }) => {
   await oldPage.waitForURL(new URL('?diagnostics=1', root).href);
   await play(oldPage);
   assert(await oldPage.getByTestId('game-arrival').count() === 0 && (await oldPage.getByTestId('village-nuggets').textContent()).includes('321'), 'the old route and an old save keep their progress');
+  assert(!await oldPage.getByTestId('village-journey').isVisible(), 'the guided day is reserved for new villages');
   await old.close();
 
   const studio = await newContext({ width: 1280, height: 860 });

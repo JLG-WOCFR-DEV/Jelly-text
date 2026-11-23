@@ -7,6 +7,7 @@ import { readDraft } from "../../src/services/draft.ts";
 import { createVillageDocument, withAllResidents, withVillageArrival } from "../../src/app/scene.ts";
 import { openVillageStore } from "../../src/services/village.ts";
 import { mountArrival } from "./arrival.ts";
+import { initialJourney } from "#sim/journey.ts";
 
 const status = document.querySelector<HTMLElement>("#status");
 const viewport = document.querySelector<HTMLElement>("#viewport");
@@ -82,7 +83,7 @@ async function launch(): Promise<void> {
       viewport!.hidden = true;
       stage("");
       unmountArrival = mountArrival(async arrival => {
-        store.change(state => { state.arrival = arrival; });
+        store.change(state => { state.arrival = arrival; state.journey = initialJourney(); });
         await store.flush();
         if (store.elsewhere) { reload(); return; }
         if (!store.available) throw new Error("La sauvegarde est indisponible. Réessaie pour garder ton arrivée.");

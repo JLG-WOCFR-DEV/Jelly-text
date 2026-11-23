@@ -31,3 +31,13 @@ Sur la route finale `/`, les **10/10 ouvertures à froid** ont abouti, en 1,20 �
 Sur le build final de cette passe (`930ab12`), `npm run check` passe avec **127/127 tests** et **203 assets** vérifiés. Les quatre recettes multipages passent à nouveau via `/apps/studio/` sur la prévisualisation compilée. Le dossier `artifacts/beta/village-pages-root/` contient les rapports.
 
 La recette `review-game` passe au clavier, puis avec arrivée par tap à 390 px en simulation tactile. Sa première exécution attendait le canevas derrière le nouvel écran d’arrivée. La recette corrigée saisit un nom et valide par un tap, puis conserve ses vérifications de jeu et de séparation du Studio. Aucun changement au build entre ces deux exécutions.
+
+## Premier jour guidé
+
+Le guide apparaît après l’arrivée d’un nouveau joueur. La carte indique l’étape et le repère suit le lieu de la prochaine action. Le comptoir vend une vraie trouvaille et remet la canne une fois la vente confirmée. La berge guidée propose une prise à toute heure et en toute saison. Le premier jour se termine sur le don à Pistache.
+
+Le module `journey` sauvegarde la progression avec l’action qui l’a fait avancer. Un retour au comptoir permet de remplacer une canne perdue. Une prise relâchée ou vendue avant le don ramène le joueur à la pêche. Les sauvegardes créées avant le guide s’ouvrent directement dans le village.
+
+`npm run check` passe avec **128/128 tests** et **203 assets** vérifiés. La [recette du premier jour](../../../scripts/review-game-journey.mjs) est incluse dans `--set village`. Les essais avec trois nouveaux joueurs prévus au plan 021 restent à faire avant la publication.
+
+Sur Chrome et le build HTTPS local, la recette termine le parcours en **45 s au clavier**, un soir d’hiver, et **43 s en tactile simulé à 390 px**, un après-midi d’été. Au clavier, la recette recharge après la vente puis après le don. Elle vérifie les pépites, la quantité de cannes et l’espèce enregistrée à la Bonbonthèque. La recette d’arrivée confirme qu’une ancienne sauvegarde reprend avec ses 321 pépites et que le lien de composition ouvre le Studio. Les deux rapports ne contiennent aucune erreur JavaScript ni de rendu. Ils sont dans `artifacts/beta/first-day-https/` et `artifacts/beta/first-day-arrival-regression/`.

@@ -5,13 +5,13 @@ import {unassessed} from "./critters.ts";
 import {useTool} from "./tools.ts";
 export function shakeTree(s:VillageState,index:number):number{const key=`tree:${index}`;if(s.daily[key])return 0;s.daily[key]=1;return 1+hash(`${s.day}:${key}`)%3;}
 /** A line in the water, cast at a shadow (#world/shadows.ts): the bite comes once, after a seeded wait. */
-export type Fishing={attempt:number;start:number;bite:number;shadow:string;item:string};
+export type Fishing={attempt:number;start:number;bite:number;shadow:string;item:string;biteWindow?:number};
 export function castLine(day:string,attempt:number,time:number,shadow:{id:string;catch:string}):Fishing{
  const seed=hash(`${day}:fishing:${attempt}`);return {attempt,start:time,bite:time+1.5+(seed%2500)/1000,shadow:shadow.id,item:shadow.catch};
 }
 /** A shadow already reeled in today. */
 export const caughtShadow=(s:Pick<VillageState,"daily">,id:string):boolean=>!!s.daily[`fish:${id}`];
-export const fishingPhase=(fish:Fishing,time:number,lessReflex=false):"waiting"|"bite"|"escaped"=>time<fish.bite?"waiting":time<=fish.bite+(lessReflex?1:.5)?"bite":"escaped";
+export const fishingPhase=(fish:Fishing,time:number,lessReflex=false):"waiting"|"bite"|"escaped"=>time<fish.bite?"waiting":time<=fish.bite+(fish.biteWindow??(lessReflex?1:.5))?"bite":"escaped";
 function reward(s:VillageState,item:string):boolean{const bag=putItem(s.pockets,item);if(!bag)return false;s.pockets=bag;s.collection[item]??=s.day;return true;}
 /** A strike in the bite window brings the catch in, and its shadow leaves for the day; a missed one stays to try again. */
 export function reelIn(s:VillageState,fish:Fishing,time:number):boolean{const key=`fish-reward:${fish.attempt}`;if(s.daily[key]||caughtShadow(s,fish.shadow)||fishingPhase(fish,time,s.lessReflex)!=="bite"||!reward(s,fish.item))return false;s.daily[key]=1;s.daily[`fish:${fish.shadow}`]=1;useTool(s,"rod");return true;}
