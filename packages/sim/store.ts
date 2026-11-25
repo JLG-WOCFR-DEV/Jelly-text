@@ -9,6 +9,7 @@ import {initialGarden,validateGarden,type GardenState} from "./garden.ts";
 import {initialTools,settleTools,validateTools,type ToolsState} from "./tools.ts";
 import {validateArrival,type Arrival} from "./arrival.ts";
 import {validateJourney,type Journey} from "./journey.ts";
+import {validateStickers,type StickersState} from "./stickers.ts";
 
 export type Pocket = { item: string; quantity: number };
 export type VillageState = {
@@ -30,6 +31,8 @@ export type VillageState = {
   tools:ToolsState;
   arrival?: Arrival;
   journey?: Journey;
+  /** The day's goals, the gommettes and the paid milestones (plan 020, D3); absent until the first draw. */
+  stickers?: StickersState;
   /** Furniture on the island; absent until the village has adopted the draft's (plan 019, phase 2). */
   world?:FurnitureState;
 };
@@ -65,8 +68,10 @@ export function validateVillage(raw: unknown, now: Date): VillageState {
   if (!Array.isArray(v.mail) || v.mail.length > 60 || !v.mail.every(m => m && validDay(m.day) && typeof m.text === "string" && m.text.length <= 800 && typeof m.read === "boolean")) throw new Error("Courrier invalide.");
   const arrival = validateArrival(v.arrival);
   const journey = validateJourney(v.journey);
+  const stickers = validateStickers(v.stickers);
   return structuredClone({version: 1, day: v.day, nuggets: v.nuggets, ambience:v.ambience, pockets: v.pockets.map(renamed), pending:(v.pending??[]).map(renamed), collection: renamedCollection(v.collection), friendship,
     ...(arrival ? {arrival} : {}),
     ...(journey ? {journey} : {}),
+    ...(stickers ? {stickers} : {}),
     requests: v.requests, recipes: [...new Set([...v.recipes,"rod","net","shovel","watering-can"])], mail: v.mail, realTime: v.realTime, collected: v.collected ?? [], daily: v.daily ?? {}, lessReflex: v.lessReflex === true,herbarium:validateHerbarium(v.herbarium),frost:validateFrost(v.frost),museum:validateMuseum(v.museum),orchard:validateOrchard(v.orchard),garden:validateGarden(v.garden,v.day),tools:settleTools(validateTools(v.tools),v.pockets),...(v.world!==undefined?{world:validateFurniture(v.world)}:{})});
 }
