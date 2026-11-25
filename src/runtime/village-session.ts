@@ -532,7 +532,9 @@ export function createVillageSession(ports:VillageSessionPorts){
     const next=takeItem(snapshot.pockets,item);if(!next)return;
     // The last tool of a kind takes its wear to the ground with it, and finds it again when picked up.
     const wear=countItem(snapshot,item)===1?snapshot.tools.wear[item]:undefined;
-    store.change(s=>{s.pockets=next;});loosePickups.push({id:`drop-${++dropSequence}`,item:item as ItemId,x:body.px,z:body.pz,...(wear?{wear}:{})});
+    // The day remembers what was picked up across reloads: an id already there would hide the object for good.
+    do dropSequence++;while(snapshot.collected.includes(`drop-${dropSequence}`));
+    store.change(s=>{s.pockets=next;});loosePickups.push({id:`drop-${dropSequence}`,item:item as ItemId,x:body.px,z:body.pz,...(wear?{wear}:{})});
     ui()?.announce(`Au sol : ${itemName(item)}.`);
   };
   let villageDriver:VillageDriver|null=null,navStamp="",navDocument:Readonly<SceneDocument>|null=null;
