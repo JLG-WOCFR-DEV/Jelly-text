@@ -19,7 +19,7 @@ export function shopStock(day:string,extra=dayEvents(day).market?2:0):ShopItem[]
 export function sell(s:VillageState,slot:number):number{
   const stack=s.pockets[slot];if(!stack)return 0;
   const amount=sellPrice(s.day,stack.item)*stack.quantity;if(!amount)return 0;
-  s.pockets.splice(slot,1);s.nuggets+=amount;return amount;
+  s.pockets.splice(slot,1);s.nuggets+=amount;s.daily.sold=(s.daily.sold??0)+1;return amount;
 }
 export function buy(s:VillageState,id:string,extra=dayEvents(s.day).market?2:0):boolean{
   const item=shopStock(s.day,extra).find(p=>p.id===id);if(!item||s.nuggets<item.price||s.daily[`bought:${id}`])return false;
