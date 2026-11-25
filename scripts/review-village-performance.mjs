@@ -1,5 +1,5 @@
 import {execFileSync} from 'node:child_process';
-import {review,assert,state} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state} from './review-012-helpers.mjs';
 import {freshVillage} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
@@ -13,7 +13,8 @@ await review('village-performance',async({browser,base,report,shot})=>{
  for(const quality of (process.argv.includes('--balanced')?['balanced']:process.argv.includes('--eco')?['eco']:['auto','balanced','eco']))for(const [kind,date] of dates){
   const options={date:new Date(date),quality};
   if(frost){const doc=createVillageDocument(),save=initialVillage(options.date),spec=decorSpec('frostlantern');observeFrost(save,'bakery');observeFrost(save,'tea');matchFrost(save,'bakery','tea');frostRitual(save,'light');receiveFrostGift(save);save.pockets=[];doc.objects.push({...doc.objects[0],id:'frost-performance-lantern',mascot:undefined,mascotShape:undefined,companionId:undefined,prop:spec.prop,decorItem:'frostlantern',geometry:{...doc.defaults.geometry,size:spec.size},position:[-.36,.18,-.18]});options.doc=doc;options.save=save;}
-  const page=await freshVillage(browser,base,report,options);await page.waitForTimeout(8000);
+  const page=await freshVillage(browser,gameBase(base),report,options);await page.waitForTimeout(8000);
+  assert(await page.locator('html').getAttribute('data-profile')==='game'&&(await state(page)).tool==='explore','cadence mesurée dans la page jeu en mode exploration');
   if(frost)assert((await state(page)).frostActive==='true'&&(await state(page)).frostPlacement==='ready','winter performance includes facade crystals, the ritual lantern and the installed souvenir');
   assert(await page.evaluate(()=>!window.__pwClock&&requestAnimationFrame.toString().includes('[native code]')&&performance.now.toString().includes('[native code]')),'native RAF performance clock');const load=execFileSync('sysctl',['-n','vm.loadavg'],{encoding:'utf8'}).trim();
   const sampleMs=!frost&&quality!=='eco'&&kind!=='festival'?180000:30000;

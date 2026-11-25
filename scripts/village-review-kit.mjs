@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import {ready} from './review-012-helpers.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
@@ -13,6 +14,12 @@ export async function freshVillage(browser,base,report,options={}){
  const save=options.save??initialVillage(date),page=await browser.newPage({viewport:options.viewport??{width:1280,height:860},hasTouch:!!options.touch,isMobile:!!options.touch});page.setDefaultTimeout(90000);page.on('pageerror',e=>report.errors.push(String(e)));
  await installVillageDate(page,date);await page.addInitScript(({doc,save})=>{if(sessionStorage.getItem('village-recipe-seeded'))return;localStorage.clear();localStorage.setItem('jelly-text-draft-v1',JSON.stringify(doc));localStorage.setItem('jelly-village-v1',JSON.stringify(save));indexedDB.deleteDatabase('jelly-save');sessionStorage.setItem('village-recipe-seeded','1');},{doc,save});
  await page.goto(base);await ready(page);return page;
+}
+/** The image at `src`, as the page receives it, is byte for byte the delivered portrait `id`: file names carry a hash in a build. */
+export async function servesPortrait(page,src,id){
+ const expected=await readFile(new URL(`../src/assets/item-icons/${id.replaceAll(':','-')}.png`,import.meta.url));
+ const served=await page.evaluate(async src=>{const response=await fetch(src,{redirect:'error'});return response.ok&&new URL(response.url).origin===location.origin?Array.from(new Uint8Array(await response.arrayBuffer())):null;},src);
+ return !!served&&Buffer.from(served).equals(expected);
 }
 /** The village save as the app stores it (IndexedDB, plan 019), flattened to the first format's shape the assertions read. */
 export function readVillageSave(page){

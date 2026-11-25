@@ -31,11 +31,11 @@ await review('village-sky',async({browser,base,report,shot})=>{
   await page.evaluate(()=>new Promise(r=>{let n=0;const t=()=>{if(++n>=200)r();else requestAnimationFrame(t);};requestAnimationFrame(t);}));
   // The sky's own pipeline compiles in the background once the village's sky is set: until then the old one shows.
   // The picture is taken once the sky strip holds still for two readings a second apart.
-  let before='';for(let n=0;n<20;n++){await page.waitForTimeout(1000);const now=JSON.stringify((await look(await pixels(page,{x:780,y:2,width:480,height:26}))).rgb);if(now===before)break;before=now;}
+  let before='';for(let n=0;n<20;n++){await page.waitForTimeout(1000);const now=JSON.stringify((await look(await pixels(page,{x:780,y:2,width:340,height:26}))).rgb);if(now===before)break;before=now;}
   return page;
  };
- // The sky shows at the top of the picture, right of the banner: the bent world drops the far ground below it.
- const sky={x:780,y:2,width:480,height:26};
+ // The sky shows at the top of the picture, right of the banner and left of the Sucrophone button (x 1137, y 16): the bent world drops the far ground below it.
+ const sky={x:780,y:2,width:340,height:26};
  const distance=(a,b)=>+Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]).toFixed(1);
  report.hours={};
  for(const [hour,iso] of [['06h30','2026-10-07T06:30:00+02:00'],['12h','2026-10-07T12:00:00+02:00'],['18h30','2026-10-07T18:30:00+02:00'],['23h','2026-10-07T23:00:00+02:00']]){

@@ -1,7 +1,7 @@
 // Plan 020, C3: the tool in hand, on the game page. The mascot carries it, swings it, keeps it across a reload,
 // and stands still with it under reduced motion. What the action key does with it is covered by `village-activities`,
 // `village-orchard`, `village-garden` and `village-tools`.
-import {gameBase,review,assert,state,ready} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state,ready,onDevServer} from './review-012-helpers.mjs';
 import {installVillageDate} from './village-date-clock.mjs';
 import {readVillageSave,waitForVillageSave,openVillageMenu} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
@@ -30,11 +30,14 @@ await review('village-hand',async({browser,base,report,shot})=>{
  const page=await open('hand');
  assert((await state(page)).heldTool==='','a new village starts with empty hands');
  await shot(page,'00-mains-vides');
+ // The gesture is triggered by a DEV-only hook: a build leaves it unchecked here, and says so (`village-activities` casts the rod for real).
+ const gestures=report.devServer=await onDevServer(page);if(!gestures)report.unchecked=['geste de chaque outil','geste sous mouvement réduit'];
  report.tools={};
  for(const {id} of TOOLS){
   await hold(page,id);
   assert((await state(page)).toolPose==='0.00,0.00,0.000',`${id}: carried at rest`);
   await shot(page,`01-${id}-en-main`,{held:(await state(page)).heldTool});
+  if(!gestures)continue;
   // Half way through its gesture the tool is far from rest; at the end it is back.
   const before=(await state(page)).toolGesture;await swing(page);
   await page.waitForFunction(({s,before})=>document.querySelector(s).dataset.toolGesture!==before,{s:canvas,before});
@@ -53,8 +56,11 @@ await review('village-hand',async({browser,base,report,shot})=>{
 
  // Reduced motion: the gesture is counted (the deed is done) and the tool does not move.
  const calm=await open('hand-calm',{reducedMotion:'reduce'});
- await hold(calm,'net');const before=(await state(calm)).toolGesture;await swing(calm);
- await calm.waitForFunction(({s,before})=>document.querySelector(s).dataset.toolGesture!==before,{s:canvas,before});
+ await hold(calm,'net');
+ if(gestures){
+  const before=(await state(calm)).toolGesture;await swing(calm);
+  await calm.waitForFunction(({s,before})=>document.querySelector(s).dataset.toolGesture!==before,{s:canvas,before});
+ }
  const poses=[];for(let n=0;n<8;n++){poses.push((await state(calm)).toolPose);await calm.waitForTimeout(60);}
  report.reduced=[...new Set(poses)];assert(report.reduced.length===1&&report.reduced[0]==='0.00,0.00,0.000',`under reduced motion the tool stays at rest (${report.reduced})`);
  await shot(calm,'03-mouvement-reduit');await calm.close();

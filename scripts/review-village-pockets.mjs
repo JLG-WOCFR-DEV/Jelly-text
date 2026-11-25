@@ -1,6 +1,6 @@
 import {join} from 'node:path';
 // C2: the real pocket grid, using the keyboard, a standard pad and touch at 320 px.
-import {gameBase,review,assert,state} from './review-012-helpers.mjs';
+import {gameBase,review,assert,state,onDevServer} from './review-012-helpers.mjs';
 import {freshVillage,moveVillagePlayer,waitForVillageSave,openVillageMenu} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
@@ -18,8 +18,12 @@ await review('village-pockets',async({browser,base,out,report,shot})=>{
  await page.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.grounded==='1');
  const slot=n=>page.getByTestId(`pocket-slot-${n}`),focused=async n=>assert(await slot(n).evaluate(e=>document.activeElement===e),`case ${n+1} has keyboard focus`);
  report.keyboardHelp=await page.locator('#explore-pad-hint').textContent();
- report.futureTool=await page.evaluate(async()=>{try{const {wheelNext}=await import('/src/ui/tool-wheel.ts');return {next:wheelNext('empty','ArrowUp',['rod','net','shovel','watering-can','future-tool']),sparseRight:wheelNext('empty','ArrowRight',['net']),sparseUp:wheelNext('empty','ArrowUp',['net'])};}catch(error){return {error:String(error)};}});
- assert(report.futureTool.sparseRight==='net'&&report.futureTool.sparseUp==='empty','the short wheel API keeps the net on the right when owned alone');
+ // The wheel's short API is a source module: only the dev server can import it. A build leaves it unchecked, and says so.
+ report.devServer=await onDevServer(page);
+ if(report.devServer){
+  report.futureTool=await page.evaluate(async()=>{try{const {wheelNext}=await import('/src/ui/tool-wheel.ts');return {next:wheelNext('empty','ArrowUp',['rod','net','shovel','watering-can','future-tool']),sparseRight:wheelNext('empty','ArrowRight',['net']),sparseUp:wheelNext('empty','ArrowUp',['net'])};}catch(error){return {error:String(error)};}});
+  assert(report.futureTool.sparseRight==='net'&&report.futureTool.sparseUp==='empty','the short wheel API keeps the net on the right when owned alone');
+ }else report.unchecked=['API courte de la roue'];
  await page.keyboard.press('i');await focused(0);
  assert(await page.getByRole('grid',{name:'Les vingt cases de tes poches'}).count()===1,'the grid has its accessible name');
  assert(await page.getByRole('gridcell').count()===20&&await page.getByRole('row').count()===4,'twenty cells in four rows');
@@ -66,7 +70,7 @@ await review('village-pockets',async({browser,base,out,report,shot})=>{
  await phone.getByTestId('pocket-slot-4').tap();await phone.getByTestId('village-drop-4').tap();
  await waitForVillageSave(phone,s=>s.pockets.find(p=>p.item==='berlingot')?.quantity===1);
  report.panelPaint=await phone.getByTestId('village-panel').evaluate(e=>getComputedStyle(e).backgroundColor);
- await shot(phone,'03-poches-au-doigt-320');await phone.screenshot({path:join(out,'user-320.png'),fullPage:true});await phone.setViewportSize({width:390,height:844});await phone.screenshot({path:join(out,'mobile.png'),fullPage:true});report.phone={boxes};report.menuChecks={opaque:report.panelPaint==='rgb(250, 247, 240)',keyboardHelp:/O outils/.test(report.keyboardHelp),futureTool:!report.futureTool.error};assert(Object.values(report.menuChecks).every(Boolean),'menu P3 checks: '+JSON.stringify(report.menuChecks));await phone.getByTestId('village-close').tap();await phone.close();
+ await shot(phone,'03-poches-au-doigt-320');await phone.screenshot({path:join(out,'user-320.png'),fullPage:true});await phone.setViewportSize({width:390,height:844});await phone.screenshot({path:join(out,'mobile.png'),fullPage:true});report.phone={boxes};report.menuChecks={opaque:report.panelPaint==='rgb(250, 247, 240)',keyboardHelp:/O outils/.test(report.keyboardHelp),futureTool:!report.devServer||!report.futureTool.error};assert(Object.values(report.menuChecks).every(Boolean),'menu P3 checks: '+JSON.stringify(report.menuChecks));await phone.getByTestId('village-close').tap();await phone.close();
 
  // Offering is a real nearby-resident action; the saved recipient and quantity are checked.
  const gift=await freshVillage(browser,base,report,{doc: createVillageDocument(),date,save});

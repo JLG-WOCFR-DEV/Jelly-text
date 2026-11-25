@@ -19,13 +19,18 @@ export function studioBase(base){
  return studio;
 }
 export const gameBase=base=>projectRoot(base).href;
+/** True on Vite's dev server; a build has no `/src` modules and none of the DEV-only test hooks. */
+export const onDevServer=page=>page.evaluate(()=>!!document.querySelector('script[src$="/@vite/client"]'));
 export async function review(subject,run){
  const base=studioBase(process.argv[2]??'http://127.0.0.1:5282/').href,out=process.argv[3]??recipeOutput(subject);
  await mkdir(out,{recursive:true});let browser;
  const report={base,errors:[],renderErrors:[],steps:[]};const start=Date.now();
  const shot=async(page,name,extra={})=>{await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:84});report.steps.push({name,...extra});console.log(name,JSON.stringify(extra));};
  try{report.gpu=subject==='village-performance'?requireFreeGpu():checkGpu();
-  console.log('Machine avant recette :',JSON.stringify(report.gpu));browser=await chromium.launch({channel:'chrome',headless:false});
+  // On an HTTPS build: another installed browser, and the one local certificate Chrome may accept (its SPKI hash).
+  const channel=process.env.JELLY_QUAL_CHANNEL??'chrome',spki=process.env.JELLY_QUAL_SPKI;
+  report.browser=channel;
+  console.log('Machine avant recette :',JSON.stringify(report.gpu));browser=await chromium.launch({channel,headless:false,args:spki?[`--ignore-certificate-errors-spki-list=${spki}`]:[]});
   // Listen before the first page is created, including popups and later share contexts.
   browser.on('context',context=>context.on('console',message=>{
    if(message.type()!=='error'||!/shader|WebGPU|validation/i.test(message.text()))return;

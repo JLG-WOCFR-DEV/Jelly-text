@@ -1,6 +1,5 @@
 import {gameBase,review,assert,state} from './review-012-helpers.mjs';
-import {readFile} from 'node:fs/promises';
-import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave,inHand} from './village-review-kit.mjs';
+import {freshVillage,moveVillagePlayer,readVillageSave,waitForVillageSave,inHand,servesPortrait} from './village-review-kit.mjs';
 import {createVillageDocument} from '../src/app/scene.ts';
 import {initialVillage} from '#sim/store.ts';
 import {ITEMS,dailyPickups,dryPoint} from '#sim/items.ts';
@@ -26,9 +25,7 @@ await review('village-activities',async({browser,base,report,shot})=>{
   assert(portrait.width===128&&portrait.height===128,'the C1 portrait decodes at its native size');
   const source=new URL(portrait.src);
   assert(source.origin===new URL(page.url()).origin,'the portrait is served by the game');
-  const expected=await readFile(new URL(`../src/assets/item-icons/${id}.png`,import.meta.url));
-  const response=await page.request.get(source.href,{maxRedirects:0});
-  assert(response.ok()&&(await response.body()).equals(expected),`${id}: the card loads the portrait of its own species`);
+  assert(await servesPortrait(page,source.href,id),`${id}: the card loads the portrait of its own species`);
   assert((await card.textContent()).includes('Nouveau !')&&(await card.textContent()).includes('Bonbonthèque'),'new discovery is named for the Bonbonthèque');
   assert(await panel.getAttribute('aria-label')===`Première découverte · ${found.name}`&&await page.getByTestId('catch-continue').evaluate(b=>b===document.activeElement),'the named dialog focuses its continue button');
   const saved=await waitForVillageSave(page,s=>s.collection[id]);assert(saved.pockets.some(p=>p.item===id)&&!saved.museum.donated[id],'the card follows a saved discovery, not a museum donation');
