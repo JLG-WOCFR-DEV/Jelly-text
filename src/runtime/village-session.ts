@@ -5,7 +5,7 @@ import type { VillageStore } from "#save/store.ts";
 import type { VillageState } from "#sim/store.ts";
 import {journeyStep,receiveJourneyRod,recordJourneyPickup,recordJourneySale,recordJourneyCatch,recordJourneyDonation} from "#sim/journey.ts";
 import { villageHour, hash as hashVillage } from "#sim/clock.ts";
-import {dailyPickups, fallenCotton, collect, countItem, itemName, takeItem, dryPoint, ITEMS, type Pickup, type ItemId} from "#sim/items.ts";
+import {dailyPickups, fallenCotton, collect, dropItem, countItem, itemName, takeItem, dryPoint, ITEMS, type Pickup} from "#sim/items.ts";
 import {PRALINE_LEAVES,observeLeaf,gatherLeaf,pralineWalkAvailable,herbariumComplete,herbariumHint,leafComment,serveHerbariumTea,receiveHerbariumGift,isPralineLeafId,type PralineLeafId,type TeaFlavor,villageSeason} from "#sim/herbarium.ts";
 import {HERBARIUM_TEA,type HerbariumLeaf} from "#world/herbarium-placement.ts";
 import {FROST_SITES,frostWalkAvailable,observeFrost,frostRitual,receiveFrostGift,frostHint,isFrostSite,type FrostSiteId,type FrostRitual} from "#sim/frost.ts";
@@ -141,7 +141,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(news)queueMicrotask(()=>ui()?.announce(news));});
   let villageUi:ReturnType<typeof mountVillage>|null=null;
   let villageSuspended=false;
-  let pickupStamp="",pickupCache:Pickup[]=[],shellCache:Pickup[]=[],loosePickups:Pickup[]=[],dropSequence=0,pickupDay="",cottonStamp="",cottonCache:Pickup[]=[],fruitStamp="",fruitCache:Pickup[]=[],pickupProps="";
+  let pickupStamp="",pickupCache:Pickup[]=[],shellCache:Pickup[]=[],cottonStamp="",cottonCache:Pickup[]=[],fruitStamp="",fruitCache:Pickup[]=[],pickupProps="";
   let pickupDocument:Readonly<SceneDocument>|null=null,firstFindClear=false;
   let conversationId:string|null=null;
   let recentlyFound:string|undefined;
@@ -464,12 +464,12 @@ export function createVillageSession(ports:VillageSessionPorts){
   const groundPickups=():Pickup[]=>{
     if(pickupDocument!==doc()){pickupDocument=doc();pickupProps=JSON.stringify(doc().objects.filter(o=>o.prop));}
     const s=snapshot,stamp=s.day+pickupProps;
-    if(stamp!==pickupStamp){pickupStamp=stamp;pickupCache=dailyPickups(s.day,doc());shellCache=beachShells(habitats(townIsland()),s.day).filter(p=>dryPoint(doc(),p.x,p.z));firstFindClear=ports.game&&dryPoint(doc(),FIRST_FIND.x,FIRST_FIND.z);if(pickupDay!==s.day){pickupDay=s.day;loosePickups=[];}}
+    if(stamp!==pickupStamp){pickupStamp=stamp;pickupCache=dailyPickups(s.day,doc());shellCache=beachShells(habitats(townIsland()),s.day).filter(p=>dryPoint(doc(),p.x,p.z));firstFindClear=ports.game&&dryPoint(doc(),FIRST_FIND.x,FIRST_FIND.z);}
     const cottonKey=stamp+TOWN.trees.map((_,i)=>s.daily[`tree:${i}`]??0).join();if(cottonKey!==cottonStamp){cottonStamp=cottonKey;cottonCache=fallenCotton(s.day,doc(),s.daily);}
     // The fruits shaken down today lie around their trunks until the day ends.
     const fruitKey=s.day+shakenToday(s).join();if(fruitKey!==fruitStamp){fruitStamp=fruitKey;const shaken=new Set(shakenToday(s));fruitCache=fruitTrees(townIsland()).filter(t=>shaken.has(t.id)).flatMap(t=>fallenFruit(t,s.day));}
     const first=guide()==="gather"&&firstFindClear?[FIRST_FIND]:[];
-    return [...first,...pickupCache,...shellCache,...cottonCache,...fruitCache,...loosePickups].filter(p=>!s.collected.includes(p.id));
+    return [...first,...pickupCache,...shellCache,...cottonCache,...fruitCache].filter(p=>!s.collected.includes(p.id)).concat(s.dropped??[]);
   };
   const pickupTarget=():Pickup|null=>{
     if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
@@ -529,13 +529,9 @@ export function createVillageSession(ports:VillageSessionPorts){
     }
     if(!kind&&!ITEMS.some(i=>i.id===item)&&!unassessedFossil(item))return;
     const body=explorer.mascotBody();if(!body||!dryPoint(doc(),body.px,body.pz)){ui()?.announce("Reviens sur la terre ferme pour poser ta trouvaille.");return;}
-    const next=takeItem(snapshot.pockets,item);if(!next)return;
-    // The last tool of a kind takes its wear to the ground with it, and finds it again when picked up.
-    const wear=countItem(snapshot,item)===1?snapshot.tools.wear[item]:undefined;
-    // The day remembers what was picked up across reloads: an id already there would hide the object for good.
-    do dropSequence++;while(snapshot.collected.includes(`drop-${dropSequence}`));
-    store.change(s=>{s.pockets=next;});loosePickups.push({id:`drop-${dropSequence}`,item:item as ItemId,x:body.px,z:body.pz,...(wear?{wear}:{})});
-    ui()?.announce(`Au sol : ${itemName(item)}.`);
+    // Kept in the save: the object waits on the ground across reloads and days (plan 021).
+    let put=false;store.change(s=>{put=!!dropItem(s,item,body.px,body.pz);});
+    ui()?.announce(put?`Au sol : ${itemName(item)}.`:"Trop d’objets posés au sol : ramasses-en quelques-uns d’abord.");
   };
   let villageDriver:VillageDriver|null=null,navStamp="",navDocument:Readonly<SceneDocument>|null=null;
   const lastVillageWalk=new Map<number,number>();
