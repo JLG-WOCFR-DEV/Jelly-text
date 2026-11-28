@@ -5,7 +5,7 @@ import {castLine,catchBug,digFossil,digTreasure,reelIn,shakeTree} from "#sim/act
 import {strikeRock} from "#sim/orchard.ts";
 import {WATERING_CAN,plant,plantId,plotKey,uproot,water} from "#sim/garden.ts";
 import {craft,RECIPES} from "#sim/catalogue.ts";
-import {collect,countItem,ITEMS,takeItem} from "#sim/items.ts";
+import {collect,countItem,dropItem,ITEMS,takeItem,type Pickup} from "#sim/items.ts";
 import {initialVillage,validateVillage,type VillageState} from "#sim/store.ts";
 import {decodeSave,encodeSave,MODULE_VERSIONS} from "#save/envelope.ts";
 let assertions=0;
@@ -39,15 +39,17 @@ for(let n=0;n<29;n++)useTool(worn,"rod");
 worn.pockets=takeItem(worn.pockets,"rod")!;
 const settled=validateVillage(worn,now);
 assert(!("rod" in settled.tools.wear)&&craft(settled,"rod")&&toolLeft(settled,"rod")===30,"a rod made after the worn one left is new");
+/** What lies on the ground is in the save: a pickup `drop-…` counts only there. */
+const onGround=(s:VillageState,p:Pickup):[VillageState,Pickup]=>{s.dropped=[...(s.dropped??[]),p];return [s,p];};
 // Picked up again from the ground, the same rod is as worn as it was; it does not come back new.
 const ground=fresh("rod");for(let n=0;n<29;n++)useTool(ground,"rod");
-const lying={id:"drop-1",item:"rod",x:0,z:0,wear:ground.tools.wear.rod!};ground.pockets=takeItem(ground.pockets,"rod")!;
+const lying=dropItem(ground,"rod",0,0)!;assert(lying.wear===29,"the rod put down carries its wear");
 const emptied=validateVillage(ground,now);
 assert(collect(emptied,lying)&&toolLeft(emptied,"rod")===1&&validateVillage(emptied,now).tools.wear.rod===29,"a worn rod picked up again is still worn");
 // Beside a newer one in use, the more worn of the two is the one in use: no use is gained by juggling.
 const pair=fresh("rod");for(let n=0;n<4;n++)useTool(pair,"rod");
-assert(collect(pair,{id:"drop-2",item:"rod",x:0,z:0,wear:20})&&countItem(pair,"rod")===2&&toolLeft(pair,"rod")===10,"two rods: the more worn is in use");
-assert(collect(fresh(),{id:"drop-3",item:"sugar",x:0,z:0})&&collect(fresh("net"),{id:"drop-4",item:"rod",x:0,z:0}),"a find or a new tool carries no wear");
+assert(collect(...onGround(pair,{id:"drop-2",item:"rod",x:0,z:0,wear:20}))&&countItem(pair,"rod")===2&&toolLeft(pair,"rod")===10,"two rods: the more worn is in use");
+assert(collect(...onGround(fresh(),{id:"drop-3",item:"sugar",x:0,z:0}))&&collect(...onGround(fresh("net"),{id:"drop-4",item:"rod",x:0,z:0})),"a find or a new tool carries no wear");
 // A spare put down leaves the wear with the tool that stays.
 const spare=fresh();spare.pockets=[{item:"net",quantity:2}];for(let n=0;n<7;n++)useTool(spare,"net");spare.pockets=takeItem(spare.pockets,"net")!;
 assert(validateVillage(spare,now).tools.wear.net===7,"putting a spare down keeps the wear of the one in use");

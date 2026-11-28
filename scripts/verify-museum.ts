@@ -2,7 +2,7 @@
 import {MUSEUM,MUSEUM_ROOMS,assessFossils,assessmentLine,donatable,donate,donationLine,exhibitOf,exhibited,roomComplete,roomSpecies,validateMuseum} from "#sim/museum.ts";
 import {CRITTERS,UNASSESSED_NAME,unassessed,unassessedFossil} from "#sim/critters.ts";
 import {digFossil} from "#sim/activities.ts";
-import {collect,itemName} from "#sim/items.ts";
+import {collect,dropItem,itemName} from "#sim/items.ts";
 import {sellPrice} from "#sim/economy.ts";
 import {initialVillage,validateVillage} from "#sim/store.ts";
 import {decodeSave,encodeSave,MODULE_VERSIONS} from "#save/envelope.ts";
@@ -27,7 +27,8 @@ assert(itemName(s.pockets[0]!.item)===UNASSESSED_NAME&&itemName(s.pockets[1]!.it
 assert(sellPrice(s.day,s.pockets[0]!.item)===0&&!s.collection[fossilA!.id]&&!s.collection[s.pockets[0]!.item],"an unassessed fossil is neither sold nor noted");
 assert(unassessedFossil(unassessed(fossilA!.id))===fossilA!.id&&!unassessedFossil(unassessed(fish!.id))&&!unassessedFossil(fossilA!.id),"only a fossil can be unassessed");
 assert(!donate(s,s.pockets[0]!.item)&&!donatable(s).length,"an unassessed fossil cannot be given");
-const ground=fresh();assert(collect(ground,{id:"drop-1",item:unassessed(fossilB!.id),x:0,z:0})&&!Object.keys(ground.collection).length,"picking one up again notes nothing");
+const ground=fresh();ground.pockets=[{item:unassessed(fossilB!.id),quantity:1}];const lying=dropItem(ground,unassessed(fossilB!.id),0,0)!;
+assert(lying&&collect(ground,lying)&&!Object.keys(ground.collection).length,"picking one up again notes nothing");
 
 // Assessment names them all, in pockets order, notes them today and leaves no stack behind.
 s.pockets.push({item:"sugar",quantity:3});
