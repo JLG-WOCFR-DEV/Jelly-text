@@ -1,5 +1,5 @@
 import {spawn} from 'node:child_process';
-import {mkdir, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {recipeOutput} from './recipe-output.mjs';
@@ -47,7 +47,10 @@ async function run(subject, attempt) {
   const log = Buffer.concat(chunks).toString();
   await writeFile(join(target, 'recipe.log'), log);
   const lastError = code === 0 ? null : failure ?? log.trim().split('\n').filter(Boolean).slice(-12).join('\n');
-  return {attempt, code, gpu, seconds: (Date.now() - start) / 1000, lastError, artifacts: target};
+  // What a recipe could not check here (a build lacks the dev server's modules and hooks) is part of the result.
+  let unchecked;
+  try { unchecked = JSON.parse(await readFile(join(target, 'review.json'), 'utf8')).unchecked; } catch {}
+  return {attempt, code, gpu, seconds: (Date.now() - start) / 1000, lastError, artifacts: target, ...(unchecked?.length ? {unchecked} : {})};
 }
 console.log(`Recettes ${set} : ${out}`);
 await save();
@@ -58,7 +61,7 @@ for (const subject of subjects) {
   if (entry.attempts[0].code !== 0 && entry.attempts[0].code !== GPU_BUSY_EXIT && args.includes('--retry-failed')) entry.attempts.push(await run(subject, 2));
   Object.assign(entry, entry.attempts.at(-1));
   await save();
-  console.log(`${subject}: code ${entry.code}, ${entry.seconds}s${entry.lastError ? `\n${entry.lastError}` : ''}`);
+  console.log(`${subject}: code ${entry.code}, ${entry.seconds}s${entry.unchecked ? ` · non vérifié ici : ${entry.unchecked.join(', ')}` : ''}${entry.lastError ? `\n${entry.lastError}` : ''}`);
   if(subject==='village-performance'&&entry.code===GPU_BUSY_EXIT){report.blocked='GPU occupé : ensemble interrompu, recettes suivantes non lancées';break;}
 }
 report.finished = new Date().toISOString();

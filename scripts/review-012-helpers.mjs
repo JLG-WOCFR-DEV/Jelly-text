@@ -20,7 +20,12 @@ export function studioBase(base){
 }
 export const gameBase=base=>projectRoot(base).href;
 /** True on Vite's dev server; a build has no `/src` modules and none of the DEV-only test hooks. */
-export const onDevServer=page=>page.evaluate(()=>!!document.querySelector('script[src$="/@vite/client"]'));
+export const onDevServer=async page=>{
+ const dev=await page.evaluate(()=>!!document.querySelector('script[src$="/@vite/client"]'));
+ // JELLY_RECIPE_SERVER says which one the run targets: a detection that disagrees fails instead of skipping checks.
+ const expected=process.env.JELLY_RECIPE_SERVER;if(expected&&(expected==='dev')!==dev)throw new Error(`serveur ${dev?'de dev':'de build'} détecté, ${expected} attendu`);
+ return dev;
+};
 export async function review(subject,run){
  const base=studioBase(process.argv[2]??'http://127.0.0.1:5282/').href,out=process.argv[3]??recipeOutput(subject);
  await mkdir(out,{recursive:true});let browser;

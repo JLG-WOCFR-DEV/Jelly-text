@@ -530,6 +530,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(!kind&&!ITEMS.some(i=>i.id===item)&&!unassessedFossil(item))return;
     const body=explorer.mascotBody();if(!body||!dryPoint(doc(),body.px,body.pz)){ui()?.announce("Reviens sur la terre ferme pour poser ta trouvaille.");return;}
     // Kept in the save: the object waits on the ground across reloads and days (plan 021).
+    if(!countItem(snapshot,item))return;
     let put=false;store.change(s=>{put=!!dropItem(s,item,body.px,body.pz);});
     ui()?.announce(put?`Au sol : ${itemName(item)}.`:"Trop d’objets posés au sol : ramasses-en quelques-uns d’abord.");
   };

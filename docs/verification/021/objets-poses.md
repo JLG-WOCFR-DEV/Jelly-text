@@ -12,4 +12,13 @@
 
 **Preuve.** `verify-dropped`, 219 assertions : identifiants, usure d'outil, poches pleines, lendemain par le vrai magasin, import, module plus récent, données abîmées, limite. `review-village-put-down` couvre maintenant aussi l'objet laissé, rechargé puis retrouvé le lendemain : 2/2, capture du lendemain regardée.
 
-`--set village` complet non relancé. Non relu.
+
+**Relecture indépendante (28 novembre)**, par un agent sans le contexte de l'auteur. Rien de bloquant. Quatre points corrigés :
+
+1. Un identifiant libéré pouvait être réutilisé. Une ancienne référence aurait alors rendu une seconde lampe et pris la pelle posée depuis sous le même identifiant. `collect` lit désormais l'objet et son usure dans la sauvegarde. Test ajouté.
+2. Une usure au-delà de la durabilité rendait l'objet impossible à ramasser. Elle est maintenant refusée à la lecture. Test ajouté.
+3. Un double appui sur « Poser » annonçait à tort « trop d'objets au sol ».
+4. Une détection dev/build erronée sautait des contrôles en silence. `JELLY_RECIPE_SERVER` déclare le serveur attendu, et une contradiction fait échouer la recette (témoin négatif vérifié). `run-recettes` affiche ce qui n'est pas vérifié.
+
+Après corrections : `npm run check` 129/129, build, 203 assets. `village-put-down`, `village-hand`, `village-pockets` vertes en dev et sur un build HTTPS.
+

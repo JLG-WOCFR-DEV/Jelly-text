@@ -74,14 +74,16 @@ export function dropItem(s: VillageState, item: string, x: number, z: number): P
 export function validateDropped(raw: unknown): Pickup[] | undefined {
   if (raw === undefined) return undefined;
   const ok = (p: Pickup) => p && typeof p === "object" && DROP_ID.test(p.id) && typeof p.item === "string" && /^[a-z0-9:_-]{1,100}$/.test(p.item) &&
-    [p.x, p.z].every(v => Number.isFinite(v) && Math.abs(v) < 100) && (p.wear === undefined || Number.isSafeInteger(p.wear) && p.wear > 0 && p.wear < 1000);
+    [p.x, p.z].every(v => Number.isFinite(v) && Math.abs(v) < 100) && (p.wear === undefined || Number.isSafeInteger(p.wear) && p.wear > 0 && p.wear < (ITEMS.find(i => i.id === p.item)?.durability ?? 0));
   if (!Array.isArray(raw) || raw.length > DROPPED_LIMIT || !raw.every(ok) || new Set(raw.map(p => p.id)).size !== raw.length) throw new Error("Objets posés invalides.");
   return raw.map(({id, item, x, z, wear}) => ({id, item, x, z, ...(wear ? {wear} : {})}));
 }
-export function collect(s: VillageState, pickup: Pickup): boolean {
-  const dropped = s.dropped?.some(p => p.id === pickup.id) ?? false;
-  // An object put down counts only while it lies there: a stale reference never brings a second copy.
-  if(dropped?false:isDropped(pickup.id)||s.collected.includes(pickup.id))return false;
+export function collect(s: VillageState, find: Pickup): boolean {
+  // An object put down counts only while it lies there, and as the save has it: ids are reused once picked up,
+  // so a stale reference never brings a second copy nor takes another object from the ground.
+  const lying = s.dropped?.find(p => p.id === find.id), dropped = !!lying;
+  if(lying?lying.item!==find.item:isDropped(find.id)||s.collected.includes(find.id))return false;
+  const pickup = lying ?? find;
   const pockets=putItem(s.pockets,pickup.item);if(!pockets)return false;
   // What was put down leaves the ground for good; a day's find is remembered as picked up.
   if(dropped){s.dropped=s.dropped!.filter(p=>p.id!==pickup.id);if(!s.dropped.length)delete s.dropped;}else s.collected.push(pickup.id);

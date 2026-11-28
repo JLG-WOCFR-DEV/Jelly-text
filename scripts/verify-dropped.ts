@@ -49,6 +49,20 @@ const now=new Date(2026,9,22,10),tomorrow=new Date(2026,9,23,10);
   assert(bad(d=>{d[0]!.id="lamp";})&&bad(d=>{d[1]!.id=d[0]!.id;})&&bad(d=>{d[0]!.x=Infinity;})&&bad(d=>{d[0]!.item="Lampe !";})&&bad(d=>{d[0]!.wear=-1;}),"damaged ground is refused");
   const old=decodeSave(encodeSave(initialVillage(now),now),now).state;assert(!old.dropped,"a save from before opens with nothing on the ground");
 }
+// Ids come back once an object is picked up: an old reference takes nothing else, and brings nothing twice.
+{
+  const s=initialVillage(now);s.pockets=[{item:"lamp",quantity:1},{item:"shovel",quantity:1}];
+  const lamp=dropItem(s,"lamp",0,0)!;assert(collect(s,lamp),"the lamp picked up");
+  const shovel=dropItem(s,"shovel",0,0)!;assert(shovel.id===lamp.id,"its id is free again");
+  assert(!collect(s,lamp)&&countItem(s,"lamp")===1&&s.dropped?.[0]?.item==="shovel","the old lamp reference neither brings a lamp nor takes the shovel");
+  assert(collect(s,{...shovel,wear:99})&&!s.tools.wear.shovel,"the ground's own record decides, not the caller's");
+}
+// A tool's wear on the ground stays below its durability: otherwise it could never be picked up.
+{
+  const s=initialVillage(now);s.pockets=[{item:"lamp",quantity:1}];dropItem(s,"lamp",0,0);
+  const worn=(item:string,wear:number)=>throws(()=>validateVillage({...structuredClone(s),dropped:[{id:"drop-1",item,x:0,z:0,wear}]},now));
+  assert(worn("shovel",100)&&worn("rod",30)&&worn("lamp",1)&&!worn("shovel",99)&&!worn("rod",29),"wear only on tools, below their durability");
+}
 // A limit, so the save stays small.
 {
   const s=initialVillage(now);
