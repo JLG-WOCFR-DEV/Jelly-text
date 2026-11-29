@@ -12,9 +12,9 @@ function validFraming(value:unknown):value is Framing {
 
 const MAX_TEXT=180000,MAX_LINK=65000;
 export async function postcardLink(state:VillageState,caption:string,framing?:Framing){
-  const {day,arrival,world,home,address,progress,landscape,summer}=state;
+  const {day,arrival,world,home,address,progress,landscape,garden,orchard,summer}=state;
   // Only the decorated room travels. The cupboard, money, mail and social history are private.
-  const card={version:1,framing:validFraming(framing)?framing:undefined,caption:caption.trim().slice(0,100),day,arrival,world,home:home&&{...home,cupboard:[]},address,progress,landscape,summer};
+  const card={version:1,framing:validFraming(framing)?framing:undefined,caption:caption.trim().slice(0,100),day,arrival,world,home:home&&{...home,cupboard:[]},address,progress,landscape,garden,orchard,summer};
   const json=JSON.stringify(card);if(json.length>MAX_TEXT)throw Error("Cette île dépasse la taille d’une carte.");
   const bytes=new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
   const encoded=btoa(Array.from(bytes,b=>String.fromCharCode(b)).join("")).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
@@ -35,8 +35,8 @@ export async function readPostcard(hash:string){
   if(raw?.version!==1||typeof raw.caption!=="string"||raw.caption.length>100||typeof raw.day!=="string")throw Error("Format de carte postale inconnu.");
   const now=new Date(raw.day+"T12:00:00");
   if(!Number.isFinite(now.getTime()))throw Error("Date de la carte invalide.");
-  const {day,arrival,world,home,address,progress,landscape,summer}=raw;
-  const state=validateVillage({...initialVillage(now),day,arrival,world,home,address,progress,landscape,summer},now);
+  const {day,arrival,world,home,address,progress,landscape,garden,orchard,summer}=raw;
+  const state=validateVillage({...initialVillage(now),day,arrival,world,home,address,progress,landscape,garden,orchard,summer},now);
   const store=VillageStore.postcard(state,now);
   return {store,framing:validFraming(raw.framing)?raw.framing:undefined,caption:raw.caption as string};
 }
