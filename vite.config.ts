@@ -1,3 +1,4 @@
+import {offlineBuild} from "./scripts/offline-build.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vite";
@@ -18,7 +19,7 @@ function httpsOptions(): { key: Buffer; cert: Buffer } | undefined {
 export default defineConfig(({ command }) => {
   const https = httpsOptions();
   return {
-    plugins: [{
+    plugins: [offlineBuild(),{
       name: "local-draco-defaults",
       // Three.js embeds default decoder URLs even when setDecoderPath overrides them.
       // Rewrite those defaults before Vite's asset pass; never edit shared node_modules.

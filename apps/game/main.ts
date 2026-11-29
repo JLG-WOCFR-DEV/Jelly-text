@@ -1,3 +1,4 @@
+import {readPostcard} from "../../src/services/postcard.ts";
 // The game (plan 019): the village, played as the player mascot, without the editor's tools.
 // Phase 0 shares the editor's draft so installed furniture persists; phase 2 moves the world into the save.
 import { startGame } from "../../src/runtime.ts";
@@ -79,9 +80,10 @@ async function launch(): Promise<void> {
   };
   try {
     stage("Lecture de la sauvegarde…");
-    const store = await openVillageStore();
+    const visit=location.hash.startsWith("#carte=")?await readPostcard(location.hash):undefined;
+    const store=visit?.store??await openVillageStore();
     if (!isCurrent()) return;
-    const draft = readDraft();
+    const draft = visit?undefined:readDraft();
     if (store.needsArrival && !(draft?.floor === "town" && draft.objects.some(object => object.villager))) {
       viewport!.hidden = true;
       stage("");
@@ -96,6 +98,12 @@ async function launch(): Promise<void> {
     }
     viewport!.hidden = false;
     const document = withVillageArrival(villageDocument(draft), store.snapshot.arrival);
+    if(visit){
+      const banner=window.document.createElement("aside");banner.className="postcard-visit";
+      banner.textContent=[store.snapshot.arrival?.island??"Jelly World",visit.caption,"Visite en lecture seule"].filter(Boolean).join(" · ");
+      const back=window.document.createElement("a");back.href="./";back.textContent="Retour à mon île";
+      banner.append(" ",back);window.document.querySelector(".postcard-visit")?.remove();window.document.body.append(banner);
+    }
     const dispose = await startGame(viewport!, chrome!, stage, error => {
       if (!isCurrent()) return;
       if (startup === attempt) {
@@ -103,7 +111,7 @@ async function launch(): Promise<void> {
         attempt.abort(error);
         fatal(error, reload);
       } else fatal(error);
-    }, document, { profile: "game", mountUi: mountGameChrome, startupSignal: attempt.signal });
+    }, document, { profile: "game", store,visitor:!!visit,mountUi:(root,app,options)=>mountGameChrome(root,app,options,!!visit), startupSignal: attempt.signal });
     if (isCurrent()) stop = dispose; else dispose();
   } catch (error) {
     if (isCurrent()) fatal(error instanceof Error ? error : new Error(String(error)));

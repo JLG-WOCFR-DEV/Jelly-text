@@ -1,3 +1,4 @@
+import type {Terrain} from "#world/landscape-terrain.ts";
 import * as THREE from "three/webgpu";
 import { color, float, mix, positionWorld, smoothstep, uniform, vec2, vec3 } from "three/tsl";
 import { fountainMaterial, riverMaterial } from "./water-material.ts";
@@ -231,6 +232,7 @@ export class TownLand {
   private season:Season="strawberry";
   private readonly canopies:THREE.MeshStandardMaterial[]=[];
   /** The island's meadows and the town's cotton-candy canopies take the season's colours. */
+  setTerrain(tiles:Terrain){this.island.setTerrain(tiles);}
   setSeason(season:Season):void{if(this.season===season)return;this.season=season;this.island.setSeason(season);for(const m of this.canopies)m.color.set(SEASON_PALETTE[season].canopy);this.setDaylight(this.day);}
   get currentSeason():Season{return this.season;}
   setFrost(active:boolean):void{if(this.frost===active)return;this.frost=active;for(const m of this.windows)m.emissive.set(active?"#ffd3a1":TOWN_NIGHT_PALETTE.window);}

@@ -9,7 +9,7 @@ import { el } from "./controls.ts";
 import { mountExplorePad } from "./explore-pad.ts";
 import type { RuntimeUi, RuntimeUiOptions } from "./runtime-ui.ts";
 
-export function mountGameChrome(root: HTMLElement, app: JellyApp, options: RuntimeUiOptions = {}): RuntimeUi {
+export function mountGameChrome(root: HTMLElement, app: JellyApp, options: RuntimeUiOptions = {},visitor=false): RuntimeUi {
   let disposed = false, mode: InteractionMode = "move";
   const shell = el("div", "game-shell"); shell.dataset.testid = "game-shell";
   const announcer = mountAnnouncer();
@@ -50,7 +50,7 @@ export function mountGameChrome(root: HTMLElement, app: JellyApp, options: Runti
   findBanner();
 
   // Installed furniture lives in the draft shared with the Studio (plan 019, phase 0): the game keeps it written.
-  const draft = watchDraft(app, { storage: browserDraftStorage() });
+  const draft = visitor?{flush:()=>{},dispose:()=>{}}:watchDraft(app, { storage: browserDraftStorage() });
   const flush = (): void => draft.flush();
   const onVisibility = (): void => { if (document.hidden) draft.flush(); };
   window.addEventListener("pagehide", flush); document.addEventListener("visibilitychange", onVisibility);

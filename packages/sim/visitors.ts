@@ -54,3 +54,12 @@ export function validateVisitors(raw:unknown):Visitors|undefined{
     (w.camp&&(!VILLAGER_IDS.includes(w.camp.resident)||!day(w.camp.day))))throw Error("Agenda du village invalide.");
   return structuredClone(w);
 }
+
+export function inviteCamper(s:VillageState,id:VillagerId){
+  if(s.visitors?.camp)return false;
+  wallet(s).camp={resident:id,day:s.day};return true;
+}
+export function agreeDeparture(s:VillageState,id:VillagerId){
+  if(s.visitors?.camp?.resident!==id)return false;
+  delete s.visitors.camp;return true;
+}

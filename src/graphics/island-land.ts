@@ -1,3 +1,5 @@
+import {dirtyChunks,shapedIsland,type Terrain} from "#world/landscape-terrain.ts";
+import {chunks,type LandBlock} from "#world/island.ts";
 import * as THREE from "three/webgpu";
 import { groundAt, islandDecor, islandRivers, landBlocks, levelAt, SHELF, TILE, WATER_LEVEL, LEVEL_TOP, type Island, type IslandDecor } from "#world/island.ts";
 import { TOWN, TOWN_SCALE as K } from "../physics/town-layout.ts";
@@ -25,6 +27,19 @@ export const SEASON_MOTIF: Readonly<Record<Season, readonly [number, number, num
  */
 export class IslandLand {
   readonly group = new THREE.Group();
+  private terrain:Terrain={};
+  private landChunks=new Map<string,THREE.Mesh>();
+  setTerrain(tiles:Terrain){
+    const dirty=dirtyChunks(this.terrain,tiles);if(!dirty.size)return;
+    this.terrain={...tiles};
+    const island=shapedIsland(tiles),blocks=landBlocks(island);
+    for(const chunk of chunks(island)){
+      const key=chunk.ci+","+chunk.cj;if(!dirty.has(key))continue;
+      const mesh=this.landChunks.get(key)!;
+      const old=mesh.geometry;mesh.geometry=landGeometry(island,chunk,blocks);old.dispose();
+    }
+    sightLine.forget();
+  }
   private readonly owned: THREE.Mesh[] = [];
   private readonly grass = uniform(new THREE.Color(SEASON_PALETTE.strawberry.grass));
   private readonly sand = uniform(new THREE.Color(SEASON_PALETTE.strawberry.sand));
@@ -40,7 +55,12 @@ export class IslandLand {
     // 1.6 % in October (Astra's review of B4). It dims with the night, in the frost season only.
     land.colorNode = this.paint(island, time).mul(float(1).sub(this.snowNight.mul(SNOW_NIGHT_DIM)));
     // Cliffs open like the rest of the decor when they stand between the game camera and the player.
-    sightLine.veil(this.add(landGeometry(island), land, "island-land", 0, true));
+    const blocks=landBlocks(island);
+    for(const chunk of chunks(island)){
+      const key=chunk.ci+","+chunk.cj;
+      const mesh=this.add(landGeometry(island,chunk,blocks),land,"island-land-"+key,0,true);
+      this.landChunks.set(key,mesh);sightLine.veil(mesh);
+    }
     const rivers = islandRivers(island);
     const channels = rivers.map(r => new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0).rotateX(-Math.PI / 2).translate((r.x0 + r.x1) / 2, WATER_LEVEL, (r.z0 + r.z1) / 2));
     // Same field, scale and speed as the town's reaches: the current runs on across the town's edge without a seam.
@@ -172,7 +192,7 @@ function mergeAll(geometries: THREE.BufferGeometry[]): THREE.BufferGeometry {
 }
 
 /** Every land block as a box without a bottom: coloured top, cliff or shore sides down to the sea bed. */
-function landGeometry(island: Island): THREE.BufferGeometry {
+function landGeometry(island: Island,chunk:ReturnType<typeof chunks>[number],blocks:LandBlock[]): THREE.BufferGeometry {
   const positions: number[] = [], normals: number[] = [], colors: number[] = [], grounds: number[] = [], indices: number[] = [];
   const quad = (corners: readonly (readonly [number, number, number])[], normal: readonly [number, number, number], tint: THREE.Color, ground: readonly [number, number] = [0, 0]) => {
     const base = positions.length / 3;
@@ -181,11 +201,14 @@ function landGeometry(island: Island): THREE.BufferGeometry {
   };
   const tint = (hex: string) => new THREE.Color(hex);
   const top = { grass: tint(ISLAND_PALETTE.grass), sand: tint(ISLAND_PALETTE.sand) }, cliff = tint(ISLAND_PALETTE.cliff), shore = tint(ISLAND_PALETTE.shore);
-  const blocks = landBlocks(island);
+
   // The town's model rounds its four outer corners: a corner tile under each keeps the sea from showing through.
   const { i0, i1, j0, j1 } = island.district, corner = (i: number, j: number) => ({ x0: island.x0 + i * TILE, x1: island.x0 + (i + 1) * TILE, z0: island.z0 + j * TILE, z1: island.z0 + (j + 1) * TILE, top: LEVEL_TOP[1] - .001, ground: "grass" as const, level: 1 as const });
   for (const b of [...blocks, corner(i0, j0), corner(i1 - 1, j0), corner(i0, j1 - 1), corner(i1 - 1, j1 - 1)]) {
-    const { x0, x1, z0, z1, top: y } = b, side = b.ground === "sand" ? shore : cliff;
+    const x0=Math.max(b.x0,island.x0+chunk.i0*TILE),x1=Math.min(b.x1,island.x0+chunk.i1*TILE);
+    const z0=Math.max(b.z0,island.z0+chunk.j0*TILE),z1=Math.min(b.z1,island.z0+chunk.j1*TILE);
+    if(x1-x0<1e-8||z1-z0<1e-8)continue;
+    const y=b.top,side = b.ground === "sand" ? shore : cliff;
     quad([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], top[b.ground], b.ground === "grass" ? [1, 0] : [0, 1]);
     quad([[x0, 0, z1], [x1, 0, z1], [x1, y, z1], [x0, y, z1]], [0, 0, 1], side);
     quad([[x1, 0, z0], [x0, 0, z0], [x0, y, z0], [x1, y, z0]], [0, 0, -1], side);
@@ -206,7 +229,7 @@ function landGeometry(island: Island): THREE.BufferGeometry {
   };
   const sea = (i: number, j: number) => groundAt(island, i, j) === "sea";
   const sides = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
-  for (let j = 0; j < island.depth; j++) for (let i = 0; i < island.width; i++) {
+  for (let j = chunk.j0; j < chunk.j1; j++) for (let i = chunk.i0; i < chunk.i1; i++) {
     if (groundAt(island, i, j) !== "sand") continue;
     const y = LEVEL_TOP[levelAt(island, i, j)], x0 = island.x0 + i * TILE, z0 = island.z0 + j * TILE, x1 = x0 + TILE, z1 = z0 + TILE;
     for (const [dx, dz] of sides) {

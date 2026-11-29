@@ -88,10 +88,11 @@ type Checkpoint={engine:EngineCheckpoint;paused:boolean;time:number;moods:Return
 export type StartOptions={profile?:"studio"|"game";
   /** The interface around the scene. Each app passes its own; without one, the Studio's is loaded on demand. */
   mountUi?:MountRuntimeUi;
+  visitor?:boolean;store?:Awaited<ReturnType<typeof openVillageStore>>;
   startupSignal?:AbortSignal};
 export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onStage:(message:string)=>void,onFatal:(error:Error,document?:SceneDocument)=>void,initialDocument:SceneDocument=createVillageDocument(),options:StartOptions={}):Promise<()=>void>{
   // The save opens (IndexedDB) while the renderer starts; the village reads it below.
-  const villageOpening=openVillageStore();
+  const villageOpening=options.store?Promise.resolve(options.store):openVillageStore();
   const game=options.profile==="game";
   const startupSignal=options.startupSignal;
   let running=true,disposed=false,paused=false,simTime=0,manual=false,hidden=document.hidden;
@@ -237,7 +238,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     moods,ring,swallow,pokes,time:()=>simTime,recordChimera:kind=>{void chimera.record(kind);},vibrate:vibrateExplore});
   const onBodyEvent=companion.onBodyEvent;
   let pausedBeforeInterior=false;
-  const village=createVillageSession({game,freezeInterior:active=>{if(active){pausedBeforeInterior=paused;paused=true;}else paused=pausedBeforeInterior;},store:villageStore,initial:initialDocument,graphics:villageGraphics,host,input,explorer,camera,canvas:renderer.domElement,town,props,moods,
+  const village=createVillageSession({game,visitor:options.visitor,freezeInterior:active=>{if(active){pausedBeforeInterior=paused;paused=true;}else paused=pausedBeforeInterior;},store:villageStore,initial:initialDocument,graphics:villageGraphics,host,input,explorer,camera,canvas:renderer.domElement,town,props,moods,
     app:()=>app,ui:()=>ui,document:()=>liveDocument,live:liveCompanion,paused:()=>paused,hidden:()=>hidden,time:()=>simTime,reduced:()=>reducedQuery.matches,
     eco:()=>resolvedQuality(liveDocument.quality,quality.getSettings())==="eco",ring,
     // Sounds asked for by the village (its ambience phrase, the residents' babble): silent when sound is off or the page hidden, like the gel's own.
@@ -583,7 +584,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
       finally{if(!disposed)await app.dispatch({type:"openPanel",panel:"measurements"});}
     },
   });
-  village.mount(chromeRoot);
+  if(!options.visitor)village.mount(chromeRoot);
   input.setFieldSource(()=>host.samples(),()=>host.tethers(),()=>props.solids(liveDocument));
   const dispatch=(command:AppCommand)=>{void app.dispatch(command).then(result=>{if(!result.ok)ui?.setProgress(result.message);});};
   const gestures=installEditorGestures({host,input,props,app:()=>app,ui:()=>ui,document:()=>liveDocument,companion,explorer,game,

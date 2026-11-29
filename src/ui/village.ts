@@ -47,7 +47,7 @@ function islandMapPage(map:VillageMap|undefined){
 }
 
 export type VillageChoice = {label:string;run:()=>void|Promise<unknown>;disabled?:boolean;item?:string;testid?:string};
-export type VillageUiPorts = PocketPorts & {guided?:boolean;importSave?:(text:string)=>Promise<boolean>;action?:()=>void;mail?:()=>void;stickers?:()=>void;photo?:()=>void;address?:()=>void;landscape?:()=>void;onClose?:()=>void;onOpen?:()=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;exploring?:()=>boolean;key?:(e:KeyboardEvent)=>boolean;map?:()=>VillageMap;hour?:()=>number|undefined;setHour?:(hour:number)=>void};
+export type VillageUiPorts = PocketPorts & {guided?:boolean;importSave?:(text:string)=>Promise<boolean>;action?:()=>void;mail?:()=>void;stickers?:()=>void;photo?:()=>void;address?:()=>void;landscape?:()=>void;postcard?:()=>void;onClose?:()=>void;onOpen?:()=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;exploring?:()=>boolean;key?:(e:KeyboardEvent)=>boolean;map?:()=>VillageMap;hour?:()=>number|undefined;setHour?:(hour:number)=>void};
 export function mountVillage(root: HTMLElement, store: VillageStore, ports: VillageUiPorts = {}) {
   let snapshot=store.snapshot;
   const dayFormat=new Intl.DateTimeFormat("fr-FR",{weekday:"short",day:"numeric",month:"short"}),timeFormat=new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit"});
@@ -91,8 +91,9 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   const photo=createButton("Photo",()=>{shut();ports.photo?.();});
   const address=createButton("Mon adresse",()=>ports.address?.());
   const landscape=createButton("Aménager",()=>ports.landscape?.());
-  const phoneEntries=[mapButton,book,notebook,mail,recipesButton,options,pockets,tools,stickers,photo,address,landscape];
-  for(const [i,b] of phoneEntries.entries()){b.dataset.phoneEntry=String(i);b.prepend(phoneGlyph(["map","book","notebook","mail","recipes","settings","pockets","tools","book","photo","map","tools"][i]!));}
+  const postcard=createButton("Carte postale",()=>ports.postcard?.());
+  const phoneEntries=[mapButton,book,notebook,mail,recipesButton,options,pockets,tools,stickers,photo,address,landscape,postcard];
+  for(const [i,b] of phoneEntries.entries()){b.dataset.phoneEntry=String(i);b.prepend(phoneGlyph(["map","book","notebook","mail","recipes","settings","pockets","tools","book","photo","map","tools","mail"][i]!));}
   const panel=el("section","village-panel"); panel.dataset.jellyUi="true";panel.dataset.testid="village-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Poches");panel.hidden=true;root.append(panel);
   const prompt=el("div","village-target");prompt.dataset.testid="village-target";prompt.hidden=true;root.append(prompt);
   panel.id="village-panel";
@@ -339,6 +340,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     render(doc: Readonly<SceneDocument>, live: boolean) {
       element.hidden = !live || doc.floor !== "town" || !doc.objects.some(o => o.villager);
       hud.hidden=phone.hidden=element.hidden;
+      if(document.querySelector("dialog[open]"))return;
       if (element.hidden) {phoneMenu();shoulder();menuPad(false);if(!panel.hidden)shut();prompt.hidden=true;return;}
       if(phoneMenu()&&ports.exploring?.()){if(panel.hidden)open("phone");else if(tab==="phone")shut();else if(phoneOrigin)open("phone");}
       if(shoulder()&&ports.exploring?.()){if(panel.hidden)open("tools");else if(tab==="tools")shut();}

@@ -1,49 +1,58 @@
-import {LandscapeTiles} from "../graphics/landscape-tiles.ts";
+import {firstDayGuide,journeyPin} from "./village-journey.ts";
+import {campSite} from "../graphics/village-camp.ts";
+import {agreeDeparture} from "#sim/visitors.ts";
+import {villageDialogue} from "./village-dialogue.ts";
+import {dropVillageItem} from "./village-pockets.ts";
+import {createVillageGraphics} from "./village-world.ts";
+export {createVillageGraphics} from "./village-world.ts";
+import {studioBridge} from "./village-studio.ts";
+import {sharePostcard} from "../services/postcard.ts";
+import {shapedIsland,type Surface} from "#world/landscape-terrain.ts";
+import {islandSolids} from "#world/island.ts";
+import {homeWidth} from "#sim/home.ts";
+import {emptyLandscape} from "#sim/landscaping.ts";
 import {changePath,sowFruit,harvestFruit,fruits} from "#sim/landscaping.ts";
 import {activeWalk,advanceWalk,walks} from "#sim/summer-walk.ts";
-import {SummerMarker,warmStation} from "../graphics/summer-marker.ts";
+import {warmStation} from "../graphics/summer-marker.ts";
 import {publicWorks} from "#world/public-works.ts";
 import {villageAgenda} from "./village-agenda.ts";
 import {contestCatch} from "#sim/visitors.ts";
 import {dropNotes,ringDoor,signatureBook} from "./village-signature.ts";
-import {olderGift,tellChapter,hasStory} from "#sim/memories.ts";
 import {hourlyMusic} from "./hourly-music.ts";
 import {DECOR_IDS} from "#sim/catalogue.ts";
 import {orderFurniture,BUY_PRICES} from "#sim/economy.ts";
 import {interiors} from "#content/interiors.ts";
 import {itemIconUrl} from "../ui/item-icons.ts";
 import {homeVisit} from "./village-home.ts";
-import {VillageWorks} from "../graphics/village-works.ts";
 import {financeWork,canBuild,workPrices,workKinds} from "#sim/island-progress.ts";
-import {VillageAddress} from "../graphics/village-address.ts";
 import {icing,parcels,letterbox,houseLocation,type Address} from "#sim/address.ts";
 import {photoMode} from "./village-photo.ts";
 import {extraShelves,museumDonations,MUSEUM_OPENING,SHOP_EXPANSION,recordPurchase} from "#sim/island-progress.ts";
 import {villageSounds} from "./village-sounds.ts";
 import {stickerCounter} from "./village-stickers.ts";
-import {drawGoals, settleStickers, stickersOpen} from "#sim/stickers.ts";
+import {drawGoals,settleStickers,stickersOpen} from "#sim/stickers.ts";
 import {stickerFacts} from "#world/stickers.ts";
 // Plan 019: the village played on the island — finds, walks, activities, shops, residents, mail and furniture.
 // The runtime owns the engine and the frame; this session owns the save and what the player does with it.
-import { Vector3, type PerspectiveCamera, type Scene } from "three/webgpu";
-import type { VillageStore } from "#save/store.ts";
-import type { VillageState } from "#sim/store.ts";
-import {journeyStep,receiveJourneyRod,recordJourneyPickup,recordJourneySale,recordJourneyCatch,recordJourneyDonation} from "#sim/journey.ts";
-import { villageHour, hash as hashVillage } from "#sim/clock.ts";
-import {dailyPickups, fallenCotton, collect, dropItem, countItem, itemName, takeItem, dryPoint, ITEMS, type Pickup} from "#sim/items.ts";
+import {Vector3,type PerspectiveCamera} from "three/webgpu";
+import type {VillageStore} from "#save/store.ts";
+import type {VillageState} from "#sim/store.ts";
+import {receiveJourneyRod,recordJourneyPickup,recordJourneySale,recordJourneyCatch,recordJourneyDonation} from "#sim/journey.ts";
+import {villageHour,hash as hashVillage} from "#sim/clock.ts";
+import {dailyPickups,fallenCotton,collect,countItem,itemName,dryPoint,type Pickup} from "#sim/items.ts";
 import {PRALINE_LEAVES,observeLeaf,gatherLeaf,pralineWalkAvailable,herbariumComplete,herbariumHint,leafComment,serveHerbariumTea,receiveHerbariumGift,isPralineLeafId,type PralineLeafId,type TeaFlavor,villageSeason} from "#sim/herbarium.ts";
 import {HERBARIUM_TEA,type HerbariumLeaf} from "#world/herbarium-placement.ts";
-import {FROST_SITES,frostWalkAvailable,observeFrost,frostRitual,receiveFrostGift,frostHint,isFrostSite,type FrostSiteId,type FrostRitual} from "#sim/frost.ts";
+import {FROST_SITES,frostWalkAvailable,observeFrost,frostRitual,receiveFrostGift,isFrostSite,type FrostSiteId,type FrostRitual} from "#sim/frost.ts";
 import {outsideResidents,residentBudget} from "#sim/schedule.ts";
 import {VILLAGERS,type Resident,type VillagerId} from "#sim/residents.ts";
-import {nextLine,talk,acceptRequest,offer,dailyRequests,dailyMail} from "#sim/lines.ts";
+import {offer,dailyMail} from "#sim/lines.ts";
 import {shopStock,sellPrice,sell,buy,itemOfDay} from "#sim/economy.ts";
 import {claimReward} from "#sim/rewards.ts";
 import {RECIPES,craft,decorBase,decorId,decorTurn,type DecorBaseId,type DecorItemId} from "#sim/catalogue.ts";
 import {placement,PLACEMENT_STEP} from "#world/placement.ts";
 import {FurnishingLedger} from "#sim/furnishing.ts";
 import {shakeTree,castLine,caughtShadow,fishingPhase,reelIn,catchBug,caughtBug,digFossil,dugFossil,digTreasure,type Fishing} from "#sim/activities.ts";
-import {critter,unassessedFossil} from "#sim/critters.ts";
+import {unassessedFossil} from "#sim/critters.ts";
 import {MUSEUM,MUSEUM_ROOMS,assessFossils,assessmentLine,donatable,donate,donationLine,exhibitOf} from "#sim/museum.ts";
 import {habitats} from "#world/habitats.ts";
 import {townIsland,tileOf,groundAt,levelAt,TILE} from "#world/island.ts";
@@ -51,29 +60,19 @@ import {CAST_REACH,fishShadows,shadowLength,shadowName,swimAt} from "#world/shad
 import {FIRST_BANK,FIRST_FIND,journeyShadow} from "#world/journey.ts";
 import {NET_REACH,bugAt,islandBugs} from "#world/bugs.ts";
 import {DIG_REACH,beachShells,fossilDigs} from "#world/finds.ts";
-import {PLANT_REACH,gardenTiles,plotAt,plotCenter} from "#world/garden.ts";
+import {PLANT_REACH,gardenTiles,plotCenter} from "#world/garden.ts";
 import {TOOLS,chooseDeed,heldTool,holdTool,ownedTools,toolLeft} from "#sim/tools.ts";
-import {FLOWERS,WATERING_CAN,buyPlant,plant,plantOf,plantPrice,plantStock,plantTint,stageOf,tendGarden,uproot,water,wateredToday} from "#sim/garden.ts";
+import {WATERING_CAN,buyPlant,plantOf,plantPrice,plantStock,plantTint,stageOf,tendGarden,uproot,water,wateredToday} from "#sim/garden.ts";
 import {FRUIT_PLURAL,ROCK_REACH,SHAKE_REACH,fallenFruit,fruitTrees,islandRocks} from "#world/harvest.ts";
 import {ROCK_HITS,bearsFruit,goldenRock,rockHits,shakeFruitTree,shakenToday,strikeRock,type RockYield} from "#sim/orchard.ts";
 import {dayEvents,eventLabel,rainEnabled} from "#sim/events.ts";
 import {furnitureOf,sameFurniture} from "#sim/furniture.ts";
 import {VillageDriver} from "./village-driver.ts";
 import {HerbariumPlacementClient} from "../services/herbarium-placement-client.ts";
-import {VillageAmbience} from "../services/village-ambience.ts";
-import {VillagePickups} from "../graphics/village-pickups.ts";
-import {PralineLeaves} from "../graphics/praline-leaf.ts";
-import {FrostWalk} from "../graphics/frost-walk.ts";
-import {VillageActivities} from "../graphics/village-activities.ts";
-import {VillageBugs} from "../graphics/village-bugs.ts";
-import {VillageOrchard} from "../graphics/village-orchard.ts";
-import {VillageGarden} from "../graphics/village-garden.ts";
-import {VillageEvents} from "../graphics/village-events.ts";
 import {sceneWaters} from "../physics/scene-waters.ts";
 import {worldBend} from "../graphics/world-bend.ts";
 import {TOWN,TOWN_SCALE} from "../physics/town-layout.ts";
 import {mountVillage,type VillageChoice} from "../ui/village.ts";
-import {islandNote} from "../ui/island-note.ts";
 import {withFurniture} from "../app/scene.ts";
 import type {TownLand} from "../graphics/town-land.ts";
 import type {PropMeshes} from "../graphics/props.ts";
@@ -81,28 +80,12 @@ import type {MoodTracker} from "../graphics/mascot-mood.ts";
 import type {EngineHost} from "../engines/host.ts";
 import type {PlayInput} from "../input.ts";
 import type {JellyApp,SceneDocument} from "../app/index.ts";
-import type { RuntimeUi } from "../ui/runtime-ui.ts";
+import type {RuntimeUi} from "../ui/runtime-ui.ts";
 import type {JellyCueKind,JellyVoice} from "../jelly-sound.ts";
 import {babbler,characterTimbre} from "../jelly-sound.ts";
 import type {createExplorerSession} from "./explorer-session.ts";
 
 /** The village's own meshes, added to the scene where the runtime builds it. */
-export function createVillageGraphics(scene:Scene){
-  const villagePickups=new VillagePickups();scene.add(villagePickups.group);
-  const pralineLeaves=new PralineLeaves();scene.add(pralineLeaves.group);
-  const frostWalk=new FrostWalk();scene.add(frostWalk.group);
-  const villageActivities=new VillageActivities();scene.add(villageActivities.group);
-  const villageBugs=new VillageBugs();scene.add(villageBugs.group);
-  const villageOrchard=new VillageOrchard();scene.add(villageOrchard.group);
-  const villageGarden=new VillageGarden(FLOWERS.species.map(s=>s.id));scene.add(villageGarden.group);
-  const villageEvents=new VillageEvents();scene.add(villageEvents.group);const villageAmbience=new VillageAmbience();
-  const landscape=new LandscapeTiles();scene.add(landscape.group);
-  const summer=new SummerMarker();scene.add(summer.group);
-  const works=new VillageWorks();scene.add(works.group);
-  const addressGraphics=new VillageAddress();scene.add(addressGraphics.group);
-  return {landscape,summer,works,addressGraphics,villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageGarden,villageEvents,villageAmbience};
-}
-
 /** Plan 019, phase 2: the island's furniture lives in the save. A save from before adopts the draft's furniture once. */
 export function withSavedFurniture(store:VillageStore,doc:SceneDocument):SceneDocument{
   if(doc.floor!=="town"||!doc.objects.some(o=>o.villager))return doc;
@@ -113,7 +96,7 @@ export function withSavedFurniture(store:VillageStore,doc:SceneDocument):SceneDo
 }
 
 export type VillageSessionPorts={
-  game:boolean;
+  game:boolean;visitor?:boolean;
   freezeInterior:(active:boolean)=>void;
   store:VillageStore;
   initial:Readonly<SceneDocument>;
@@ -151,8 +134,7 @@ export function createVillageSession(ports:VillageSessionPorts){
   const {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageGarden,villageEvents,villageAmbience}=ports.graphics;
   const {document:doc,live,paused,time,reduced,ui,app}=ports;
   let snapshot:VillageState=store.snapshot;
-  const guide=()=>ports.game?journeyStep(snapshot):undefined;
-  const flushStep=(before:VillageState["journey"])=>{if(before?.step!==snapshot.journey?.step)void store.flush();};
+  const firstDay=firstDayGuide(ports.game,()=>snapshot,store),guide=firstDay.step,flushStep=firstDay.flush;
   /** True while a save file replaces the village: what changes then is not something the player did. */
   let importing=false;
   /** Tools wear out: say so when one is nearly spent, and when one breaks. An imported save is not a use and says nothing. */
@@ -493,6 +475,17 @@ export function createVillageSession(ports:VillageSessionPorts){
   const businessTarget=()=>{
     if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
     const player=explorer.mascotBody();if(!player)return null;
+    const camper=snapshot.visitors?.camp;
+    if(camper&&Math.hypot(player.px-campSite.x,player.pz-campSite.z)<.16){
+      const resident=VILLAGERS.find(v=>v.id===camper.resident)!;
+      return {...campSite,label:"Campement de "+resident.name,verb:"Visiter",run:()=>villageUi?.show("Au camping avec "+resident.name,interiors[resident.id].welcome,[
+        {label:"Discuter",run:()=>speak(resident.id)},
+        {label:"Préparer le départ…",run:()=>villageUi?.show("Lever le camp ?","Le voisin rangera la tente et retrouvera sa maison.",[
+          {label:"Oui, à bientôt au village",run:()=>{store.change(s=>{agreeDeparture(s,resident.id);});villageUi?.close();}},
+          {label:"Rester au camping",run:()=>villageUi?.close()},
+        ])},
+      ])};
+    }
     // The nearest counter: the museum's door and the pâtisserie's stand close to each other.
     if(snapshot.address){
       const b=houseLocation(snapshot.address.parcel),x=b.x,z=b.z+b.d/2+.045;
@@ -547,33 +540,27 @@ export function createVillageSession(ports:VillageSessionPorts){
     const voice=(from:number,to:number):void=>{babble(from,to);};
     villageUi?.talk(title,said,choices,voice);ui()?.announce(`${resident.name} : ${text}`);
   };
-  const speak=(id:VillagerId,text?:string)=>{
-    const resident=VILLAGERS.find(v=>v.id===id)!;
-    const player=explorer.mascotBody();
-    if(!text)store.change(s=>{text=nextLine(s,id,{hour:villageHour(doc().light.hour,s.realTime,true,new Date())??15,recent:recentlyFound,event:eventLabel(s.day)||undefined,chimera:!!host.hybrid?.grafts().length,wet:player?!!host.hybrid?.world.wading(player):false});});
-    const s=snapshot,request=dailyRequests(s.day).find(r=>r.resident===id);
-    const choices:VillageChoice[]=[{label:"Discuter",run:()=>{store.change(s=>talk(s,id));speak(id);}}, {label:"Offrir…",run:()=>villageUi?.show(`Offrir à ${resident.name}`,"Choisis une trouvaille dans tes poches.",snapshot.pockets.map(p=>({label:`${itemName(p.item)} · ${p.quantity}`,run:()=>{let result={ok:false,request:false};store.change(s=>{result=offer(s,id,p.item);});const line=result.ok?result.request?"Merci, tu as tout trouvé ! Voici des pépites et une recette.":"Merci pour cette petite attention !":"Il en manque encore un peu pour ma demande.";ui()?.announce(line);speak(id,line);}})))}];
-    choices.push({label:"Mot en gelée et cachet",run:()=>signatures.open(id)});
-    const memory=olderGift(s,id);
-    if(memory)choices.push({label:"Tu te souviens ?",run:()=>speak(id,`Le ${memory.day}, ${memory.author} m’a offert quelque chose : ${itemName(memory.value)}. Je m’en souviens encore.`)});
-    if(hasStory(id))choices.push({label:"Des nouvelles de ton projet ?",run:()=>{let story="";store.change(state=>{story=tellChapter(state,id);});speak(id,story);}});
-    if(request&&!s.requests[id])choices.push({label:`Accepter : ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}`,run:()=>{store.change(s=>{acceptRequest(s,id);});speak(id,"Prends ton temps. Je serai dans le village.");}});
-    if(id==="dragee"&&pralineWalkAvailable(s))choices.push({label:"Un indice pour l'herbier",run:()=>speak(id,herbariumHint(snapshot))});
-    if(id==="caramel"&&frostWalkAvailable(s))choices.push({label:"Un indice pour le givre",run:()=>speak(id,frostHint(snapshot))});
-    const goodbye={label:"Au revoir",run:()=>{villageUi?.close();}};
-    if(islandNoteReader()===id)choices.push({label:"Note de l’île",run:()=>showConversation(
-      resident,`Note de l’île · ${resident.name}`,islandNote(snapshot,id),
-      [{label:"Retour à la conversation",run:()=>speak(id,text)},goodbye],
-    )});
-    choices.push(goodbye);
-    const progress=request&&s.requests[id]===1?`\nDemande : ${countItem(s,request.item)} / ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}.`:"";
-    showConversation(resident,`${resident.name} · ${"♥".repeat(s.friendship[id])}${"♡".repeat(5-s.friendship[id])}`,text!,choices,progress);
+  const listeningPair=(id:VillagerId)=>{
+    const residents=doc().objects.filter(o=>o.villager);
+    const body=(key:string)=>host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(key));
+    const first=residents.find(o=>o.villager===id),a=first&&body(first.id);
+    if(!a)return;
+    const other=residents.find(o=>{const b=body(o.id);return o!==first&&b&&Math.hypot(b.px-a.px,b.pz-a.pz)<.24;});
+    return other?.villager;
   };
+  const speak=villageDialogue({store,state:()=>snapshot,panel:()=>villageUi,announce:line=>ui()?.announce(line),
+    pair:listeningPair,signature:signatures.open,noteReader:islandNoteReader,showConversation,context:s=>{
+      const player=explorer.mascotBody();
+      return {hour:villageHour(doc().light.hour,s.realTime,true,new Date())??15,recent:recentlyFound,event:eventLabel(s.day)||undefined,chimera:!!host.hybrid?.grafts().length,wet:player?!!host.hybrid?.world.wading(player):false};
+    }});
+
+  let editedIsland=townIsland(),terrainStamp="{}",terrainChanged=false,lastLandSolids:ReturnType<typeof islandSolids>|undefined;
   const openLandscape=()=>{
-    const body=explorer.mascotBody(),island=townIsland(),tile=body&&tileOf(island,body.px,body.pz);
-    if(!tile||groundAt(island,tile.i,tile.j)!=="grass"){
-      villageUi?.show("Aménager","Rejoins une case d’herbe de l’île.",[]);return;
+    const body=explorer.mascotBody(),island=editedIsland,tile=body&&tileOf(island,body.px,body.pz);
+    if(!tile||["town","river"].includes(groundAt(island,tile.i,tile.j))){
+      villageUi?.show("Aménager","Rejoins la prairie ou la plage.",[]);return;
     }
+    const grass=groundAt(island,tile.i,tile.j)==="grass";
     const key=tile.i+","+tile.j,tree=snapshot.landscape?.trees[key];
     const act=(rule:(s:VillageState)=>boolean)=>{let ok=false;store.change(s=>{ok=rule(s);});ui()?.announce(ok?"Aménagement enregistré.":"Vérifie les fruits, la maturité de l’arbre et la place dans tes poches.");openLandscape();};
     villageUi?.show("Aménager",`Parcelle ${tile.i}, ${tile.j}`,tree?[
@@ -581,8 +568,18 @@ export function createVillageSession(ports:VillageSessionPorts){
       {label:"Abattre l’arbre…",run:()=>villageUi?.show("Abattre cet arbre ?","Cette parcelle redeviendra libre.",[
         {label:"Abattre",run:()=>act(s=>{if(!s.landscape?.trees[key])return false;delete s.landscape.trees[key];return true;})},{label:"Garder l’arbre",run:openLandscape}])},
     ]:[
-      {label:snapshot.landscape?.paths[key]?"Retirer le chemin":"Poser un chemin",run:()=>act(s=>changePath(s,key))},
-      ...fruits.map(f=>({label:"Planter · "+itemName(f),disabled:!countItem(snapshot,f)||!!snapshot.landscape?.paths[key],run:()=>act(s=>sowFruit(s,key,f))})),
+      ...(!snapshot.landscape?.licensed?[{label:"Licence de terrassement · 12 000 pépites",disabled:!snapshot.progress?.ramp||snapshot.nuggets<12000,run:()=>act(s=>{
+        if(!s.progress?.ramp||s.nuggets<12000||s.landscape?.licensed)return false;
+        s.nuggets-=12000;(s.landscape??=emptyLandscape()).licensed=true;return true;
+      })}]:([["beach","Former une berge"],["meadow","Niveler la prairie"],["cliff","Élever la falaise"],["sea","Creuser un bras de mer"]] as const).map(([surface,label])=>({
+        label,run:()=>act(s=>{
+          if(!s.landscape?.licensed)return false;
+          (s.landscape.terrain??={} as Record<string,Surface>)[key]=surface;
+          delete s.landscape.paths[key];return true;
+        }),
+      }))),
+      {label:snapshot.landscape?.paths[key]?"Retirer le chemin":"Poser un chemin",disabled:!grass,run:()=>act(s=>changePath(s,key))},
+      ...fruits.map(f=>({label:"Planter · "+itemName(f),disabled:!grass||!countItem(snapshot,f)||!!snapshot.landscape?.paths[key],run:()=>act(s=>sowFruit(s,key,f))})),
     ]);
   };
   let landscapeSnapshot:VillageState|undefined;
@@ -591,6 +588,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     const choose=(next:Address)=>{store.change(s=>{s.address=next;});openAddress();};
     const colours=Object.keys(icing) as (keyof typeof icing)[];
     villageUi?.show("Mon adresse",address?"Personnalise ta façade et retrouve ton courrier près de la porte.":"Choisis la maison devant laquelle installer ta boîte aux lettres.",[
+      {label:"Motifs du Studio Jelly Text",run:()=>studioBridge(store,doc)},
       ...parcels.map((parcel,i)=>({label:i===0?"Maison près de la halle":"Maison près du pont",disabled:parcel===address?.parcel,run:()=>choose({roof:"fraise",door:"pistache",...address,parcel})})),
       ...(address?[{label:"Composer ma sonnette",run:()=>signatures.open()}]:[]),
       ...(address?colours.flatMap(colour=>(["roof","door"] as const).map(part=>({label:`${part==="roof"?"Toit":"Porte"} · ${colour}`,disabled:address[part]===colour,run:()=>choose({...address,[part]:colour})}))):[]),
@@ -653,8 +651,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(!step||step==="done"||!player||!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
     const near=(p:{x:number;z:number},reach:number)=>Math.hypot(p.x-player.px,p.z-player.pz)<reach;
     if(step==="gather"){
-      const finds=groundPickups().filter(p=>sellPrice(snapshot.day,p.item)>0);
-      const target=finds.find(p=>p.id===FIRST_FIND.id)??finds.sort((a,b)=>Math.hypot(a.x-player.px,a.z-player.pz)-Math.hypot(b.x-player.px,b.z-player.pz))[0];
+      const target=firstDay.find(groundPickups(),player.px,player.pz);
       if(!target)return null;
       const deed=near(target,.06)&&(target.y===undefined||Math.abs(target.y-player.py)<HEIGHT_REACH)?{...target,verb:"Ramasser",label:`Ramasser · ${itemName(target.item)}`,run:()=>takePickup(target)}:null;
       return {...target,deed};
@@ -674,29 +671,17 @@ export function createVillageSession(ports:VillageSessionPorts){
     return {...counter,deed};
   };
   const villageAction=()=>{
+    if(ports.visitor){
+      const business=businessTarget();
+      if(business?.label==="Entrer chez moi"&&snapshot.home){
+        home.enter({title:"Maison de "+(snapshot.arrival?.player??"l’île"),description:"Visite de la maison",tint:"#dd9e9b",pieces:snapshot.home.furniture,width:homeWidth(snapshot.home)});
+      }
+      return;
+    }
     const guided=guideDestination()?.deed;if(guided){guided.run();return;}
     const target=pickupTarget();if(target){takePickup(target);return;}
     const herb=walkTarget();if(herb){herb.run();return;}
     const resident=residentTarget();if(resident)speak(resident.object.villager!);else if(mailboxTarget())readVillageMail();else {const business=businessTarget();if(business)business.run();else activityTarget()?.run();}
-  };
-  const dropVillageItem=(item:string)=>{
-    if(!inVillage()||!live())return;
-    // A fish or a bug goes back where it came from; shells and fossils are put down like any find.
-    const kind=critter(item)?.kind;
-    if(kind==="fish"||kind==="bug"){const next=takeItem(snapshot.pockets,item);if(!next)return;store.change(s=>{s.pockets=next;});ui()?.announce(`Relâché : ${itemName(item)}.`);return;}
-    if(plantOf(item)){
-      // A plant put down takes root in the tile of grass under the mascot.
-      const body=explorer.mascotBody(),island=townIsland(),key=body?plotAt(island,body.px,body.pz):null;
-      const free=!!key&&gardenTiles(island).has(key)&&Math.abs(plotCenter(island,key).y-body!.py)<HEIGHT_REACH&&!snapshot.garden.plots[key];
-      let ok=false;if(key)store.change(s=>{ok=plant(s,key,item,free);});
-      ui()?.announce(ok?`Planté : ${itemName(item)}. Elle fleurira dans deux jours.`:"Rien ne pousse ici : choisis un carré d’herbe libre sur l’île, loin des arbres.");return;
-    }
-    if(!kind&&!ITEMS.some(i=>i.id===item)&&!unassessedFossil(item))return;
-    const body=explorer.mascotBody();if(!body||!dryPoint(doc(),body.px,body.pz)){ui()?.announce("Reviens sur la terre ferme pour poser ta trouvaille.");return;}
-    // Kept in the save: the object waits on the ground across reloads and days (plan 021).
-    if(!countItem(snapshot,item))return;
-    let put=false;store.change(s=>{put=!!dropItem(s,item,body.px,body.pz);});
-    ui()?.announce(put?`Au sol : ${itemName(item)}.`:"Trop d’objets posés au sol : ramasses-en quelques-uns d’abord.");
   };
   let navigationWorks=-1,navigationPaths="",navigationSnapshot:VillageState|undefined;
   let villageDriver:VillageDriver|null=null,navStamp="",navDocument:Readonly<SceneDocument>|null=null;
@@ -706,7 +691,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     // The population follows the chosen quality only: Auto adapting to a load spike must not make residents vanish mid-walk.
     const s=snapshot,eco=doc.quality==="eco";
     const hour=villageHour(doc.light.hour,s.realTime,live(),new Date())??15;
-    const wanted=live()&&!villageSuspended?outsideResidents(s.day,hour,eco):[];
+    const wanted=live()&&!villageSuspended?outsideResidents(s.day,hour,eco).filter(id=>id!==s.visitors?.camp?.resident):[];
     const controlled=input.mode==="explore"?explorer.objectId():null;
     const residents=doc.objects.filter(o=>o.villager),first=residents.find(o=>o.id===controlled);
     const admitted=new Set([...(first?[first]:[]),...residents.filter(o=>o.id!==controlled&&wanted.includes(o.villager!))].slice(0,residentBudget(eco)).map(o=>o.id));
@@ -724,7 +709,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     }
     if(!villageDriver||navigationWorks!==mask){
       const sites=publicWorks();
-      villageDriver=new VillageDriver(doc(),workKinds.filter(k=>snapshot.progress?.[k]).map(k=>sites[k]),snapshot.landscape?.paths);
+      villageDriver=new VillageDriver(doc(),workKinds.filter(k=>snapshot.progress?.[k]).map(k=>sites[k]),snapshot.landscape?.paths,editedIsland);
       navigationWorks=mask;
     }
     const bodyOf=(id:string)=>host.hybrid!.world.bodies.find(b=>host.objectId(b.id)===id)??null;
@@ -742,6 +727,7 @@ export function createVillageSession(ports:VillageSessionPorts){
   /** Before the light: a new day's rollover and mail, then the open panel. */
   const frame=()=>{
     const here=inVillage();
+    if(ports.visitor)return;
     if (here&&live()) store.rollover();
     if(ports.game&&here&&live()&&!store.needsArrival)updateStickers();
     if(here&&live()&&!snapshot.mail.some(m=>m.day===snapshot.day))store.change(dailyMail);
@@ -758,11 +744,21 @@ export function createVillageSession(ports:VillageSessionPorts){
     const here=inVillage();
     const villageState=snapshot;
     const events=dayEvents(villageState.day),ecoVillage=ports.eco();
+    ports.graphics.camp.group.visible=here&&live()&&!!snapshot.visitors?.camp;
     ports.graphics.landscape.group.visible=here&&live();
-    if(here&&live()&&snapshot!==landscapeSnapshot){ports.graphics.landscape.update(snapshot.landscape,snapshot.day);landscapeSnapshot=snapshot;}
+    if(here&&live()&&snapshot!==landscapeSnapshot){
+      const tiles=snapshot.landscape?.terrain??{},stamp=JSON.stringify(tiles);
+      if(stamp!==terrainStamp){editedIsland=shapedIsland(tiles);town.setTerrain(tiles);lastLandSolids=undefined;terrainStamp=stamp;terrainChanged=true;villageDriver=null;}
+      ports.graphics.landscape.update(snapshot.landscape,snapshot.day);landscapeSnapshot=snapshot;}
+    const physics=host.hybrid?.world;
+    if(here&&live()&&physics&&(terrainChanged||terrainStamp!=="{}"&&physics.solids!==lastLandSolids)){
+      physics.solids=[...physics.solids.filter(s=>!s.id.startsWith("island:")),...islandSolids(editedIsland)];
+      terrainChanged=false;lastLandSolids=physics.solids;
+    }
     const warm=activeWalk(snapshot);ports.graphics.summer.update(warm,warm?snapshot.summer?.[warm]??0:0,!!snapshot.summer?.fete,here&&live());
     ports.graphics.works.update(snapshot.progress,host.hybrid?.world,here&&live());
-    ports.graphics.addressGraphics.update(snapshot.address,snapshot.arrival?.player??"Chez moi",here&&live());
+    if(physics)lastLandSolids=physics.solids;
+    ports.graphics.addressGraphics.update(snapshot.address,snapshot.address?.inscription??snapshot.arrival?.player??"Chez moi",here&&live());
     town.setFestival(here&&live()&&events.festival);
     town.setSeason(villageSeason(villageState.day));canvas.dataset.season=town.currentSeason;
     villageEvents.group.visible=here&&live();
@@ -832,19 +828,7 @@ export function createVillageSession(ports:VillageSessionPorts){
       journey.render(step,pin,fishing&&step==="fish"?phase:undefined);
     }
   };
-  const guidePin=(point:{x:number;y?:number;z:number})=>{
-    const y=(point.y??TOWN.base.top*TOWN_SCALE)+.035;
-    const screen=new Vector3(point.x,y-worldBend.drop(point.z),point.z).applyMatrix4(camera.matrixWorldInverse);
-    const behind=screen.z>=0;
-    // Project a point behind the camera onto the corresponding viewport edge, without mirroring the direction.
-    screen.z=Math.min(-camera.near,behind?-screen.z:screen.z);
-    screen.applyMatrix4(camera.projectionMatrix);
-    const box=canvas.getBoundingClientRect();
-    const x=box.left+(screen.x+1)*box.width/2,sy=box.top+(1-screen.y)*box.height/2;
-    const left=box.left+18,right=box.right-18,top=box.top+Math.min(172,box.height*.38),bottom=box.bottom-Math.min(125,box.height*.25);
-    const px=Math.max(left,Math.min(right,x)),py=Math.max(top,Math.min(bottom,sy));
-    return {x:px,y:py,edge:px!==x||py!==sy,angle:Math.atan2(sy-py,x-px)};
-  };
+  const guidePin=(point:{x:number;y?:number;z:number})=>journeyPin(camera,canvas,point);
   /**
    * Audit of 28 October, B1: a save file replaces the village and the scene's furniture together. Meanwhile the scene
    * left behind cannot write its furniture back; the new scene starts its own history, so undo cannot bring the old village back.
@@ -883,7 +867,7 @@ export function createVillageSession(ports:VillageSessionPorts){
       places:[{id:"hall",name:"Atelier de la halle"},{id:"bakery",name:"Boutique de la boulangerie"},{id:"patisserie",name:"Comptoir de la pâtisserie"},{id:MUSEUM.building,name:"Bonbonthèque"}].map(place=>{const building=TOWN.buildings.find(b=>b.id===place.id)!;return {name:place.name,i:((building.x+building.w*.3)*TOWN_SCALE-island.x0)/TILE,j:((building.z+building.d/2+.04)*TOWN_SCALE-island.z0)/TILE};})};
   };
   const mount=(root:HTMLElement)=>{
-    villageUi=mountVillage(root, store, {guided:ports.game,map:islandMap,hour:clockHour,setHour:hour=>{void app().dispatch({type:"setLight",value:{hour}});},importSave:importVillage,drop:dropVillageItem,hold:tool=>{if(holdVillageTool(tool)){villageUi?.close();ui()?.announce(tool?`${itemName(tool)} en main.`:"Mains vides.");}},recipient:()=>{const r=residentTarget(true);return r?{id:r.object.villager!,name:VILLAGERS.find(v=>v.id===r.object.villager)!.name}:null;},offer:offerPocket,exploring:()=>input.mode==="explore",action:villageAction,mail:readVillageMail,stickers:openStickers,photo:photo.open,address:openAddress,landscape:openLandscape,onOpen:()=>{sounds.sound("menu");explorer.keys.clear();explorer.keys.enabled=false;ui()?.closeHelp();ui()?.closeDecor();},onClose:()=>{conversationId=null;stopFurnishing();explorer.keys.enabled=input.mode==="explore";explorer.keys.clear();},install:id=>{void startFurnishing(id);},installed:()=>doc().objects.filter(o=>o.decorItem).map(o=>({id:o.id,name:itemName(decorBase(o.decorItem!))})),range:id=>{void rangeFurnishing(id);},key:e=>{if(!furnishing)return false;if(e.key==="Escape"){stopFurnishing();villageUi?.close();return true;}if(e.key.toLowerCase()==="r"){furnishing.id=decorId(decorBase(furnishing.id),decorTurn(furnishing.id)+1);paintFurnishing();return true;}if(e.key==="Enter"){void poseFurnishing();return true;}const shift:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};const v=shift[e.key];if(v){furnishing.x+=v[0]*PLACEMENT_STEP;furnishing.z+=v[1]*PLACEMENT_STEP;paintFurnishing();return true;}return false;}});
+    villageUi=mountVillage(root, store, {guided:ports.game,map:islandMap,hour:clockHour,setHour:hour=>{void app().dispatch({type:"setLight",value:{hour}});},importSave:importVillage,drop:item=>{if(inVillage()&&live())dropVillageItem(ports,item,editedIsland);},hold:tool=>{if(holdVillageTool(tool)){villageUi?.close();ui()?.announce(tool?`${itemName(tool)} en main.`:"Mains vides.");}},recipient:()=>{const r=residentTarget(true);return r?{id:r.object.villager!,name:VILLAGERS.find(v=>v.id===r.object.villager)!.name}:null;},offer:offerPocket,exploring:()=>input.mode==="explore",action:villageAction,mail:readVillageMail,stickers:openStickers,photo:photo.open,address:openAddress,postcard:()=>sharePostcard(snapshot),landscape:openLandscape,onOpen:()=>{sounds.sound("menu");explorer.keys.clear();explorer.keys.enabled=false;ui()?.closeHelp();ui()?.closeDecor();},onClose:()=>{conversationId=null;stopFurnishing();explorer.keys.enabled=input.mode==="explore";explorer.keys.clear();},install:id=>{void startFurnishing(id);},installed:()=>doc().objects.filter(o=>o.decorItem).map(o=>({id:o.id,name:itemName(decorBase(o.decorItem!))})),range:id=>{void rangeFurnishing(id);},key:e=>{if(!furnishing)return false;if(e.key==="Escape"){stopFurnishing();villageUi?.close();return true;}if(e.key.toLowerCase()==="r"){furnishing.id=decorId(decorBase(furnishing.id),decorTurn(furnishing.id)+1);paintFurnishing();return true;}if(e.key==="Enter"){void poseFurnishing();return true;}const shift:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};const v=shift[e.key];if(v){furnishing.x+=v[0]*PLACEMENT_STEP;furnishing.z+=v[1]*PLACEMENT_STEP;paintFurnishing();return true;}return false;}});
   };
   return {
     renderInterior:home.render,
@@ -914,6 +898,6 @@ export function createVillageSession(ports:VillageSessionPorts){
       const furniture=furnitureOf(next.objects);if(!sameFurniture(furniture,snapshot.world?.furniture??[]))store.change(s=>{s.world={version:1,furniture};});
     },
     flush:()=>{void store.flush();},
-    dispose:()=>{signatures.close();stopDoor?.();home.leave();ports.graphics.landscape.dispose();ports.graphics.summer.dispose();ports.graphics.works.dispose();ports.graphics.addressGraphics.dispose();photo.dispose();stopSnapshot();villageUi?.dispose();villagePickups.dispose();pralineLeaves.dispose();herbariumPlacement.dispose();frostWalk.dispose();frostPlacement.dispose();villageActivities.dispose();villageOrchard.dispose();villageGarden.dispose();villageEvents.dispose();},
+    dispose:()=>{signatures.close();stopDoor?.();home.leave();ports.graphics.camp.dispose();ports.graphics.landscape.dispose();ports.graphics.summer.dispose();ports.graphics.works.dispose();ports.graphics.addressGraphics.dispose();photo.dispose();stopSnapshot();villageUi?.dispose();villagePickups.dispose();pralineLeaves.dispose();herbariumPlacement.dispose();frostWalk.dispose();frostPlacement.dispose();villageActivities.dispose();villageOrchard.dispose();villageGarden.dispose();villageEvents.dispose();},
   };
 }

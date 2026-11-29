@@ -2,13 +2,14 @@ import {TOWN,TOWN_SCALE as K} from "../../src/physics/town-layout.ts";
 
 export const parcels=["house-3","house-4"] as const;
 export const icing={fraise:"#c96578",pistache:"#83aa75",citron:"#e8bd4e",myrtille:"#8078ae"};
-export type Address={parcel:typeof parcels[number];roof:keyof typeof icing;door:keyof typeof icing;chime?:number[]};
+export type Address={parcel:typeof parcels[number];roof:keyof typeof icing;door:keyof typeof icing;inscription?:string;chime?:number[]};
 export function validateAddress(raw:unknown):Address|undefined{
   if(raw===undefined)return;
   const a=raw as Address;
   if(!a||!parcels.includes(a.parcel)||!Object.hasOwn(icing,a.roof)||!Object.hasOwn(icing,a.door))throw Error("Adresse invalide.");
   if(a.chime!==undefined&&(!Array.isArray(a.chime)||a.chime.length!==3||!a.chime.every(n=>Number.isInteger(n)&&n>=0&&n<4)))throw Error("Sonnette invalide.");
-  return {parcel:a.parcel,roof:a.roof,door:a.door,...(a.chime?{chime:[...a.chime]}:{})};
+  if(a.inscription!==undefined&&(typeof a.inscription!=="string"||!a.inscription.trim()||a.inscription.length>24||/\p{Cc}/u.test(a.inscription)))throw Error("Inscription invalide.");
+  return {inscription:a.inscription,parcel:a.parcel,roof:a.roof,door:a.door,...(a.chime?{chime:[...a.chime]}:{})};
 }
 export function houseLocation(parcel:Address["parcel"]){
   const b=TOWN.buildings.find(b=>b.id===parcel)!;

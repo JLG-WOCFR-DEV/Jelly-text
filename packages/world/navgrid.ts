@@ -33,9 +33,9 @@ export class NavGrid {
   private hasPaths:boolean;
   private rivers:IslandRiver[];
   private decor:IslandDecor[];
-  constructor(doc:Readonly<SceneDocument>,options:{origin?:Point;clearance?:number;works?:readonly SolidBody[];paths?:Readonly<Record<string,true>>}={}){
+  constructor(doc:Readonly<SceneDocument>,options:{island?:Island;origin?:Point;clearance?:number;works?:readonly SolidBody[];paths?:Readonly<Record<string,true>>}={}){
     this.works=options.works??[];this.pathsLaid=options.paths??{};this.hasPaths=Object.keys(this.pathsLaid).length>0;
-    this.origin=options.origin??NAV_ORIGIN;this.clearance=options.clearance??.030;this.island=townIsland();this.rivers=islandRivers(this.island);this.decor=islandDecor(this.island);
+    this.origin=options.origin??NAV_ORIGIN;this.clearance=options.clearance??.030;this.island=options.island??townIsland();this.rivers=islandRivers(this.island);this.decor=islandDecor(this.island);
     // The island's cliffs are read from its grid; only the town's own obstacles are probed as solids.
     const all=sceneSolids(doc).filter(s=>!s.id.startsWith("island:"));this.solids=all.filter(s=>s.thickness===undefined&&s.py+s.hy>TOWN.base.top*K+.012);
     // Gel letters are a soft routing cost, not a wall that can seal the square.

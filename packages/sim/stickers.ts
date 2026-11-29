@@ -37,7 +37,7 @@ export type StickersState={version:1;
 };
 export const GOALS_A_DAY=5;
 /** Gommettes a goal pays, the five together pay on top, and a milestone's tier pays. */
-export const GOAL_PAY=1,FULL_DAY_PAY=2,TIER_PAY=3;
+export const GOAL_PAY=1,FULL_DAY_PAY=1,TIER_PAY=2;
 const MAX=999999;
 export const initialStickers=():StickersState=>({version:1,day:"",goals:[],balance:0,earned:0,milestones:{}});
 
@@ -137,7 +137,7 @@ export function settleStickers(s:VillageState):StickerNews{
 
 /** The reward counter: furniture of the catalogue for gommettes, dearest pieces of the bakery first to be worth it. */
 export const STICKER_SHOP:readonly Readonly<{item:typeof DECOR_IDS[number];price:number}>[]=[
-  {item:"jar",price:8},{item:"rug",price:10},{item:"garland",price:16},{item:"arch",price:28},{item:"fountain",price:45},{item:"hut",price:50},{item:"bear",price:55},
+  {item:"jar",price:12},{item:"rug",price:18},{item:"garland",price:24},{item:"arch",price:36},{item:"fountain",price:54},{item:"hut",price:66},{item:"bear",price:78},
 ];
 /** All or nothing: full pockets or too few gommettes change nothing. */
 export function buyWithStickers(s:VillageState,item:string):boolean{

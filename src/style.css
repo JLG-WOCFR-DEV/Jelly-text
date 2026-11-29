@@ -825,3 +825,5 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .biscuit-controls::backdrop{background:transparent}
 @keyframes room-enter{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.biscuit-controls[open]{animation:none}}
+
+.postcard-visit{position:fixed;top:.7rem;left:.7rem;max-width:90vw;padding:.65rem;border-radius:.65rem;background:#fff6df;color:#452e24;z-index:8}

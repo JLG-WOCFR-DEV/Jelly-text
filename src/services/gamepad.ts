@@ -41,6 +41,26 @@ export class GamepadInput {
     const pad = [...pads].find(p => p?.connected && p.mapping === "standard") ?? [...pads].find(p => p?.connected);
     if (!pad) { if (this.held) ports.stick(0, 0); if (this.running) ports.control("run", false); this.held = this.running = false; this.previous = []; return; }
     const snapshot = { axes: [...pad.axes], buttons: pad.buttons.map(b => b.pressed) };
+    const modal=document.querySelector<HTMLDialogElement>("dialog.biscuit-controls[open],dialog.village-photo[open]");
+    if(modal){
+      const pushed=(i:number)=>snapshot.buttons[i]&&!this.previous[i];
+      const controls=[...modal.querySelectorAll<HTMLElement>("button:not(:disabled),input:not(:disabled),textarea:not([hidden])")];
+      const focus=controls.indexOf(document.activeElement as HTMLElement);
+      if(pushed(12)||pushed(13)||pushed(14)||pushed(15)){
+        const sign=pushed(12)||pushed(14)?-1:1;
+        const slider=controls[focus];
+        if(slider instanceof HTMLInputElement&&slider.type==="range"&&(pushed(14)||pushed(15))){
+          if(sign>0)slider.stepUp(5);else slider.stepDown(5);slider.dispatchEvent(new Event("input"));
+        }else if(controls.length)controls[(focus+sign+controls.length)%controls.length]?.focus();
+      }
+      if(pushed(0)&&controls[focus] instanceof HTMLButtonElement)controls[focus]?.click();
+      if(pushed(1)){
+        const cancel=new Event("cancel",{cancelable:true});
+        if(modal.dispatchEvent(cancel))modal.close();
+      }
+      if(this.held)ports.stick(0,0);if(this.running)ports.control("run",false);
+      this.held=false;this.running=false;this.previous=snapshot.buttons;return;
+    }
     const intent = padIntent(snapshot, this.previous, this.held, ports.panelOpen());
     this.previous = snapshot.buttons; this.held = intent.held;
     if (intent.stick) ports.stick(intent.stick.x, intent.stick.y);

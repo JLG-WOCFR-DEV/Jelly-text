@@ -8,7 +8,7 @@ import type {VillageState} from "#sim/store.ts";
 
 export function homeVisit(store:VillageStore,freeze:(value:boolean)=>void){
   let room:BiscuitRoom|undefined,dialog:HTMLDialogElement|undefined,x=0,z=0;
-  type GuestRoom={title:string;description:string;tint:string;pieces:ReturnType<typeof emptyHome>["furniture"];exhibits?:{name:string;image?:string;date:string}[]};
+  type GuestRoom={width?:number;title:string;description:string;tint:string;pieces:ReturnType<typeof emptyHome>["furniture"];exhibits?:{name:string;image?:string;date:string}[]};
   let guest:GuestRoom|undefined,index=0;
   let previousFocus:HTMLElement|null=null;
   function leave(){
@@ -18,7 +18,7 @@ export function homeVisit(store:VillageStore,freeze:(value:boolean)=>void){
   }
   function paint(message=""){
     if(!room||!dialog)return;
-    const state=store.snapshot,h=state.home??emptyHome(),w=guest?4:homeWidth(h);
+    const state=store.snapshot,h=state.home??emptyHome(),w=guest?(guest.width??4):homeWidth(h);
     room.set(w,guest?.pieces??h.furniture,guest?.tint??"#dd9e9b");room.position(x,z);
     const oldFocus=(document.activeElement as HTMLElement)?.textContent;
     dialog.replaceChildren();
@@ -73,10 +73,10 @@ export function homeVisit(store:VillageStore,freeze:(value:boolean)=>void){
       const v:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,1],ArrowUp:[0,-1]};
       const step=v[e.key];if(!step)return;
       e.preventDefault();e.stopPropagation();
-      const side=guest?4:homeWidth(store.snapshot.home??emptyHome());
+      const side=guest?(guest.width??4):homeWidth(store.snapshot.home??emptyHome());
       x=Math.max(0,Math.min(side-1,x+step[0]));z=Math.max(0,Math.min(side-1,z+step[1]));paint();
     });
-    x=0;z=guest?3:homeWidth(store.snapshot.home??emptyHome())-1;
+    x=0;z=guest?(guest.width??4)-1:homeWidth(store.snapshot.home??emptyHome())-1;
     document.body.append(dialog);paint();dialog.showModal();
   }
   return {enter,leave,render(renderer:WebGPURenderer,aspect:number){if(!room)return false;room.render(renderer,aspect);return true;}};

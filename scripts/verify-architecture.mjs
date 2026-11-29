@@ -77,3 +77,8 @@ const tsc=spawnSync(path.join(root,"node_modules/.bin/tsc"),["-p",path.join(root
 assert(tsc.status===0,`les paquets purs touchent au DOM ou à l'hôte :\n${tsc.stdout}${tsc.stderr}`);
 
 console.log(`verify-architecture: ${assertions} assertions passed, ${new Set(legacy).size} legacy modules still reached from src/; the game reaches ${reached.size} modules, ${gameUi.length} of the interface`);
+
+for(const domain of ["pockets","dialogue","stickers","journey","world"]){
+  const name="village-"+domain+".ts";
+  assert(reached.has(path.join(root,"src/runtime",name)), `Le jeu doit utiliser son adaptateur ${name}`);
+}
