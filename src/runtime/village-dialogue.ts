@@ -38,6 +38,8 @@ export function villageDialogue(p:DialoguePorts){
     if(!s.visitors?.camp)choices.push({label:"Inviter au camping",run:()=>{
       store.change(s=>{inviteCamper(s,id);});speak(id,"Je monte ma tente dans la prairie à l’ouest du bourg. Passe me voir !");
     }});
+    const signed=s.memories?.events.findLast(e=>e.kind==="keepsake"&&e.resident===id);
+    if(signed)choices.push({label:"La photo signée",run:()=>speak(id,`Je t’ai signé ma photo le ${signed.day}. Garde-la en souvenir !`)});
     const memory=olderGift(s,id);
     if(memory)choices.push({label:"Tu te souviens ?",run:()=>speak(id,`Le ${memory.day}, ${memory.author} m’a offert quelque chose : ${itemName(memory.value)}. Je m’en souviens encore.`)});
     if(hasStory(id))choices.push({label:"Des nouvelles de ton projet ?",run:()=>{let story="";store.change(state=>{story=tellChapter(state,id);});speak(id,story);}});

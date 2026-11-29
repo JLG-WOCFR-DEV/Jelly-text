@@ -1,3 +1,4 @@
+import {JellyInscription} from "./jelly-inscription.ts";
 import * as T from "three/webgpu";
 import {houseLocation,letterbox,icing,type Address} from "#sim/address.ts";
 
@@ -9,9 +10,10 @@ export class VillageAddress {
   private readonly door=new T.Mesh(this.box,new T.MeshStandardMaterial());
   private readonly post=new T.Mesh(this.box,new T.MeshStandardMaterial({color:"#77513d"}));
   private readonly mailbox=new T.Mesh(this.box,new T.MeshStandardMaterial({color:"#db8361"}));
-  private readonly sign=new T.Sprite(new T.SpriteMaterial({depthWrite:false}));
+  private readonly sign=new JellyInscription();
+  private plaque=new T.Mesh(this.box,new T.MeshStandardMaterial({color:"#fff0d6"}));
   private stamp="";
-  constructor(){this.group.add(this.roof,this.door,this.post,this.mailbox,this.sign);this.group.visible=false;}
+  constructor(){this.group.add(this.roof,this.door,this.post,this.mailbox,this.plaque,this.sign.group);this.group.visible=false;}
   update(address:Address|undefined,name:string,visible:boolean){
     this.group.visible=visible&&!!address;
     if(!address||!visible)return;
@@ -27,19 +29,12 @@ export class VillageAddress {
     this.door.material.color.set(icing[address.door]);
     this.post.position.set(m.x,b.y+.026,m.z);this.post.scale.set(.011,.052,.011);
     this.mailbox.position.set(m.x,b.y+.06,m.z);this.mailbox.scale.set(.048,.033,.035);
-    const c=document.createElement("canvas");c.width=512;c.height=112;
-    const g=c.getContext("2d")!;
-    g.fillStyle="#fff0d6";g.fillRect(0,0,512,112);
-    g.font="bold 68px system-ui";g.textAlign="center";g.textBaseline="middle";
-    g.fillStyle=icing[address.roof];g.fillText(name,256,60,482);
-    g.strokeStyle="#724d43";g.lineWidth=2;g.strokeText(name,256,60,482);
-    this.sign.material.map?.dispose();this.sign.material.map=new T.CanvasTexture(c);
-    this.sign.material.map.colorSpace=T.SRGBColorSpace;this.sign.material.needsUpdate=true;
-    this.sign.position.set(m.x,b.y+.1,m.z);this.sign.scale.set(.15,.033,1);
+    this.plaque.position.set(m.x,b.y+.105,m.z);this.plaque.scale.set(.17,.043,.008);
+    this.sign.set(name,icing[address.roof]);this.sign.group.position.set(m.x,b.y+.105,m.z+.005);this.sign.group.scale.setScalar(.155);
   }
   dispose(){
     this.group.removeFromParent();this.box.dispose();this.dome.dispose();
-    this.sign.material.map?.dispose();
-    for(const part of [this.roof,this.door,this.post,this.mailbox,this.sign])part.material.dispose();
+    this.sign.dispose();
+    for(const part of [this.roof,this.door,this.post,this.mailbox,this.plaque])part.material.dispose();
   }
 }

@@ -27,7 +27,7 @@ export function talk(s:VillageState,id:VillagerId):void{if(s.daily[`talk:${id}`]
 function befriend(s:VillageState,id:VillagerId,amount:number):void{
   const before=s.friendship[id];s.friendship[id]=Math.min(5,before+amount);
   if(before<3&&s.friendship[id]>=3&&!s.recipes.includes("flower"))s.recipes.push("flower");
-  if(before<5&&s.friendship[id]===5)grantReward(s,"photo");
+  if(before<5&&s.friendship[id]===5){grantReward(s,"photo");remember(s,id,"keepsake","photo");}
 }
 export type DailyRequest={resident:VillagerId;item:ItemId;quantity:number;reward:number};
 export function dailyRequests(day:string):DailyRequest[]{

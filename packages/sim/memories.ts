@@ -1,7 +1,7 @@
 import {isVillagerId,type VillagerId} from "./residents.ts";
 import type {VillageState} from "./store.ts";
 
-export type Memory={day:string;resident:VillagerId;author:string;kind:"gift"|"word"|"stamp";value:string};
+export type Memory={day:string;resident:VillagerId;author:string;kind:"gift"|"word"|"stamp"|"keepsake";value:string};
 type Chapter={step:number;day:string};
 export type Memories={version:1;events:Memory[];stories:Partial<Record<VillagerId,Chapter>>};
 const stories:Partial<Record<VillagerId,readonly [string,string,string]>>={
@@ -15,7 +15,7 @@ const stories:Partial<Record<VillagerId,readonly [string,string,string]>>={
 export const hasStory=(id:VillagerId)=>!!stories[id];
 const record=(s:VillageState):Memories=>s.memories??={version:1,events:[],stories:{}};
 export function remember(s:VillageState,id:VillagerId,kind:Memory["kind"],value:string){
-  const m=record(s);m.events.push({day:s.day,resident:id,author:s.arrival?.player??"Mon voisin",kind,value});m.events=m.events.slice(-160);
+  const m=record(s);m.events.push({day:s.day,resident:id,author:kind==="keepsake"?id:s.arrival?.player??"Mon voisin",kind,value});m.events=m.events.slice(-160);
 }
 export function olderGift(s:VillageState,id:VillagerId){
   return s.memories?.events.findLast(e=>e.resident===id&&e.kind==="gift"&&Date.parse(s.day)-Date.parse(e.day)>=3*86400000);
@@ -31,7 +31,7 @@ export function validateMemories(raw:unknown):Memories|undefined{
   const m=raw as Memories;
   const day=(d:unknown)=>typeof d==="string"&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d));
   if(!m||m.version!==1||!Array.isArray(m.events)||m.events.length>160||
-     !m.events.every(e=>e&&isVillagerId(e.resident)&&day(e.day)&&["gift","word","stamp"].includes(e.kind)&&typeof e.value==="string"&&e.value.length<=100&&typeof e.author==="string"&&e.author.length<=24)||
+     !m.events.every(e=>e&&isVillagerId(e.resident)&&day(e.day)&&["gift","word","stamp","keepsake"].includes(e.kind)&&typeof e.value==="string"&&e.value.length<=100&&typeof e.author==="string"&&e.author.length<=24)||
      !m.stories||typeof m.stories!=="object"||Array.isArray(m.stories)||!Object.entries(m.stories).every(([id,c])=>isVillagerId(id)&&c&&day(c.day)&&Number.isInteger(c.step)&&c.step>=0&&c.step<=2))throw Error("Souvenirs invalides.");
   return structuredClone(m);
 }

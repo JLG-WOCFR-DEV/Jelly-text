@@ -14,13 +14,14 @@ export class SummerMarker{
   private shape=new T.SphereGeometry(1,16,12);
   private berry=new T.Mesh(this.shape,new T.MeshStandardMaterial({color:"#c94452"}));
   private feast=new T.Mesh(new T.TorusGeometry(.055,.009,8,24),new T.MeshStandardMaterial({color:"#eab34c"}));
-  constructor(){this.group.add(this.berry,this.feast);this.feast.position.set(place.x,TOWN.base.top*K+.074,place.z);}
-  update(season:WarmSeason|undefined,step:number,celebrated:boolean,visible:boolean){
-    this.group.visible=visible;this.berry.visible=!!season&&step<3;this.feast.visible=celebrated;
+  private lantern=new T.Mesh(new T.SphereGeometry(.033,8,6),new T.MeshStandardMaterial({color:"#ffe3a0",emissive:"#ffbc55"}));
+  constructor(){this.group.add(this.berry,this.feast,this.lantern);this.lantern.position.set(place.x,TOWN.base.top*K+.075,place.z);this.feast.position.set(place.x,TOWN.base.top*K+.074,place.z);}
+  update(season:WarmSeason|undefined,step:number,celebrated:boolean,visible:boolean,colour?:"rose"|"citron"){
+    this.group.visible=visible;this.berry.visible=!!season&&step<3;this.feast.visible=!!colour||celebrated;this.feast.material.color.set(colour==="rose"?"#ce7086":"#eab34c");this.lantern.visible=celebrated;
     if(!season||step>=3)return;
     const point=warmStation(season,step);this.berry.position.set(point.x,TOWN.base.top*K+.044,point.z);
     this.berry.material.color.set(season==="lemon"?"#edd053":"#c94452");
     this.berry.scale.set(season==="lemon"?.037:.028,.032,.026);
   }
-  dispose(){this.group.removeFromParent();this.shape.dispose();this.feast.geometry.dispose();this.feast.material.dispose();this.berry.material.dispose();}
+  dispose(){this.group.removeFromParent();this.shape.dispose();this.lantern.geometry.dispose();this.lantern.material.dispose();this.feast.geometry.dispose();this.feast.material.dispose();this.berry.material.dispose();}
 }

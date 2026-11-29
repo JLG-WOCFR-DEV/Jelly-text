@@ -14,7 +14,7 @@ import {emptyLandscape} from "#sim/landscaping.ts";
 import {changePath,sowFruit,harvestFruit,fruits} from "#sim/landscaping.ts";
 import {activeWalk,advanceWalk,walks} from "#sim/summer-walk.ts";
 import {warmStation} from "../graphics/summer-marker.ts";
-import {publicWorks} from "#world/public-works.ts";
+import {publicWorks,surveyWork} from "#world/public-works.ts";
 import {villageAgenda} from "./village-agenda.ts";
 import {contestCatch} from "#sim/visitors.ts";
 import {dropNotes,ringDoor,signatureBook} from "./village-signature.ts";
@@ -248,7 +248,13 @@ export function createVillageSession(ports:VillageSessionPorts){
   const walkTarget=()=>{
     const season=activeWalk(snapshot),body=explorer.mascotBody();
     if(season&&body&&inVillage()&&live()&&!paused()&&input.mode==="explore"&&!villageUi?.isOpen()){
-      const step=snapshot.summer?.[season]??0,point=warmStation(season,step);
+      const fete=warmStation(season,2);
+      if(snapshot.summer?.garland&&!snapshot.summer.fete&&Math.hypot(body.px-fete.x,body.pz-fete.z)<.13){
+        return {...fete,verb:"Allumer",label:"Allumer la lanterne avec les voisins",run:()=>{
+          store.change(s=>{if(s.summer?.garland)s.summer.fete=s.day;});ui()?.announce("La place est illuminée. La lanterne restera ici en souvenir.");
+        }};
+      }
+      const step=snapshot.summer?.replay??snapshot.summer?.[season]??0,point=warmStation(season,step);
       if(step<3&&Math.hypot(body.px-point.x,body.pz-point.z)<.095)return {...point,verb:"Préparer",label:walks[season].steps[step]!,run:()=>{
         store.change(s=>{advanceWalk(s,season,step);});ui()?.announce(step===2?"Souvenir et recette reçus.":walks[season].steps[step+1]!);
       }};
@@ -504,7 +510,7 @@ export function createVillageSession(ports:VillageSessionPorts){
       return {x,z,verb:"Frapper",label:"Chez "+resident.name,run:()=>{
         if(!atHome){ui()?.announce(resident.name+" est de sortie.");return;}
         const d=interiors[resident.id];
-        home.enter({title:"Chez "+resident.name,description:[d.welcome,...(snapshot.memories?.events??[]).filter(e=>e.resident===resident.id&&e.kind!=="gift").slice(-3).map(e=>`${e.kind==="word"?"Enseigne":"Cachet"} · ${e.value} (${e.author})`)].join(" · "),tint:d.wall,
+        home.enter({title:"Chez "+resident.name,inscription:snapshot.memories?.events.findLast(e=>e.kind==="word"&&e.resident===resident.id)?.value,description:[d.welcome,...(snapshot.memories?.events??[]).filter(e=>e.resident===resident.id&&(e.kind==="word"||e.kind==="stamp")).slice(-3).map(e=>`${e.kind==="word"?"Enseigne":"Cachet"} · ${e.value} (${e.author})`)].join(" · "),tint:d.wall,
           pieces:d.items.map((item,i)=>({item,x:i+1,z:i===1?1:0,turn:i}))});
       }};
     }
@@ -555,6 +561,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     }});
 
   let editedIsland=townIsland(),terrainStamp="{}",terrainChanged=false,lastLandSolids:ReturnType<typeof islandSolids>|undefined;
+  let additionalWorks:ReturnType<typeof islandSolids>=[],worksStamp="";
   const openLandscape=()=>{
     const body=explorer.mascotBody(),island=editedIsland,tile=body&&tileOf(island,body.px,body.pz);
     if(!tile||["town","river"].includes(groundAt(island,tile.i,tile.j))){
@@ -568,6 +575,16 @@ export function createVillageSession(ports:VillageSessionPorts){
       {label:"Abattre l’arbre…",run:()=>villageUi?.show("Abattre cet arbre ?","Cette parcelle redeviendra libre.",[
         {label:"Abattre",run:()=>act(s=>{if(!s.landscape?.trees[key])return false;delete s.landscape.trees[key];return true;})},{label:"Garder l’arbre",run:openLandscape}])},
     ]:[
+      ...workKinds.map(kind=>{
+        const plan=surveyWork(island,tile.i,tile.j,kind),price=workPrices[kind];
+        return {label:(kind==="bridge"?"Construire un pont":"Construire une rampe")+` · ${price} pépites`,disabled:!plan||!snapshot.progress?.[kind]||!!snapshot.landscape?.works?.[key]||snapshot.nuggets<price,
+          run:()=>act(s=>{
+            if(!plan||!s.progress?.[kind]||s.nuggets<price)return false;
+            const l=s.landscape??=emptyLandscape(),works=l.works??={};
+            if(works[key]||Object.keys(works).length>=60)return false;
+            works[key]=kind;s.nuggets-=price;return true;
+          })};
+      }),
       ...(!snapshot.landscape?.licensed?[{label:"Licence de terrassement · 12 000 pépites",disabled:!snapshot.progress?.ramp||snapshot.nuggets<12000,run:()=>act(s=>{
         if(!s.progress?.ramp||s.nuggets<12000||s.landscape?.licensed)return false;
         s.nuggets-=12000;(s.landscape??=emptyLandscape()).licensed=true;return true;
@@ -709,7 +726,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     }
     if(!villageDriver||navigationWorks!==mask){
       const sites=publicWorks();
-      villageDriver=new VillageDriver(doc(),workKinds.filter(k=>snapshot.progress?.[k]).map(k=>sites[k]),snapshot.landscape?.paths,editedIsland);
+      villageDriver=new VillageDriver(doc(),workKinds.filter(k=>snapshot.progress?.[k]).map(k=>sites[k]).concat(additionalWorks),snapshot.landscape?.paths,editedIsland);
       navigationWorks=mask;
     }
     const bodyOf=(id:string)=>host.hybrid!.world.bodies.find(b=>host.objectId(b.id)===id)??null;
@@ -749,14 +766,20 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(here&&live()&&snapshot!==landscapeSnapshot){
       const tiles=snapshot.landscape?.terrain??{},stamp=JSON.stringify(tiles);
       if(stamp!==terrainStamp){editedIsland=shapedIsland(tiles);town.setTerrain(tiles);lastLandSolids=undefined;terrainStamp=stamp;terrainChanged=true;villageDriver=null;}
+      const built=snapshot.landscape?.works??{},layout=stamp+JSON.stringify(built);
+      if(worksStamp!==layout){
+        additionalWorks=Object.entries(built).flatMap(([key,kind])=>{
+          const [i,j]=key.split(",").map(Number),site=surveyWork(editedIsland,i!,j!,kind);return site?[site]:[];
+        });worksStamp=layout;villageDriver=null;
+      }
       ports.graphics.landscape.update(snapshot.landscape,snapshot.day);landscapeSnapshot=snapshot;}
     const physics=host.hybrid?.world;
     if(here&&live()&&physics&&(terrainChanged||terrainStamp!=="{}"&&physics.solids!==lastLandSolids)){
       physics.solids=[...physics.solids.filter(s=>!s.id.startsWith("island:")),...islandSolids(editedIsland)];
       terrainChanged=false;lastLandSolids=physics.solids;
     }
-    const warm=activeWalk(snapshot);ports.graphics.summer.update(warm,warm?snapshot.summer?.[warm]??0:0,!!snapshot.summer?.fete,here&&live());
-    ports.graphics.works.update(snapshot.progress,host.hybrid?.world,here&&live());
+    const warm=activeWalk(snapshot);ports.graphics.summer.update(warm,warm?snapshot.summer?.replay??snapshot.summer?.[warm]??0:0,!!snapshot.summer?.fete,here&&live(),snapshot.summer?.garland);
+    ports.graphics.works.update(snapshot.progress,host.hybrid?.world,here&&live(),additionalWorks);
     if(physics)lastLandSolids=physics.solids;
     ports.graphics.addressGraphics.update(snapshot.address,snapshot.address?.inscription??snapshot.arrival?.player??"Chez moi",here&&live());
     town.setFestival(here&&live()&&events.festival);

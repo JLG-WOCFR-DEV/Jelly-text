@@ -8,7 +8,7 @@ import type {VillageState} from "#sim/store.ts";
 
 export function homeVisit(store:VillageStore,freeze:(value:boolean)=>void){
   let room:BiscuitRoom|undefined,dialog:HTMLDialogElement|undefined,x=0,z=0;
-  type GuestRoom={width?:number;title:string;description:string;tint:string;pieces:ReturnType<typeof emptyHome>["furniture"];exhibits?:{name:string;image?:string;date:string}[]};
+  type GuestRoom={inscription?:string;width?:number;title:string;description:string;tint:string;pieces:ReturnType<typeof emptyHome>["furniture"];exhibits?:{name:string;image?:string;date:string}[]};
   let guest:GuestRoom|undefined,index=0;
   let previousFocus:HTMLElement|null=null;
   function leave(){
@@ -19,7 +19,7 @@ export function homeVisit(store:VillageStore,freeze:(value:boolean)=>void){
   function paint(message=""){
     if(!room||!dialog)return;
     const state=store.snapshot,h=state.home??emptyHome(),w=guest?(guest.width??4):homeWidth(h);
-    room.set(w,guest?.pieces??h.furniture,guest?.tint??"#dd9e9b");room.position(x,z);
+    room.set(w,guest?.pieces??h.furniture,guest?.tint??"#dd9e9b");room.position(x,z);room.inscription(guest?.inscription??"");
     const oldFocus=(document.activeElement as HTMLElement)?.textContent;
     dialog.replaceChildren();
     const title=document.createElement("h2");title.textContent=guest?.title??"Ma boîte à biscuits";

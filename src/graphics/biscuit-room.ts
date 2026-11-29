@@ -1,3 +1,4 @@
+import {JellyInscription} from "./jelly-inscription.ts";
 import {glazeOf} from "#content/glazes.ts";
 import * as T from "three/webgpu";
 import {loadSalon,type SalonDecor} from "./salon.ts";
@@ -14,9 +15,15 @@ export class BiscuitRoom {
   private stripe=new T.MeshStandardMaterial({color:"#f9d5a2"});
   private glass=new T.MeshPhysicalMaterial({color:"#a4dfd0",transmission:.65,roughness:.17,thickness:.3});
   private content=new T.Group();
+  private plaque=new JellyInscription();
+  inscription(word:string){
+    this.plaque.set(word,"#b04b73");this.plaque.group.position.set(0,1.05,-this.width/2+.11);this.plaque.group.scale.setScalar(this.width*.72);
+  }
   private exhibits=new T.Group();
+  private exhibitUrl:string|undefined;
   private portraits:T.SpriteMaterial[]=[];
   showExhibit(url:string|undefined){
+    if(url===this.exhibitUrl)return;this.exhibitUrl=url;
     this.exhibits.clear();
     for(const mat of this.portraits){mat.map?.dispose();mat.dispose();}this.portraits=[];
     if(!url)return;
@@ -35,7 +42,7 @@ export class BiscuitRoom {
   private avatar=new T.Mesh(this.sphere,this.glass);
   constructor(){
     this.scene.background=new T.Color("#edd9bf");
-    this.scene.add(this.exhibits,this.content,this.avatar,new T.HemisphereLight("#fff3dc","#a27863",2));
+    this.scene.add(this.plaque.group,this.exhibits,this.content,this.avatar,new T.HemisphereLight("#fff3dc","#a27863",2));
     const sun=new T.DirectionalLight("#fff4d5",3);sun.position.set(-3,8,6);this.scene.add(sun);
     this.avatar.scale.set(.55,.6,.55);
     void loadSalon(url).then(lib=>{
@@ -84,7 +91,7 @@ export class BiscuitRoom {
     this.camera.position.set(5,7,9);this.camera.lookAt(0,0,0);this.camera.updateProjectionMatrix();renderer.render(this.scene,this.camera);
   }
   dispose(){
-    this.disposed=true;this.showExhibit(undefined);this.scene.clear();for(const m of this.glazes)m.dispose();this.library?.dispose();
+    this.disposed=true;this.plaque.dispose();this.showExhibit(undefined);this.scene.clear();for(const m of this.glazes)m.dispose();this.library?.dispose();
     for(const r of [this.box,this.sphere,this.floor,this.wall,this.stripe,this.glass])r.dispose();
   }
 }

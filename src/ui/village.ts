@@ -192,10 +192,18 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
         const route=walks[season],step=s.summer?.[season]??0;
         nav.append(createButton(route.name,()=>{
           custom={title:"Promenade "+route.name,text:step===3?"Ton souvenir et sa recette sont dans ta collection.":route.steps[step]!,choices:[{
-            label:"Suivre la promenade",run:()=>{store.change(state=>{(state.summer??=freshWalk()).active=season;});shut();}
-          },...(s.summer?.strawberry===3&&s.summer.lemon===3&&!s.summer.fete?[{label:"Préparer la fête des deux récoltes",run:()=>{
-            store.change(state=>{if(state.summer)state.summer.fete=state.day;});shut();
-          }}]:[])]};open("custom");
+            label:step===3?"Refaire la promenade souvenir":"Suivre la promenade",run:()=>{store.change(state=>{
+              const walk=state.summer??=freshWalk();walk.active=season;
+              if(walk[season]===3)walk.replay=0;else delete walk.replay;
+            });shut();}
+          },...(s.summer?.strawberry===3&&s.summer.lemon===3&&!s.summer.fete?[{
+            label:s.summer.lantern?"Choisir la guirlande":"Plier la lanterne de la fête",run:()=>{
+              if(!store.snapshot.summer?.lantern)store.change(state=>{state.summer!.lantern=true;});
+              custom={title:"La fête des deux récoltes",text:"La lanterne en papier est prête. Choisis la guirlande, puis retrouve les voisins sur la place pour l’allumer.",choices:(["rose","citron"] as const).map(colour=>({
+                label:"Guirlande "+colour,run:()=>{store.change(state=>{state.summer!.garland=colour;});shut();}
+              }))};open("custom");
+            },
+          }]:[])]};open("custom");
         }));
       }
       const page=tab==="herbarium"?herbariumPage(s,()=>{store.change(s=>{s.herbarium.started=true;});store.flush();}):frostPage(s,active=>{frostMessage="";store.change(s=>{s.frost.replay=active;});store.flush();},(a,b)=>{let matched=false;store.change(s=>{matched=matchFrost(s,a,b);});frostMessage=matched?"Les deux étoiles correspondent. Retrouve leur lumière au salon de thé.":"Regarde les branches : l'une a quatre branches et un losange, l'autre en a six. Essaie une autre fenêtre, tes observations sont conservées.";store.flush();paint();},frostMessage);
