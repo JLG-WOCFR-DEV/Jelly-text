@@ -3,7 +3,9 @@ import {putItem,takeItem} from "./items.ts";
 import type {Pocket,VillageState} from "./store.ts";
 
 export type Furnishing={item:DecorBaseId;x:number;z:number;turn:number};
-export type Home={version:1;size:number;cupboard:Pocket[];furniture:Furnishing[]};
+export const finishes={biscuit:"#c68955",fraise:"#dd9e9b",menthe:"#a2c5ad",cacao:"#926653"} as const;
+export type Finish=keyof typeof finishes;
+export type Home={version:1;wall?:Finish;floor?:Finish;size:number;cupboard:Pocket[];furniture:Furnishing[]};
 export const expansionPrices=[6000,15000,30000] as const;
 export const emptyHome=():Home=>({version:1,size:0,cupboard:[],furniture:[]});
 export const homeWidth=(home:Home)=>4+home.size*2;
@@ -11,7 +13,7 @@ const validCell=(n:unknown,max:number)=>typeof n==="number"&&Number.isInteger(n)
 export function validateHome(raw:unknown):Home|undefined{
   if(raw===undefined)return;
   const h=raw as Home;
-  if(!h||h.version!==1||!validCell(h.size,4)||!Array.isArray(h.cupboard)||h.cupboard.length>100||
+  if(!h||h.version!==1||!validCell(h.size,4)||[h.wall,h.floor].some(v=>v!==undefined&&!Object.hasOwn(finishes,v))||!Array.isArray(h.cupboard)||h.cupboard.length>100||
     !h.cupboard.every(p=>p&&typeof p.item==="string"&&/^[a-z0-9:_-]{1,100}$/.test(p.item)&&validCell(p.quantity-1,10))||
     !Array.isArray(h.furniture)||h.furniture.length>homeWidth(h)**2||
     !h.furniture.every(f=>f&&DECOR_IDS.includes(f.item)&&validCell(f.x,homeWidth(h))&&validCell(f.z,homeWidth(h))&&validCell(f.turn,4))||

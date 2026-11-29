@@ -21,6 +21,12 @@ export function memoryBackend(initial: string | null = null): SaveBackend & {tex
  */
 export class VillageStore {
   private state: VillageState;
+  private visiting = false;
+  static postcard(state: VillageState, date: Date): VillageStore {
+    const store = new VillageStore(null, () => date, {state, protected: true, extra: {}}, false, 0);
+    store.visiting = true;
+    return store;
+  }
   private timer: ReturnType<typeof setTimeout> | undefined;
   private listeners = new Set<() => void>();
   private writing: Promise<void> = Promise.resolve();
@@ -73,6 +79,7 @@ export class VillageStore {
   get needsArrival(): boolean { return this.fresh && !this.state.arrival && !this.elsewhere; }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => this.listeners.delete(listener); }
   change(edit: (next: VillageState) => void): void {
+    if (this.visiting) return;
     const next = this.snapshot; edit(next); this.state = validateVillage(next, this.now()); this.edits++;
     if (this.timer !== undefined) clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.flush(), this.delay);
@@ -91,6 +98,7 @@ export class VillageStore {
    * A save changed by another page since this one saw it is never replaced (audit of 28 October, B2).
    */
   flush(): Promise<void> {
+    if (this.visiting) return Promise.resolve();
     if (this.timer !== undefined) clearTimeout(this.timer); this.timer = undefined;
     const text = encodeSave(this.state, this.now(), this.extra), edits = this.edits;
     this.writing = this.writing.then(async () => {
@@ -109,6 +117,7 @@ export class VillageStore {
   exportText(): string { return encodeSave(this.state, this.now(), this.extra); }
   /** Replaces the village with a saved file. Throws, leaving the village unchanged, on a damaged or newer file. */
   importText(text: string): void {
+    if (this.visiting) throw new Error("Cette carte postale est en lecture seule.");
     const loaded = decodeSave(text, this.now());
     if (loaded.protected) throw new Error("Cette sauvegarde vient d'une version plus récente du jeu.");
     // Importing is the player's explicit choice to replace whatever the backend holds.

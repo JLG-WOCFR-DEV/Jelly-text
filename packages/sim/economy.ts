@@ -8,6 +8,9 @@ import {plantSellPrice} from "./plants.ts";
 import type {VillageState} from "./store.ts";
 export const PRICES:Readonly<Record<string,number>>=Object.fromEntries(ITEMS.flatMap(i=>i.sell===undefined?[]:[[i.id,i.sell]]));
 export const BUY_PRICES:Readonly<Record<string,number>>=Object.fromEntries(ITEMS.flatMap(i=>i.buy===undefined?[]:[[i.id,i.buy]]));
+export function cataloguePrice(id:string):number {
+  return BUY_PRICES[id]??Math.max(100,Math.ceil((PRICES[id]??50)*2.5));
+}
 export const itemOfDay=(day:string):string=>Object.keys(PRICES)[hash(`${day}:special`)%Object.keys(PRICES).length]!;
 /** The counter's price; critters sell at their table price and are never the item of the day. */
 export const sellPrice=(day:string,item:string):number=>Math.round((PRICES[item]??critter(item)?.sell??plantSellPrice(item))*(item===itemOfDay(day)?1.2:1));
@@ -32,7 +35,7 @@ export const consume=takeItem;
 
 /** Reorder discovered furniture at its catalogue price; the daily shelf stock stays independent. */
 export function orderFurniture(s:VillageState,id:string):boolean{
-  const price=BUY_PRICES[id];
+  const price=cataloguePrice(id);
   if(!s.collection[id]||!DECOR_IDS.some(item=>item===id)||!price||s.nuggets<price)return false;
   const bag=putItem(s.pockets,id);if(!bag)return false;
   s.nuggets-=price;s.pockets=bag;return true;

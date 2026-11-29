@@ -1,12 +1,20 @@
 import {initialVillage,validateVillage,type VillageState} from "#sim/store.ts";
-import {memoryBackend,VillageStore} from "#save/store.ts";
-import {encodeSave} from "#save/envelope.ts";
+import {VillageStore} from "#save/store.ts";
+import type {Vec3} from "../app/types.ts";
+type Framing = {player:Vec3; camera:Vec3; target:Vec3};
+function validFraming(value:unknown):value is Framing {
+  if(!value || typeof value!=="object")return false;
+  return ["player","camera","target"].every(key=>{
+    const v=(value as Record<string,unknown>)[key];
+    return Array.isArray(v)&&v.length===3&&v.every(n=>typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=12);
+  });
+}
 
 const MAX_TEXT=180000,MAX_LINK=65000;
-export async function postcardLink(state:VillageState,caption:string){
+export async function postcardLink(state:VillageState,caption:string,framing?:Framing){
   const {day,arrival,world,home,address,progress,landscape,summer}=state;
   // Only the decorated room travels. The cupboard, money, mail and social history are private.
-  const card={version:1,caption:caption.trim().slice(0,100),day,arrival,world,home:home&&{...home,cupboard:[]},address,progress,landscape,summer};
+  const card={version:1,framing:validFraming(framing)?framing:undefined,caption:caption.trim().slice(0,100),day,arrival,world,home:home&&{...home,cupboard:[]},address,progress,landscape,summer};
   const json=JSON.stringify(card);if(json.length>MAX_TEXT)throw Error("Cette île dépasse la taille d’une carte.");
   const bytes=new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
   const encoded=btoa(Array.from(bytes,b=>String.fromCharCode(b)).join("")).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
@@ -29,10 +37,10 @@ export async function readPostcard(hash:string){
   if(!Number.isFinite(now.getTime()))throw Error("Date de la carte invalide.");
   const {day,arrival,world,home,address,progress,landscape,summer}=raw;
   const state=validateVillage({...initialVillage(now),day,arrival,world,home,address,progress,landscape,summer},now);
-  const store=await VillageStore.open(memoryBackend(encodeSave(state,now)),()=>now);
-  return {store,caption:raw.caption as string};
+  const store=VillageStore.postcard(state,now);
+  return {store,framing:validFraming(raw.framing)?raw.framing:undefined,caption:raw.caption as string};
 }
-export function sharePostcard(state:VillageState){
+export function sharePostcard(state:VillageState,framing?:Framing){
   const dialog=document.createElement("dialog");dialog.className="biscuit-controls";dialog.setAttribute("aria-label","Carte postale");
   const label=document.createElement("label"),caption=document.createElement("input");
   label.textContent="Légende";caption.maxLength=100;label.append(caption);
@@ -40,6 +48,6 @@ export function sharePostcard(state:VillageState){
   generate.textContent="Créer le lien de visite";close.textContent="Fermer";close.onclick=()=>dialog.close();
   const link=document.createElement("textarea");link.readOnly=true;link.hidden=true;link.setAttribute("aria-label","Lien de visite à copier");
   const note=document.createElement("output");
-  generate.onclick=async()=>{try{link.value=await postcardLink(state,caption.value);link.hidden=false;link.select();note.textContent="Copie ce lien pour inviter quelqu’un à visiter ton île.";}catch(e){note.textContent=String(e);}};
+  generate.onclick=async()=>{try{link.value=await postcardLink(state,caption.value,framing);link.hidden=false;link.select();note.textContent="Copie ce lien pour inviter quelqu’un à visiter ton île.";}catch(e){note.textContent=String(e);}};
   dialog.append(label,generate,link,note,close);document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
 }

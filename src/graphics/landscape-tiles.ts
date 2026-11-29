@@ -11,7 +11,7 @@ export class LandscapeTiles{
   private leaf=new T.MeshStandardMaterial({color:"#8dac65"});
   private cherry=new T.MeshStandardMaterial({color:"#c45561"});
   private peach=new T.MeshStandardMaterial({color:"#eeac8c"});
-  update(l:Landscape|undefined,day:string){
+  update(l:Landscape|undefined,day:string,island=townIsland()){
     const chunks=new Map<string,string[]>();
     for(const cell of [...Object.keys(l?.paths??{}),...Object.keys(l?.trees??{})]){
       const [x,z]=cell.split(",").map(Number),chunk=Math.floor(x!/CHUNK)+","+Math.floor(z!/CHUNK);
@@ -19,12 +19,12 @@ export class LandscapeTiles{
     }
     for(const [key,c] of this.chunks)if(!chunks.has(key)){this.group.remove(c.group);this.chunks.delete(key);}
     for(const [key,list] of chunks){
-      const signature=JSON.stringify(list.map(c=>[c,l?.trees[c],l?.trees[c]?day:""]));
+      const signature=JSON.stringify(list.map(c=>[c,l?.terrain?.[c],l?.trees[c],l?.trees[c]?day:""]));
       const old=this.chunks.get(key);if(old?.signature===signature)continue;
       if(old)this.group.remove(old.group);
       const group=new T.Group();this.group.add(group);this.chunks.set(key,{signature,group});
       for(const cell of list){
-        const [i,j]=cell.split(",").map(Number),island=townIsland(),{x,z}=tileCenter(island,i!,j!),y=LEVEL_TOP[levelAt(island,i!,j!)],tree=l?.trees[cell];
+        const [i,j]=cell.split(",").map(Number),{x,z}=tileCenter(island,i!,j!),y=LEVEL_TOP[levelAt(island,i!,j!)],tree=l?.trees[cell];
         const mesh=(g:T.BufferGeometry,m:T.Material,px:number,py:number,pz:number,sx:number,sy:number,sz:number)=>{
           const obj=new T.Mesh(g,m);obj.position.set(px,py,pz);obj.scale.set(sx,sy,sz);group.add(obj);
         };

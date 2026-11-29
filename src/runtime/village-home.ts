@@ -2,13 +2,13 @@ import type {WebGPURenderer} from "three/webgpu";
 import {BiscuitRoom} from "../graphics/biscuit-room.ts";
 import {DECOR_IDS,RECIPES} from "#sim/catalogue.ts";
 import {itemName} from "#sim/items.ts";
-import {emptyHome,homeWidth,craftAtHome,placeHomeItem,rearrangeHome,expandHome,expansionPrices,moveHomeItem} from "#sim/home.ts";
+import {finishes,type Finish,emptyHome,homeWidth,craftAtHome,placeHomeItem,rearrangeHome,expandHome,expansionPrices,moveHomeItem} from "#sim/home.ts";
 import type {VillageStore} from "#save/store.ts";
 import type {VillageState} from "#sim/store.ts";
 
 export function homeVisit(store:VillageStore,freeze:(value:boolean)=>void){
   let room:BiscuitRoom|undefined,dialog:HTMLDialogElement|undefined,x=0,z=0;
-  type GuestRoom={inscription?:string;width?:number;title:string;description:string;tint:string;pieces:ReturnType<typeof emptyHome>["furniture"];exhibits?:{name:string;image?:string;date:string}[]};
+  type GuestRoom={floor?:string;inscription?:string;width?:number;title:string;description:string;tint:string;pieces:ReturnType<typeof emptyHome>["furniture"];exhibits?:{name:string;image?:string;date:string}[]};
   let guest:GuestRoom|undefined,index=0;
   let previousFocus:HTMLElement|null=null;
   function leave(){
@@ -19,7 +19,7 @@ export function homeVisit(store:VillageStore,freeze:(value:boolean)=>void){
   function paint(message=""){
     if(!room||!dialog)return;
     const state=store.snapshot,h=state.home??emptyHome(),w=guest?(guest.width??4):homeWidth(h);
-    room.set(w,guest?.pieces??h.furniture,guest?.tint??"#dd9e9b");room.position(x,z);room.inscription(guest?.inscription??"");
+    room.set(w,guest?.pieces??h.furniture,guest?.tint??finishes[h.wall??"fraise"],guest?guest.floor??finishes.biscuit:finishes[h.floor??"biscuit"]);room.position(x,z);room.inscription(guest?.inscription??"");
     const oldFocus=(document.activeElement as HTMLElement)?.textContent;
     dialog.replaceChildren();
     const title=document.createElement("h2");title.textContent=guest?.title??"Ma boîte à biscuits";
@@ -58,6 +58,19 @@ export function homeVisit(store:VillageStore,freeze:(value:boolean)=>void){
     }
     for(const id of state.recipes.filter(id=>RECIPES[id]))
       button("Fabriquer "+itemName(id),()=>mutate(s=>craftAtHome(s,id)));
+    for(const surface of ["wall","floor"] as const){
+      const label=document.createElement("label");
+      label.textContent=surface==="wall"?"Glaçage des murs ":"Parfum du sol ";
+      const select=document.createElement("select");
+      for(const name of Object.keys(finishes))select.add(new Option(name,name));
+      select.value=h[surface]??(surface==="wall"?"fraise":"biscuit");
+      select.onchange=()=>{
+        store.change(s=>{(s.home??=emptyHome())[surface]=select.value as Finish;});
+        paint("Décoration enregistrée.");
+        dialog?.querySelector<HTMLSelectElement>('[name="'+surface+'"]')?.focus();
+      };
+      select.name=surface;label.append(select);dialog.append(label);
+    }
     const cost=expansionPrices[h.size];
     if(cost!==undefined)button(`Agrandir · ${cost} pépites`,()=>mutate(expandHome)).disabled=state.nuggets<cost;
     button("Sortir",leave);

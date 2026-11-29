@@ -50,9 +50,9 @@ export class BiscuitRoom {
       this.library=lib;this.rebuild();
     }).catch(()=>{/* Furniture keeps its glazed marker if its model cannot load. */});
   }
-  set(width:number,pieces:readonly Furnishing[],tint:string){
-    const key=JSON.stringify([width,pieces,tint]);if(key===this.signature)return;
-    this.signature=key;this.width=width;this.pieces=pieces;this.wall.color.set(tint);this.rebuild();
+  set(width:number,pieces:readonly Furnishing[],tint:string,floor:string){
+    const key=JSON.stringify([width,pieces,tint,floor]);if(key===this.signature)return;
+    this.signature=key;this.width=width;this.pieces=pieces;this.wall.color.set(tint);this.floor.color.set(floor);this.rebuild();
   }
   private rebuild(){
     this.content.clear();for(const m of this.glazes)m.dispose();this.glazes=[];

@@ -12,12 +12,13 @@ export class VillageAddress {
   private readonly mailbox=new T.Mesh(this.box,new T.MeshStandardMaterial({color:"#db8361"}));
   private readonly sign=new JellyInscription();
   private plaque=new T.Mesh(this.box,new T.MeshStandardMaterial({color:"#fff0d6"}));
+  private dots=new T.InstancedMesh(this.dome,new T.MeshPhysicalMaterial({clearcoat:.9,roughness:.25}),64);
   private stamp="";
-  constructor(){this.group.add(this.roof,this.door,this.post,this.mailbox,this.plaque,this.sign.group);this.group.visible=false;}
+  constructor(){this.group.add(this.roof,this.door,this.post,this.mailbox,this.plaque,this.sign.group,this.dots);this.dots.count=0;this.group.visible=false;}
   update(address:Address|undefined,name:string,visible:boolean){
     this.group.visible=visible&&!!address;
     if(!address||!visible)return;
-    const key=[address.parcel,address.roof,address.door,name].join("|");
+    const key=[address.parcel,address.roof,address.door,name,JSON.stringify(address.motif)].join("|");
     if(key===this.stamp)return;
     this.stamp=key;
     const b=houseLocation(address.parcel),m=letterbox(address);
@@ -27,6 +28,15 @@ export class VillageAddress {
     this.door.position.set(b.x,b.y+b.h*.34,b.z+b.d*.51);
     this.door.scale.set(b.w*.29,b.h*.68,.009);
     this.door.material.color.set(icing[address.door]);
+    this.dots.count=address.motif?.length??0;
+    const dummy=new T.Object3D();
+    address.motif?.forEach((dot,i)=>{
+      dummy.position.set(b.x+dot.x*b.w*.41,b.y+b.h*(.68+dot.y*.23),b.z+b.d*.52);
+      dummy.scale.set(.018,.018,.007);dummy.updateMatrix();
+      this.dots.setMatrixAt(i,dummy.matrix);this.dots.setColorAt(i,new T.Color(dot.color));
+    });
+    this.dots.instanceMatrix.needsUpdate=true;if(this.dots.instanceColor)this.dots.instanceColor.needsUpdate=true;
+    this.dots.computeBoundingSphere();
     this.post.position.set(m.x,b.y+.026,m.z);this.post.scale.set(.011,.052,.011);
     this.mailbox.position.set(m.x,b.y+.06,m.z);this.mailbox.scale.set(.048,.033,.035);
     this.plaque.position.set(m.x,b.y+.105,m.z);this.plaque.scale.set(.17,.043,.008);
@@ -34,7 +44,7 @@ export class VillageAddress {
   }
   dispose(){
     this.group.removeFromParent();this.box.dispose();this.dome.dispose();
-    this.sign.dispose();
+    this.sign.dispose();this.dots.dispose();this.dots.material.dispose();
     for(const part of [this.roof,this.door,this.post,this.mailbox,this.plaque])part.material.dispose();
   }
 }

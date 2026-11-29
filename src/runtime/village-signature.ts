@@ -27,9 +27,27 @@ export function signatureBook(store:VillageStore,play:(cue:JellyCue)=>boolean){
         const word=input.value.trim().normalize("NFC");if(!word||/\p{Cc}/u.test(word))return;
         store.change(s=>remember(s,resident,"word",word));message.textContent="Mot offert · "+word;
       });
-      for(const stamp of ["Étoile","Feuille","Spirale"])action("Presser le cachet "+stamp,()=>{
-        store.change(s=>remember(s,resident,"stamp",stamp));message.textContent=stamp+" imprimée dans le biscuit.";
-      });
+      const form=document.createElement("fieldset"),legend=document.createElement("legend");
+      legend.textContent="Cachet du confiseur";form.append(legend);
+      const choice=(caption:string,values:string[])=>{
+        const label=document.createElement("label"),select=document.createElement("select");
+        label.textContent=caption+" ";for(const value of values)select.add(new Option(value,value));
+        label.append(select);form.append(label);return select;
+      };
+      const shape=choice("Dessin",["Étoile","Feuille","Spirale"]),glaze=choice("Glaçage",["Cacao","Fraise","Menthe"]);
+      dialog.append(form);
+      const cookie=document.createElement("button");cookie.type="button";cookie.className="signature-cookie";
+      cookie.setAttribute("aria-label","Presser le cachet sur le biscuit");cookie.textContent="Presser";
+      const reset=()=>{cookie.textContent="Presser";delete cookie.dataset.glaze;};
+      shape.onchange=glaze.onchange=reset;
+      cookie.onclick=()=>{
+        const value=shape.value+" · "+glaze.value;
+        store.change(s=>remember(s,resident,"stamp",value));
+        cookie.textContent=({"Étoile":"★","Feuille":"❧","Spirale":"◎"})[shape.value]??"★";
+        cookie.dataset.glaze=glaze.value;
+        message.textContent="Biscuit offert · "+value;
+      };
+      dialog.append(cookie);
     }else{
       let notes:number[]=[];
       const show=()=>{message.textContent=notes.map(n=>dropNotes[n]).join(" · ")||"Choisis trois gouttes.";};

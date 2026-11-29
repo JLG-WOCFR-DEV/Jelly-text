@@ -98,6 +98,11 @@ async function launch(): Promise<void> {
     }
     viewport!.hidden = false;
     const document = withVillageArrival(villageDocument(draft), store.snapshot.arrival);
+    if(visit?.framing){
+      const player=document.objects.find(o=>o.mascot&&!o.villager);
+      if(player)player.position=visit.framing.player;
+      document.camera={position:visit.framing.camera,target:visit.framing.target};
+    }
     if(visit){
       const banner=window.document.createElement("aside");banner.className="postcard-visit";
       banner.textContent=[store.snapshot.arrival?.island??"Jelly World",visit.caption,"Visite en lecture seule"].filter(Boolean).join(" · ");

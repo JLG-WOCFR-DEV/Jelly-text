@@ -1,10 +1,12 @@
 import * as THREE from "three/webgpu";
 import {TOWN,TOWN_SCALE as K} from "../physics/town-layout.ts";
 import {dayEvents,rainEnabled} from "#sim/events.ts";
+import {calendar} from "#sim/visitors.ts";
 import {villageSeason} from "#sim/herbarium.ts";
 import {LEVEL_TOP,groundHeight,townIsland} from "#world/island.ts";
 
 /** How much of the island the weather fills round what the camera looks at (metres), and with how many flakes. */
+export const marketCounter={x:-.12,z:-.62};
 export const WEATHER = { reach: 1.8, drops: 420, height: .6 } as const;
 /** Sprinkles of every colour of the shop: the rain is vermicelli. */
 const SPRINKLES = ["#f39ab6", "#8fd3c4", "#f6d36b", "#b6a0e8", "#ffffff", "#f7a96c"] as const;
@@ -45,7 +47,7 @@ export class VillageEvents {
  update(day:string,time:number,eco:boolean,reduced:boolean,people:readonly {x:number;y:number;z:number}[]){
   const falling=rainEnabled(day,eco,reduced),frost=villageSeason(day)==="frost";
   this.weather=falling?frost?"snow":"rain":"clear";
-  this.rain.visible=this.weather==="rain";this.snow.visible=this.weather==="snow";this.umbrellas.visible=this.weather==="rain";this.stall.visible=dayEvents(day).market;
+  this.rain.visible=this.weather==="rain";this.snow.visible=this.weather==="snow";this.umbrellas.visible=this.weather==="rain";this.stall.visible=dayEvents(day).market||[0,3,6].includes(calendar(day));
   // Nothing to place when nothing falls, or when the group is hidden (the salon on a rainy day: Astra's review of B5).
   if(!falling||!this.group.visible)return;
   const mesh=frost?this.snow:this.rain,island=townIsland(),{reach,height}=WEATHER,speed=frost?.12:.55;

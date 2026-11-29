@@ -827,3 +827,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media(prefers-reduced-motion:reduce){.biscuit-controls[open]{animation:none}}
 
 .postcard-visit{position:fixed;top:.7rem;left:.7rem;max-width:90vw;padding:.65rem;border-radius:.65rem;background:#fff6df;color:#452e24;z-index:8}
+
+.biscuit-controls .signature-cookie{border-radius:50%;width:5rem;height:5rem;background:#e8c48d;border:.25rem dotted #92663c;color:#583622}
+.signature-cookie[data-glaze]{font-size:2rem;box-shadow:inset 0 .12rem .25rem #956f53}
+.signature-cookie[data-glaze="Fraise"]{color:#963452}
+.signature-cookie[data-glaze="Menthe"]{color:#286b4c}
