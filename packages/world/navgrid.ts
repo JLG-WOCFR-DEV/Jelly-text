@@ -1,3 +1,4 @@
+import type {SolidBody} from "../../src/physics/solids.ts";
 import type {SceneDocument} from "../../src/app/types.ts";
 import {sceneSolids} from "../../src/physics/scene-solids.ts";
 import {sceneWaters} from "../../src/physics/scene-waters.ts";
@@ -27,9 +28,13 @@ export class NavGrid {
   private origin:Point;
   private clearance:number;
   private island:Island;
+  private works:readonly SolidBody[];
+  private pathsLaid:Readonly<Record<string,true>>;
+  private hasPaths:boolean;
   private rivers:IslandRiver[];
   private decor:IslandDecor[];
-  constructor(doc:Readonly<SceneDocument>,options:{origin?:Point;clearance?:number}={}){
+  constructor(doc:Readonly<SceneDocument>,options:{origin?:Point;clearance?:number;works?:readonly SolidBody[];paths?:Readonly<Record<string,true>>}={}){
+    this.works=options.works??[];this.pathsLaid=options.paths??{};this.hasPaths=Object.keys(this.pathsLaid).length>0;
     this.origin=options.origin??NAV_ORIGIN;this.clearance=options.clearance??.030;this.island=townIsland();this.rivers=islandRivers(this.island);this.decor=islandDecor(this.island);
     // The island's cliffs are read from its grid; only the town's own obstacles are probed as solids.
     const all=sceneSolids(doc).filter(s=>!s.id.startsWith("island:"));this.solids=all.filter(s=>s.thickness===undefined&&s.py+s.hy>TOWN.base.top*K+.012);
@@ -46,7 +51,10 @@ export class NavGrid {
       const cell=(iz-iz0)*this.columns+(ix-ix0);this.grid[cell]=this.points.length;this.cellOf.push(cell);this.points.push(point);
     }
     this.edges=new Int8Array(this.points.length*8);
-    this.detour=Float32Array.from(this.points,p=>this.nearLetter(p)?.08:0);
+    this.detour=Float32Array.from(this.points,p=>{
+      const cell=tileOf(this.island,p.x,p.z),onPath=cell&&this.pathsLaid[cell.i+","+cell.j];
+      return (this.nearLetter(p)?.08:0)+(this.hasPaths&&!onPath?NAV_STEP*.3:0);
+    });
   }
   private neighbour(n:number,step:number):number{
     const cell=this.cellOf[n]!,i=cell%this.columns+STEPS[step]![0],j=(cell-cell%this.columns)/this.columns+STEPS[step]![1];
@@ -78,11 +86,18 @@ export class NavGrid {
   }
   private probe(p:Point):boolean{
     const r=this.clearance,base=TOWN.base.top*K;
+    const center=tileOf(this.island,p.x,p.z);
+    const upper=center&&levelAt(this.island,center.i,center.j)===2;
+    const hasRamp=this.works.some(s=>s.id==="works:ramp");
     for(const dx of [-r,0,r])for(const dz of [-r,0,r]){
       const x=p.x+dx,z=p.z+dz;
       // Beyond the town: beach and meadow at the town's level; the sea, rivers and cliff tops are off the walk.
       if(Math.abs(x)>=TOWN.base.hx*K||Math.abs(z)>=TOWN.base.hz*K){
-        const tile=tileOf(this.island,x,z);if(!tile||!isLand(groundAt(this.island,tile.i,tile.j))||levelAt(this.island,tile.i,tile.j)>1)return false;
+        if(this.works.some(s=>heightOnSolid(s,x,z)!==null))continue;
+        const tile=tileOf(this.island,x,z);
+        if(!tile||!isLand(groundAt(this.island,tile.i,tile.j)))return false;
+        const high=levelAt(this.island,tile.i,tile.j)===2;
+        if((high&&!hasRamp)||high!==upper)return false;
         // A land tile beside a river can reach into its channel by a few centimetres.
         if(this.rivers.some(w=>x>=w.x0&&x<=w.x1&&z>=w.z0&&z<=w.z1))return false;
         // Trunks and gumdrops stand in the way, as the town's do.
@@ -128,7 +143,7 @@ export class NavGrid {
       if(i===goal){const route=[target];let k=goal;while(k!==start){k=parents[k]!;route.unshift(this.points[k]!);}
         // String pulling forwards: from each kept corner, walk on while the line stays clear. Long island
         // walks would make a search from the far end quadratic.
-        const smooth=[route[0]!];let a=0;while(a<route.length-1){let b=a+1;while(b+1<route.length&&this.straight(route[a]!,route[b+1]!,true))b++;smooth.push(route[b]!);a=b;}this.paths.set(cacheKey,smooth);return smooth.map(p=>({...p}));
+        const smooth=[route[0]!];let a=0;while(a<route.length-1){let b=a+1;while(!this.hasPaths&&b+1<route.length&&this.straight(route[a]!,route[b+1]!,true))b++;smooth.push(route[b]!);a=b;}this.paths.set(cacheKey,smooth);return smooth.map(p=>({...p}));
       }
       for(let step=0;step<8;step++){
         const q=this.neighbour(i,step);if(q<0)continue;

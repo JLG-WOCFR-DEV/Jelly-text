@@ -11,6 +11,8 @@ import {validateArrival,type Arrival} from "./arrival.ts";
 import {validateStickers,type StickersState} from "./stickers.ts";
 import {validateMemories,type Memories} from "./memories.ts";
 import {validateVisitors,type Visitors} from "./visitors.ts";
+import {validateSummer,type SummerWalk} from "./summer-walk.ts";
+import {validateLandscape,type Landscape} from "./landscaping.ts";
 import {validateHome,type Home} from "./home.ts";
 import {validateAddress,type Address} from "./address.ts";
 import {validateProgress,type IslandProgress} from "./island-progress.ts";
@@ -41,6 +43,8 @@ export type VillageState = {
   stickers?: StickersState;
   memories?:Memories;
   visitors?:Visitors;
+  summer?:SummerWalk;
+  landscape?:Landscape;
   home?:Home;
   address?:Address;
   progress?: IslandProgress;
@@ -83,6 +87,8 @@ export function validateVillage(raw: unknown, now: Date): VillageState {
   const arrival = validateArrival(v.arrival);
   const memories=validateMemories(v.memories);
   const visitors=validateVisitors(v.visitors);
+  const summer=validateSummer(v.summer);
+  const landscape=validateLandscape(v.landscape);
   const home=validateHome(v.home);
   const address=validateAddress(v.address);
   const progress=validateProgress(v.progress);
@@ -93,6 +99,8 @@ export function validateVillage(raw: unknown, now: Date): VillageState {
     ...(arrival ? {arrival} : {}),
     ...(memories ? {memories} : {}),
     ...(visitors ? {visitors} : {}),
+    ...(summer ? {summer} : {}),
+    ...(landscape ? {landscape} : {}),
     ...(home ? {home} : {}),
     ...(address ? {address} : {}),
     ...(progress ? {progress} : {}),

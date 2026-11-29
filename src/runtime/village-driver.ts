@@ -1,3 +1,4 @@
+import type {SolidBody} from "../physics/solids.ts";
 import {NavGrid,type Point} from "#world/navgrid.ts";
 import {TILE,townIsland} from "#world/island.ts";
 import {hash} from "#sim/clock.ts";
@@ -17,10 +18,11 @@ export class VillageDriver {
   private journeys=new Map<string,Journey>();
   /** Walk goals on dry land: the plaza, two corners, the benches, the shop doors and the island beyond, so ten residents spread out. */
   readonly goals:readonly Point[];
-  constructor(doc:Readonly<SceneDocument>){
-    this.nav=new NavGrid(doc);const island=townIsland();
+  constructor(doc:Readonly<SceneDocument>,works:readonly SolidBody[]=[],paths:Readonly<Record<string,true>>={}){
+    this.nav=new NavGrid(doc,{works,paths});const island=townIsland();
     const door=(id:string)=>{const b=TOWN.buildings.find(b=>b.id===id)!;return {x:b.x*K,z:(b.z+b.d/2+.05)*K};};
     this.goals=[{x:(TOWN.plaza.x+.15)*K,z:(TOWN.plaza.z+.12)*K},{x:-.36*K,z:-.32*K},{x:.49*K,z:-.30*K},
+      ...works.filter(w=>w.id==="works:ramp").map(w=>({x:w.px+w.hx+.12,z:w.pz})),
       ...TOWN.benches.map(([x,z])=>({x:x*K,z:(z+.04)*K})),...["bakery","patisserie","tea","hall"].map(door),
       // Beyond the town: meadows and beaches all round the island, as fractions of its half extents.
       ...ISLAND_SPOTS.map(([fx,fz])=>({x:fx*island.width*TILE/2,z:fz*island.depth*TILE/2}))].map(p=>this.nav.nearestClear(p));

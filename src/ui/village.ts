@@ -1,3 +1,4 @@
+import {freshWalk,walks,type WarmSeason} from "#sim/summer-walk.ts";
 import { el, createButton, bindSceneIsolation, menuNext } from "./controls.ts";
 import type { VillageStore } from "#save/store.ts";
 import type { SceneDocument } from "../app/types.ts";
@@ -46,7 +47,7 @@ function islandMapPage(map:VillageMap|undefined){
 }
 
 export type VillageChoice = {label:string;run:()=>void|Promise<unknown>;disabled?:boolean;item?:string;testid?:string};
-export type VillageUiPorts = PocketPorts & {guided?:boolean;importSave?:(text:string)=>Promise<boolean>;action?:()=>void;mail?:()=>void;stickers?:()=>void;photo?:()=>void;address?:()=>void;onClose?:()=>void;onOpen?:()=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;exploring?:()=>boolean;key?:(e:KeyboardEvent)=>boolean;map?:()=>VillageMap;hour?:()=>number|undefined;setHour?:(hour:number)=>void};
+export type VillageUiPorts = PocketPorts & {guided?:boolean;importSave?:(text:string)=>Promise<boolean>;action?:()=>void;mail?:()=>void;stickers?:()=>void;photo?:()=>void;address?:()=>void;landscape?:()=>void;onClose?:()=>void;onOpen?:()=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;exploring?:()=>boolean;key?:(e:KeyboardEvent)=>boolean;map?:()=>VillageMap;hour?:()=>number|undefined;setHour?:(hour:number)=>void};
 export function mountVillage(root: HTMLElement, store: VillageStore, ports: VillageUiPorts = {}) {
   let snapshot=store.snapshot;
   const dayFormat=new Intl.DateTimeFormat("fr-FR",{weekday:"short",day:"numeric",month:"short"}),timeFormat=new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit"});
@@ -89,8 +90,9 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
   stickers.dataset.testid="village-stickers";
   const photo=createButton("Photo",()=>{shut();ports.photo?.();});
   const address=createButton("Mon adresse",()=>ports.address?.());
-  const phoneEntries=[mapButton,book,notebook,mail,recipesButton,options,pockets,tools,stickers,photo,address];
-  for(const [i,b] of phoneEntries.entries()){b.dataset.phoneEntry=String(i);b.prepend(phoneGlyph(["map","book","notebook","mail","recipes","settings","pockets","tools","book","photo","map"][i]!));}
+  const landscape=createButton("Aménager",()=>ports.landscape?.());
+  const phoneEntries=[mapButton,book,notebook,mail,recipesButton,options,pockets,tools,stickers,photo,address,landscape];
+  for(const [i,b] of phoneEntries.entries()){b.dataset.phoneEntry=String(i);b.prepend(phoneGlyph(["map","book","notebook","mail","recipes","settings","pockets","tools","book","photo","map","tools"][i]!));}
   const panel=el("section","village-panel"); panel.dataset.jellyUi="true";panel.dataset.testid="village-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Poches");panel.hidden=true;root.append(panel);
   const prompt=el("div","village-target");prompt.dataset.testid="village-target";prompt.hidden=true;root.append(prompt);
   panel.id="village-panel";
@@ -185,6 +187,16 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     if(tab==="herbarium"||tab==="frost"){
       const nav=el("nav","notebook-nav");nav.setAttribute("aria-label","Promenades du carnet");
       for(const [id,label,target] of [["praline","Praliné","herbarium"],["frost","Givre","frost"]] as const){const b=createButton(label,()=>open(target));b.dataset.testid=`notebook-${id}`;b.setAttribute("aria-pressed",String(tab===target));nav.append(b);}
+      for(const season of ["strawberry","lemon"] as WarmSeason[]){
+        const route=walks[season],step=s.summer?.[season]??0;
+        nav.append(createButton(route.name,()=>{
+          custom={title:"Promenade "+route.name,text:step===3?"Ton souvenir et sa recette sont dans ta collection.":route.steps[step]!,choices:[{
+            label:"Suivre la promenade",run:()=>{store.change(state=>{(state.summer??=freshWalk()).active=season;});shut();}
+          },...(s.summer?.strawberry===3&&s.summer.lemon===3&&!s.summer.fete?[{label:"Préparer la fête des deux récoltes",run:()=>{
+            store.change(state=>{if(state.summer)state.summer.fete=state.day;});shut();
+          }}]:[])]};open("custom");
+        }));
+      }
       const page=tab==="herbarium"?herbariumPage(s,()=>{store.change(s=>{s.herbarium.started=true;});store.flush();}):frostPage(s,active=>{frostMessage="";store.change(s=>{s.frost.replay=active;});store.flush();},(a,b)=>{let matched=false;store.change(s=>{matched=matchFrost(s,a,b);});frostMessage=matched?"Les deux étoiles correspondent. Retrouve leur lumière au salon de thé.":"Regarde les branches : l'une a quatre branches et un losange, l'autre en a six. Essaie une autre fenêtre, tes observations sont conservées.";store.flush();paint();},frostMessage);
       panel.replaceChildren(el("h2",undefined,tab==="frost"?"Promenade du givre":"Herbier de praliné"),close,nav,page);restoreFocus();return;
     }

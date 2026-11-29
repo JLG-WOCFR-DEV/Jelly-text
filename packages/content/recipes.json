@@ -86,5 +86,13 @@
   "watering-can": {
     "sugar": 2,
     "dragee": 1
+  },
+  "jarfraise": {
+    "sugar": 3,
+    "dragee": 2
+  },
+  "jarcitron": {
+    "sugar": 3,
+    "berlingot": 2
   }
 }
