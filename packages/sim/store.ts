@@ -9,6 +9,8 @@ import {initialGarden,validateGarden,type GardenState} from "./garden.ts";
 import {initialTools,settleTools,validateTools,type ToolsState} from "./tools.ts";
 import {validateArrival,type Arrival} from "./arrival.ts";
 import {validateStickers,type StickersState} from "./stickers.ts";
+import {validateAddress,type Address} from "./address.ts";
+import {validateProgress,type IslandProgress} from "./island-progress.ts";
 import {validateJourney,type Journey} from "./journey.ts";
 import {validateDropped,type Pickup as Dropped} from "./items.ts";
 
@@ -33,6 +35,8 @@ export type VillageState = {
   arrival?: Arrival;
   journey?: Journey;
   stickers?: StickersState;
+  address?:Address;
+  progress?: IslandProgress;
   /** Objects put on the ground, waiting to be picked up again (plan 021); absent when there are none. */
   dropped?: Dropped[];
   /** Furniture on the island; absent until the village has adopted the draft's (plan 019, phase 2). */
@@ -69,11 +73,15 @@ export function validateVillage(raw: unknown, now: Date): VillageState {
   if (![v.recipes, v.collected ?? []].every(a => Array.isArray(a) && a.length <= 2000 && a.every(id))) throw new Error("Liste invalide.");
   if (!Array.isArray(v.mail) || v.mail.length > 60 || !v.mail.every(m => m && validDay(m.day) && typeof m.text === "string" && m.text.length <= 800 && typeof m.read === "boolean")) throw new Error("Courrier invalide.");
   const arrival = validateArrival(v.arrival);
+  const address=validateAddress(v.address);
+  const progress=validateProgress(v.progress);
   const stickers = validateStickers(v.stickers);
   const journey = validateJourney(v.journey);
   const dropped = validateDropped(v.dropped);
   return structuredClone({version: 1, day: v.day, nuggets: v.nuggets, ambience:v.ambience, pockets: v.pockets.map(renamed), pending:(v.pending??[]).map(renamed), collection: renamedCollection(v.collection), friendship,
     ...(arrival ? {arrival} : {}),
+    ...(address ? {address} : {}),
+    ...(progress ? {progress} : {}),
     ...(stickers ? {stickers} : {}),
     ...(journey ? {journey} : {}),
     ...(dropped?.length ? {dropped} : {}),

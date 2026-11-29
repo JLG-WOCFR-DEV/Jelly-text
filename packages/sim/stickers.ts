@@ -1,6 +1,7 @@
 // Plan 020, D3: the gommettes. Each day draws up to five small goals the player can reach that very day, lifetime
 // milestones pay a few more, and a counter trades them for furniture. Progress is read from what the save already
 // keeps of the day (catches, strikes, talks, gifts to the museum): no action has to report here.
+import {extraShelves} from "./island-progress.ts";
 import {DECOR_IDS} from "./catalogue.ts";
 import {hash} from "./clock.ts";
 import {critter} from "./critters.ts";
@@ -63,7 +64,7 @@ const GOALS:Readonly<Record<GoalId,{targets:readonly number[];tool?:string;progr
   water:{targets:[1,3],tool:WATERING_CAN,progress:s=>Object.keys(s.garden.plots).filter(k=>wateredToday(s,k)).length,
     left:s=>Object.keys(s.garden.plots).filter(k=>!wateredToday(s,k)).length},
   buy:{targets:[1],progress:s=>keys(s,"bought:").length,
-    left:s=>shopStock(s.day).some(p=>p.price<=s.nuggets&&!s.daily[`bought:${p.id}`]&&!(p.recipe&&s.recipes.includes(p.id.replace("recipe-",""))))?1:0},
+    left:s=>shopStock(s.day,extraShelves(s)).some(p=>p.price<=s.nuggets&&!s.daily[`bought:${p.id}`]&&!(p.recipe&&s.recipes.includes(p.id.replace("recipe-",""))))?1:0},
   sell:{targets:[1,2],progress:s=>s.daily.sold??0,
     left:(s,f)=>s.pockets.filter(p=>sellPrice(s.day,p.item)>0).length+Object.keys(f.pickups).filter(item=>sellPrice(s.day,item)>0&&!countItem(s,item)).length},
   // The day's letter is delivered as soon as the village opens; reading it is always possible once.

@@ -1,3 +1,4 @@
+import {extraShelves,recordPurchase} from "./island-progress.ts";
 import {hash} from "./clock.ts";
 import {critter} from "./critters.ts";
 import {dayEvents} from "./events.ts";
@@ -21,10 +22,10 @@ export function sell(s:VillageState,slot:number):number{
   const amount=sellPrice(s.day,stack.item)*stack.quantity;if(!amount)return 0;
   s.pockets.splice(slot,1);s.nuggets+=amount;s.daily.sold=(s.daily.sold??0)+1;return amount;
 }
-export function buy(s:VillageState,id:string,extra=dayEvents(s.day).market?2:0):boolean{
+export function buy(s:VillageState,id:string,extra=extraShelves(s)):boolean{
   const item=shopStock(s.day,extra).find(p=>p.id===id);if(!item||s.nuggets<item.price||s.daily[`bought:${id}`])return false;
   if(item.recipe){const recipe=id.replace("recipe-","");if(s.recipes.includes(recipe))return false;s.recipes.push(recipe);}
   else{const bag=putItem(s.pockets,id);if(!bag)return false;s.pockets=bag;s.collection[id]??=s.day;}
-  s.nuggets-=item.price;s.daily[`bought:${id}`]=1;return true;
+  recordPurchase(s);s.nuggets-=item.price;s.daily[`bought:${id}`]=1;return true;
 }
 export const consume=takeItem;
