@@ -46,7 +46,7 @@ function islandMapPage(map:VillageMap|undefined){
 }
 
 export type VillageChoice = {label:string;run:()=>void|Promise<unknown>;disabled?:boolean;item?:string;testid?:string};
-export type VillageUiPorts = PocketPorts & {guided?:boolean;importSave?:(text:string)=>Promise<boolean>;action?:()=>void;mail?:()=>void;onClose?:()=>void;onOpen?:()=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;exploring?:()=>boolean;key?:(e:KeyboardEvent)=>boolean;map?:()=>VillageMap;hour?:()=>number|undefined;setHour?:(hour:number)=>void};
+export type VillageUiPorts = PocketPorts & {guided?:boolean;importSave?:(text:string)=>Promise<boolean>;action?:()=>void;mail?:()=>void;stickers?:()=>void;onClose?:()=>void;onOpen?:()=>void;installed?:()=>{id:string;name:string}[];range?:(id:string)=>void;exploring?:()=>boolean;key?:(e:KeyboardEvent)=>boolean;map?:()=>VillageMap;hour?:()=>number|undefined;setHour?:(hour:number)=>void};
 export function mountVillage(root: HTMLElement, store: VillageStore, ports: VillageUiPorts = {}) {
   let snapshot=store.snapshot;
   const dayFormat=new Intl.DateTimeFormat("fr-FR",{weekday:"short",day:"numeric",month:"short"}),timeFormat=new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit"});
@@ -84,8 +84,10 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     custom={title:"Remplacer ton village ?",text:"Pépites, poches, amitiés, carnet et courrier seront remplacés par ceux du fichier. Exporte d'abord ta sauvegarde si tu veux la garder.",choices:[{label:"Remplacer",testid:"village-import-confirm",run:async()=>{custom={title:"Import en cours…",text:"Ton village arrive depuis le fichier.",choices:[]};open("custom");try{const saved=ports.importSave?await ports.importSave(text):(store.importText(text),true);custom=saved?{title:"Village importé",text:"Ton village est revenu tel qu'il était dans le fichier.",choices:[{label:"Retour",run:preferences}]}:{title:"Village importé, non enregistré",text:"Ton village est en place, mais ce navigateur n'a pas pu l'enregistrer. Exporte ta sauvegarde pour la garder.",choices:[{label:"Retour",run:preferences}]};}catch(error){custom={title:"Import impossible",text:`${error instanceof Error?error.message:String(error)} Ton village n'a pas changé.`,choices:[{label:"Retour",run:preferences}]};}open("custom");}},{label:"Annuler",run:preferences}]};open("custom");});input.click();};
 
   const options=createButton("Réglages",preferences);options.dataset.testid="village-options";
-  const phoneEntries=[mapButton,book,notebook,mail,recipesButton,options,pockets,tools];
-  for(const [i,b] of phoneEntries.entries()){b.dataset.phoneEntry=String(i);b.prepend(phoneGlyph(["map","book","notebook","mail","recipes","settings","pockets","tools"][i]!));}
+  const stickers=createButton("Gommettes",()=>ports.stickers?.());
+  stickers.dataset.testid="village-stickers";
+  const phoneEntries=[mapButton,book,notebook,mail,recipesButton,options,pockets,tools,stickers];
+  for(const [i,b] of phoneEntries.entries()){b.dataset.phoneEntry=String(i);b.prepend(phoneGlyph(["map","book","notebook","mail","recipes","settings","pockets","tools","book"][i]!));}
   const panel=el("section","village-panel"); panel.dataset.jellyUi="true";panel.dataset.testid="village-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Poches");panel.hidden=true;root.append(panel);
   const prompt=el("div","village-target");prompt.dataset.testid="village-target";prompt.hidden=true;root.append(prompt);
   panel.id="village-panel";

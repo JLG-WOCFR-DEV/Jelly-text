@@ -35,7 +35,10 @@ function fatal(error: Error, retry: () => void = () => { void launch(); }): void
   recover.type = "button";
   recover.textContent = "Relancer le village";
   recover.addEventListener("click", () => { recover.disabled = true; retry(); }, { once: true });
-  status.append(window.document.createElement("br"), recover);
+  const help = window.document.createElement("a");
+  help.href = "./aide.html";
+  help.textContent = "Aide au démarrage";
+  status.append(window.document.createElement("br"), recover, window.document.createTextNode(" · "), help);
 }
 
 /** The draft is the village only when it still is one; another composition from the editor is left alone. */
