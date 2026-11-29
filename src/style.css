@@ -819,3 +819,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .village-photo[open] {position:fixed;inset:auto 0 1rem;display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;max-width:min(94vw,44rem);padding:1rem;border:0;border-radius:1rem;background:#fff8ea;color:#35291c}
 .village-photo::backdrop {background:transparent}
 .village-photo label {display:grid;flex:1;min-width:7rem}
+
+.biscuit-controls[open]{position:fixed;inset:auto 0 .75rem;display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;max-width:min(94vw,45rem);max-height:30vh;overflow:auto;padding:.85rem;border:0;border-radius:.85rem;background:#fff7eb;color:#392b23;animation:room-enter .2s ease-out}
+.biscuit-controls h2,.biscuit-controls output{width:100%;margin:0}
+.biscuit-controls::backdrop{background:transparent}
+@keyframes room-enter{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.biscuit-controls[open]{animation:none}}

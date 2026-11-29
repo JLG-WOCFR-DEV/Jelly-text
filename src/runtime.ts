@@ -236,7 +236,8 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
     mascotBody:explorer.mascotBody,transaction:()=>app.getState().presentation.transaction?.id??"",
     moods,ring,swallow,pokes,time:()=>simTime,recordChimera:kind=>{void chimera.record(kind);},vibrate:vibrateExplore});
   const onBodyEvent=companion.onBodyEvent;
-  const village=createVillageSession({game,store:villageStore,initial:initialDocument,graphics:villageGraphics,host,input,explorer,camera,canvas:renderer.domElement,town,props,moods,
+  let pausedBeforeInterior=false;
+  const village=createVillageSession({game,freezeInterior:active=>{if(active){pausedBeforeInterior=paused;paused=true;}else paused=pausedBeforeInterior;},store:villageStore,initial:initialDocument,graphics:villageGraphics,host,input,explorer,camera,canvas:renderer.domElement,town,props,moods,
     app:()=>app,ui:()=>ui,document:()=>liveDocument,live:liveCompanion,paused:()=>paused,hidden:()=>hidden,time:()=>simTime,reduced:()=>reducedQuery.matches,
     eco:()=>resolvedQuality(liveDocument.quality,quality.getSettings())==="eco",ring,
     // Sounds asked for by the village (its ambience phrase, the residents' babble): silent when sound is off or the page hidden, like the gel's own.
@@ -294,6 +295,7 @@ export async function startGame(viewport:HTMLElement,chromeRoot:HTMLElement,onSt
   };
   const beginGpuFrame=(timestamp:number):void=>{measuredTimestamp=timestamp;beginDiagnosticGpuFrame(host,measuredTimestamp,collector,benchmarkGpuListener);};
   const render=(cpu:StageDurations={}):void=>{
+    if(village.renderInterior(renderer,camera.aspect))return;
     const reduced=reducedQuery.matches;
     const inVillage=village.inVillage();
     // In play the village rolls away from the camera (graphics/world-bend.ts); `bendOff` lets a recette picture the same view flat.

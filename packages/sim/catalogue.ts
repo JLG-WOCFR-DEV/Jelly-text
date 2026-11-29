@@ -3,7 +3,22 @@ import {RECIPE_DEFS} from "#content/index.ts";
 import {ITEMS,countItem,putItem,takeItem} from "./items.ts";
 import type {VillageState} from "./store.ts";
 /** Ids the scene format accepts as `decorItem`; `items.json` gives each one a `decor` entry, in this order (verify-content). */
-export const DECOR_IDS=["bench","lamp","fence","flower","parasol","sign","jar","arch","fountain","bridge","stool","hut","bear","garland","rug","photo","leafstamp","frostlantern"] as const;
+export const DECOR_IDS=["bench","lamp","fence","flower","parasol","sign","jar","arch","fountain","bridge","stool","hut","bear","garland","rug","photo","leafstamp","frostlantern",
+"benchfraise","benchcitron","benchmenthe","benchcassis","benchcacao",
+"lampfraise","lampcitron","lampmenthe","lampcassis","lampcacao",
+"fencefraise","fencecitron","fencementhe","fencecassis","fencecacao",
+"flowerfraise","flowercitron","flowermenthe","flowercassis","flowercacao",
+"parasolfraise","parasolcitron","parasolmenthe","parasolcassis","parasolcacao",
+"signfraise","signcitron","signmenthe","signcassis","signcacao",
+"jarfraise","jarcitron","jarmenthe","jarcassis","jarcacao",
+"archfraise","archcitron","archmenthe","archcassis","archcacao",
+"fountainfraise","fountaincitron","fountainmenthe","fountaincassis","fountaincacao",
+"bridgefraise","bridgecitron","bridgementhe","bridgecassis","bridgecacao",
+"stoolfraise","stoolcitron","stoolmenthe","stoolcassis","stoolcacao",
+"hutfraise","hutcitron","hutmenthe","hutcassis","hutcacao",
+"bearfraise","bearcitron","bearmenthe","bearcassis","bearcacao",
+"garlandfraise","garlandcitron","garlandmenthe","garlandcassis","garlandcacao",
+"rugfraise","rugcitron","rugmenthe","rugcassis","rugcacao"] as const;
 export type DecorBaseId=typeof DECOR_IDS[number];
 /** Quarter turn belongs to the appearance identifier; collision stays square or radial. */
 export type DecorItemId=DecorBaseId|`${DecorBaseId}:${1|2|3}`;

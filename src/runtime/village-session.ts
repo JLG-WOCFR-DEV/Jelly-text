@@ -1,5 +1,17 @@
+import {villageAgenda} from "./village-agenda.ts";
+import {contestCatch} from "#sim/visitors.ts";
+import {dropNotes,ringDoor,signatureBook} from "./village-signature.ts";
+import {olderGift,tellChapter,hasStory} from "#sim/memories.ts";
+import {hourlyMusic} from "./hourly-music.ts";
+import {DECOR_IDS} from "#sim/catalogue.ts";
+import {orderFurniture,BUY_PRICES} from "#sim/economy.ts";
+import {interiors} from "#content/interiors.ts";
+import {itemIconUrl} from "../ui/item-icons.ts";
+import {homeVisit} from "./village-home.ts";
+import {VillageWorks} from "../graphics/village-works.ts";
+import {financeWork,canBuild,workPrices,workKinds} from "#sim/island-progress.ts";
 import {VillageAddress} from "../graphics/village-address.ts";
-import {icing,parcels,letterbox,type Address} from "#sim/address.ts";
+import {icing,parcels,letterbox,houseLocation,type Address} from "#sim/address.ts";
 import {photoMode} from "./village-photo.ts";
 import {extraShelves,museumDonations,MUSEUM_OPENING,SHOP_EXPANSION,recordPurchase} from "#sim/island-progress.ts";
 import {villageSounds} from "./village-sounds.ts";
@@ -79,8 +91,9 @@ export function createVillageGraphics(scene:Scene){
   const villageOrchard=new VillageOrchard();scene.add(villageOrchard.group);
   const villageGarden=new VillageGarden(FLOWERS.species.map(s=>s.id));scene.add(villageGarden.group);
   const villageEvents=new VillageEvents();scene.add(villageEvents.group);const villageAmbience=new VillageAmbience();
+  const works=new VillageWorks();scene.add(works.group);
   const addressGraphics=new VillageAddress();scene.add(addressGraphics.group);
-  return {addressGraphics,villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageGarden,villageEvents,villageAmbience};
+  return {works,addressGraphics,villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageGarden,villageEvents,villageAmbience};
 }
 
 /** Plan 019, phase 2: the island's furniture lives in the save. A save from before adopts the draft's furniture once. */
@@ -94,6 +107,7 @@ export function withSavedFurniture(store:VillageStore,doc:SceneDocument):SceneDo
 
 export type VillageSessionPorts={
   game:boolean;
+  freezeInterior:(active:boolean)=>void;
   store:VillageStore;
   initial:Readonly<SceneDocument>;
   graphics:ReturnType<typeof createVillageGraphics>;
@@ -271,6 +285,7 @@ export function createVillageSession(ports:VillageSessionPorts){
   /** The gesture the mascot plays with the tool in hand: which one, and when it started. */
   let gesture:{tool:string;start:number;count:number}|null=null;
   /** A deed done with a tool: the tool swings, and the gel gives under the effort. */
+  const music=hourlyMusic(ports.play);
   const sounds=villageSounds(()=>snapshot.ambience??(reduced()?0:.05),ports.play);
   const swing=(tool:string):void=>{
     if(tool==="net"||tool==="shovel")sounds.sound(tool);
@@ -294,7 +309,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     return withSwing("rod",{verb:bite?"Ferrer":"Pêcher",label:bite?"Plouf ! Ferre maintenant":"Le bouchon attend…",x:line.x,z:line.z,run:()=>{
       if(line.biteWindow&&fishingPhase(line,time(),snapshot.lessReflex)==="waiting")return;
       let ok=false;const {item}=line,before=snapshot,first=!before.collection[item];
-      store.change(s=>{ok=reelIn(s,line,time());if(ok&&ports.game)recordJourneyCatch(s,item);});
+      store.change(s=>{ok=reelIn(s,line,time());if(ok){contestCatch(s,item);if(ports.game)recordJourneyCatch(s,item);}});
       flushStep(before.journey);
       ui()?.announce(ok?snapshot.journey?.step==="done"&&before.journey?.step!=="done"?"Premier jour terminé !":`Prise réussie : ${itemName(item)} !`:bite?"Tes poches sont pleines : la prise est repartie.":"La prise est repartie. Tu peux réessayer.");
       if(ok)sounds.sound(first?"discovery":"catch");
@@ -383,8 +398,19 @@ export function createVillageSession(ports:VillageSessionPorts){
     candidates.sort((a,b)=>a.d-b.d);best=candidates[0]??best;furnishing={id,...best};input.controls.enabled=false;paintFurnishing();
   };
   const rangeFurnishing=async(id:string)=>{villageUi?.close();await finishExplore();await app().dispatch({type:"select",ids:[id]});const result=await app().dispatch({type:"deleteSelection"});ui()?.announce(result.ok?"Objet rangé. Si les poches sont pleines, il attend dans le courrier.":result.message);ensureExplore();};
+  const signatures=signatureBook(store,ports.play);
+  let stopDoor:(()=>void)|undefined;
+  const home=homeVisit(store,active=>{if(active)villageUi?.close();explorer.keys.clear();explorer.keys.enabled=!active&&input.mode==="explore";ports.freezeInterior(active);});
+  const agenda=villageAgenda(store,(title,text,choices)=>villageUi?.show(title,text,choices));
   const openWorkshop=()=>{
-    const s=snapshot;villageUi?.show("Atelier de la halle","Choisis une recette connue. Les ingrédients manquants restent indiqués.",s.recipes.filter(id=>RECIPES[id]).map(id=>({label:`Fabriquer · ${itemName(id)} — ${Object.entries(RECIPES[id]!).map(([item,n])=>`${itemName(item)} ${countItem(s,item)}/${n}`).join(", ")}`,disabled:Object.entries(RECIPES[id]!).some(([item,n])=>countItem(s,item)<n),run:()=>{let ok=false;store.change(s=>{ok=craft(s,id);});ui()?.announce(ok?`Fabrication terminée : ${itemName(id)}.`:"Libère une case dans tes poches avant de fabriquer.");openWorkshop();}})));
+    const s=snapshot;villageUi?.show("Atelier de la halle","Choisis une recette connue. Après cinq dons et huit achats, finance le pont, puis la rampe.",[{label:"Agenda de la place",run:()=>agenda()},...s.recipes.filter(id=>RECIPES[id]).map(id=>({label:`Fabriquer · ${itemName(id)} — ${Object.entries(RECIPES[id]!).map(([item,n])=>`${itemName(item)} ${countItem(s,item)}/${n}`).join(", ")}`,disabled:Object.entries(RECIPES[id]!).some(([item,n])=>countItem(s,item)<n),run:()=>{let ok=false;store.change(s=>{ok=craft(s,id);});ui()?.announce(ok?`Fabrication terminée : ${itemName(id)}.`:"Libère une case dans tes poches avant de fabriquer.");openWorkshop();}})),...workKinds.map(work=>({
+      label:(work==="bridge"?"Pont de la rivière nord":"Rampe du plateau oriental")+(s.progress?.[work]?" · construit":` · ${workPrices[work]} pépites`),
+      disabled:!canBuild(s,work)||s.nuggets<workPrices[work],
+      run:()=>villageUi?.show("Financer le chantier",`Les travaux coûtent ${workPrices[work]} pépites. L’ouvrage sera accessible au nord du bourg.`,[
+        {label:"Financer",run:()=>{store.change(state=>{financeWork(state,work);});openWorkshop();}},
+        {label:"Revenir à la halle",run:openWorkshop},
+      ]),
+    }))]);
   };
   const openCounter=()=>{
     const s=snapshot;
@@ -407,16 +433,32 @@ export function createVillageSession(ports:VillageSessionPorts){
       }}]:[]),...sales,
     ]);
   };
+  const orderBook=()=>{
+    const items=DECOR_IDS.filter(id=>snapshot.collection[id]&&BUY_PRICES[id]);
+    villageUi?.show("Mon catalogue",items.length?"Les meubles commandés arrivent dans tes poches.":"Découvre un meuble de la boutique pour l’ajouter ici.",items.map(id=>({
+      label:`${itemName(id)} · ${BUY_PRICES[id]} pépites`,disabled:snapshot.nuggets<BUY_PRICES[id]!,
+      run:()=>{let ok=false;store.change(s=>{ok=orderFurniture(s,id);});ui()?.announce(ok?"Commande reçue.":"Libère une place dans tes poches.");orderBook();},
+    })));
+  };
   const openShop=()=>{
     const s=snapshot;
     const purchase=(id:string)=>{let accepted=false;store.change(s=>{accepted=buy(s,id);});ui()?.announce(accepted?"Ton achat est dans tes poches.":"Il manque des pépites ou une place dans tes poches.");openShop();};
     const plants=plantStock(s.day).map(id=>({item:id,label:`Plant · ${itemName(id)} · ${plantPrice(id)} pépites`,testid:`shop-plant-${id.replaceAll(":","-")}`,disabled:s.nuggets<plantPrice(id),run:()=>{let ok=false;store.change(s=>{ok=buyPlant(s,id);if(ok)recordPurchase(s);});ui()?.announce(ok?"Ton plant est dans tes poches. Pose-le sur l’herbe de l’île pour le planter.":"Il manque des pépites ou une place dans tes poches.");openShop();}}));
-    villageUi?.show("Boutique de la boulangerie",`Tu as ${s.nuggets} pépites. Le choix change chaque matin à 5 h. ${(s.progress?.purchases??0)>=SHOP_EXPANSION?"La boutique agrandie propose trois articles de plus.":`Agrandissement après ${SHOP_EXPANSION-(s.progress?.purchases??0)} achats.`}`,[...shopStock(s.day,extraShelves(s)).map(p=>({item:p.id.replace("recipe-",""),label:`${p.recipe?"Recette · "+itemName(p.id.replace("recipe-","")):itemName(p.id)} · ${p.price} pépites`,disabled:s.nuggets<p.price||!!s.daily[`bought:${p.id}`]||!!p.recipe&&s.recipes.includes(p.id.replace("recipe-","")),run:()=>{if(p.price>500)villageUi?.show("Confirmer cet achat ?",`${itemName(p.id)} coûte ${p.price} pépites.`,[{label:"Acheter",run:()=>purchase(p.id)},{label:"Revenir à la boutique",run:openShop}]);else purchase(p.id);}})),...plants]);
+    villageUi?.show("Boutique de la boulangerie",`Tu as ${s.nuggets} pépites. Le choix change chaque matin à 5 h. ${(s.progress?.purchases??0)>=SHOP_EXPANSION?"La boutique agrandie propose trois articles de plus.":`Agrandissement après ${SHOP_EXPANSION-(s.progress?.purchases??0)} achats.`}`,[...shopStock(s.day,extraShelves(s)).map(p=>({item:p.id.replace("recipe-",""),label:`${p.recipe?"Recette · "+itemName(p.id.replace("recipe-","")):itemName(p.id)} · ${p.price} pépites`,disabled:s.nuggets<p.price||!!s.daily[`bought:${p.id}`]||!!p.recipe&&s.recipes.includes(p.id.replace("recipe-","")),run:()=>{if(p.price>500)villageUi?.show("Confirmer cet achat ?",`${itemName(p.id)} coûte ${p.price} pépites.`,[{label:"Acheter",run:()=>purchase(p.id)},{label:"Revenir à la boutique",run:openShop}]);else purchase(p.id);}})),...plants,{label:"Commander au catalogue",run:orderBook}]);
   };
   /** The Bonbonthèque-museum's counter: its keeper assesses fossils, takes one specimen of each species and shows the rooms. */
+  const gallery=(kind:string,title:string)=>{
+    const gifts=Object.entries(snapshot.museum.donated).filter(([id])=>(plantOf(id)?"plant":exhibitOf(id))===kind);
+    home.enter({title,description:"Les bocaux attendent tes premiers dons.",tint:kind==="fish"?"#96cacb":kind==="plant"?"#b5cfa3":"#e7c49b",pieces:[],
+      exhibits:gifts.map(([id,day])=>({name:itemName(id),date:snapshot.collection[id]??day,image:itemIconUrl(id)}))});
+  };
+  const visitGallery=()=>villageUi?.show("Les salles du musée","Choisis une salle.",[
+    ...MUSEUM_ROOMS.map(r=>({label:r.name,run:()=>gallery(r.kind,r.name)})),
+    {label:"Jardin sous verre",run:()=>gallery("plant","Jardin sous verre")},
+  ]);
   const openMuseum=(line=MUSEUM.greeting[hashVillage(`${snapshot.day}:museum`)%MUSEUM.greeting.length]!)=>{
     const s=snapshot,fossils=s.pockets.filter(p=>unassessedFossil(p.item)).reduce((n,p)=>n+p.quantity,0),gifts=donatable(s);
-    const room=(item:string)=>MUSEUM_ROOMS.find(r=>r.kind===exhibitOf(item))!.name;
+    const room=(item:string)=>plantOf(item)?"Jardin sous verre":MUSEUM_ROOMS.find(r=>r.kind===exhibitOf(item))!.name;
     villageUi?.show(`Bonbonthèque · ${MUSEUM.curator}`,fossils||gifts.length?line:`${line}\n${MUSEUM.nothing}`,[
       ...(fossils?[{label:`Faire expertiser ${fossils===1?"un fossile":`${fossils} fossiles`}`,testid:"museum-assess",run:()=>{const known=new Set(Object.keys(snapshot.collection));let named:string[]=[];store.change(s=>{named=assessFossils(s);});const said=assessmentLine(named);ui()?.announce(said);villageUi?.discovery(named.filter(id=>!known.has(id)),()=>openMuseum(said));}}]:[]),
       ...(gifts.length?[{label:`Faire un don · ${gifts.length===1?"une espèce nouvelle":`${gifts.length} espèces nouvelles`}`,testid:"museum-donate",run:()=>villageUi?.show(`Faire un don à ${MUSEUM.curator}`,"Une seule pièce de chaque espèce rejoint sa salle.",gifts.map(item=>({label:`${itemName(item)} · ${room(item)}`,testid:`museum-give-${item}`,run:()=>{
@@ -429,7 +471,7 @@ export function createVillageSession(ports:VillageSessionPorts){
         if(finished)villageUi?.show("Premier jour terminé",`${said}\nLa rivière et le village te réservent encore des découvertes.`,[{label:"Continuer à explorer",run:()=>{villageUi?.close();}}]);
         else openMuseum(said);
       }})).concat([{label:"Garder mes trouvailles",testid:"museum-keep",run:()=>openMuseum()}]))}]:[]),
-      {label:museumDonations(s)>=MUSEUM_OPENING?"Visiter les salles":`Ouverture des salles · ${museumDonations(s)}/${MUSEUM_OPENING} dons`,disabled:museumDonations(s)<MUSEUM_OPENING,testid:"museum-visit",run:()=>villageUi?.collection("fish")},
+      {label:museumDonations(s)>=MUSEUM_OPENING?"Visiter les salles":`Ouverture des salles · ${museumDonations(s)}/${MUSEUM_OPENING} dons`,disabled:museumDonations(s)<MUSEUM_OPENING,testid:"museum-visit",run:visitGallery},
       {label:"Au revoir",run:()=>{villageUi?.close();}},
     ]);
   };
@@ -438,6 +480,27 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
     const player=explorer.mascotBody();if(!player)return null;
     // The nearest counter: the museum's door and the pâtisserie's stand close to each other.
+    if(snapshot.address){
+      const b=houseLocation(snapshot.address.parcel),x=b.x,z=b.z+b.d/2+.045;
+      if(Math.hypot(player.px-x,player.pz-z)<.10)return {x,z,verb:"Entrer",label:"Entrer chez moi",run:()=>{
+        const chime=snapshot.address?.chime;
+        if(chime){stopDoor?.();stopDoor=ringDoor(chime,ports.play);ui()?.announce(chime.map(n=>dropNotes[n]).join(" · "));}
+        home.enter();
+      }};
+    }
+    for(const resident of VILLAGERS){
+      const b=TOWN.buildings.find(b=>b.id===resident.house);
+      if(!b)continue;
+      const x=(b.x-b.w*.25+(resident.id==="chouquette"?b.w*.48:0))*TOWN_SCALE,z=(b.z+b.d/2+.035)*TOWN_SCALE;
+      if(Math.hypot(player.px-x,player.pz-z)>.075)continue;
+      const atHome=!outsideResidents(snapshot.day,clockHour()??15).includes(resident.id);
+      return {x,z,verb:"Frapper",label:"Chez "+resident.name,run:()=>{
+        if(!atHome){ui()?.announce(resident.name+" est de sortie.");return;}
+        const d=interiors[resident.id];
+        home.enter({title:"Chez "+resident.name,description:[d.welcome,...(snapshot.memories?.events??[]).filter(e=>e.resident===resident.id&&e.kind!=="gift").slice(-3).map(e=>`${e.kind==="word"?"Enseigne":"Cachet"} · ${e.value} (${e.author})`)].join(" · "),tint:d.wall,
+          pieces:d.items.map((item,i)=>({item,x:i+1,z:i===1?1:0,turn:i}))});
+      }};
+    }
     return counters
       .filter(b=>Math.hypot(b.x-player.px,b.z-player.pz)<.17).sort((a,b)=>Math.hypot(a.x-player.px,a.z-player.pz)-Math.hypot(b.x-player.px,b.z-player.pz))[0]??null;
   };
@@ -476,6 +539,10 @@ export function createVillageSession(ports:VillageSessionPorts){
     if(!text)store.change(s=>{text=nextLine(s,id,{hour:villageHour(doc().light.hour,s.realTime,true,new Date())??15,recent:recentlyFound,event:eventLabel(s.day)||undefined,chimera:!!host.hybrid?.grafts().length,wet:player?!!host.hybrid?.world.wading(player):false});});
     const s=snapshot,request=dailyRequests(s.day).find(r=>r.resident===id);
     const choices:VillageChoice[]=[{label:"Discuter",run:()=>{store.change(s=>talk(s,id));speak(id);}}, {label:"Offrir…",run:()=>villageUi?.show(`Offrir à ${resident.name}`,"Choisis une trouvaille dans tes poches.",snapshot.pockets.map(p=>({label:`${itemName(p.item)} · ${p.quantity}`,run:()=>{let result={ok:false,request:false};store.change(s=>{result=offer(s,id,p.item);});const line=result.ok?result.request?"Merci, tu as tout trouvé ! Voici des pépites et une recette.":"Merci pour cette petite attention !":"Il en manque encore un peu pour ma demande.";ui()?.announce(line);speak(id,line);}})))}];
+    choices.push({label:"Mot en gelée et cachet",run:()=>signatures.open(id)});
+    const memory=olderGift(s,id);
+    if(memory)choices.push({label:"Tu te souviens ?",run:()=>speak(id,`Le ${memory.day}, ${memory.author} m’a offert quelque chose : ${itemName(memory.value)}. Je m’en souviens encore.`)});
+    if(hasStory(id))choices.push({label:"Des nouvelles de ton projet ?",run:()=>{let story="";store.change(state=>{story=tellChapter(state,id);});speak(id,story);}});
     if(request&&!s.requests[id])choices.push({label:`Accepter : ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}`,run:()=>{store.change(s=>{acceptRequest(s,id);});speak(id,"Prends ton temps. Je serai dans le village.");}});
     if(id==="dragee"&&pralineWalkAvailable(s))choices.push({label:"Un indice pour l'herbier",run:()=>speak(id,herbariumHint(snapshot))});
     if(id==="caramel"&&frostWalkAvailable(s))choices.push({label:"Un indice pour le givre",run:()=>speak(id,frostHint(snapshot))});
@@ -494,6 +561,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     const colours=Object.keys(icing) as (keyof typeof icing)[];
     villageUi?.show("Mon adresse",address?"Personnalise ta façade et retrouve ton courrier près de la porte.":"Choisis la maison devant laquelle installer ta boîte aux lettres.",[
       ...parcels.map((parcel,i)=>({label:i===0?"Maison près de la halle":"Maison près du pont",disabled:parcel===address?.parcel,run:()=>choose({roof:"fraise",door:"pistache",...address,parcel})})),
+      ...(address?[{label:"Composer ma sonnette",run:()=>signatures.open()}]:[]),
       ...(address?colours.flatMap(colour=>(["roof","door"] as const).map(part=>({label:`${part==="roof"?"Toit":"Porte"} · ${colour}`,disabled:address[part]===colour,run:()=>choose({...address,[part]:colour})}))):[]),
     ]);
   };
@@ -649,12 +717,14 @@ export function createVillageSession(ports:VillageSessionPorts){
     const here=inVillage();
     const villageState=snapshot;
     const events=dayEvents(villageState.day),ecoVillage=ports.eco();
+    ports.graphics.works.update(snapshot.progress,host.hybrid?.world,here&&live());
     ports.graphics.addressGraphics.update(snapshot.address,snapshot.arrival?.player??"Chez moi",here&&live());
     town.setFestival(here&&live()&&events.festival);
     town.setSeason(villageSeason(villageState.day));canvas.dataset.season=town.currentSeason;
     villageEvents.group.visible=here&&live();
     villageEvents.update(villageState.day,time(),ecoVillage,still,host.hybrid?.world.bodies.filter(b=>doc().objects.some(o=>o.villager&&host.physicalId(o.id)===b.id)).map(b=>({x:b.px,y:b.py,z:b.pz}))??[]);
     sounds.step(here&&live()&&!paused()&&!ports.hidden()&&!villageUi?.isOpen()&&input.mode==="explore"?explorer.mascotBody()??null:null);
+    music(performance.now()/1000,hour??15,events.rain,villageState.music??.035,here&&live()&&!paused()&&!ports.hidden());
     villageAmbience.update(time(),hour??15,villageState.ambience??(still?0:.05),here&&live()&&!paused()&&!ports.hidden(),cue=>ports.play(cue));
     canvas.dataset.villageEvent=eventLabel(villageState.day);
     canvas.dataset.villageRain=String(here&&live()&&rainEnabled(villageState.day,ecoVillage,still));
@@ -772,6 +842,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     villageUi=mountVillage(root, store, {guided:ports.game,map:islandMap,hour:clockHour,setHour:hour=>{void app().dispatch({type:"setLight",value:{hour}});},importSave:importVillage,drop:dropVillageItem,hold:tool=>{if(holdVillageTool(tool)){villageUi?.close();ui()?.announce(tool?`${itemName(tool)} en main.`:"Mains vides.");}},recipient:()=>{const r=residentTarget(true);return r?{id:r.object.villager!,name:VILLAGERS.find(v=>v.id===r.object.villager)!.name}:null;},offer:offerPocket,exploring:()=>input.mode==="explore",action:villageAction,mail:readVillageMail,stickers:openStickers,photo:photo.open,address:openAddress,onOpen:()=>{sounds.sound("menu");explorer.keys.clear();explorer.keys.enabled=false;ui()?.closeHelp();ui()?.closeDecor();},onClose:()=>{conversationId=null;stopFurnishing();explorer.keys.enabled=input.mode==="explore";explorer.keys.clear();},install:id=>{void startFurnishing(id);},installed:()=>doc().objects.filter(o=>o.decorItem).map(o=>({id:o.id,name:itemName(decorBase(o.decorItem!))})),range:id=>{void rangeFurnishing(id);},key:e=>{if(!furnishing)return false;if(e.key==="Escape"){stopFurnishing();villageUi?.close();return true;}if(e.key.toLowerCase()==="r"){furnishing.id=decorId(decorBase(furnishing.id),decorTurn(furnishing.id)+1);paintFurnishing();return true;}if(e.key==="Enter"){void poseFurnishing();return true;}const shift:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};const v=shift[e.key];if(v){furnishing.x+=v[0]*PLACEMENT_STEP;furnishing.z+=v[1]*PLACEMENT_STEP;paintFurnishing();return true;}return false;}});
   };
   return {
+    renderInterior:home.render,
     snapshot:()=>snapshot,
     /** For a tool wheel: the tool in hand and those of the pockets; `holdTool(null)` empties the hand. */
     tools:()=>({held:heldTool(snapshot),owned:ownedTools(snapshot)}),
@@ -799,6 +870,6 @@ export function createVillageSession(ports:VillageSessionPorts){
       const furniture=furnitureOf(next.objects);if(!sameFurniture(furniture,snapshot.world?.furniture??[]))store.change(s=>{s.world={version:1,furniture};});
     },
     flush:()=>{void store.flush();},
-    dispose:()=>{ports.graphics.addressGraphics.dispose();photo.dispose();stopSnapshot();villageUi?.dispose();villagePickups.dispose();pralineLeaves.dispose();herbariumPlacement.dispose();frostWalk.dispose();frostPlacement.dispose();villageActivities.dispose();villageOrchard.dispose();villageGarden.dispose();villageEvents.dispose();},
+    dispose:()=>{signatures.close();stopDoor?.();home.leave();ports.graphics.works.dispose();ports.graphics.addressGraphics.dispose();photo.dispose();stopSnapshot();villageUi?.dispose();villagePickups.dispose();pralineLeaves.dispose();herbariumPlacement.dispose();frostWalk.dispose();frostPlacement.dispose();villageActivities.dispose();villageOrchard.dispose();villageGarden.dispose();villageEvents.dispose();},
   };
 }

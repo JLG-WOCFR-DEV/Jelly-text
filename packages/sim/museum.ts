@@ -1,3 +1,4 @@
+import {plantOf,plantName} from "./plants.ts";
 // Plan 019, phase 3, lot 6: the Bonbonthèque-museum. Fish, bugs and fossils are given to its keeper (`museum.json`),
 // one specimen per species and one room per family. A dug fossil is assessed there before it can be given.
 import {MUSEUM_DEF} from "#content/index.ts";
@@ -7,7 +8,7 @@ import type {Pocket,VillageState} from "./store.ts";
 
 export type MuseumKind="fish"|"bug"|"fossil";
 /** Each exhibited species and the day it was given. */
-export type MuseumState={version:1;donated:Record<string,string>};
+export type MuseumState={version:1|2;donated:Record<string,string>};
 export const MUSEUM=MUSEUM_DEF;
 export const MUSEUM_ROOMS=MUSEUM_DEF.rooms;
 export const initialMuseum=():MuseumState=>({version:1,donated:{}});
@@ -23,20 +24,20 @@ const validDay=(d:unknown):d is string=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}
 export function validateMuseum(raw:unknown):MuseumState{
   if(raw===undefined)return initialMuseum();
   const m=raw as MuseumState;
-  if(!m||typeof m!=="object"||m.version!==1||!m.donated||typeof m.donated!=="object"||Array.isArray(m.donated)||
-    !Object.entries(m.donated).every(([id,day])=>exhibitOf(id)&&validDay(day)))throw Error("Bonbonthèque-musée invalide.");
-  return structuredClone({version:1,donated:m.donated});
+  if(!m||typeof m!=="object"||(m.version!==1&&m.version!==2)||!m.donated||typeof m.donated!=="object"||Array.isArray(m.donated)||
+    !Object.entries(m.donated).every(([id,day])=>(exhibitOf(id)||plantOf(id))&&validDay(day)))throw Error("Bonbonthèque-musée invalide.");
+  return structuredClone({version:m.version,donated:m.donated});
 }
 
 /** The species in the pockets the museum still lacks, one entry per species, in pockets order. */
 export function donatable(s:Pick<VillageState,"pockets"|"museum">):string[]{
-  return [...new Set(s.pockets.map(p=>p.item))].filter(item=>exhibitOf(item)&&!s.museum.donated[item]);
+  return [...new Set(s.pockets.map(p=>p.item))].filter(item=>(exhibitOf(item)||plantOf(item))&&!s.museum.donated[item]);
 }
 /** One specimen leaves the pockets for its room; a species is given once. */
 export function donate(s:VillageState,item:string):boolean{
-  if(!exhibitOf(item)||s.museum.donated[item])return false;
+  if((!exhibitOf(item)&&!plantOf(item))||s.museum.donated[item])return false;
   const bag=takeItem(s.pockets,item);if(!bag)return false;
-  s.pockets=bag;s.museum.donated[item]=s.day;s.collection[item]??=s.day;return true;
+  s.pockets=bag;if(plantOf(item))s.museum.version=2;s.museum.donated[item]=s.day;s.collection[item]??=s.day;return true;
 }
 /** Every unassessed fossil in the pockets gets its name, in pockets order; they enter the Bonbonthèque today. */
 export function assessFossils(s:VillageState):string[]{
@@ -52,6 +53,7 @@ export function assessFossils(s:VillageState):string[]{
 const fill=(line:string,name:string)=>line.replace("{name}",name);
 /** What the keeper says once a species is given: thanks, or the room is now complete. */
 export function donationLine(s:Pick<VillageState,"museum">,item:string):string{
+  if(plantOf(item))return `Merci ! ${plantName(item)} rejoint le jardin sous verre.`;
   const kind=exhibitOf(item)!,name=critter(item)!.name;
   return roomComplete(s,kind)?MUSEUM.complete[kind]:fill(MUSEUM.thanks[kind],name);
 }

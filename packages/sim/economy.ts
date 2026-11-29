@@ -29,3 +29,11 @@ export function buy(s:VillageState,id:string,extra=extraShelves(s)):boolean{
   recordPurchase(s);s.nuggets-=item.price;s.daily[`bought:${id}`]=1;return true;
 }
 export const consume=takeItem;
+
+/** Reorder discovered furniture at its catalogue price; the daily shelf stock stays independent. */
+export function orderFurniture(s:VillageState,id:string):boolean{
+  const price=BUY_PRICES[id];
+  if(!s.collection[id]||!DECOR_IDS.some(item=>item===id)||!price||s.nuggets<price)return false;
+  const bag=putItem(s.pockets,id);if(!bag)return false;
+  s.nuggets-=price;s.pockets=bag;return true;
+}

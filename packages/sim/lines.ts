@@ -1,3 +1,4 @@
+import {remember} from "./memories.ts";
 import {VILLAGER_DEFS} from "#content/index.ts";
 import {hash} from "./clock.ts";
 import {VILLAGERS,type VillagerId} from "./residents.ts";
@@ -40,6 +41,7 @@ export function offer(s:VillageState,id:VillagerId,item:string):{ok:boolean;requ
   if(countItem(s,item)<quantity)return {ok:false,request:!!request};
   s.pockets=takeItem(s.pockets,item,quantity)!;
   if(request){s.requests[id]=2;s.nuggets+=request.reward;if(!s.recipes.includes("lamp"))s.recipes.push("lamp");}
+  remember(s,id,"gift",item);
   befriend(s,id,request?2:VILLAGERS.find(v=>v.id===id)!.likes===item?2:1);return {ok:true,request:!!request};
 }
 export function dailyMail(s:VillageState):void{

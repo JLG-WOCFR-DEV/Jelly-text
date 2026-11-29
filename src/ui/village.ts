@@ -70,6 +70,7 @@ export function mountVillage(root: HTMLElement, store: VillageStore, ports: Vill
     const volume=snapshot.ambience??(matchMedia("(prefers-reduced-motion: reduce)").matches?0:.05);
     custom={title:"Réglages",text:(store.elsewhere?"Ton village a changé dans un autre onglet. Recharge cette page pour le retrouver : ce que tu fais ici n’est plus enregistré.\n\n":store.available?"":"Ton village n’est pas enregistré dans ce navigateur pour l’instant. Exporte ta sauvegarde pour garder cette partie.\n\n")+"P : Sucrophone · I : Poches · O : Outils · E ou Entrée : Action. Pendant une pose, R tourne l’objet.",choices:[
       {label:`Son général : ${soundEnabled()?"activé":"muet"}`,testid:"phone-sound",run:()=>{setSoundEnabled(!soundEnabled());preferences();}},
+      {label:`Musique horaire · ${snapshot.music===0?"muette":snapshot.music===.08?"présente":"douce"}`,run:()=>{store.change(s=>{s.music=s.music===0?.035:s.music===.08?0:.08;});preferences();}},
       {label:`Ambiance : ${volume===0?"muet":volume===.05?"doux":"présent"}`,testid:"phone-ambience",run:()=>{store.change(s=>{s.ambience=volume===0?.05:volume===.05?.12:0;});preferences();}},
       {label:`Moins de réflexes : ${snapshot.lessReflex?"oui":"non"}`,testid:"phone-reflex",run:()=>{store.change(s=>{s.lessReflex=!s.lessReflex;});preferences();}},
       {label:`Horloge : ${snapshot.realTime?"heure réelle":"heure choisie"}`,testid:"phone-clock",run:()=>{store.change(s=>{s.realTime=!s.realTime;});preferences();}},

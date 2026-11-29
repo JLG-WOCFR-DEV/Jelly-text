@@ -1,3 +1,4 @@
+import {glazeOf} from "#content/glazes.ts";
 import * as THREE from "three/webgpu";
 import type { SceneDocument } from "../app/types.ts";
 import { solidFromPosition, solidExtents, type SolidBody } from "../physics/solids.ts";
@@ -61,14 +62,15 @@ export class PropMeshes {
       (mesh.material as THREE.Material).visible=false;mesh.add(model);return;
     }
     if(!this.library||mesh.children.some(c=>c.userData.villageModel))return;
-    const source=this.library.group.getObjectByName(`village_${decorBase(id)}`);if(!source)return;
+    const glaze=glazeOf(decorBase(id));
+    const source=this.library.group.getObjectByName(`village_${glaze.model}`);if(!source)return;
     const model=source.clone(true);model.visible=true;model.matrixAutoUpdate=true;model.position.set(0,0,0);model.updateMatrix();model.updateMatrixWorld(true);
     const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
     model.scale.set(1/size.x,1/size.y,1/size.z);model.position.set(-center.x/size.x,-.5-box.min.y/size.y,-center.z/size.z);model.updateMatrix();model.userData.villageModel=true;
-    model.traverse(n=>{if(n instanceof THREE.Mesh){n.userData.villageShared=true;if(ghost){n.material=(mesh.material as THREE.Material).clone();n.userData.villageGhost=true;}}});
+    model.traverse(n=>{if(n instanceof THREE.Mesh){n.userData.villageShared=true;if(ghost){n.material=(mesh.material as THREE.Material).clone();n.userData.villageGhost=true;}else if(glaze.color){const m=(n.material as THREE.MeshStandardMaterial).clone();m.color.lerp(new THREE.Color(glaze.color),.72);n.material=m;n.userData.ownsGlaze=true;}}});
     (mesh.material as THREE.Material).visible=false;mesh.add(model);
   }
-  private release(mesh:THREE.Mesh){const materials=new Set<THREE.Material>();mesh.traverse(n=>{if(!(n instanceof THREE.Mesh||n instanceof THREE.LineSegments)||n===mesh)return;if(!n.userData.villageShared)n.geometry.dispose();if(!n.userData.villageShared||n.userData.villageGhost)materials.add(n.material as THREE.Material);});for(const material of materials)material.dispose();if(mesh.geometry!==this.rampShape)mesh.geometry.dispose();(mesh.material as THREE.Material).dispose();}
+  private release(mesh:THREE.Mesh){const materials=new Set<THREE.Material>();mesh.traverse(n=>{if(!(n instanceof THREE.Mesh||n instanceof THREE.LineSegments)||n===mesh)return;if(!n.userData.villageShared)n.geometry.dispose();if(!n.userData.villageShared||n.userData.villageGhost||n.userData.ownsGlaze)materials.add(n.material as THREE.Material);});for(const material of materials)material.dispose();if(mesh.geometry!==this.rampShape)mesh.geometry.dispose();(mesh.material as THREE.Material).dispose();}
   preview(id:DecorItemId|null,position?:readonly number[],valid=true){
     if(!id){if(this.ghost){this.release(this.ghost);this.ghost.removeFromParent();this.ghost=null;}this.ghostId=null;return;}
     this.ensure();if(this.ghostId!==id){this.preview(null);this.ghostId=id;this.ghost=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicNodeMaterial({color:valid?"#6e9868":"#bb5863",transparent:true,opacity:.45,depthWrite:false}));this.group.add(this.ghost);}

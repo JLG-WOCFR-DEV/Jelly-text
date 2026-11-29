@@ -286,5 +286,755 @@
       "collision": "post",
       "size": 0.55
     }
+  },
+  {
+    "id": "benchfraise",
+    "name": "Banc en guimauve · fraise",
+    "description": "Une pause moelleuse près de la fontaine.",
+    "buy": 120,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "benchcitron",
+    "name": "Banc en guimauve · citron",
+    "description": "Une pause moelleuse près de la fontaine.",
+    "buy": 130,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "benchmenthe",
+    "name": "Banc en guimauve · menthe",
+    "description": "Une pause moelleuse près de la fontaine.",
+    "buy": 140,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "benchcassis",
+    "name": "Banc en guimauve · cassis",
+    "description": "Une pause moelleuse près de la fontaine.",
+    "buy": 150,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "benchcacao",
+    "name": "Banc en guimauve · cacao",
+    "description": "Une pause moelleuse près de la fontaine.",
+    "buy": 160,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "lampfraise",
+    "name": "Lampadaire sucette · fraise",
+    "description": "Un rond de sucre pour éclairer la nuit.",
+    "buy": 200,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "lampcitron",
+    "name": "Lampadaire sucette · citron",
+    "description": "Un rond de sucre pour éclairer la nuit.",
+    "buy": 210,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "lampmenthe",
+    "name": "Lampadaire sucette · menthe",
+    "description": "Un rond de sucre pour éclairer la nuit.",
+    "buy": 220,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "lampcassis",
+    "name": "Lampadaire sucette · cassis",
+    "description": "Un rond de sucre pour éclairer la nuit.",
+    "buy": 230,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "lampcacao",
+    "name": "Lampadaire sucette · cacao",
+    "description": "Un rond de sucre pour éclairer la nuit.",
+    "buy": 240,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "fencefraise",
+    "name": "Clôture en réglisse · fraise",
+    "description": "Un petit trait de chocolat entre voisins.",
+    "buy": 105,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "fencecitron",
+    "name": "Clôture en réglisse · citron",
+    "description": "Un petit trait de chocolat entre voisins.",
+    "buy": 115,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "fencementhe",
+    "name": "Clôture en réglisse · menthe",
+    "description": "Un petit trait de chocolat entre voisins.",
+    "buy": 125,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "fencecassis",
+    "name": "Clôture en réglisse · cassis",
+    "description": "Un petit trait de chocolat entre voisins.",
+    "buy": 135,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "fencecacao",
+    "name": "Clôture en réglisse · cacao",
+    "description": "Un petit trait de chocolat entre voisins.",
+    "buy": 145,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "flowerfraise",
+    "name": "Fleur bonbon · fraise",
+    "description": "Elle fleurit sans jamais faner.",
+    "buy": 85,
+    "decor": {
+      "collision": "post",
+      "size": 0.4
+    }
+  },
+  {
+    "id": "flowercitron",
+    "name": "Fleur bonbon · citron",
+    "description": "Elle fleurit sans jamais faner.",
+    "buy": 95,
+    "decor": {
+      "collision": "post",
+      "size": 0.4
+    }
+  },
+  {
+    "id": "flowermenthe",
+    "name": "Fleur bonbon · menthe",
+    "description": "Elle fleurit sans jamais faner.",
+    "buy": 105,
+    "decor": {
+      "collision": "post",
+      "size": 0.4
+    }
+  },
+  {
+    "id": "flowercassis",
+    "name": "Fleur bonbon · cassis",
+    "description": "Elle fleurit sans jamais faner.",
+    "buy": 115,
+    "decor": {
+      "collision": "post",
+      "size": 0.4
+    }
+  },
+  {
+    "id": "flowercacao",
+    "name": "Fleur bonbon · cacao",
+    "description": "Elle fleurit sans jamais faner.",
+    "buy": 125,
+    "decor": {
+      "collision": "post",
+      "size": 0.4
+    }
+  },
+  {
+    "id": "parasolfraise",
+    "name": "Parasol en gaufrette · fraise",
+    "description": "Un peu d’ombre à l’heure du goûter.",
+    "buy": 220,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "parasolcitron",
+    "name": "Parasol en gaufrette · citron",
+    "description": "Un peu d’ombre à l’heure du goûter.",
+    "buy": 230,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "parasolmenthe",
+    "name": "Parasol en gaufrette · menthe",
+    "description": "Un peu d’ombre à l’heure du goûter.",
+    "buy": 240,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "parasolcassis",
+    "name": "Parasol en gaufrette · cassis",
+    "description": "Un peu d’ombre à l’heure du goûter.",
+    "buy": 250,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "parasolcacao",
+    "name": "Parasol en gaufrette · cacao",
+    "description": "Un peu d’ombre à l’heure du goûter.",
+    "buy": 260,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "signfraise",
+    "name": "Panneau en chocolat · fraise",
+    "description": "Toutes les directions mènent au goûter.",
+    "buy": 115,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "signcitron",
+    "name": "Panneau en chocolat · citron",
+    "description": "Toutes les directions mènent au goûter.",
+    "buy": 125,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "signmenthe",
+    "name": "Panneau en chocolat · menthe",
+    "description": "Toutes les directions mènent au goûter.",
+    "buy": 135,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "signcassis",
+    "name": "Panneau en chocolat · cassis",
+    "description": "Toutes les directions mènent au goûter.",
+    "buy": 145,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "signcacao",
+    "name": "Panneau en chocolat · cacao",
+    "description": "Toutes les directions mènent au goûter.",
+    "buy": 155,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "jarfraise",
+    "name": "Pot de dragées · fraise",
+    "description": "Les couleurs se serrent dans le bocal.",
+    "buy": 150,
+    "decor": {
+      "collision": "post",
+      "size": 0.55
+    }
+  },
+  {
+    "id": "jarcitron",
+    "name": "Pot de dragées · citron",
+    "description": "Les couleurs se serrent dans le bocal.",
+    "buy": 160,
+    "decor": {
+      "collision": "post",
+      "size": 0.55
+    }
+  },
+  {
+    "id": "jarmenthe",
+    "name": "Pot de dragées · menthe",
+    "description": "Les couleurs se serrent dans le bocal.",
+    "buy": 170,
+    "decor": {
+      "collision": "post",
+      "size": 0.55
+    }
+  },
+  {
+    "id": "jarcassis",
+    "name": "Pot de dragées · cassis",
+    "description": "Les couleurs se serrent dans le bocal.",
+    "buy": 180,
+    "decor": {
+      "collision": "post",
+      "size": 0.55
+    }
+  },
+  {
+    "id": "jarcacao",
+    "name": "Pot de dragées · cacao",
+    "description": "Les couleurs se serrent dans le bocal.",
+    "buy": 190,
+    "decor": {
+      "collision": "post",
+      "size": 0.55
+    }
+  },
+  {
+    "id": "archfraise",
+    "name": "Arche en berlingot · fraise",
+    "description": "Une entrée qui donne le sourire.",
+    "buy": 490,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "archcitron",
+    "name": "Arche en berlingot · citron",
+    "description": "Une entrée qui donne le sourire.",
+    "buy": 500,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "archmenthe",
+    "name": "Arche en berlingot · menthe",
+    "description": "Une entrée qui donne le sourire.",
+    "buy": 510,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "archcassis",
+    "name": "Arche en berlingot · cassis",
+    "description": "Une entrée qui donne le sourire.",
+    "buy": 520,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "archcacao",
+    "name": "Arche en berlingot · cacao",
+    "description": "Une entrée qui donne le sourire.",
+    "buy": 530,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "fountainfraise",
+    "name": "Fontaine en chocolat · fraise",
+    "description": "Un rond de douceur pour la place.",
+    "buy": 840,
+    "decor": {
+      "collision": "block",
+      "size": 1.1
+    }
+  },
+  {
+    "id": "fountaincitron",
+    "name": "Fontaine en chocolat · citron",
+    "description": "Un rond de douceur pour la place.",
+    "buy": 850,
+    "decor": {
+      "collision": "block",
+      "size": 1.1
+    }
+  },
+  {
+    "id": "fountainmenthe",
+    "name": "Fontaine en chocolat · menthe",
+    "description": "Un rond de douceur pour la place.",
+    "buy": 860,
+    "decor": {
+      "collision": "block",
+      "size": 1.1
+    }
+  },
+  {
+    "id": "fountaincassis",
+    "name": "Fontaine en chocolat · cassis",
+    "description": "Un rond de douceur pour la place.",
+    "buy": 870,
+    "decor": {
+      "collision": "block",
+      "size": 1.1
+    }
+  },
+  {
+    "id": "fountaincacao",
+    "name": "Fontaine en chocolat · cacao",
+    "description": "Un rond de douceur pour la place.",
+    "buy": 880,
+    "decor": {
+      "collision": "block",
+      "size": 1.1
+    }
+  },
+  {
+    "id": "bridgefraise",
+    "name": "Petit pont en biscuit · fraise",
+    "description": "Un souvenir des promenades sur la rivière.",
+    "buy": 640,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "bridgecitron",
+    "name": "Petit pont en biscuit · citron",
+    "description": "Un souvenir des promenades sur la rivière.",
+    "buy": 650,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "bridgementhe",
+    "name": "Petit pont en biscuit · menthe",
+    "description": "Un souvenir des promenades sur la rivière.",
+    "buy": 660,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "bridgecassis",
+    "name": "Petit pont en biscuit · cassis",
+    "description": "Un souvenir des promenades sur la rivière.",
+    "buy": 670,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "bridgecacao",
+    "name": "Petit pont en biscuit · cacao",
+    "description": "Un souvenir des promenades sur la rivière.",
+    "buy": 680,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "stoolfraise",
+    "name": "Tabouret macaron · fraise",
+    "description": "Deux coques et une bonne place.",
+    "buy": 100,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "stoolcitron",
+    "name": "Tabouret macaron · citron",
+    "description": "Deux coques et une bonne place.",
+    "buy": 110,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "stoolmenthe",
+    "name": "Tabouret macaron · menthe",
+    "description": "Deux coques et une bonne place.",
+    "buy": 120,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "stoolcassis",
+    "name": "Tabouret macaron · cassis",
+    "description": "Deux coques et une bonne place.",
+    "buy": 130,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "stoolcacao",
+    "name": "Tabouret macaron · cacao",
+    "description": "Deux coques et une bonne place.",
+    "buy": 140,
+    "decor": {
+      "collision": "post",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "hutfraise",
+    "name": "Cabane en pain d’épices · fraise",
+    "description": "Une toute petite maison qui sent bon.",
+    "buy": 940,
+    "decor": {
+      "collision": "block",
+      "size": 1.1
+    }
+  },
+  {
+    "id": "hutcitron",
+    "name": "Cabane en pain d’épices · citron",
+    "description": "Une toute petite maison qui sent bon.",
+    "buy": 950,
+    "decor": {
+      "collision": "block",
+      "size": 1.1
+    }
+  },
+  {
+    "id": "hutmenthe",
+    "name": "Cabane en pain d’épices · menthe",
+    "description": "Une toute petite maison qui sent bon.",
+    "buy": 960,
+    "decor": {
+      "collision": "block",
+      "size": 1.1
+    }
+  },
+  {
+    "id": "hutcassis",
+    "name": "Cabane en pain d’épices · cassis",
+    "description": "Une toute petite maison qui sent bon.",
+    "buy": 970,
+    "decor": {
+      "collision": "block",
+      "size": 1.1
+    }
+  },
+  {
+    "id": "hutcacao",
+    "name": "Cabane en pain d’épices · cacao",
+    "description": "Une toute petite maison qui sent bon.",
+    "buy": 980,
+    "decor": {
+      "collision": "block",
+      "size": 1.1
+    }
+  },
+  {
+    "id": "bearfraise",
+    "name": "Statue de nounours · fraise",
+    "description": "Un ami doré qui garde le village.",
+    "buy": 990,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "bearcitron",
+    "name": "Statue de nounours · citron",
+    "description": "Un ami doré qui garde le village.",
+    "buy": 1000,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "bearmenthe",
+    "name": "Statue de nounours · menthe",
+    "description": "Un ami doré qui garde le village.",
+    "buy": 1010,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "bearcassis",
+    "name": "Statue de nounours · cassis",
+    "description": "Un ami doré qui garde le village.",
+    "buy": 1020,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "bearcacao",
+    "name": "Statue de nounours · cacao",
+    "description": "Un ami doré qui garde le village.",
+    "buy": 1030,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "garlandfraise",
+    "name": "Guirlande · fraise",
+    "description": "Des bonbons pour les jours de fête.",
+    "buy": 290,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "garlandcitron",
+    "name": "Guirlande · citron",
+    "description": "Des bonbons pour les jours de fête.",
+    "buy": 300,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "garlandmenthe",
+    "name": "Guirlande · menthe",
+    "description": "Des bonbons pour les jours de fête.",
+    "buy": 310,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "garlandcassis",
+    "name": "Guirlande · cassis",
+    "description": "Des bonbons pour les jours de fête.",
+    "buy": 320,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "garlandcacao",
+    "name": "Guirlande · cacao",
+    "description": "Des bonbons pour les jours de fête.",
+    "buy": 330,
+    "decor": {
+      "collision": "block",
+      "size": 0.8
+    }
+  },
+  {
+    "id": "rugfraise",
+    "name": "Tapis de barbe à papa · fraise",
+    "description": "Un nuage pour les pieds.",
+    "buy": 180,
+    "decor": {
+      "collision": "block",
+      "size": 0.35
+    }
+  },
+  {
+    "id": "rugcitron",
+    "name": "Tapis de barbe à papa · citron",
+    "description": "Un nuage pour les pieds.",
+    "buy": 190,
+    "decor": {
+      "collision": "block",
+      "size": 0.35
+    }
+  },
+  {
+    "id": "rugmenthe",
+    "name": "Tapis de barbe à papa · menthe",
+    "description": "Un nuage pour les pieds.",
+    "buy": 200,
+    "decor": {
+      "collision": "block",
+      "size": 0.35
+    }
+  },
+  {
+    "id": "rugcassis",
+    "name": "Tapis de barbe à papa · cassis",
+    "description": "Un nuage pour les pieds.",
+    "buy": 210,
+    "decor": {
+      "collision": "block",
+      "size": 0.35
+    }
+  },
+  {
+    "id": "rugcacao",
+    "name": "Tapis de barbe à papa · cacao",
+    "description": "Un nuage pour les pieds.",
+    "buy": 220,
+    "decor": {
+      "collision": "block",
+      "size": 0.35
+    }
   }
 ]
