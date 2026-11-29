@@ -561,15 +561,24 @@ export function createVillageSession(ports:VillageSessionPorts){
     const body=(key:string)=>host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(key));
     const first=residents.find(o=>o.villager===id),a=first&&body(first.id);
     if(!a)return;
-    const other=residents.find(o=>{const b=body(o.id);return o!==first&&b&&Math.hypot(b.px-a.px,b.pz-a.pz)<.24;});
+    const other=residents.find(o=>{const b=body(o.id);return o!==first&&b&&Math.abs(b.py-a.py)<.08&&Math.hypot(b.px-a.px,b.pz-a.pz)<.24;});
     return other?.villager;
   };
-  const speak=villageDialogue({store,state:()=>snapshot,panel:()=>villageUi,announce:line=>ui()?.announce(line),
-    pair:listeningPair,signature:signatures.open,noteReader:islandNoteReader,showConversation,context:s=>{
+  const {speak,listen}=villageDialogue({store,state:()=>snapshot,panel:()=>villageUi,announce:line=>ui()?.announce(line),
+    signature:signatures.open,noteReader:islandNoteReader,showConversation,context:s=>{
       const player=explorer.mascotBody();
       return {hour:villageHour(doc().light.hour,s.realTime,true,new Date())??15,recent:recentlyFound,event:eventLabel(s.day)||undefined,chimera:!!host.hybrid?.grafts().length,wet:player?!!host.hybrid?.world.wading(player):false};
     }});
 
+  const heard=new Set<string>();
+  let heardDay=snapshot.day;
+  const pairKey=(a:VillagerId,b:VillagerId)=>[a,b].sort().join("/");
+  function encounter(id:VillagerId){
+    if(ports.visitor||!ports.game||(guide()&&guide()!=="done"))return;
+    if(snapshot.day!==heardDay){heard.clear();heardDay=snapshot.day;}
+    const partner=listeningPair(id);
+    return partner&&!heard.has(pairKey(id,partner))?partner:undefined;
+  }
   let editedIsland=townIsland(),terrainStamp="{}",terrainChanged=false,lastLandSolids:ReturnType<typeof islandSolids>|undefined;
   let additionalWorks:ReturnType<typeof islandSolids>=[],worksStamp="";
   const openLandscape=()=>{
@@ -709,7 +718,10 @@ export function createVillageSession(ports:VillageSessionPorts){
     const guided=guideDestination()?.deed;if(guided){guided.run();return;}
     const target=pickupTarget();if(target){takePickup(target);return;}
     const herb=walkTarget();if(herb){herb.run();return;}
-    const resident=residentTarget();if(resident)speak(resident.object.villager!);else if(mailboxTarget())readVillageMail();else {const business=businessTarget();if(business)business.run();else activityTarget()?.run();}
+    const resident=residentTarget();if(resident){
+      const id=resident.object.villager!,partner=encounter(id);
+      if(partner){heard.add(pairKey(id,partner));listen(id,partner);}else speak(id);
+    }else if(mailboxTarget())readVillageMail();else {const business=businessTarget();if(business)business.run();else activityTarget()?.run();}
   };
   let navigationWorks=-1,navigationPaths="",navigationSnapshot:VillageState|undefined;
   let villageDriver:VillageDriver|null=null,navStamp="",navDocument:Readonly<SceneDocument>|null=null;
@@ -851,7 +863,9 @@ export function createVillageSession(ports:VillageSessionPorts){
     canvas.dataset.villagers=JSON.stringify(residents.map(o=>{const b=host.hybrid!.world.bodies.find(b=>b.id===host.physicalId(o.id))!;return {id:o.villager,x:b.px,y:b.py,z:b.pz};}));
     const destination=guideDestination(),guided=destination?.deed;
     const target=guided?null:pickupTarget(),herb=guided||target?null:walkTarget(),resident=guided||target||herb?null:residentTarget(),business=guided||target||herb||resident?null:businessTarget(),activity=guided||target||herb||resident||business?null:activityTarget();
-    const aim=guided?{...guided,y:TOWN.base.top*TOWN_SCALE+.065}:target?{x:target.x,y:TOWN.base.top*TOWN_SCALE+.05,z:target.z,label:`Ramasser · ${itemName(target.item)}`,verb:"Ramasser"}:herb?{...herb,y:TOWN.base.top*TOWN_SCALE+.05}:resident?{x:resident.body!.px,y:resident.body!.py+.07,z:resident.body!.pz,label:`Parler · ${VILLAGERS.find(v=>v.id===resident.object.villager)!.name}`,verb:"Parler"}:business?{x:business.x,y:TOWN.base.top*TOWN_SCALE+.08,z:business.z,label:business.label,verb:business.verb}:activity?{x:activity.x,y:TOWN.base.top*TOWN_SCALE+.07,z:activity.z,label:activity.label,verb:activity.verb}:null;
+    const partner=resident&&encounter(resident.object.villager!);
+    const nearbyName=resident&&VILLAGERS.find(v=>v.id===resident.object.villager)!.name;
+    const aim=guided?{...guided,y:TOWN.base.top*TOWN_SCALE+.065}:target?{x:target.x,y:TOWN.base.top*TOWN_SCALE+.05,z:target.z,label:`Ramasser · ${itemName(target.item)}`,verb:"Ramasser"}:herb?{...herb,y:TOWN.base.top*TOWN_SCALE+.05}:resident?{x:resident.body!.px,y:resident.body!.py+.07,z:resident.body!.pz,label:partner?`Écouter ${nearbyName} et ${VILLAGERS.find(v=>v.id===partner)!.name}`:`Parler · ${nearbyName}`,verb:partner?"Écouter":"Parler"}:business?{x:business.x,y:TOWN.base.top*TOWN_SCALE+.08,z:business.z,label:business.label,verb:business.verb}:activity?{x:activity.x,y:TOWN.base.top*TOWN_SCALE+.07,z:activity.z,label:activity.label,verb:activity.verb}:null;
     ui()?.setVillageAction(ports.visitor?(here&&businessTarget()?.label==="Entrer chez moi"?"Entrer":null):here?aim?.verb??(mailboxTarget()?"Lire":"Action"):null);
     const talking=conversationId&&!villageUi?.isNotebook()?host.hybrid?.world.bodies.find(b=>b.id===host.physicalId(conversationId!)):null;
     if(talking){const screen=new Vector3(talking.px,talking.py+.07-worldBend.drop(talking.pz),talking.pz).project(camera),box=canvas.getBoundingClientRect();villageUi?.anchor(box.left+(screen.x+1)*box.width/2,box.top+(1-screen.y)*box.height/2);}else villageUi?.anchor();

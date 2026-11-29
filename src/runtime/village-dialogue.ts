@@ -1,3 +1,5 @@
+import {dayEvents} from "#sim/events.ts";
+import {hash} from "#sim/clock.ts";
 import {inviteCamper} from "#sim/visitors.ts";
 import type {LineContext} from "#sim/lines.ts";
 import {olderGift,tellChapter,hasStory} from "#sim/memories.ts";
@@ -13,7 +15,6 @@ import {islandNote} from "../ui/island-note.ts";
 type DialoguePorts={
   store:VillageStore;state:()=>VillageState;context:(state:VillageState)=>LineContext;
   panel:()=>ReturnType<typeof mountVillage>|null;announce:(line:string)=>void;
-  pair:(id:VillagerId)=>VillagerId|undefined;
   signature:(id:VillagerId)=>void;noteReader:()=>VillagerId|undefined;
   showConversation:(resident:Resident,title:string,text:string,choices:VillageChoice[],progress?:string)=>void;
 };
@@ -25,16 +26,6 @@ export function villageDialogue(p:DialoguePorts){
     const s=p.state(),request=dailyRequests(s.day).find(r=>r.resident===id);
     const choices:VillageChoice[]=[{label:"Discuter",run:()=>{store.change(s=>talk(s,id));speak(id);}}, {label:"Offrir…",run:()=>p.panel()?.show(`Offrir à ${resident.name}`,"Choisis une trouvaille dans tes poches.",p.state().pockets.map(stack=>({label:`${itemName(stack.item)} · ${stack.quantity}`,run:()=>{let result={ok:false,request:false};store.change(s=>{result=offer(s,id,stack.item);});const line=result.ok?result.request?"Merci, tu as tout trouvé ! Voici des pépites et une recette.":"Merci pour cette petite attention !":"Il en manque encore un peu pour ma demande.";p.announce(line);speak(id,line);}})))}];
     choices.push({label:"Mot en gelée et cachet",run:()=>p.signature(id)});
-    const partner=p.pair(id);
-    if(partner){
-      const other=VILLAGERS.find(r=>r.id===partner)!;
-      choices.push({label:"Écouter "+resident.name+" et "+other.name,run:()=>{
-        const wet=p.context(s).wet;
-        showConversation(resident,resident.name+" et "+other.name,wet?"Tu as vu les ronds dans la rivière ?":"Tu sens cette odeur de sucre près de la place ?",[
-          {label:"Écouter la réponse",run:()=>showConversation(other,other.name,wet?"Oui. Chaque goutte a sa propre cadence.":"Je crois que le goûter commence. Tu viens avec moi ?",[{label:"Les laisser discuter",run:()=>{p.panel()?.close();}}])},
-        ]);
-      }});
-    }
     if(!s.visitors?.camp)choices.push({label:"Inviter au camping",run:()=>{
       store.change(s=>{inviteCamper(s,id);});speak(id,"Je monte ma tente dans la prairie à l’ouest du bourg. Passe me voir !");
     }});
@@ -55,5 +46,26 @@ export function villageDialogue(p:DialoguePorts){
     const progress=request&&s.requests[id]===1?`\nDemande : ${countItem(s,request.item)} / ${request.quantity} ${itemName(request.item).toLocaleLowerCase("fr")}.`:"";
     showConversation(resident,`${resident.name} · ${"♥".repeat(s.friendship[id])}${"♡".repeat(5-s.friendship[id])}`,text!,choices,progress);
   };
-  return speak;
+  const listen=(id:VillagerId,partner:VillagerId)=>{
+    const first=VILLAGERS.find(v=>v.id===id)!,second=VILLAGERS.find(v=>v.id===partner)!;
+    const {day}=p.state();
+    const topics=[
+      ["J’ai tiré la gelée de la place jusqu’au bout de mon nez.", "Et quand tu l’as lâchée ?", "C’est elle qui m’a tapoté le nez."],
+      ["Tu crois que le musée accepterait mon caillou en forme de brioche ?", "Seulement si tu promets de ne pas le tremper dans ton thé.", "Alors je vais le garder encore un peu."],
+      ["J’ai laissé une place sur le banc. Tu viens ?", "Côté rivière ? Je veux voir passer les poissons.", "Marché conclu. Je prends le côté miettes."],
+    ] as const;
+    const lines=dayEvents(day).rain
+      ? ["Écoute les gouttes sur la halle.", "Sur mon parapluie, elles jouent beaucoup plus aigu.", "Reste là une minute. On a un duo !"]
+      : topics[hash([day,...[id,partner].sort()].join("/"))%topics.length]!;
+    const leave={label:"Les laisser discuter",run:()=>p.panel()?.close()};
+    function turn(index:number){
+      const speaker=index===1?second:first;
+      showConversation(speaker,speaker.name,lines[index]!,[
+        ...(index<2?[{label:"Écouter la suite",run:()=>turn(index+1)}]:[]),
+        {label:"Parler à "+first.name,run:()=>speak(id)},leave,
+      ]);
+    }
+    turn(0);
+  };
+  return {speak,listen};
 }
