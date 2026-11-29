@@ -1,3 +1,4 @@
+import {PlazaJelly} from "../graphics/plaza-jelly.ts";
 import {VillageCamp} from "../graphics/village-camp.ts";
 import {LandscapeTiles} from "../graphics/landscape-tiles.ts";
 import {SummerMarker} from "../graphics/summer-marker.ts";
@@ -28,6 +29,7 @@ export function createVillageGraphics(scene:Scene){
   const works=new VillageWorks();scene.add(works.group);
   const addressGraphics=new VillageAddress();scene.add(addressGraphics.group);
   const camp=new VillageCamp();scene.add(camp.group);
-  return {camp,landscape,summer,works,addressGraphics,villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageGarden,villageEvents,villageAmbience};
+  const jelly=new PlazaJelly();scene.add(jelly.mesh);
+  return {jelly,camp,landscape,summer,works,addressGraphics,villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageGarden,villageEvents,villageAmbience};
 }
 

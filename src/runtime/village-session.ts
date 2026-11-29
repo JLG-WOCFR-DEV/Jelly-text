@@ -1,3 +1,4 @@
+import {jellySpot} from "../graphics/plaza-jelly.ts";
 import {firstDayGuide,journeyPin} from "./village-journey.ts";
 import {campSite} from "../graphics/village-camp.ts";
 import {marketCounter} from "../graphics/village-events.ts";
@@ -134,6 +135,8 @@ export function createVillageSession(ports:VillageSessionPorts){
   const {store,host,input,explorer,camera,canvas,town,props,moods,ring,ensureExplore}=ports;
   const {villagePickups,pralineLeaves,frostWalk,villageActivities,villageBugs,villageOrchard,villageGarden,villageEvents,villageAmbience}=ports.graphics;
   const {document:doc,live,paused,time,reduced,ui,app}=ports;
+  const jelly=ports.graphics.jelly;
+  jelly.bind(canvas,camera,()=>ports.game&&inVillage()&&live()&&!paused()&&!villageUi?.isOpen()&&!document.querySelector("dialog[open]"));
   let snapshot:VillageState=store.snapshot;
   const firstDay=firstDayGuide(ports.game,()=>snapshot,store),guide=firstDay.step,flushStep=firstDay.flush;
   /** True while a save file replaces the village: what changes then is not something the player did. */
@@ -482,6 +485,7 @@ export function createVillageSession(ports:VillageSessionPorts){
   const businessTarget=()=>{
     if(!inVillage()||!live()||paused()||input.mode!=="explore"||villageUi?.isOpen())return null;
     const player=explorer.mascotBody();if(!player)return null;
+    if(ports.game&&!ports.visitor&&Math.hypot(player.px-jellySpot.x,player.pz-jellySpot.z)<.18)return {...jellySpot,verb:"Presser",label:"Presser la gelée · tire-la aussi du doigt",run:()=>{jelly.squeeze();ui()?.announce("La gelée rebondit.");}};
     if(Math.hypot(player.px-marketCounter.x,player.pz-marketCounter.z)<.085){
       const weekday=calendar(snapshot.day);
       const label=weekday===0?"Cours des fèves":weekday===3?"Marchand de passage":weekday===6?"Concours de Praline":undefined;
@@ -768,6 +772,7 @@ export function createVillageSession(ports:VillageSessionPorts){
     const here=inVillage();
     const villageState=snapshot;
     const events=dayEvents(villageState.day),ecoVillage=ports.eco();
+    jelly.update(ports.game&&here&&live(),reduced());
     ports.graphics.camp.group.visible=here&&live()&&!!snapshot.visitors?.camp;
     ports.graphics.landscape.group.visible=here&&live();
     if(here&&live()&&snapshot!==landscapeSnapshot){
@@ -928,6 +933,6 @@ export function createVillageSession(ports:VillageSessionPorts){
       const furniture=furnitureOf(next.objects);if(!sameFurniture(furniture,snapshot.world?.furniture??[]))store.change(s=>{s.world={version:1,furniture};});
     },
     flush:()=>{void store.flush();},
-    dispose:()=>{signatures.close();stopDoor?.();home.leave();ports.graphics.camp.dispose();ports.graphics.landscape.dispose();ports.graphics.summer.dispose();ports.graphics.works.dispose();ports.graphics.addressGraphics.dispose();photo.dispose();stopSnapshot();villageUi?.dispose();villagePickups.dispose();pralineLeaves.dispose();herbariumPlacement.dispose();frostWalk.dispose();frostPlacement.dispose();villageActivities.dispose();villageBugs.dispose();villageOrchard.dispose();villageGarden.dispose();villageEvents.dispose();},
+    dispose:()=>{jelly.dispose();signatures.close();stopDoor?.();home.leave();ports.graphics.camp.dispose();ports.graphics.landscape.dispose();ports.graphics.summer.dispose();ports.graphics.works.dispose();ports.graphics.addressGraphics.dispose();photo.dispose();stopSnapshot();villageUi?.dispose();villagePickups.dispose();pralineLeaves.dispose();herbariumPlacement.dispose();frostWalk.dispose();frostPlacement.dispose();villageActivities.dispose();villageBugs.dispose();villageOrchard.dispose();villageGarden.dispose();villageEvents.dispose();},
   };
 }
