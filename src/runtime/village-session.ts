@@ -910,10 +910,21 @@ export function createVillageSession(ports:VillageSessionPorts){
   };
   /** Read-only map of the actual island; no teleport or separate world state. */
   const islandMap=()=>{
-    const island=townIsland(),body=explorer.mascotBody(),where=body?tileOf(island,body.px,body.pz):null;
+    const island=editedIsland,body=explorer.mascotBody(),where=body?tileOf(island,body.px,body.pz):null;
     const terrain=Array.from({length:island.width*island.depth},(_,index)=>{const i=index%island.width,j=Math.floor(index/island.width),ground=groundAt(island,i,j);return ground==="grass"&&levelAt(island,i,j)===2?"plateau":ground;});
-    return {width:island.width,depth:island.depth,terrain,player:where?{...where,ground:terrain[where.j*island.width+where.i]!}:null,
-      places:[{id:"hall",name:"Atelier de la halle"},{id:"bakery",name:"Boutique de la boulangerie"},{id:"patisserie",name:"Comptoir de la pâtisserie"},{id:MUSEUM.building,name:"Bonbonthèque"}].map(place=>{const building=TOWN.buildings.find(b=>b.id===place.id)!;return {name:place.name,i:((building.x+building.w*.3)*TOWN_SCALE-island.x0)/TILE,j:((building.z+building.d/2+.04)*TOWN_SCALE-island.z0)/TILE};})};
+    const marker=(name:string,x:number,z:number)=>({name,i:(x-island.x0)/TILE,j:(z-island.z0)/TILE});
+    const names:Record<string,string>={hall:"Atelier de la halle",bakery:"Boutique de la boulangerie",patisserie:"Comptoir de la pâtisserie",[MUSEUM.building]:"Bonbonthèque"};
+    const places=Object.entries(names).map(([id,name])=>{
+      const counter=counters.find(c=>c.id===id)!;
+      return marker(name,counter.x,counter.z);
+    });
+    places.push(marker("Gelée à étirer",jellySpot.x,jellySpot.z));
+    if(snapshot.address){
+      const house=houseLocation(snapshot.address.parcel);
+      places.push(marker("Ma maison",house.x,house.z+house.d/2+.045));
+    }
+    if(snapshot.visitors?.camp)places.push(marker("Campement",campSite.x,campSite.z));
+    return {width:island.width,depth:island.depth,terrain,places,player:where?{...where,ground:terrain[where.j*island.width+where.i]!}:null};
   };
   const mount=(root:HTMLElement)=>{
     villageUi=mountVillage(root, store, {guided:ports.game,map:islandMap,hour:clockHour,setHour:hour=>{void app().dispatch({type:"setLight",value:{hour}});},importSave:importVillage,drop:item=>{if(inVillage()&&live())dropVillageItem(ports,item,editedIsland);},hold:tool=>{if(holdVillageTool(tool)){villageUi?.close();ui()?.announce(tool?`${itemName(tool)} en main.`:"Mains vides.");}},recipient:()=>{const r=residentTarget(true);return r?{id:r.object.villager!,name:VILLAGERS.find(v=>v.id===r.object.villager)!.name}:null;},offer:offerPocket,exploring:()=>input.mode==="explore",action:villageAction,mail:readVillageMail,stickers:openStickers,photo:photo.open,address:openAddress,postcard:()=>{const b=explorer.mascotBody();sharePostcard(snapshot,b?{player:[b.px,b.py,b.pz],camera:camera.position.toArray(),target:input.controls.target.toArray()}:undefined);},landscape:openLandscape,onOpen:()=>{sounds.sound("menu");explorer.keys.clear();explorer.keys.enabled=false;ui()?.closeHelp();ui()?.closeDecor();},onClose:()=>{conversationId=null;stopFurnishing();explorer.keys.enabled=input.mode==="explore";explorer.keys.clear();},install:id=>{void startFurnishing(id);},installed:()=>doc().objects.filter(o=>o.decorItem).map(o=>({id:o.id,name:itemName(decorBase(o.decorItem!))})),range:id=>{void rangeFurnishing(id);},key:e=>{if(!furnishing)return false;if(e.key==="Escape"){stopFurnishing();villageUi?.close();return true;}if(e.key.toLowerCase()==="r"){furnishing.id=decorId(decorBase(furnishing.id),decorTurn(furnishing.id)+1);paintFurnishing();return true;}if(e.key==="Enter"){void poseFurnishing();return true;}const shift:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};const v=shift[e.key];if(v){furnishing.x+=v[0]*PLACEMENT_STEP;furnishing.z+=v[1]*PLACEMENT_STEP;paintFurnishing();return true;}return false;}});

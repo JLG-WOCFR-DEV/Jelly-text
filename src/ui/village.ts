@@ -34,12 +34,20 @@ function phoneGlyph(kind:string){
 function islandMapPage(map:VillageMap|undefined){
   const page=el("div","phone-map");page.dataset.testid="phone-map";
   if(!map){page.append(el("p",undefined,"La carte sera disponible une fois sur l’île."));return page;}
-  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox",`0 0 ${map.width} ${map.depth}`);svg.setAttribute("role","img");svg.setAttribute("aria-label","Carte de l’île, nord en haut. Ta position et les quatre comptoirs sont repérés.");
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox",`0 0 ${map.width} ${map.depth}`);svg.setAttribute("role","img");svg.setAttribute("aria-label","Carte de l’île, nord en haut. Les numéros correspondent aux lieux de la légende.");
   const colors:Record<string,string>={sea:"#c5d4d5",river:"#90b8c3",sand:"#e8cc9c",grass:"#bec9a2",plateau:"#81966d",town:"#ead7ba"};
   for(const [ground,color] of Object.entries(colors)){let d="";for(let j=0;j<map.depth;j++)for(let i=0;i<map.width;i++)if(map.terrain[j*map.width+i]===ground)d+=`M${i} ${j}h1v1h-1z`;const path=document.createElementNS(svg.namespaceURI,"path");path.setAttribute("d",d);path.setAttribute("fill",color);svg.append(path);}
   const legend=el("ol","phone-map-places");
   for(const [index,place] of map.places.entries()){
-    const dot=document.createElementNS(svg.namespaceURI,"circle"),label=document.createElementNS(svg.namespaceURI,"text");dot.setAttribute("cx",String(place.i));dot.setAttribute("cy",String(place.j));dot.setAttribute("r","2.3");dot.setAttribute("fill","#faf7f0");label.setAttribute("x",String(place.i));label.setAttribute("y",String(place.j+.95));label.setAttribute("text-anchor","middle");label.setAttribute("font-size","3");label.setAttribute("font-family","system-ui");label.setAttribute("fill","#2a2218");label.textContent=String(index+1);svg.append(dot,label);legend.append(el("li",undefined,place.name));
+    const dot=document.createElementNS(svg.namespaceURI,"circle"),label=document.createElementNS(svg.namespaceURI,"text");dot.setAttribute("cx",String(place.i));dot.setAttribute("cy",String(place.j));dot.setAttribute("r","2.3");dot.setAttribute("fill","#faf7f0");label.setAttribute("x",String(place.i));label.setAttribute("y",String(place.j+.95));label.setAttribute("text-anchor","middle");label.setAttribute("font-size","3");label.setAttribute("font-family","system-ui");label.setAttribute("fill","#2a2218");label.textContent=String(index+1);svg.append(dot,label);const player=map.player;
+    let hint="";
+    if(player){
+      const dx=place.i-player.i-.5,dz=place.j-player.j-.5,distance=Math.hypot(dx,dz);
+      const directions=["est","sud-est","sud","sud-ouest","ouest","nord-ouest","nord","nord-est"];
+      const direction=directions[(Math.round(Math.atan2(dz,dx)/(Math.PI/4))+8)%8];
+      hint=distance<1.5?" · tout près":` · ${direction}, à environ ${Math.round(distance)} cases`;
+    }
+    legend.append(el("li",undefined,place.name+hint));
   }
   if(map.player){const p=map.player,dot=document.createElementNS(svg.namespaceURI,"circle");dot.setAttribute("cx",String(p.i+.5));dot.setAttribute("cy",String(p.j+.5));dot.setAttribute("r","1.5");dot.setAttribute("fill","#2a2218");dot.setAttribute("stroke","#faf7f0");dot.setAttribute("stroke-width",".7");dot.setAttribute("data-testid","phone-map-player");svg.append(dot);}
   const groundNames:Record<string,string>={sea:"en mer",river:"dans la rivière",sand:"sur la plage",grass:"dans la prairie",plateau:"sur les hauteurs",town:"dans le bourg"};
