@@ -29,7 +29,7 @@
     "test:water-materials": "node scripts/run-tests.mjs all --filter water-materials"
   },
   "dependencies": {
-    "effect": "^4.0.6",
+    "effect": "^4.1.7",
     "three": "file:vendor/three-0.188.0-dev.a70ee1a.tgz"
   },
   "devDependencies": {
