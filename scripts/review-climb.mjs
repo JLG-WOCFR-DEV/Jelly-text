@@ -77,7 +77,7 @@ try {
   // Compare real keyboard and pointer-pad running on an unobstructed lateral axis.
   const distances = [];
   for (const mode of ['walk', 'run', 'pad']) {
-    await load('block'); await enter(); const start = Number((await state()).mascot.split(',')[0]);
+    await load('block'); await enter(); const _start = Number((await state()).mascot.split(',')[0]);
     if (mode === 'pad') {
       // Keyboard activation of the same hold button used by touch.
       await page.getByTestId('explore-run').focus(); await page.keyboard.down('Enter');

@@ -23,7 +23,7 @@ try{
 
  // Wade: walk the ghost off its bank into the water, then let the current carry it.
  await page.getByTestId('tool-explore').click();await page.waitForFunction(()=>document.querySelector('canvas[data-engine]').dataset.tool==='explore');
- const camera=await page.evaluate(()=>({}));
+ const _camera=await page.evaluate(()=>({}));
  let wading=null;
  for(const key of ['ArrowRight','d']){if(wading)break;await page.keyboard.down(key);for(let i=0;i<50&&!wading;i++){await page.waitForTimeout(60);const s=await state();{const [x,y]=pos(s);if(y<.05&&Math.abs(x)<.07)wading=s;}}await page.keyboard.up(key);}
  assert(wading,'the ghost walks into the rose water');

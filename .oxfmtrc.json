@@ -1,0 +1,5 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "ignorePatterns": ["**/*.html", "src/assets/*.json", "vendor/**", "public/**", "dist/**", "artifacts/**"]
+}

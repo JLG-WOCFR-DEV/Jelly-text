@@ -8,7 +8,7 @@ import {CAST_REACH,fishShadows} from '#world/shadows.ts';
 import {NET_REACH} from '#world/bugs.ts';
 import {habitatOf,habitats} from '#world/habitats.ts';
 import {beachShells} from '#world/finds.ts';
-import {critter,unassessedFossil} from '#sim/critters.ts';
+import {unassessedFossil} from '#sim/critters.ts';
 import {townIsland,tileOf,groundAt} from '#world/island.ts';
 import {TOWN,TOWN_SCALE as K} from '../src/physics/town-layout.ts';
 await review('village-activities',async({browser,base,report,shot})=>{

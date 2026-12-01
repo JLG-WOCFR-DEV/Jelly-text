@@ -37,7 +37,7 @@ try{
  await page.mouse.move(again.x,again.y);await page.mouse.down();await page.waitForTimeout(520);
  assert((await state(page)).gesture==='lift','a held press lifts before moving');
  await page.mouse.move(again.x-50,again.y,{steps:6});await page.mouse.up();await page.waitForTimeout(500);
- const placed=await shot(page,'03-appui-long-deplacer');assert(/Déplacer un objet/.test(await page.getByTestId('undo').getAttribute('title')),'a long press then drag places the shape');
+ const _placed=await shot(page,'03-appui-long-deplacer');assert(/Déplacer un objet/.test(await page.getByTestId('undo').getAttribute('title')),'a long press then drag places the shape');
 
  // Keyboard plays at once: no click on Incarner.
  await page.mouse.click(40,700);await page.waitForTimeout(300);
