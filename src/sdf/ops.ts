@@ -11,11 +11,7 @@ export function smin(a: number, b: number, k: number): number {
  * Smooth-min with blend weight toward `b` (0 = only a, 1 = only b).
  * Used to mix absorption / surface color across a melt.
  */
-export function sminBlend(
-  a: number,
-  b: number,
-  k: number,
-): { d: number; t: number } {
+export function sminBlend(a: number, b: number, k: number): { d: number; t: number } {
   if (k <= 1e-8) {
     return a < b ? { d: a, t: 0 } : { d: b, t: 1 };
   }
@@ -25,15 +21,7 @@ export function sminBlend(
   return a < b ? { d: a - s, t: m } : { d: b - s, t: 1 - m };
 }
 
-export function sdCapsule2(
-  px: number,
-  py: number,
-  ax: number,
-  ay: number,
-  bx: number,
-  by: number,
-  r: number,
-): number {
+export function sdCapsule2(px: number, py: number, ax: number, ay: number, bx: number, by: number, r: number): number {
   const abx = bx - ax;
   const aby = by - ay;
   const apx = px - ax;
@@ -57,7 +45,7 @@ export function sdEllipsoid(px: number, py: number, pz: number, rx: number, ry: 
   const k0 = Math.hypot(px / rx, py / ry, pz / rz);
   const k1 = Math.hypot(px / (rx * rx), py / (ry * ry), pz / (rz * rz));
   if (k1 < 1e-12) return -Math.min(rx, ry, rz);
-  return k0 * (k0 - 1) / k1;
+  return (k0 * (k0 - 1)) / k1;
 }
 
 export function sdCapsule3(
@@ -84,12 +72,7 @@ export function sdCapsule3(
 }
 
 /** Extrude a 2D SDF along z, then optionally round. */
-export function opExtrudeRound(
-  d2: number,
-  z: number,
-  halfDepth: number,
-  round: number,
-): number {
+export function opExtrudeRound(d2: number, z: number, halfDepth: number, round: number): number {
   const h = Math.max(0, halfDepth - round);
   const wz = Math.abs(z) - h;
   const wx = d2;

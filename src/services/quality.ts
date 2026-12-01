@@ -26,7 +26,9 @@ export class AdaptiveQualityController {
   private fastWindows = 0;
   private lastChange = -Infinity;
 
-  constructor(mode: QualityMode = "auto") { this.mode = mode; }
+  constructor(mode: QualityMode = "auto") {
+    this.mode = mode;
+  }
 
   getSettings(): RenderQuality {
     return { ...(this.mode === "auto" ? AUTO_LEVELS[this.level] : QUALITY_PROFILES[this.mode]) };
@@ -48,7 +50,11 @@ export class AdaptiveQualityController {
     this.fastWindows = 0;
   }
 
-  observe(frameMs: number, nowMs: number, options: { benchmark?: boolean; preparation?: boolean; hidden?: boolean } = {}): RenderQuality | null {
+  observe(
+    frameMs: number,
+    nowMs: number,
+    options: { benchmark?: boolean; preparation?: boolean; hidden?: boolean } = {},
+  ): RenderQuality | null {
     if (this.mode !== "auto" || options.benchmark || options.preparation || options.hidden) {
       this.resetMeasurements();
       return null;

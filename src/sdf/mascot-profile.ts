@@ -12,7 +12,7 @@ export const MASCOT_DROP = {
 } as const;
 
 export function mascotDropTaper(ny: number): number {
-  return Math.max(MASCOT_DROP.taperMin, 1 - MASCOT_DROP.taper * (.5 * (ny + Math.sqrt(ny * ny + .04))));
+  return Math.max(MASCOT_DROP.taperMin, 1 - MASCOT_DROP.taper * (0.5 * (ny + Math.sqrt(ny * ny + 0.04))));
 }
 
 export function sdMascotDrop(x: number, y: number, z: number): number {
@@ -41,12 +41,14 @@ export function mascotDropRadius(): number {
 
 /** Right-handed yaw around Y: local +Z (the face) turns toward +X at +π/2. */
 export function yawWorldXZ(x: number, z: number, yaw: number): [number, number] {
-  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
   return [x * c + z * s, -x * s + z * c];
 }
 
 export function unyawWorldXZ(x: number, z: number, yaw: number): [number, number] {
-  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
   return [x * c - z * s, x * s + z * c];
 }
 

@@ -19,17 +19,30 @@ function assert(value: unknown, message: string): void {
 }
 
 function spoken(root: HTMLElement): string {
-  return [...root.querySelectorAll("h3, p, th, td, li, figcaption, button, summary, span")].map((node) => node.textContent ?? "").join(" ");
+  return [...root.querySelectorAll("h3, p, th, td, li, figcaption, button, summary, span")]
+    .map((node) => node.textContent ?? "")
+    .join(" ");
 }
 
 async function flush(times = 24): Promise<void> {
   for (let index = 0; index < times; index++) await Promise.resolve();
 }
 
-const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==";
-const metrics = { frame: { medianMs: 16.7, p95Ms: 20 }, gpuFrame: { medianMs: null }, peakAllocatedBufferBytes: 2_097_152, peakParticles: 32000 };
+const png =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==";
+const metrics = {
+  frame: { medianMs: 16.7, p95Ms: 20 },
+  gpuFrame: { medianMs: null },
+  peakAllocatedBufferBytes: 2_097_152,
+  peakParticles: 32000,
+};
 const run = (mode: string, extra: Record<string, unknown> = {}) => ({
-  mode, repetition: 1, status: "complete", metrics, capture: { mimeType: "image/png", dataURL: png, atMs: 30005, targetMs: 30000 }, ...extra,
+  mode,
+  repetition: 1,
+  status: "complete",
+  metrics,
+  capture: { mimeType: "image/png", dataURL: png, atMs: 30005, targetMs: 30000 },
+  ...extra,
 });
 const completeReport = {
   version: 1,
@@ -84,8 +97,14 @@ const blocked = mountComparisonPanel(unavailable.app, {
 });
 document.body.append(blocked.element);
 blocked.render(unavailable.app.getState());
-assert(blocked.element.querySelector('[data-testid="comparison-status"]')?.textContent === "Prêt", "idle comparison is ready");
-assert((blocked.element.querySelector('[data-testid="start-compare"]') as HTMLButtonElement).disabled, "compare stays off when the runtime does not advertise it");
+assert(
+  blocked.element.querySelector('[data-testid="comparison-status"]')?.textContent === "Prêt",
+  "idle comparison is ready",
+);
+assert(
+  (blocked.element.querySelector('[data-testid="start-compare"]') as HTMLButtonElement).disabled,
+  "compare stays off when the runtime does not advertise it",
+);
 blocked.dispose();
 
 const documentScene = createDefaultDocument();
@@ -94,7 +113,9 @@ const app = createJellyApp(adapter, documentScene);
 const exported: string[] = [];
 const panel = mountComparisonPanel(app, {
   run: (command) => app.dispatch(command),
-  exportResult(_result, filename) { exported.push(filename); },
+  exportResult(_result, filename) {
+    exported.push(filename);
+  },
 });
 document.body.append(panel.element);
 panel.render(app.getState());
@@ -113,7 +134,10 @@ assert(!spoken(panel.element).includes("FPS"), "the panel does not invent a fram
 
 scenario.value = "fall";
 scenario.dispatchEvent(new MiniEvent("change", { bubbles: true }) as unknown as Event);
-assert(panel.element.querySelector('[data-testid="comparison-scenario-hint"]')?.textContent?.includes("chute"), "the chosen scenario keeps its description");
+assert(
+  panel.element.querySelector('[data-testid="comparison-scenario-hint"]')?.textContent?.includes("chute"),
+  "the chosen scenario keeps its description",
+);
 
 start.click();
 await flush();
@@ -136,7 +160,10 @@ cancel.click();
 await flush();
 panel.render(app.getState());
 assert(status.textContent === "Annulé", "cancellation is explicit");
-assert(spoken(panel.element.querySelector('[data-testid="comparison-result"]') as HTMLElement).includes("n’a pas attendu"), "cancel does not wait for the measurement to finish");
+assert(
+  spoken(panel.element.querySelector('[data-testid="comparison-result"]') as HTMLElement).includes("n’a pas attendu"),
+  "cancel does not wait for the measurement to finish",
+);
 
 start.click();
 await flush();
@@ -154,13 +181,23 @@ start.click();
 await flush();
 adapter.finish(missingCapture);
 await flush();
-assert(spoken(panel.element.querySelector('[data-testid="comparison-result"]') as HTMLElement).includes("Capture indisponible"), "a missing capture stays incomplete");
+assert(
+  spoken(panel.element.querySelector('[data-testid="comparison-result"]') as HTMLElement).includes(
+    "Capture indisponible",
+  ),
+  "a missing capture stays incomplete",
+);
 
 start.click();
 await flush();
 adapter.finish({ hello: true });
 await flush();
-assert(spoken(panel.element.querySelector('[data-testid="comparison-result"]') as HTMLElement).includes("Rapport incompatible"), "an unknown payload is not invented");
+assert(
+  spoken(panel.element.querySelector('[data-testid="comparison-result"]') as HTMLElement).includes(
+    "Rapport incompatible",
+  ),
+  "an unknown payload is not invented",
+);
 
 await app.dispatch({ type: "addText", text: "ABC" });
 panel.render(app.getState());

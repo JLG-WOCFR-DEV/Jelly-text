@@ -29,15 +29,21 @@ const bodies: BodySample[] = doc.objects.map((object, index) => ({
   scale: 1,
   slurp: 0,
   grabbing: false,
-  grabLocalX: 0, grabLocalY: 0, grabLocalZ: 0,
-  grabDispX: 0, grabDispY: 0, grabDispZ: 0,
+  grabLocalX: 0,
+  grabLocalY: 0,
+  grabLocalZ: 0,
+  grabDispX: 0,
+  grabDispY: 0,
+  grabDispZ: 0,
   fusion: 0,
   radius: BLOB_RADIUS * (object.geometry?.size ?? 1),
   geometry: object.geometry,
   cage: createCage(0.07, 0.07, 0.07),
   mascot: true,
   yaw: 0,
-  vx: 0, vy: 0, vz: 0,
+  vx: 0,
+  vy: 0,
+  vz: 0,
 }));
 const map = (id: string) => {
   const index = doc.objects.findIndex((object) => object.id === id);
@@ -48,11 +54,29 @@ function poseKey(face: { controller: { pose: Record<string, number> } }, body: B
   const pose = face.controller.pose;
   const cage = body.cage?.displacements.join(",") ?? "";
   return [
-    pose.eyeOpen, pose.lookX, pose.lookY, pose.pupil, pose.mouthOpen, pose.smile, pose.sway,
-    pose.browHeight, pose.browTilt, pose.browCurve, pose.browAsymmetry,
-    body.px, body.py, body.pz, body.yaw ?? 0, body.squash, body.scale, body.slurp,
+    pose.eyeOpen,
+    pose.lookX,
+    pose.lookY,
+    pose.pupil,
+    pose.mouthOpen,
+    pose.smile,
+    pose.sway,
+    pose.browHeight,
+    pose.browTilt,
+    pose.browCurve,
+    pose.browAsymmetry,
+    body.px,
+    body.py,
+    body.pz,
+    body.yaw ?? 0,
+    body.squash,
+    body.scale,
+    body.slurp,
     body.geometry?.size ?? 1,
-    body.cage?.halfX, body.cage?.halfY, body.cage?.halfZ, cage,
+    body.cage?.halfX,
+    body.cage?.halfY,
+    body.cage?.halfZ,
+    cage,
   ].join("|");
 }
 
@@ -82,20 +106,22 @@ function run(label: string, frames: number, mutate: (frame: number, time: number
     }
   }
   const total = performance.now() - start;
-  console.log(JSON.stringify({
-    label,
-    frames,
-    faces: doc.objects.length,
-    totalMs: total,
-    perFrameMs: total / frames,
-    normalMs,
-    normalPerFrameMs: normalMs / frames,
-    projectPerFrameMs: (total - normalMs) / frames,
-    normalCalls,
-    identicalKeyFrames: same,
-    compared,
-    identicalRatio: compared ? same / compared : 0,
-  }));
+  console.log(
+    JSON.stringify({
+      label,
+      frames,
+      faces: doc.objects.length,
+      totalMs: total,
+      perFrameMs: total / frames,
+      normalMs,
+      normalPerFrameMs: normalMs / frames,
+      projectPerFrameMs: (total - normalMs) / frames,
+      normalCalls,
+      identicalKeyFrames: same,
+      compared,
+      identicalRatio: compared ? same / compared : 0,
+    }),
+  );
   faces.dispose();
 }
 
@@ -129,20 +155,34 @@ function fastNormals(geometry: THREE.BufferGeometry): void {
   n.fill(0);
   const idx = index.array as ArrayLike<number>;
   for (let i = 0; i < idx.length; i += 3) {
-    const a = idx[i]! * 3, b = idx[i + 1]! * 3, c = idx[i + 2]! * 3;
-    const abx = p[a]! - p[b]!, aby = p[a + 1]! - p[b + 1]!, abz = p[a + 2]! - p[b + 2]!;
-    const cbx = p[c]! - p[b]!, cby = p[c + 1]! - p[b + 1]!, cbz = p[c + 2]! - p[b + 2]!;
+    const a = idx[i]! * 3,
+      b = idx[i + 1]! * 3,
+      c = idx[i + 2]! * 3;
+    const abx = p[a]! - p[b]!,
+      aby = p[a + 1]! - p[b + 1]!,
+      abz = p[a + 2]! - p[b + 2]!;
+    const cbx = p[c]! - p[b]!,
+      cby = p[c + 1]! - p[b + 1]!,
+      cbz = p[c + 2]! - p[b + 2]!;
     const nx = cby * abz - cbz * aby;
     const ny = cbz * abx - cbx * abz;
     const nz = cbx * aby - cby * abx;
-    n[a]! += nx; n[a + 1]! += ny; n[a + 2]! += nz;
-    n[b]! += nx; n[b + 1]! += ny; n[b + 2]! += nz;
-    n[c]! += nx; n[c + 1]! += ny; n[c + 2]! += nz;
+    n[a]! += nx;
+    n[a + 1]! += ny;
+    n[a + 2]! += nz;
+    n[b]! += nx;
+    n[b + 1]! += ny;
+    n[b + 2]! += nz;
+    n[c]! += nx;
+    n[c + 1]! += ny;
+    n[c + 2]! += nz;
   }
   for (let i = 0; i < n.length; i += 3) {
     const length = Math.hypot(n[i]!, n[i + 1]!, n[i + 2]!);
     const scale = length > 0 ? 1 / length : 0;
-    n[i]! *= scale; n[i + 1]! *= scale; n[i + 2]! *= scale;
+    n[i]! *= scale;
+    n[i + 1]! *= scale;
+    n[i + 2]! *= scale;
   }
   normal.needsUpdate = true;
 }
@@ -181,12 +221,14 @@ for (let i = 0; i < repeats; i++) {
   for (const geometry of geometries) fastNormals(geometry);
   fast += performance.now() - b;
 }
-console.log(JSON.stringify({
-  label: "normals-oracle",
-  meshes: geometries.length,
-  vertices,
-  maxAbsDelta: maxDelta,
-  threeMs: slow / repeats,
-  fastMs: fast / repeats,
-}));
+console.log(
+  JSON.stringify({
+    label: "normals-oracle",
+    meshes: geometries.length,
+    vertices,
+    maxAbsDelta: maxDelta,
+    threeMs: slow / repeats,
+    fastMs: fast / repeats,
+  }),
+);
 probe.dispose();

@@ -1,13 +1,7 @@
 import { installMiniDom, MiniEvent } from "./verify-ui-shell-dom.ts";
 installMiniDom();
 
-import {
-  createDefaultDocument,
-  createJellyApp,
-  createMockApp,
-  MockJellyRuntime,
-  RECIPES,
-} from "../src/app/index.ts";
+import { createDefaultDocument, createJellyApp, createMockApp, MockJellyRuntime, RECIPES } from "../src/app/index.ts";
 import { mountRecipePicker } from "../src/ui/recipe-picker.ts";
 
 let assertions = 0;
@@ -35,26 +29,41 @@ const status = picker.element.querySelector('[data-testid="recipe-status"]') as 
 const target = picker.element.querySelector('[data-testid="recipe-target"]') as HTMLElement;
 const restore = picker.element.querySelector('[data-testid="restore-recipe"]') as HTMLButtonElement;
 const cards = Object.fromEntries(
-  RECIPES.map((recipe) => [recipe.id, picker.element.querySelector(`[data-testid="recipe-${recipe.id}"]`) as HTMLButtonElement]),
+  RECIPES.map((recipe) => [
+    recipe.id,
+    picker.element.querySelector(`[data-testid="recipe-${recipe.id}"]`) as HTMLButtonElement,
+  ]),
 );
 
 assert(target.textContent === "Matière des prochains objets", "without selection the picker targets future objects");
 assert(status.textContent === "Gelée", "the default named recipe is Gelée");
 assert(cards.jelly?.getAttribute("aria-checked") === "true", "Gelée is selected by default");
 assert(!picker.element.querySelector("img"), "missing Codex thumbnails stay without a photographic img");
-assert(picker.element.querySelectorAll('[data-preview="neutral"]').length === RECIPES.length, "each recipe has a neutral preview");
+assert(
+  picker.element.querySelectorAll('[data-preview="neutral"]').length === RECIPES.length,
+  "each recipe has a neutral preview",
+);
 for (const recipe of RECIPES) {
   const card = cards[recipe.id]!;
   const name = card.querySelector(".recipe-name");
   const description = card.querySelector(".recipe-description");
-  assert(name?.textContent === recipe.label && description?.textContent === recipe.description, `${recipe.label} reads name and description from the registry`);
-  assert(card.getAttribute("aria-label") === `${recipe.label}. ${recipe.description}`, `${recipe.label} exposes its registry copy to assistive tech`);
+  assert(
+    name?.textContent === recipe.label && description?.textContent === recipe.description,
+    `${recipe.label} reads name and description from the registry`,
+  );
+  assert(
+    card.getAttribute("aria-label") === `${recipe.label}. ${recipe.description}`,
+    `${recipe.label} exposes its registry copy to assistive tech`,
+  );
 }
 
 const blobId = app.getState().document.objects[0]!.id;
 await app.dispatch({ type: "select", ids: [blobId] });
 picker.render(app.getState());
-assert(target.textContent === "Matière des objets sélectionnés", "with a selection the picker names the current objects");
+assert(
+  target.textContent === "Matière des objets sélectionnés",
+  "with a selection the picker names the current objects",
+);
 
 async function choose(id: (typeof RECIPES)[number]["id"]): Promise<void> {
   cards[id]!.click();
@@ -69,7 +78,10 @@ for (const recipe of hybridRecipes) {
   await choose(recipe.id);
   const object = app.getState().document.objects[0]!;
   assert(object.recipeId === recipe.id, `${recipe.label} applies to the selection`);
-  assert(JSON.stringify(object.parameters) === JSON.stringify(recipe.parameters), `${recipe.label} copies registry parameters rather than local constants`);
+  assert(
+    JSON.stringify(object.parameters) === JSON.stringify(recipe.parameters),
+    `${recipe.label} copies registry parameters rather than local constants`,
+  );
   assert(JSON.stringify(object.geometry) === geometry, `${recipe.label} does not change geometry`);
   assert(JSON.stringify(app.getState().document.camera) === camera, `${recipe.label} does not change framing`);
 }
@@ -79,25 +91,43 @@ const recipeBeforeColor = app.getState().document.objects[0]!.recipeId;
 await app.dispatch({ type: "setColor", flavor: "strawberry" });
 picker.render(app.getState());
 assert(app.getState().document.objects[0]!.flavor !== flavorBefore, "color actually changes");
-assert(app.getState().document.objects[0]!.recipeId === recipeBeforeColor, "a color change does not mark the material custom");
+assert(
+  app.getState().document.objects[0]!.recipeId === recipeBeforeColor,
+  "a color change does not mark the material custom",
+);
 assert(status.textContent !== "Personnalisé", "the picker stays on the named recipe after a color change");
 
 await app.dispatch({ type: "setParameter", id: "softness", value: 0.22 });
 picker.render(app.getState());
 assert(app.getState().document.objects[0]!.recipeId === "custom", "editing a parameter marks the material custom");
 assert(status.textContent === "Personnalisé", "custom is a distinct status");
-assert(cards.syrup?.getAttribute("aria-checked") !== "true" && cards.jelly?.getAttribute("aria-checked") !== "true", "no named recipe stays selected while custom");
+assert(
+  cards.syrup?.getAttribute("aria-checked") !== "true" && cards.jelly?.getAttribute("aria-checked") !== "true",
+  "no named recipe stays selected while custom",
+);
 
 const customSoftness = app.getState().document.objects[0]!.parameters.softness;
 restore.click();
 await flush();
 picker.render(app.getState());
-assert(app.getState().document.objects[0]!.recipeId === recipeBeforeColor, "restore reapplies the last named recipe id");
-assert(app.getState().document.objects[0]!.parameters.softness !== customSoftness, "restore writes the recipe parameters back");
-assert(JSON.stringify(app.getState().document.objects[0]!.geometry) === geometry, "restore still leaves geometry alone");
+assert(
+  app.getState().document.objects[0]!.recipeId === recipeBeforeColor,
+  "restore reapplies the last named recipe id",
+);
+assert(
+  app.getState().document.objects[0]!.parameters.softness !== customSoftness,
+  "restore writes the recipe parameters back",
+);
+assert(
+  JSON.stringify(app.getState().document.objects[0]!.geometry) === geometry,
+  "restore still leaves geometry alone",
+);
 
 await app.dispatch({ type: "addText", text: "AB" });
-const letters = app.getState().document.objects.filter((object) => object.char !== "blob").map((object) => object.id);
+const letters = app
+  .getState()
+  .document.objects.filter((object) => object.char !== "blob")
+  .map((object) => object.id);
 await app.dispatch({ type: "select", ids: [letters[0]!] });
 await app.dispatch({ type: "applyRecipe", recipeId: "bonbon" });
 await app.dispatch({ type: "select", ids: [letters[1]!] });
@@ -105,7 +135,10 @@ await app.dispatch({ type: "applyRecipe", recipeId: "slime" });
 await app.dispatch({ type: "select", ids: letters });
 picker.render(app.getState());
 assert(status.textContent === "Plusieurs matières", "a mixed selection is labeled distinctly from custom");
-assert([...picker.element.querySelectorAll('[role="radio"]')].every((card) => card.getAttribute("aria-checked") !== "true"), "mixed selection checks no recipe");
+assert(
+  [...picker.element.querySelectorAll('[role="radio"]')].every((card) => card.getAttribute("aria-checked") !== "true"),
+  "mixed selection checks no recipe",
+);
 assert(restore.disabled, "restore stays off while several recipes are selected");
 
 const customScene = createDefaultDocument();
@@ -141,7 +174,10 @@ await lab.dispatch({ type: "select", ids: [labBlob] });
 labPicker.render(lab.getState());
 
 const labCards = Object.fromEntries(
-  RECIPES.map((recipe) => [recipe.id, labPicker.element.querySelector(`[data-testid="recipe-${recipe.id}"]`) as HTMLButtonElement]),
+  RECIPES.map((recipe) => [
+    recipe.id,
+    labPicker.element.querySelector(`[data-testid="recipe-${recipe.id}"]`) as HTMLButtonElement,
+  ]),
 );
 const labRestore = labPicker.element.querySelector('[data-testid="restore-recipe"]') as HTMLButtonElement;
 assert(labRestore.textContent === "Repartir avec cette recette", "laboratory restore asks for an explicit restart");
@@ -157,7 +193,10 @@ assert(lab.getState().document.objects[0]!.recipeId === beforeVolumetric, "an in
 labCards.syrup!.click();
 await flush();
 labPicker.render(lab.getState());
-assert(lab.getState().document.objects[0]!.recipeId === beforeVolumetric, "laboratory selection waits for an explicit restart");
+assert(
+  lab.getState().document.objects[0]!.recipeId === beforeVolumetric,
+  "laboratory selection waits for an explicit restart",
+);
 assert(labCards.syrup!.getAttribute("aria-checked") === "true", "the pending laboratory recipe is previewed");
 
 labRestore.click();

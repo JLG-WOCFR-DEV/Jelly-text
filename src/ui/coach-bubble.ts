@@ -11,9 +11,13 @@ export function mountCoachBubble() {
   const isolate = bindSceneIsolation(element);
   let timer: ReturnType<typeof setTimeout> | null = null;
   const hide = (): boolean => {
-    if (timer !== null) { clearTimeout(timer); timer = null; }
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
     if (element.hidden) return false;
-    element.hidden = true; element.textContent = "";
+    element.hidden = true;
+    element.textContent = "";
     window.dispatchEvent(new Event("resize"));
     return true;
   };
@@ -22,7 +26,9 @@ export function mountCoachBubble() {
     isVisible: () => !element.hidden,
     show(id: string, text: string, action?: { label: string; run: () => void }): void {
       hide();
-      element.dataset.cue = id; element.textContent = text; element.hidden = false;
+      element.dataset.cue = id;
+      element.textContent = text;
+      element.hidden = false;
       if (action) {
         const button = createButton(action.label, action.run);
         button.dataset.testid = "coach-action";
@@ -32,6 +38,10 @@ export function mountCoachBubble() {
       window.dispatchEvent(new Event("resize"));
     },
     hide,
-    dispose(): void { hide(); isolate(); element.remove(); },
+    dispose(): void {
+      hide();
+      isolate();
+      element.remove();
+    },
   };
 }

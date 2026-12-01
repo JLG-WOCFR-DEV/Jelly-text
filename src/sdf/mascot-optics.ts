@@ -16,7 +16,12 @@ export function mascotGelColor(surface: readonly [number, number, number]): [num
 export function mascotOpticalDiameter(body: BodySample): number {
   const shape = body.mascotShape ?? "drop";
   let diameter = diameters.get(shape);
-  if (diameter === undefined) { diameter = shape === "drop" ? BLOB_RADIUS * MASCOT_DROP.rx * 2 : mascotShapeFront(0, 0, 0, shape)[2] * 2; diameters.set(shape, diameter); }
-  return diameter * (body.geometry?.size ?? 1)
-    * Math.max(.04, body.scale * (1 - body.slurp * .88)) / Math.sqrt(Math.max(.42, body.squash));
+  if (diameter === undefined) {
+    diameter = shape === "drop" ? BLOB_RADIUS * MASCOT_DROP.rx * 2 : mascotShapeFront(0, 0, 0, shape)[2] * 2;
+    diameters.set(shape, diameter);
+  }
+  return (
+    (diameter * (body.geometry?.size ?? 1) * Math.max(0.04, body.scale * (1 - body.slurp * 0.88))) /
+    Math.sqrt(Math.max(0.42, body.squash))
+  );
 }

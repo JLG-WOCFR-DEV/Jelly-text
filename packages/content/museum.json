@@ -21,8 +21,20 @@
     "fossil": "La galerie des nougats est complète ! Tous les fossiles de l’île y sont réunis."
   },
   "rooms": [
-    {"kind": "fish", "name": "Aquarium de sirop", "description": "Des bocaux de gelée claire où nagent les poissons de l’île."},
-    {"kind": "bug", "name": "Serre de sucre", "description": "Des cloches de sucre filé sur des branches et des fleurs en pâte d’amande."},
-    {"kind": "fossil", "name": "Galerie des nougats", "description": "Les fossiles de nougat expertisés, posés sur des socles de caramel."}
+    {
+      "kind": "fish",
+      "name": "Aquarium de sirop",
+      "description": "Des bocaux de gelée claire où nagent les poissons de l’île."
+    },
+    {
+      "kind": "bug",
+      "name": "Serre de sucre",
+      "description": "Des cloches de sucre filé sur des branches et des fleurs en pâte d’amande."
+    },
+    {
+      "kind": "fossil",
+      "name": "Galerie des nougats",
+      "description": "Les fossiles de nougat expertisés, posés sur des socles de caramel."
+    }
   ]
 }

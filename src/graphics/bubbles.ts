@@ -1,5 +1,17 @@
 import * as THREE from "three/webgpu";
-import { abs, cameraPosition, dot, float, max, mix, normalWorld, normalize, positionWorld, smoothstep, vec3 } from "three/tsl";
+import {
+  abs,
+  cameraPosition,
+  dot,
+  float,
+  max,
+  mix,
+  normalWorld,
+  normalize,
+  positionWorld,
+  smoothstep,
+  vec3,
+} from "three/tsl";
 import { BLOB_RADIUS, LETTER } from "../constants.ts";
 import type { SceneDocument, QualityMode } from "../app/types.ts";
 import type { RenderQuality } from "../services/quality.ts";
@@ -37,7 +49,7 @@ export function bubbleCount(
 
 /** -0.65 sits toward the back of the drop, 0.70 toward the front surface. */
 function bubbleDepth(id: string, index: number): number {
-  return -.65 + hash01(id, index + 37) * 1.35;
+  return -0.65 + hash01(id, index + 37) * 1.35;
 }
 
 const RISE_LOW = -0.4 * BLOB_RADIUS * 1.28;
@@ -47,8 +59,8 @@ const RISE_SPAN = BLOB_RADIUS * 1.28;
  * that shrinks a bubble near the top before it reappears at the bottom. */
 export function risenHeight(base: number, rise: number): { y: number; size: number } {
   if (rise <= 0) return { y: base, size: 1 };
-  const t = (((base - RISE_LOW + rise * BLOB_RADIUS) % RISE_SPAN) + RISE_SPAN) % RISE_SPAN / RISE_SPAN;
-  const edge = Math.min(t, 1 - t) / .12;
+  const t = ((((base - RISE_LOW + rise * BLOB_RADIUS) % RISE_SPAN) + RISE_SPAN) % RISE_SPAN) / RISE_SPAN;
+  const edge = Math.min(t, 1 - t) / 0.12;
   return { y: RISE_LOW + t * RISE_SPAN, size: edge >= 1 ? 1 : Math.max(0, edge * edge * (3 - 2 * edge)) };
 }
 
@@ -56,7 +68,15 @@ export function risenHeight(base: number, rise: number): { y: number; size: numb
 export function bubbleRest(id: string, index: number, shape: MascotShape = "drop", rise = 0): [number, number, number] {
   let x = (hash01(id, index) - 0.5) * BLOB_RADIUS * 0.88;
   let y = risenHeight((hash01(id, index + 19) - 0.4) * BLOB_RADIUS * 1.28, rise).y;
-  if (shape !== "drop") for (let i = 0; i < 8 && sdMascotUnit(x/LETTER.height,y/LETTER.height,0,shape)*LETTER.height > -.006; i++) { x *= .8; y *= .8; }
+  if (shape !== "drop")
+    for (
+      let i = 0;
+      i < 8 && sdMascotUnit(x / LETTER.height, y / LETTER.height, 0, shape) * LETTER.height > -0.006;
+      i++
+    ) {
+      x *= 0.8;
+      y *= 0.8;
+    }
   const front = mascotShapeFront(x, y, 0, shape);
   return [x, y, front[2] * bubbleDepth(id, index)];
 }
@@ -74,7 +94,7 @@ export class MascotBubbles {
   // Opaque cutout rims enter Three's transmission capture. Transparent spheres
   // are composited later and cannot be refracted through their enclosing gel.
   // This is a bounded air-inclusion approximation, not a second nested IOR pass.
-  private readonly material = new THREE.MeshBasicNodeMaterial({ alphaTest: .18, depthWrite: true });
+  private readonly material = new THREE.MeshBasicNodeMaterial({ alphaTest: 0.18, depthWrite: true });
   private readonly scratch = new THREE.Matrix4();
   private mesh: THREE.InstancedMesh | null = null;
 
@@ -114,19 +134,23 @@ export class MascotBubbles {
     reviewCount?: number,
     riseOf?: (physicalId: number) => number,
   ): void {
-    const mascots = document.engine === "hybrid" ? document.objects.filter(object => object.mascot) : [];
-    const per = reviewCount === undefined ? bubbleCount(reduced, document.quality, mascots.length, settings) : Math.max(0, Math.min(64, Math.floor(reviewCount)));
+    const mascots = document.engine === "hybrid" ? document.objects.filter((object) => object.mascot) : [];
+    const per =
+      reviewCount === undefined
+        ? bubbleCount(reduced, document.quality, mascots.length, settings)
+        : Math.max(0, Math.min(64, Math.floor(reviewCount)));
     let written = 0;
     if (per > 0) {
       const mesh = this.ensureMesh();
       for (const object of mascots) {
-        const body = bodies.find(item => item.id === physicalId(object.id));
+        const body = bodies.find((item) => item.id === physicalId(object.id));
         if (!body || body.slurp > 0.98) continue;
         for (let i = 0; i < per && written < MAX_BUBBLE_INSTANCES; i++) {
           // Reduced motion keeps the inclusions where they rest.
-          const rise = reduced ? 0 : riseOf?.(body.id) ?? 0;
+          const rise = reduced ? 0 : (riseOf?.(body.id) ?? 0);
           const rest = bubbleRest(object.id, i, body.mascotShape, rise);
-          const radius = bubbleRadius(object.id, i) * risenHeight((hash01(object.id, i + 19) - 0.4) * BLOB_RADIUS * 1.28, rise).size;
+          const radius =
+            bubbleRadius(object.id, i) * risenHeight((hash01(object.id, i + 19) - 0.4) * BLOB_RADIUS * 1.28, rise).size;
           if (radius < 1e-5) continue;
           const point = mascotBodyPoint(body, rest[0], rest[1], rest[2]);
           // Local affine approximation of the same deformation as the body:
@@ -135,10 +159,22 @@ export class MascotBubbles {
           const y = mascotBodyPoint(body, rest[0], rest[1] + radius, rest[2]);
           const z = mascotBodyPoint(body, rest[0], rest[1], rest[2] + radius);
           this.scratch.set(
-            x[0]-point[0], y[0]-point[0], z[0]-point[0], point[0],
-            x[1]-point[1], y[1]-point[1], z[1]-point[1], point[1],
-            x[2]-point[2], y[2]-point[2], z[2]-point[2], point[2],
-            0, 0, 0, 1,
+            x[0] - point[0],
+            y[0] - point[0],
+            z[0] - point[0],
+            point[0],
+            x[1] - point[1],
+            y[1] - point[1],
+            z[1] - point[1],
+            point[1],
+            x[2] - point[2],
+            y[2] - point[2],
+            z[2] - point[2],
+            point[2],
+            0,
+            0,
+            0,
+            1,
           );
           mesh.setMatrixAt(written, this.scratch);
           written += 1;

@@ -18,7 +18,8 @@ export type AnimationPanelHandle = {
   noteProgress(text: string): void;
 };
 
-const IDLE_HINT = "La lecture repart du début ; Arrêter revient à la scène interactive. Pendant la lecture, Pause et Reprendre restent disponibles.";
+const IDLE_HINT =
+  "La lecture repart du début ; Arrêter revient à la scène interactive. Pendant la lecture, Pause et Reprendre restent disponibles.";
 const FORMAT_HINT = "Format disponible : archive ZIP de PNG à 30 i/s.";
 const RECORDING_PROGRESS = /^Enregistrement · (.+)$/;
 const PLAYBACK_PROGRESS = /^Lecture · (.+)$/;
@@ -87,19 +88,37 @@ export function mountAnimationPanel(app: JellyApp, options: AnimationPanelOption
     else status.textContent = `${FORMAT_HINT} Enregistre une séquence pour lire ou exporter.`;
 
     play.textContent = playing ? "Lecture en cours" : "Lire depuis le début";
-    rewind.title = playing ? "Arrêter la lecture avant de revenir au début." : hasClip ? "Revenir au début de l’enregistrement." : "Aucun enregistrement à relire.";
-    record.title = recording ? "Un enregistrement est déjà en cours." : playing ? "Arrêter la lecture avant d’enregistrer." : "Enregistrer les gestes de la scène.";
+    rewind.title = playing
+      ? "Arrêter la lecture avant de revenir au début."
+      : hasClip
+        ? "Revenir au début de l’enregistrement."
+        : "Aucun enregistrement à relire.";
+    record.title = recording
+      ? "Un enregistrement est déjà en cours."
+      : playing
+        ? "Arrêter la lecture avant d’enregistrer."
+        : "Enregistrer les gestes de la scène.";
     stopRecord.title = recording ? "Arrêter et conserver le clip." : "Aucun enregistrement à arrêter.";
     stopPlay.title = playing ? "Revenir à la scène interactive." : "Aucune lecture à arrêter.";
-    exportButton.title = capturing ? "Un export est déjà en cours." : hasClip ? "Exporter la séquence PNG à 30 i/s." : "Enregistre une séquence avant de l’exporter.";
+    exportButton.title = capturing
+      ? "Un export est déjà en cours."
+      : hasClip
+        ? "Exporter la séquence PNG à 30 i/s."
+        : "Enregistre une séquence avant de l’exporter.";
     cancel.title = capturing ? "Annuler l’export en cours." : "Aucun export à annuler.";
 
     updateControlAvailability(record, command("startRecording") && !recording && !playing && !capturing && !otherBusy);
     updateControlAvailability(stopRecord, command("stopRecording") && recording);
-    updateControlAvailability(play, command("playRecording") && hasClip && !recording && !playing && !capturing && !otherBusy);
+    updateControlAvailability(
+      play,
+      command("playRecording") && hasClip && !recording && !playing && !capturing && !otherBusy,
+    );
     updateControlAvailability(stopPlay, command("stopPlayback") && playing);
     updateControlAvailability(rewind, command("rewindRecording") && hasClip && !playing && !capturing && !otherBusy);
-    updateControlAvailability(exportButton, command("exportAnimation") && hasClip && !recording && !playing && !capturing && !otherBusy);
+    updateControlAvailability(
+      exportButton,
+      command("exportAnimation") && hasClip && !recording && !playing && !capturing && !otherBusy,
+    );
     const canCancel = command("cancelOperation") && capturing;
     const returnFocus = !canCancel && document.activeElement === cancel;
     cancel.hidden = !canCancel;
@@ -110,114 +129,145 @@ export function mountAnimationPanel(app: JellyApp, options: AnimationPanelOption
     downloadButton.hidden = !lastZip;
   };
 
-  const record = createButton("Enregistrer les gestes", () => {
-    void run({ type: "startRecording" }).then((result) => {
-      if (disposed) return;
-      if (!result.ok) {
-        notice = result.message;
+  const record = createButton(
+    "Enregistrer les gestes",
+    () => {
+      void run({ type: "startRecording" }).then((result) => {
+        if (disposed) return;
+        if (!result.ok) {
+          notice = result.message;
+          paint();
+          return;
+        }
+        recording = true;
+        notice = "";
         paint();
-        return;
-      }
-      recording = true;
-      notice = "";
-      paint();
-    });
-  }, onError);
+      });
+    },
+    onError,
+  );
   record.dataset.testid = "animation-record";
 
-  const stopRecord = createButton("Arrêter et exporter les gestes", () => {
-    void run({ type: "stopRecording" }).then((result) => {
-      if (disposed) return;
-      recording = false;
-      if (!result.ok) {
-        notice = result.message;
+  const stopRecord = createButton(
+    "Arrêter et exporter les gestes",
+    () => {
+      void run({ type: "stopRecording" }).then((result) => {
+        if (disposed) return;
+        recording = false;
+        if (!result.ok) {
+          notice = result.message;
+          paint();
+          return;
+        }
+        if (hasClipData(result.data)) hasClip = true;
+        notice = "";
         paint();
-        return;
-      }
-      if (hasClipData(result.data)) hasClip = true;
-      notice = "";
-      paint();
-      onClip?.(result);
-    });
-  }, onError);
+        onClip?.(result);
+      });
+    },
+    onError,
+  );
   stopRecord.dataset.testid = "animation-stop-record";
 
-  const play = createButton("Lire depuis le début", () => {
-    void run({ type: "playRecording" }).then((result) => {
-      if (disposed) return;
-      if (!result.ok) notice = result.message;
-      else if (isCancelled(result.data)) notice = "Lecture arrêtée.";
-      else notice = "";
-      paint();
-    });
-  }, onError);
+  const play = createButton(
+    "Lire depuis le début",
+    () => {
+      void run({ type: "playRecording" }).then((result) => {
+        if (disposed) return;
+        if (!result.ok) notice = result.message;
+        else if (isCancelled(result.data)) notice = "Lecture arrêtée.";
+        else notice = "";
+        paint();
+      });
+    },
+    onError,
+  );
   play.dataset.testid = "animation-play";
 
-  const stopPlay = createButton("Arrêter la lecture", () => {
-    void run({ type: "stopPlayback" });
-  }, onError);
+  const stopPlay = createButton(
+    "Arrêter la lecture",
+    () => {
+      void run({ type: "stopPlayback" });
+    },
+    onError,
+  );
   stopPlay.dataset.testid = "animation-stop-play";
 
-  const rewind = createButton("Retour au début", () => {
-    void run({ type: "rewindRecording" }).then((result) => {
-      if (disposed) return;
-      notice = result.ok ? "" : result.message;
-      paint();
-    });
-  }, onError);
+  const rewind = createButton(
+    "Retour au début",
+    () => {
+      void run({ type: "rewindRecording" }).then((result) => {
+        if (disposed) return;
+        notice = result.ok ? "" : result.message;
+        paint();
+      });
+    },
+    onError,
+  );
   rewind.dataset.testid = "animation-rewind";
 
-  const exportButton = createButton("Exporter les images · 30 fps", () => {
-    if (exporting) return;
-    exporting = true;
-    notice = "";
-    captureCopy = "Capture en cours…";
-    exportStatus.hidden = true;
-    paint();
-    void run({ type: "exportAnimation", size: 1080, fps: 30 }).then((result) => {
-      if (disposed) return;
-      exporting = false;
-      captureCopy = "";
-      exportStatus.hidden = false;
-      if (!result.ok) {
-        exportStatus.textContent = `Export non terminé : ${result.message}`;
-        paint();
-        return;
-      }
-      if (isCancelled(result.data)) {
-        exportStatus.textContent = "Export annulé. Aucune nouvelle archive complète.";
-        paint();
-        return;
-      }
-      const completed = animationExportResult(result.data);
-      if (!completed) {
-        exportStatus.textContent = "Le résultat ne contient pas d’archive ZIP et de manifeste v1 valides. La réussite de cet export n’est pas confirmée.";
-        paint();
-        return;
-      }
-      lastZip = completed.blob;
-      lastZipName = completed.filename;
-      exportStatus.textContent = `Export terminé · ${completed.frameCount.toLocaleString("fr-FR")} images · ${completed.durationMs.toLocaleString("fr-FR")} ms de simulation · ${completed.width} × ${completed.height} px · ${completed.fps} images/s. Archive ZIP : ${completed.blob.size.toLocaleString("fr-FR")} octets.`;
+  const exportButton = createButton(
+    "Exporter les images · 30 fps",
+    () => {
+      if (exporting) return;
+      exporting = true;
+      notice = "";
+      captureCopy = "Capture en cours…";
+      exportStatus.hidden = true;
       paint();
-      onDownload?.(completed.blob, completed.filename);
-    }).catch((error) => {
-      if (disposed) return;
-      exporting = false;
-      captureCopy = "";
-      exportStatus.hidden = false;
-      exportStatus.textContent = error instanceof Error ? error.message : String(error);
-      paint();
-      onError?.(error);
-    });
-  }, onError);
+      void run({ type: "exportAnimation", size: 1080, fps: 30 })
+        .then((result) => {
+          if (disposed) return;
+          exporting = false;
+          captureCopy = "";
+          exportStatus.hidden = false;
+          if (!result.ok) {
+            exportStatus.textContent = `Export non terminé : ${result.message}`;
+            paint();
+            return;
+          }
+          if (isCancelled(result.data)) {
+            exportStatus.textContent = "Export annulé. Aucune nouvelle archive complète.";
+            paint();
+            return;
+          }
+          const completed = animationExportResult(result.data);
+          if (!completed) {
+            exportStatus.textContent =
+              "Le résultat ne contient pas d’archive ZIP et de manifeste v1 valides. La réussite de cet export n’est pas confirmée.";
+            paint();
+            return;
+          }
+          lastZip = completed.blob;
+          lastZipName = completed.filename;
+          exportStatus.textContent = `Export terminé · ${completed.frameCount.toLocaleString("fr-FR")} images · ${completed.durationMs.toLocaleString("fr-FR")} ms de simulation · ${completed.width} × ${completed.height} px · ${completed.fps} images/s. Archive ZIP : ${completed.blob.size.toLocaleString("fr-FR")} octets.`;
+          paint();
+          onDownload?.(completed.blob, completed.filename);
+        })
+        .catch((error) => {
+          if (disposed) return;
+          exporting = false;
+          captureCopy = "";
+          exportStatus.hidden = false;
+          exportStatus.textContent = error instanceof Error ? error.message : String(error);
+          paint();
+          onError?.(error);
+        });
+    },
+    onError,
+  );
   exportButton.dataset.testid = "animation-export";
 
   const cancel = createButton("Annuler l’export", () => run({ type: "cancelOperation" }), onError);
   cancel.dataset.testid = "animation-cancel";
 
-  const downloadButton = createButton("Télécharger la dernière archive ZIP", () => {
-    if (lastZip) onDownload?.(lastZip, lastZipName);
-  }, onError);
+  const downloadButton = createButton(
+    "Télécharger la dernière archive ZIP",
+    () => {
+      if (lastZip) onDownload?.(lastZip, lastZipName);
+    },
+    onError,
+  );
   downloadButton.dataset.testid = "animation-download";
   downloadButton.hidden = true;
 

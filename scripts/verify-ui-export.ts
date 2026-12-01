@@ -55,7 +55,9 @@ class ExportRuntime extends MockJellyRuntime {
         return result;
       }
       if (this.hang) {
-        return new Promise((resolve) => { this.pending = resolve; });
+        return new Promise((resolve) => {
+          this.pending = resolve;
+        });
       }
       return { ok: true, data: { blob: this.blob, filename: `jelly-${command.size}.png` } };
     }
@@ -72,8 +74,15 @@ const unavailable = createMockApp();
 const blocked = mountImageExportDialog(unavailable.app, { run: (command) => unavailable.app.dispatch(command) });
 document.body.append(blocked.element);
 blocked.render(unavailable.app.getState());
-assert((blocked.element.querySelector('[data-testid="export-image"]') as HTMLButtonElement).disabled, "export stays off when the runtime does not advertise it");
-assert(blocked.element.textContent?.includes("n’est pas disponible") || blocked.element.querySelector('[data-testid="export-status"]')?.textContent?.includes("disponible"), "unavailable export is explained");
+assert(
+  (blocked.element.querySelector('[data-testid="export-image"]') as HTMLButtonElement).disabled,
+  "export stays off when the runtime does not advertise it",
+);
+assert(
+  blocked.element.textContent?.includes("n’est pas disponible") ||
+    blocked.element.querySelector('[data-testid="export-status"]')?.textContent?.includes("disponible"),
+  "unavailable export is explained",
+);
 assert(!blocked.element.querySelector('input[type="checkbox"]'), "no transparent-background checkbox");
 blocked.dispose();
 
@@ -82,7 +91,9 @@ const app = createJellyApp(runtime);
 const downloads: { blob: Blob; name: string }[] = [];
 const ui = mountImageExportDialog(app, {
   run: (command) => app.dispatch(command),
-  onDownload: (blob, name) => { downloads.push({ blob, name }); },
+  onDownload: (blob, name) => {
+    downloads.push({ blob, name });
+  },
 });
 const unsubscribe = app.subscribe((state) => ui.render(state));
 document.body.append(ui.element);
@@ -115,8 +126,14 @@ assert(downloads.length === 1 && downloads[0]!.name === "jelly-1080.png", "succe
 assert(downloads[0]!.blob.size > 0 && downloads[0]!.blob.type === "image/png", "the payload is a non-empty PNG");
 assert(!preview().hidden, "success shows the real PNG preview");
 assert(ui.element.dataset.phase === "preview", "success phase is preview");
-assert(status().textContent?.includes("Image prête") && status().textContent?.includes("jelly-1080.png"), "success names the prepared file");
-assert(!status().textContent?.includes("disque") && !status().textContent?.includes("Enregistrée"), "success does not claim the file is already stored");
+assert(
+  status().textContent?.includes("Image prête") && status().textContent?.includes("jelly-1080.png"),
+  "success names the prepared file",
+);
+assert(
+  !status().textContent?.includes("disque") && !status().textContent?.includes("Enregistrée"),
+  "success does not claim the file is already stored",
+);
 assert(JSON.stringify(app.getState().document) === before, "export does not change scene settings");
 
 (image() as HTMLImageElement & { naturalWidth: number; naturalHeight: number }).naturalWidth = 1080;
@@ -129,11 +146,17 @@ ratio().value = String(16 / 9);
 ratio().dispatchEvent(new MiniEvent("change", { bubbles: true }) as unknown as Event);
 assert(!preview().hidden, "a new frame does not erase the previous preview");
 assert(caption().textContent?.startsWith("Image précédente"), "the previous image is not presented as the new request");
-assert(status().textContent?.includes("1080 × 608") || status().textContent?.includes("608"), "16:9 updates the intended frame");
+assert(
+  status().textContent?.includes("1080 × 608") || status().textContent?.includes("608"),
+  "16:9 updates the intended frame",
+);
 
 ratio().value = String(9 / 16);
 ratio().dispatchEvent(new MiniEvent("change", { bubbles: true }) as unknown as Event);
-assert(status().textContent?.includes("608 × 1080") || status().textContent?.includes("608"), "9:16 updates the intended portrait frame");
+assert(
+  status().textContent?.includes("608 × 1080") || status().textContent?.includes("608"),
+  "9:16 updates the intended portrait frame",
+);
 
 ratio().value = "1";
 ratio().dispatchEvent(new MiniEvent("change", { bubbles: true }) as unknown as Event);
@@ -147,11 +170,18 @@ assert(runtime.last?.size === 2160, "second export uses 2160");
 await flush();
 assert(downloads.at(-1)?.name === "jelly-2160.png", "2160 keeps the size in the filename");
 
-runtime.fail = { ok: false, code: "recoverable-error", message: "Cette taille dépasse le budget de capture du périphérique." };
+runtime.fail = {
+  ok: false,
+  code: "recoverable-error",
+  message: "Cette taille dépasse le budget de capture du périphérique.",
+};
 start().click();
 await flush();
 assert(ui.element.dataset.phase === "error", "resource errors are a named error state");
-assert(status().textContent?.includes("budget") || status().textContent?.includes("périphérique"), "resource errors keep the engine message");
+assert(
+  status().textContent?.includes("budget") || status().textContent?.includes("périphérique"),
+  "resource errors keep the engine message",
+);
 assert(JSON.stringify(app.getState().document) === before, "a failed export leaves the scene unchanged");
 
 const emptyRuntime = new ExportRuntime();
@@ -164,7 +194,10 @@ emptyUi.render(emptyApp.getState());
 (emptyUi.element.querySelector('[data-testid="export-image"]') as HTMLButtonElement).click();
 await flush();
 assert(emptyUi.element.dataset.phase === "error", "an empty PNG is not treated as success");
-assert(emptyUi.element.querySelector('[data-testid="export-status"]')?.textContent?.includes("PNG"), "empty PNG is named");
+assert(
+  emptyUi.element.querySelector('[data-testid="export-status"]')?.textContent?.includes("PNG"),
+  "empty PNG is named",
+);
 emptyUi.dispose();
 
 runtime.hang = true;
@@ -190,6 +223,9 @@ ui.render(app.getState());
 unsubscribe();
 ui.dispose();
 assert(ui.element.childNodes.length === 0, "dispose clears the dialog");
-assert([...createdUrls].every((url) => revokedUrls.includes(url)), "dispose revokes preview object URLs");
+assert(
+  [...createdUrls].every((url) => revokedUrls.includes(url)),
+  "dispose revokes preview object URLs",
+);
 
 console.log(`verify-ui-export: ${assertions} assertions passed`);

@@ -11,59 +11,187 @@ function assert(value: unknown, message: string): void {
 
 const memory = new Map<string, string>();
 const storage = {
-  getItem(key: string) { return memory.get(key) ?? null; },
-  setItem(key: string, value: string) { memory.set(key, value); },
+  getItem(key: string) {
+    return memory.get(key) ?? null;
+  },
+  setItem(key: string, value: string) {
+    memory.set(key, value);
+  },
 };
 
 let resizes = 0;
-window.addEventListener("resize", () => { resizes += 1; });
+window.addEventListener("resize", () => {
+  resizes += 1;
+});
 const beforeFocus = document.activeElement;
 const toggles: boolean[] = [];
-const first = mountHelp({ storage, isMobile: () => false, developer: true, onDeveloperToggle: on => { toggles.push(on); return true; } });
+const first = mountHelp({
+  storage,
+  isMobile: () => false,
+  developer: true,
+  onDeveloperToggle: (on) => {
+    toggles.push(on);
+    return true;
+  },
+});
 document.body.append(first.element);
 first.attach();
-assert(first.isOpen() && !first.element.hidden && first.element.dataset.mode === "compact", "first launch shows the compact welcome");
+assert(
+  first.isOpen() && !first.element.hidden && first.element.dataset.mode === "compact",
+  "first launch shows the compact welcome",
+);
 assert(document.activeElement === beforeFocus, "the welcome does not take focus");
 assert(first.element.getAttribute("role") === "note", "help does not block the scene as a modal");
-assert((first.element.querySelector('[data-testid="help-compact"]') as HTMLElement).querySelectorAll("li").length === 3, "the welcome keeps three hints");
-const welcomeTitles = [...(first.element.querySelector('[data-testid="help-compact"]') as HTMLElement).querySelectorAll("strong")].map((node) => node.textContent);
+assert(
+  (first.element.querySelector('[data-testid="help-compact"]') as HTMLElement).querySelectorAll("li").length === 3,
+  "the welcome keeps three hints",
+);
+const welcomeTitles = [
+  ...(first.element.querySelector('[data-testid="help-compact"]') as HTMLElement).querySelectorAll("strong"),
+].map((node) => node.textContent);
 assert(welcomeTitles.join() === "Jouer,Toucher,Ajouter", "the welcome leads with playing, touching and adding");
-assert((first.element.querySelector('[data-testid="help-full"]') as HTMLElement).hidden, "the full gesture list stays out of the welcome");
-assert(HELP_ITEMS.some(item => item.title === "Clic droit" && item.text.includes("C : couleur de la forme sélectionnée")), "help includes keyboard colours");
+assert(
+  (first.element.querySelector('[data-testid="help-full"]') as HTMLElement).hidden,
+  "the full gesture list stays out of the welcome",
+);
+assert(
+  HELP_ITEMS.some((item) => item.title === "Clic droit" && item.text.includes("C : couleur de la forme sélectionnée")),
+  "help includes keyboard colours",
+);
 assert(HELP_ITEMS.length >= 5, "help covers the first gestures and engine limits");
-assert(HELP_ITEMS.some((item) => item.title === "Vidéo" && item.text.includes("15 s")) && HELP_ITEMS.some((item) => item.title === "Limites" && item.text.includes("en direct")), "help offers the live video and its limit");
-assert(HELP_ITEMS.some((item) => item.text.includes("Ajouter") && item.text.includes("Texte")), "help describes explicit text insertion");
-assert(HELP_ITEMS.some((item) => item.title === "Incarner" && item.text.includes("ZQSD")), "help documents AZERTY exploration");
-assert(HELP_ITEMS.some((item) => item.title === "Incarner" && item.text.includes("entrer dans les lettres")), "help mentions walking into letters");
-assert(HELP_ITEMS.some((item) => item.title === "Obstacles" && item.text.includes("Bloc") && item.text.includes("Rampe")), "help documents solid obstacles");
-assert(HELP_ITEMS.some((item) => item.title === "Limites" && item.text.includes("erreur")), "help mentions recoverable errors");
-assert(HELP_ITEMS.some((item) => item.title === "Incarner" && item.text.includes("flèche") && item.text.includes("toucher")), "help says a key embodies and a touch returns");
-assert(HELP_ITEMS.some((item) => item.title === "Fusionner" && item.text.includes("deux têtes") && item.text.includes("chaque visage")), "help explains the two-faced chimera");
-assert(HELP_ITEMS.some((item) => item.title === "Rebondir" && item.text.includes("Espace")), "help documents bounce on Space");
-assert(HELP_ITEMS.some((item) => item.title === "Visage" && item.text.includes("cligne") && item.text.includes("marche")), "help mentions the reacting face");
-assert(HELP_ITEMS.some((item) => item.title === "Visage" && item.text.includes("se penche") && item.text.includes("sonne")), "help mentions the lean and the ring");
-assert(HELP_ITEMS.some((item) => item.title === "Visage" && item.text.includes("onde")), "help mentions the caress wave");
-assert(HELP_ITEMS.some((item) => item.title === "Couleur" && item.text.includes("Yuzu") && item.text.includes("inclusion") && item.text.includes("tofu")), "help names the inclusions");
-assert(HELP_ITEMS.some((item) => item.title === "Hybride" && item.text.includes("bulles")), "help mentions quality dropping bubbles");
-assert(HELP_ITEMS.some((item) => item.title === "Matière" && item.text.includes("Souplesse") && item.text.includes("Fonte") && item.text.includes("Adhérence")), "help names the three primary material controls");
-assert(HELP_ITEMS.some((item) => item.title === "Toucher" && item.text.includes("attraper") && item.text.includes("relâche")), "help names grab, stretch and release");
-assert(HELP_ITEMS.some((item) => item.title === "Déplacer" && item.text.includes("Appui long") && item.text.includes("Alt")), "help explains precise placement");
-assert(!HELP_ITEMS.some((item) => /coupe|police|marbrure/i.test(`${item.title} ${item.text}`)), "help does not announce undelivered cuts, fonts or marbling");
-assert(helpItems(true).some((item) => item.id === "laboratory"), "laboratory copy exists when the engine is advertised");
-assert(helpItems(false).every((item) => item.id !== "laboratory"), "laboratory copy is omitted when the engine is absent");
+assert(
+  HELP_ITEMS.some((item) => item.title === "Vidéo" && item.text.includes("15 s")) &&
+    HELP_ITEMS.some((item) => item.title === "Limites" && item.text.includes("en direct")),
+  "help offers the live video and its limit",
+);
+assert(
+  HELP_ITEMS.some((item) => item.text.includes("Ajouter") && item.text.includes("Texte")),
+  "help describes explicit text insertion",
+);
+assert(
+  HELP_ITEMS.some((item) => item.title === "Incarner" && item.text.includes("ZQSD")),
+  "help documents AZERTY exploration",
+);
+assert(
+  HELP_ITEMS.some((item) => item.title === "Incarner" && item.text.includes("entrer dans les lettres")),
+  "help mentions walking into letters",
+);
+assert(
+  HELP_ITEMS.some((item) => item.title === "Obstacles" && item.text.includes("Bloc") && item.text.includes("Rampe")),
+  "help documents solid obstacles",
+);
+assert(
+  HELP_ITEMS.some((item) => item.title === "Limites" && item.text.includes("erreur")),
+  "help mentions recoverable errors",
+);
+assert(
+  HELP_ITEMS.some((item) => item.title === "Incarner" && item.text.includes("flèche") && item.text.includes("toucher")),
+  "help says a key embodies and a touch returns",
+);
+assert(
+  HELP_ITEMS.some(
+    (item) => item.title === "Fusionner" && item.text.includes("deux têtes") && item.text.includes("chaque visage"),
+  ),
+  "help explains the two-faced chimera",
+);
+assert(
+  HELP_ITEMS.some((item) => item.title === "Rebondir" && item.text.includes("Espace")),
+  "help documents bounce on Space",
+);
+assert(
+  HELP_ITEMS.some((item) => item.title === "Visage" && item.text.includes("cligne") && item.text.includes("marche")),
+  "help mentions the reacting face",
+);
+assert(
+  HELP_ITEMS.some((item) => item.title === "Visage" && item.text.includes("se penche") && item.text.includes("sonne")),
+  "help mentions the lean and the ring",
+);
+assert(
+  HELP_ITEMS.some((item) => item.title === "Visage" && item.text.includes("onde")),
+  "help mentions the caress wave",
+);
+assert(
+  HELP_ITEMS.some(
+    (item) =>
+      item.title === "Couleur" &&
+      item.text.includes("Yuzu") &&
+      item.text.includes("inclusion") &&
+      item.text.includes("tofu"),
+  ),
+  "help names the inclusions",
+);
+assert(
+  HELP_ITEMS.some((item) => item.title === "Hybride" && item.text.includes("bulles")),
+  "help mentions quality dropping bubbles",
+);
+assert(
+  HELP_ITEMS.some(
+    (item) =>
+      item.title === "Matière" &&
+      item.text.includes("Souplesse") &&
+      item.text.includes("Fonte") &&
+      item.text.includes("Adhérence"),
+  ),
+  "help names the three primary material controls",
+);
+assert(
+  HELP_ITEMS.some(
+    (item) => item.title === "Toucher" && item.text.includes("attraper") && item.text.includes("relâche"),
+  ),
+  "help names grab, stretch and release",
+);
+assert(
+  HELP_ITEMS.some((item) => item.title === "Déplacer" && item.text.includes("Appui long") && item.text.includes("Alt")),
+  "help explains precise placement",
+);
+assert(
+  !HELP_ITEMS.some((item) => /coupe|police|marbrure/i.test(`${item.title} ${item.text}`)),
+  "help does not announce undelivered cuts, fonts or marbling",
+);
+assert(
+  helpItems(true).some((item) => item.id === "laboratory"),
+  "laboratory copy exists when the engine is advertised",
+);
+assert(
+  helpItems(false).every((item) => item.id !== "laboratory"),
+  "laboratory copy is omitted when the engine is absent",
+);
 assert(first.element.querySelector('[data-testid="help-laboratory"]'), "hybrid vs laboratory is explained");
-assert(document.activeElement !== first.element.querySelector('[data-testid="help-dismiss"]'), "the automatic welcome does not focus Fermer");
+assert(
+  document.activeElement !== first.element.querySelector('[data-testid="help-dismiss"]'),
+  "the automatic welcome does not focus Fermer",
+);
 (first.element.querySelector('[data-testid="help-expand"]') as HTMLButtonElement).click();
-assert(first.element.dataset.mode === "full" && !(first.element.querySelector('[data-testid="help-full"]') as HTMLElement).hidden, "Aide complète reveals every gesture");
-assert((first.element.querySelector('[data-testid="help-compact"]') as HTMLElement).hidden, "the welcome hints leave the tab order");
-assert(document.activeElement === first.element.querySelector('[data-testid="help-dismiss"]'), "opening the full help from the welcome focuses Fermer");
+assert(
+  first.element.dataset.mode === "full" &&
+    !(first.element.querySelector('[data-testid="help-full"]') as HTMLElement).hidden,
+  "Aide complète reveals every gesture",
+);
+assert(
+  (first.element.querySelector('[data-testid="help-compact"]') as HTMLElement).hidden,
+  "the welcome hints leave the tab order",
+);
+assert(
+  document.activeElement === first.element.querySelector('[data-testid="help-dismiss"]'),
+  "opening the full help from the welcome focuses Fermer",
+);
 assert(resizes > 0, "compact and full publish a resize so occlusion can follow the card");
 first.setLaboratory(false);
-assert((first.element.querySelector('[data-testid="help-laboratory"]') as HTMLElement).hidden, "unavailable laboratory is hidden");
+assert(
+  (first.element.querySelector('[data-testid="help-laboratory"]') as HTMLElement).hidden,
+  "unavailable laboratory is hidden",
+);
 first.setLaboratory(true);
-assert(!(first.element.querySelector('[data-testid="help-laboratory"]') as HTMLElement).hidden, "laboratory returns when advertised");
+assert(
+  !(first.element.querySelector('[data-testid="help-laboratory"]') as HTMLElement).hidden,
+  "laboratory returns when advertised",
+);
 const devSwitch = first.element.querySelector('[data-testid="dev-mode-toggle"]') as HTMLButtonElement;
-assert(!(first.element.querySelector('[data-testid="help-dev"]') as HTMLElement).hidden && devSwitch.getAttribute("aria-checked") === "true", "the full help offers the developer switch, on in developer mode");
+assert(
+  !(first.element.querySelector('[data-testid="help-dev"]') as HTMLElement).hidden &&
+    devSwitch.getAttribute("aria-checked") === "true",
+  "the full help offers the developer switch, on in developer mode",
+);
 devSwitch.click();
 assert(toggles.join() === "false", "the switch asks to turn developer tools off");
 
@@ -73,12 +201,23 @@ assert(storage.getItem(HELP_STORAGE_KEY) === "1", "dismiss is remembered");
 first.dispose();
 
 const player = mountHelp({ storage: null, isMobile: () => false, onDeveloperToggle: () => false });
-assert(!player.element.querySelector('[data-testid="help-laboratory"]') && ![...player.element.querySelectorAll("strong")].some(node => node.textContent === "Hybride"), "players never read engine help");
-assert((player.element.querySelector('[data-testid="help-dev"]') as HTMLElement).hidden, "the developer switch stays out of the welcome");
+assert(
+  !player.element.querySelector('[data-testid="help-laboratory"]') &&
+    ![...player.element.querySelectorAll("strong")].some((node) => node.textContent === "Hybride"),
+  "players never read engine help",
+);
+assert(
+  (player.element.querySelector('[data-testid="help-dev"]') as HTMLElement).hidden,
+  "the developer switch stays out of the welcome",
+);
 player.open();
 const refused = player.element.querySelector('[data-testid="dev-mode-toggle"]') as HTMLButtonElement;
 refused.click();
-assert(refused.disabled && player.element.querySelector('[data-testid="help-dev-text"]')!.textContent!.includes("indisponible"), "a window that cannot remember says so instead of reloading");
+assert(
+  refused.disabled &&
+    player.element.querySelector('[data-testid="help-dev-text"]')!.textContent!.includes("indisponible"),
+  "a window that cannot remember says so instead of reloading",
+);
 player.dispose();
 
 const returning = mountHelp({ storage, isMobile: () => true });
@@ -98,8 +237,12 @@ returning.dispose();
 aide.remove();
 
 const broken = {
-  getItem(): string | null { throw new Error("stockage illisible"); },
-  setItem(): void { throw new Error("stockage refusé"); },
+  getItem(): string | null {
+    throw new Error("stockage illisible");
+  },
+  setItem(): void {
+    throw new Error("stockage refusé");
+  },
 };
 const failed = mountHelp({ storage: broken, isMobile: () => false });
 document.body.append(failed.element);

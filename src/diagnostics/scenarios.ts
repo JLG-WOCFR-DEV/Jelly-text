@@ -30,7 +30,7 @@ export function createDiagnosticClip(fixtureId: string, scenario: DiagnosticScen
     start(second.id, [second.position[0], 0.065, 0], 2000);
     move(second.id, [first.position[0] + 0.035, 0.065, 0], 5500);
     move(second.id, [first.position[0] + 0.035, 0.065, 0], 12_000);
-    if (scenario === "separate") move(second.id, [first.position[0] + 0.20, 0.08, 0], 19_000);
+    if (scenario === "separate") move(second.id, [first.position[0] + 0.2, 0.08, 0], 19_000);
     end(second.id, scenario === "separate" ? 20_000 : 12_500);
   } else if (scenario === "walk") {
     const mascot = scene.bodies.find((body) => body.mascot);
@@ -40,9 +40,18 @@ export function createDiagnosticClip(fixtureId: string, scenario: DiagnosticScen
     events.push({ atMs: 1600, intent: { type: "walk", objectId: mascot.id, x: 0, z: 0 } });
     return { format: "jelly-clip", version: 1, scene, durationMs: 4_000, sampleHz: 60, events, loop: false };
   } else if (scenario === "light") {
-    events.push({ atMs: 3000, intent: { type: "command", command: { type: "diagnostic-light", position: [-0.25, 0.35, 0.1], intensity: 2 } } });
-    events.push({ atMs: 10_000, intent: { type: "command", command: { type: "diagnostic-light", position: [0.25, 0.35, 0.1], intensity: 2 } } });
-    events.push({ atMs: 20_000, intent: { type: "command", command: { type: "diagnostic-light", position: [0, 0.5, -0.15], intensity: 2 } } });
+    events.push({
+      atMs: 3000,
+      intent: { type: "command", command: { type: "diagnostic-light", position: [-0.25, 0.35, 0.1], intensity: 2 } },
+    });
+    events.push({
+      atMs: 10_000,
+      intent: { type: "command", command: { type: "diagnostic-light", position: [0.25, 0.35, 0.1], intensity: 2 } },
+    });
+    events.push({
+      atMs: 20_000,
+      intent: { type: "command", command: { type: "diagnostic-light", position: [0, 0.5, -0.15], intensity: 2 } },
+    });
   }
   return { format: "jelly-clip", version: 1, scene, durationMs: 30_000, sampleHz: 60, events, loop: false };
 }

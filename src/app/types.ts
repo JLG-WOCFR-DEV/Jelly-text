@@ -92,7 +92,13 @@ export interface SimulationState {
   error: string | null;
 }
 
-export type FailureCode = "invalid-value" | "unavailable" | "limit-reached" | "restart-required" | "recoverable-error" | "busy";
+export type FailureCode =
+  | "invalid-value"
+  | "unavailable"
+  | "limit-reached"
+  | "restart-required"
+  | "recoverable-error"
+  | "busy";
 export type CommandResult =
   | { ok: true; data?: unknown }
   | { ok: false; code: FailureCode; message: string; details?: unknown };
@@ -138,7 +144,14 @@ export interface RecipeDefinition {
 export type AppCommand =
   | { type: "addText"; text: string }
   | { type: "applyText"; text: string }
-  | { type: "addBlob"; mascot?: boolean; mascotShape?: MascotShape; prop?: PropKind; decorItem?: DecorItemId; position?: Vec3 }
+  | {
+      type: "addBlob";
+      mascot?: boolean;
+      mascotShape?: MascotShape;
+      prop?: PropKind;
+      decorItem?: DecorItemId;
+      position?: Vec3;
+    }
   | { type: "setMascotShape"; shape: MascotShape }
   | { type: "select"; ids: readonly ObjectId[] }
   | { type: "deleteSelection" }
@@ -157,7 +170,11 @@ export type AppCommand =
   | { type: "setCamera"; position: Vec3; target: Vec3 }
   | { type: "moveObjects"; positions: readonly { id: ObjectId; position: Vec3 }[] }
   /** Records the live chimeras (and positions) in the composition: one undo step. */
-  | { type: "syncGrafts"; grafts: readonly ({ id: ObjectId } & Graft)[]; positions?: readonly { id: ObjectId; position: Vec3 }[] }
+  | {
+      type: "syncGrafts";
+      grafts: readonly ({ id: ObjectId } & Graft)[];
+      positions?: readonly { id: ObjectId; position: Vec3 }[];
+    }
   | { type: "alignSelection"; axis: "x" | "y" | "z" }
   | { type: "recenter" }
   | { type: "setPaused"; paused: boolean }
@@ -199,8 +216,14 @@ export interface JellyRuntimeAdapter {
   getCapabilities(engine: EngineMode): EngineCapabilities;
   captureCheckpoint(): unknown;
   restoreCheckpoint(checkpoint: unknown, document: Readonly<SceneDocument>): void | Promise<void>;
-  applyDocument(command: AppCommand, next: Readonly<SceneDocument>, previous: Readonly<SceneDocument>): CommandResult | void | Promise<CommandResult | void>;
-  perform(command: RuntimeAction | { type: "frameAll" } | { type: "setPaused"; paused: boolean }): CommandResult | Promise<CommandResult>;
+  applyDocument(
+    command: AppCommand,
+    next: Readonly<SceneDocument>,
+    previous: Readonly<SceneDocument>,
+  ): CommandResult | void | Promise<CommandResult | void>;
+  perform(
+    command: RuntimeAction | { type: "frameAll" } | { type: "setPaused"; paused: boolean },
+  ): CommandResult | Promise<CommandResult>;
 }
 
 export interface JellyApp {

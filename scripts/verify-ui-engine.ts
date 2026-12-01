@@ -37,20 +37,38 @@ hybridPanel.render(hybridOnly.app.getState());
 const hybridLab = hybridPanel.element.querySelector('[data-testid="engine-volumetric"]') as HTMLButtonElement;
 const hybridApply = hybridPanel.element.querySelector('[data-testid="apply-engine"]') as HTMLButtonElement;
 const resolution = hybridPanel.element.querySelector('[data-testid="engine-resolution"]') as HTMLElement;
-assert(hybridPanel.element.querySelector('[data-testid="engine-hybrid"]')?.getAttribute("aria-checked") === "true", "hybrid is the default engine");
+assert(
+  hybridPanel.element.querySelector('[data-testid="engine-hybrid"]')?.getAttribute("aria-checked") === "true",
+  "hybrid is the default engine",
+);
 assert(hybridLab.disabled, "Laboratoire is disabled when missing from availableEngines");
 assert(hybridApply.disabled, "restart stays quiet until the engine actually changes");
-assert(resolution.textContent === "Résolution observée : indisponible", "resolution stays unavailable without a diagnostic");
-assert([...hybridPanel.element.querySelectorAll(".control-hint")].some((node) => node.textContent?.includes("bulles")), "quality hint mentions eco dropping bubbles");
+assert(
+  resolution.textContent === "Résolution observée : indisponible",
+  "resolution stays unavailable without a diagnostic",
+);
+assert(
+  [...hybridPanel.element.querySelectorAll(".control-hint")].some((node) => node.textContent?.includes("bulles")),
+  "quality hint mentions eco dropping bubbles",
+);
 
 await hybridOnly.app.dispatch({ type: "setQuality", quality: "high" });
 hybridPanel.render(hybridOnly.app.getState());
-assert(resolution.textContent === "Résolution observée : indisponible", "a quality profile is not presented as the live resolution");
-assert(!resolution.textContent.includes(String(QUALITY_PROFILES.high.maxPixels)), "profile pixel budgets are not invented as resolution");
+assert(
+  resolution.textContent === "Résolution observée : indisponible",
+  "a quality profile is not presented as the live resolution",
+);
+assert(
+  !resolution.textContent.includes(String(QUALITY_PROFILES.high.maxPixels)),
+  "profile pixel budgets are not invented as resolution",
+);
 hybridPanel.setObservedResolution("1280×720 · DPR 1");
 assert(resolution.textContent === "Résolution observée : 1280×720 · DPR 1", "a provided diagnostic viewport is shown");
 hybridPanel.setObservedResolution(null);
-assert(resolution.textContent === "Résolution observée : indisponible", "clearing the diagnostic returns to unavailable");
+assert(
+  resolution.textContent === "Résolution observée : indisponible",
+  "clearing the diagnostic returns to unavailable",
+);
 hybridPanel.dispose();
 
 const labDocument = createDefaultDocument();
@@ -88,7 +106,10 @@ assert(lab.getState().document.engine === "hybrid", "four objects are refused by
 assert(scene(lab) === beforeLimit, "a refused laboratory switch leaves the scene intact");
 assert(hybrid.getAttribute("aria-checked") === "true", "a refused draft returns to the engine still in use");
 assert(laboratory.getAttribute("aria-checked") === "false", "Laboratoire is not left selected after a refusal");
-assert(panel.element.querySelector('[data-testid="engine-error"]')?.textContent?.includes("3"), "the laboratory limit is explained");
+assert(
+  panel.element.querySelector('[data-testid="engine-error"]')?.textContent?.includes("3"),
+  "the laboratory limit is explained",
+);
 assert(document.activeElement === hybrid, "focus returns to the engine still in use");
 
 await lab.dispatch({ type: "deleteSelection" });
@@ -142,7 +163,15 @@ assert(laboratory.getAttribute("aria-checked") === "true", "cancelDraft restores
 
 lab.reportSimulation({ status: "busy" });
 panel.render(lab.getState());
-assert(hybrid.disabled && laboratory.disabled && applyEngine.disabled && quality.disabled && profile.disabled && applyProfile.disabled, "busy disables engine controls");
+assert(
+  hybrid.disabled &&
+    laboratory.disabled &&
+    applyEngine.disabled &&
+    quality.disabled &&
+    profile.disabled &&
+    applyProfile.disabled,
+  "busy disables engine controls",
+);
 lab.reportSimulation({ status: "ready" });
 panel.render(lab.getState());
 assert(!pause.disabled, "pause remains after the overload clears");
@@ -155,10 +184,19 @@ const advancedBody = panel.element.querySelector('[data-testid="engine-advanced-
 const heading = panel.element.querySelector("h3");
 assert(heading?.textContent === "Qualité du rendu", "quality is the visible heading");
 assert(qualityHintPrecedesAdvanced(panel.element), "quality controls come before the advanced disclosure");
-if (advanced.open) summary.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Enter" }) as unknown as KeyboardEvent);
+if (advanced.open)
+  summary.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Enter" }) as unknown as KeyboardEvent);
 assert(advancedBody.hidden && advancedBody.inert, "a folded advanced section leaves its controls out of tab order");
-assert((panel.element.querySelector('[data-testid="engine-restart-warning"]') as HTMLElement).textContent?.includes("composition initiale"), "the restart effect is stated before it can be applied");
-assert((panel.element.querySelector('[data-testid="lab-profile-warning"]') as HTMLElement).textContent?.includes("30 fps"), "unqualified profiles stay described as such");
+assert(
+  (panel.element.querySelector('[data-testid="engine-restart-warning"]') as HTMLElement).textContent?.includes(
+    "composition initiale",
+  ),
+  "the restart effect is stated before it can be applied",
+);
+assert(
+  (panel.element.querySelector('[data-testid="lab-profile-warning"]') as HTMLElement).textContent?.includes("30 fps"),
+  "unqualified profiles stay described as such",
+);
 const acceptedEngine = lab.getState().document.engine;
 summary.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Enter" }) as unknown as KeyboardEvent);
 assert(advanced.open === true && !advancedBody.hidden && !advancedBody.inert, "Enter opens the advanced section");
@@ -169,9 +207,10 @@ assert(laboratory.getAttribute("aria-checked") === "true", "the accepted engine 
 assert(lab.getState().document.engine === acceptedEngine, "folding does not change the accepted engine");
 
 const refused = mountEnginePanel(lab, {
-  run: async (command) => command.type === "setQuality"
-    ? { ok: false, code: "unavailable", message: "Qualité refusée." }
-    : lab.dispatch(command),
+  run: async (command) =>
+    command.type === "setQuality"
+      ? { ok: false, code: "unavailable", message: "Qualité refusée." }
+      : lab.dispatch(command),
 });
 document.body.append(refused.element);
 const refusedQuality = refused.element.querySelector('[data-testid="quality"]') as HTMLSelectElement;
@@ -180,7 +219,10 @@ refusedQuality.value = "high";
 refusedQuality.dispatchEvent(new MiniEvent("change", { bubbles: true }) as unknown as Event);
 await flush();
 assert(refusedQuality.value === lab.getState().document.quality, "a refused quality returns to the accepted value");
-assert(!refusedStatus.hidden && refusedStatus.textContent === "Qualité refusée.", "the refusal stays next to the quality control");
+assert(
+  !refusedStatus.hidden && refusedStatus.textContent === "Qualité refusée.",
+  "the refusal stays next to the quality control",
+);
 refused.dispose();
 
 panel.dispose();

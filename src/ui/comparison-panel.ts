@@ -25,7 +25,8 @@ export type ComparisonPanelHandle = {
 };
 
 const OBJECT_LIMIT = 3;
-const PROGRESS_LINE = /^(Hybride|Volumétrique) · (preparing|warming|measuring|capturing|disposing) · (\d+)\/(\d+) · (\d+) %$/;
+const PROGRESS_LINE =
+  /^(Hybride|Volumétrique) · (preparing|warming|measuring|capturing|disposing) · (\d+)\/(\d+) · (\d+) %$/;
 const PHASE_LABEL: Record<string, string> = {
   preparing: "Préparation",
   warming: "Préparation",
@@ -40,10 +41,18 @@ function isCancelledData(data: unknown): boolean {
   return !!data && typeof data === "object" && (data as { cancelled?: unknown }).cancelled === true;
 }
 
-function parseProgress(text: string): { engine: string; phase: string; run: number; total: number; percent: number } | null {
+function parseProgress(
+  text: string,
+): { engine: string; phase: string; run: number; total: number; percent: number } | null {
   const match = PROGRESS_LINE.exec(text.trim());
   if (!match) return null;
-  return { engine: match[1]!, phase: match[2]!, run: Number(match[3]), total: Number(match[4]), percent: Number(match[5]) };
+  return {
+    engine: match[1]!,
+    phase: match[2]!,
+    run: Number(match[3]),
+    total: Number(match[4]),
+    percent: Number(match[5]),
+  };
 }
 
 function phaseKind(progress: ReturnType<typeof parseProgress>, comparing: boolean): PhaseKind | null {
@@ -59,14 +68,22 @@ function phaseKind(progress: ReturnType<typeof parseProgress>, comparing: boolea
 
 function phaseTitle(kind: PhaseKind): string {
   switch (kind) {
-    case "ready": return "Prêt";
-    case "prepare-a": return "Préparation A";
-    case "measure-a": return "Mesure A";
-    case "prepare-b": return "Préparation B";
-    case "measure-b": return "Mesure B";
-    case "results": return "Résultats";
-    case "cancelled": return "Annulé";
-    case "error": return "Erreur";
+    case "ready":
+      return "Prêt";
+    case "prepare-a":
+      return "Préparation A";
+    case "measure-a":
+      return "Mesure A";
+    case "prepare-b":
+      return "Préparation B";
+    case "measure-b":
+      return "Mesure B";
+    case "results":
+      return "Résultats";
+    case "cancelled":
+      return "Annulé";
+    case "error":
+      return "Erreur";
   }
 }
 
@@ -105,9 +122,10 @@ export function mountComparisonPanel(app: JellyApp, options: ComparisonPanelOpti
   let outcome: "results" | "cancelled" | "error" | null = null;
 
   const paintStatus = (comparing: boolean): void => {
-    const kind = outcome === "cancelled" || outcome === "error" || outcome === "results"
-      ? outcome
-      : phaseKind(lastProgress, comparing) ?? (comparing ? "prepare-a" : "ready");
+    const kind =
+      outcome === "cancelled" || outcome === "error" || outcome === "results"
+        ? outcome
+        : (phaseKind(lastProgress, comparing) ?? (comparing ? "prepare-a" : "ready"));
     status.textContent = phaseTitle(kind);
     status.dataset.phase = kind;
     if (lastProgress && comparing) {
@@ -127,7 +145,10 @@ export function mountComparisonPanel(app: JellyApp, options: ComparisonPanelOpti
     }
     if (isCancelledData(result.data)) {
       outcome = "cancelled";
-      resultRoot.append(el("h3", undefined, "Comparaison annulée"), el("p", "control-hint", "L’annulation n’a pas attendu la fin de la mesure."));
+      resultRoot.append(
+        el("h3", undefined, "Comparaison annulée"),
+        el("p", "control-hint", "L’annulation n’a pas attendu la fin de la mesure."),
+      );
       paintStatus(false);
       return;
     }
@@ -141,7 +162,11 @@ export function mountComparisonPanel(app: JellyApp, options: ComparisonPanelOpti
       outcome = "error";
       resultRoot.append(
         el("h3", undefined, "Rapport incompatible"),
-        el("p", "control-hint", "Le résultat reçu ne contient pas de comparaison lisible. Aucune mesure ou capture n’est déduite."),
+        el(
+          "p",
+          "control-hint",
+          "Le résultat reçu ne contient pas de comparaison lisible. Aucune mesure ou capture n’est déduite.",
+        ),
         createButton("Exporter le résultat JSON", () => exportResult(result, "jelly-comparaison.json"), onError),
         reportData,
       );
@@ -150,13 +175,23 @@ export function mountComparisonPanel(app: JellyApp, options: ComparisonPanelOpti
     }
     outcome = view.incomplete && view.issues.some((issue) => issue.includes("annul")) ? "cancelled" : "results";
     paintStatus(false);
-    resultRoot.append(el("h3", undefined, view.title), el("p", "control-hint", view.sceneName), el("p", "control-hint", view.protocol));
+    resultRoot.append(
+      el("h3", undefined, view.title),
+      el("p", "control-hint", view.sceneName),
+      el("p", "control-hint", view.protocol),
+    );
     if (view.issues.length) {
       const issues = el("ul", "comparison-issues");
       for (const issue of view.issues) issues.append(el("li", undefined, issue));
       resultRoot.append(issues);
     }
-    resultRoot.append(el("p", "control-hint", "Temps présentés par passage, sans classement automatique. Les buffers alloués ne représentent pas la mémoire totale du GPU."));
+    resultRoot.append(
+      el(
+        "p",
+        "control-hint",
+        "Temps présentés par passage, sans classement automatique. Les buffers alloués ne représentent pas la mémoire totale du GPU.",
+      ),
+    );
     const scroll = el("div", "comparison-table-scroll");
     scroll.tabIndex = 0;
     scroll.setAttribute("role", "region");
@@ -186,7 +221,8 @@ export function mountComparisonPanel(app: JellyApp, options: ComparisonPanelOpti
         milliseconds(row.gpuMedianMs),
         allocatedMemory(row.allocatedBytes),
         row.particles === null ? "Indisponible" : row.particles.toLocaleString("fr-FR"),
-      ]) tr.append(el("td", undefined, value));
+      ])
+        tr.append(el("td", undefined, value));
       body.append(tr);
       const figure = el("figure", "comparison-capture");
       figure.append(el("figcaption", undefined, label));
@@ -195,7 +231,14 @@ export function mountComparisonPanel(app: JellyApp, options: ComparisonPanelOpti
         image.src = row.capture.dataURL;
         image.alt = `Capture réelle — ${label}`;
         image.loading = "lazy";
-        figure.append(image, el("p", "control-hint", `Capturée à ${milliseconds(row.capture.atMs)} ; cible ${milliseconds(row.capture.targetMs)}.`));
+        figure.append(
+          image,
+          el(
+            "p",
+            "control-hint",
+            `Capturée à ${milliseconds(row.capture.atMs)} ; cible ${milliseconds(row.capture.targetMs)}.`,
+          ),
+        );
       } else figure.append(el("p", "control-hint", "Capture indisponible."));
       if (row.error) figure.append(el("p", "control-hint", row.error));
       images.append(figure);
@@ -210,31 +253,25 @@ export function mountComparisonPanel(app: JellyApp, options: ComparisonPanelOpti
     );
   };
 
-  const start = createButton("Comparer les moteurs", async () => {
-    outcome = null;
-    lastProgress = null;
-    resultRoot.hidden = true;
-    resultRoot.replaceChildren();
-    paintStatus(true);
-    const result = await run({ type: "compare", scenario: scenario.value });
-    showResult(result);
-  }, onError);
+  const start = createButton(
+    "Comparer les moteurs",
+    async () => {
+      outcome = null;
+      lastProgress = null;
+      resultRoot.hidden = true;
+      resultRoot.replaceChildren();
+      paintStatus(true);
+      const result = await run({ type: "compare", scenario: scenario.value });
+      showResult(result);
+    },
+    onError,
+  );
   start.dataset.testid = "start-compare";
 
   const cancel = createButton("Annuler la comparaison", () => run({ type: "cancelOperation" }), onError);
   cancel.dataset.testid = "cancel-compare";
 
-  element.append(
-    status,
-    lock,
-    count,
-    labeled("Scénario", scenario),
-    scenarioHint,
-    start,
-    cancel,
-    detail,
-    resultRoot,
-  );
+  element.append(status, lock, count, labeled("Scénario", scenario), scenarioHint, start, cancel, detail, resultRoot);
 
   return {
     element,
@@ -242,13 +279,14 @@ export function mountComparisonPanel(app: JellyApp, options: ComparisonPanelOpti
     render(state) {
       const capabilities: Readonly<EngineCapabilities> = app.getCapabilities();
       const busy = state.simulation.status === "busy" || extraBusy?.() === true;
-      const comparing = state.presentation.operation === "compare" || busy && lastProgress !== null;
+      const comparing = state.presentation.operation === "compare" || (busy && lastProgress !== null);
       const compareOn = capabilities.commands.includes("compare") && !busy;
       const cancelOn = capabilities.commands.includes("cancelOperation") && (busy || extraBusy?.() === true);
       const objects = state.document.objects.length;
-      count.textContent = objects > OBJECT_LIMIT
-        ? `${objects} objets · la comparaison en accepte ${OBJECT_LIMIT}`
-        : `${objects} objet${objects > 1 ? "s" : ""} · ${OBJECT_LIMIT} maximum`;
+      count.textContent =
+        objects > OBJECT_LIMIT
+          ? `${objects} objets · la comparaison en accepte ${OBJECT_LIMIT}`
+          : `${objects} objet${objects > 1 ? "s" : ""} · ${OBJECT_LIMIT} maximum`;
       lock.textContent = comparing
         ? "Scène, caméra, qualité et paramètres restent figés. Annuler est disponible tout de suite."
         : "";

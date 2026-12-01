@@ -2,10 +2,10 @@
 
 Plan 019, phase 0. Deux pages assemblent les mêmes paquets (`packages/`) et le même moteur (`src/`).
 
-| Application | Adresse | Rôle |
-| --- | --- | --- |
-| `studio` | `/` (`index.html`) | L'éditeur Jelly Text : tous les outils, décors, liens de partage, exports, laboratoire. |
-| `game` | `/apps/game/` | Le village joué : le fantôme bleu incarné dès le lancement, sans outils d'édition. |
+| Application | Adresse            | Rôle                                                                                    |
+| ----------- | ------------------ | --------------------------------------------------------------------------------------- |
+| `studio`    | `/` (`index.html`) | L'éditeur Jelly Text : tous les outils, décors, liens de partage, exports, laboratoire. |
+| `game`      | `/apps/game/`      | Le village joué : le fantôme bleu incarné dès le lancement, sans outils d'édition.      |
 
 Avec `?diagnostics=1`, la page du jeu affiche un compteur d'images (médiane, p95, habitants dehors) lisible sur un téléphone.
 

@@ -59,22 +59,55 @@ const chosen: string[] = [];
 const menu = mountMenu({
   label: "Sections",
   items: () => [
-    { id: "material", label: "Matière", current: true, onSelect: () => { chosen.push("material"); } },
-    { id: "light", label: "Lumière", onSelect: () => { chosen.push("light"); } },
-    { id: "export", label: "Export", disabled: true, hint: "Indisponible", onSelect: () => { chosen.push("export"); } },
+    {
+      id: "material",
+      label: "Matière",
+      current: true,
+      onSelect: () => {
+        chosen.push("material");
+      },
+    },
+    {
+      id: "light",
+      label: "Lumière",
+      onSelect: () => {
+        chosen.push("light");
+      },
+    },
+    {
+      id: "export",
+      label: "Export",
+      disabled: true,
+      hint: "Indisponible",
+      onSelect: () => {
+        chosen.push("export");
+      },
+    },
   ],
 });
 document.body.append(menu.trigger);
 assert(menu.popup.getAttribute("role") === "menu", "Toolcraft popup exposes role=menu");
 assert(menu.trigger.getAttribute("aria-haspopup") === "menu", "trigger announces a menu");
-assert(menu.trigger.getAttribute("aria-expanded") === "false" && menu.popup.hidden && menu.popup.inert, "menu starts closed");
+assert(
+  menu.trigger.getAttribute("aria-expanded") === "false" && menu.popup.hidden && menu.popup.inert,
+  "menu starts closed",
+);
 menu.trigger.click();
 assert(menu.isOpen() && menu.trigger.getAttribute("aria-expanded") === "true", "click opens the Toolcraft menu");
-assert(document.activeElement === menu.popup.querySelector('[data-testid="tc-menu-item-material"]'), "open focuses the current item");
+assert(
+  document.activeElement === menu.popup.querySelector('[data-testid="tc-menu-item-material"]'),
+  "open focuses the current item",
+);
 menu.popup.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "ArrowDown" }) as unknown as KeyboardEvent);
-assert(document.activeElement === menu.popup.querySelector('[data-testid="tc-menu-item-light"]'), "ArrowDown moves to the next enabled item");
+assert(
+  document.activeElement === menu.popup.querySelector('[data-testid="tc-menu-item-light"]'),
+  "ArrowDown moves to the next enabled item",
+);
 menu.popup.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "ArrowDown" }) as unknown as KeyboardEvent);
-assert(document.activeElement === menu.popup.querySelector('[data-testid="tc-menu-item-material"]'), "ArrowDown skips disabled items and wraps");
+assert(
+  document.activeElement === menu.popup.querySelector('[data-testid="tc-menu-item-material"]'),
+  "ArrowDown skips disabled items and wraps",
+);
 menu.popup.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Escape" }) as unknown as KeyboardEvent);
 assert(!menu.isOpen() && document.activeElement === menu.trigger, "Escape closes the menu and restores the trigger");
 
@@ -94,10 +127,16 @@ const { app: toolbarApp } = createMockApp();
 const toolbar = mountToolbar(toolbarApp, { run: (command) => toolbarApp.dispatch(command) });
 document.body.append(toolbar.element);
 toolbar.render(toolbarApp.getState());
-assert(!toolbar.capture.hasAttribute("autofocus") && toolbar.capture.autofocus === false, "capture is not autofocused on load");
+assert(
+  !toolbar.capture.hasAttribute("autofocus") && toolbar.capture.autofocus === false,
+  "capture is not autofocused on load",
+);
 assert(document.activeElement !== toolbar.capture, "mobile load does not steal focus into the keyboard field");
 assert(toolbar.capture.style.fontSize !== "12px", "capture keeps a readable size");
-assert(toolbar.element.querySelector('[data-testid="pause"]') && toolbar.element.querySelector('[data-testid="settings"]'), "primary dock actions remain present");
+assert(
+  toolbar.element.querySelector('[data-testid="pause"]') && toolbar.element.querySelector('[data-testid="settings"]'),
+  "primary dock actions remain present",
+);
 toolbar.dispose();
 
 resize(1280, 720);
@@ -105,11 +144,23 @@ const desktop = fixture();
 assert(desktop.root.dataset.layout === "side", "1280 uses a side panel");
 const desktopNav = desktop.root.querySelector(".panel-nav") as HTMLElement;
 const desktopMenu = desktop.root.querySelector('[data-testid="panel-section-menu"]') as HTMLElement;
-assert(!desktopNav.hidden && desktopMenu.hidden && desktopMenu.inert, "desktop keeps icon tabs and hides the section menu");
+assert(
+  !desktopNav.hidden && desktopMenu.hidden && desktopMenu.inert,
+  "desktop keeps icon tabs and hides the section menu",
+);
 await desktop.app.dispatch({ type: "openPanel", panel: "material" });
-assert(document.documentElement.style.getPropertyValue("--panel-width") !== "0px", "open side panel reserves horizontal viewport");
-assert(document.documentElement.style.getPropertyValue("--panel-height") === "0px", "side layout does not reserve a bottom sheet");
-assert(document.documentElement.style.getPropertyValue("--keyboard-inset") === "0px", "no virtual keyboard inset on desktop");
+assert(
+  document.documentElement.style.getPropertyValue("--panel-width") !== "0px",
+  "open side panel reserves horizontal viewport",
+);
+assert(
+  document.documentElement.style.getPropertyValue("--panel-height") === "0px",
+  "side layout does not reserve a bottom sheet",
+);
+assert(
+  document.documentElement.style.getPropertyValue("--keyboard-inset") === "0px",
+  "no virtual keyboard inset on desktop",
+);
 desktop.root.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Escape" }) as unknown as KeyboardEvent);
 await flush();
 assert(desktop.app.getState().presentation.panel === null, "Escape closes the side panel");
@@ -125,8 +176,14 @@ const phoneMenu = phone.root.querySelector('[data-testid="panel-section-menu"]')
 assert(phoneNav.hidden && phoneNav.inert, "sheet hides cramped icon tabs");
 assert(!phoneMenu.hidden && !phoneMenu.inert, "sheet uses the Toolcraft section menu");
 await phone.app.dispatch({ type: "openPanel", panel: "material" });
-assert(document.documentElement.style.getPropertyValue("--panel-width") === "0px", "sheet does not reserve a side column");
-assert(document.documentElement.style.getPropertyValue("--panel-height") !== "0px", "open sheet reserves bottom viewport");
+assert(
+  document.documentElement.style.getPropertyValue("--panel-width") === "0px",
+  "sheet does not reserve a side column",
+);
+assert(
+  document.documentElement.style.getPropertyValue("--panel-height") !== "0px",
+  "open sheet reserves bottom viewport",
+);
 const sectionTrigger = phone.root.querySelector('[data-testid="tc-menu-trigger"]') as HTMLButtonElement;
 assert(sectionTrigger.textContent === "Matière", "menu trigger names the current section");
 sectionTrigger.click();
@@ -154,8 +211,14 @@ const keyboard = fixture();
 await keyboard.app.dispatch({ type: "openPanel", panel: "material" });
 keyboard.shell.panel.dispatchEvent(new MiniEvent("pointerdown", { bubbles: true }) as unknown as PointerEvent);
 view.visualViewport.dispatchEvent(new MiniEvent("resize"));
-assert(document.documentElement.style.getPropertyValue("--keyboard-inset") === "344px", "visualViewport publishes the virtual keyboard inset");
-assert(document.documentElement.style.getPropertyValue("--panel-height") === "704px", "sheet reserve includes panel height plus keyboard");
+assert(
+  document.documentElement.style.getPropertyValue("--keyboard-inset") === "344px",
+  "visualViewport publishes the virtual keyboard inset",
+);
+assert(
+  document.documentElement.style.getPropertyValue("--panel-height") === "704px",
+  "sheet reserve includes panel height plus keyboard",
+);
 keyboard.shell.dispose();
 keyboard.root.remove();
 
@@ -177,11 +240,20 @@ play.onEscape = () => {
 const sheetTrigger = escapeSheet.root.querySelector('[data-testid="tc-menu-trigger"]') as HTMLButtonElement;
 sheetTrigger.click();
 const menuItem = document.activeElement as HTMLElement;
-assert(escapeSheet.root.querySelector('[data-testid="tc-menu-popup"]') === null, "section menu popup is portalled out of the sheet");
-assert(!(document.querySelector('[data-testid="tc-menu-popup"]') as HTMLElement).hidden, "section menu is open on the sheet");
+assert(
+  escapeSheet.root.querySelector('[data-testid="tc-menu-popup"]') === null,
+  "section menu popup is portalled out of the sheet",
+);
+assert(
+  !(document.querySelector('[data-testid="tc-menu-popup"]') as HTMLElement).hidden,
+  "section menu is open on the sheet",
+);
 menuItem.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Escape" }) as unknown as KeyboardEvent);
 assert(sceneEscapes === 0, "PlayInput does not take Escape from the open section menu");
-assert((document.querySelector('[data-testid="tc-menu-popup"]') as HTMLElement).hidden, "Escape closes only the section menu");
+assert(
+  (document.querySelector('[data-testid="tc-menu-popup"]') as HTMLElement).hidden,
+  "Escape closes only the section menu",
+);
 assert(escapeSheet.app.getState().presentation.panel === "material", "the sheet stays open after the menu Escape");
 assert(document.activeElement === sheetTrigger, "menu Escape restores the section trigger");
 document.body.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Escape" }) as unknown as KeyboardEvent);
@@ -189,7 +261,10 @@ await flush();
 assert(sceneEscapes === 1, "the next Escape reaches the scene handler");
 assert(escapeSheet.app.getState().presentation.panel === null, "the second Escape closes the sheet");
 assert(document.activeElement === escapeSheet.trigger, "the second Escape returns to the toolbar initiator");
-assert(escapeSheet.app.getState().presentation.selection.join() === selectedIds.join(), "menu Escape keeps the selection");
+assert(
+  escapeSheet.app.getState().presentation.selection.join() === selectedIds.join(),
+  "menu Escape keeps the selection",
+);
 assert(escapeSheet.app.getState().document.objects.length === objectCount, "menu Escape keeps the document");
 play.setMode("explore");
 canvas.focus();

@@ -55,7 +55,9 @@ function fixture() {
       { id: "material", label: "Matière", content: material },
       { id: "light", label: "Lumière", content: light },
     ],
-    reportOcclusion: (rects) => { occlusions.push(rects.map((rect) => ({ id: rect.id }))); },
+    reportOcclusion: (rects) => {
+      occlusions.push(rects.map((rect) => ({ id: rect.id })));
+    },
   });
   return { app, root, trigger, shell, insideMaterial, insideLight, occlusions };
 }
@@ -65,10 +67,16 @@ assert(first.app.getState().presentation.panel === null, "no panel is open at st
 assert(first.shell.panel.hidden && first.shell.panel.inert, "closed panel is hidden and inert");
 assert(first.shell.status.hidden, "ready status does not occupy the canvas");
 assert(first.root.style.pointerEvents === "none", "shell overlay is transparent to canvas events");
-assert(first.shell.dock.style.pointerEvents === "auto" && first.shell.panel.style.pointerEvents === "auto", "interactive surfaces keep pointer events");
+assert(
+  first.shell.dock.style.pointerEvents === "auto" && first.shell.panel.style.pointerEvents === "auto",
+  "interactive surfaces keep pointer events",
+);
 assert(!tabbable(first.shell.panel).length, "closed panel is absent from tab order");
 assert(first.root.dataset.occlusion === "bound", "provided occlusion callback is recorded as bound");
-assert(document.documentElement.style.getPropertyValue("--panel-width") === "0px", "closed panel does not reserve horizontal viewport");
+assert(
+  document.documentElement.style.getPropertyValue("--panel-width") === "0px",
+  "closed panel does not reserve horizontal viewport",
+);
 
 await first.app.dispatch({ type: "select", ids: ["initial-blob"] });
 const selected = [...first.app.getState().presentation.selection];
@@ -78,16 +86,28 @@ const revision = first.app.getState().revision;
 await first.app.dispatch({ type: "openPanel", panel: "material" });
 assert(first.app.getState().presentation.panel === "material", "openPanel material is stored on presentation");
 assert(!first.shell.panel.hidden, "open panel is visible");
-assert(!first.insideMaterial.hidden && !first.insideMaterial.closest("[hidden]"), "active panel content remains in the tree without hidden");
+assert(
+  !first.insideMaterial.hidden && !first.insideMaterial.closest("[hidden]"),
+  "active panel content remains in the tree without hidden",
+);
 assert(!!first.insideLight.closest("[hidden]"), "inactive panel content is hidden");
 assert(tabbable(first.insideLight.parentElement!).length === 0, "inactive panel content is out of tab order");
-assert(tabbable(first.shell.panel).some((node) => node === first.insideMaterial || node.textContent === "Dans matière" || node.dataset.testid === "chrome-close"), "open panel keeps interactive controls tabbable");
+assert(
+  tabbable(first.shell.panel).some(
+    (node) =>
+      node === first.insideMaterial || node.textContent === "Dans matière" || node.dataset.testid === "chrome-close",
+  ),
+  "open panel keeps interactive controls tabbable",
+);
 
 await first.app.dispatch({ type: "openPanel", panel: "light" });
 assert(first.app.getState().presentation.panel === "light", "only the requested panel stays open");
 assert(!!first.insideMaterial.closest("[hidden]"), "previous panel content is hidden after switching");
 assert(!first.insideLight.closest("[hidden]"), "second panel content is shown");
-assert(first.app.getState().presentation.selection.join() === selected.join(), "opening panels does not change selection");
+assert(
+  first.app.getState().presentation.selection.join() === selected.join(),
+  "opening panels does not change selection",
+);
 assert(first.app.getState().document.objects.length === objectCount, "opening panels does not reset the scene");
 assert(first.app.getState().revision === revision, "openPanel does not bump the document revision");
 
@@ -96,11 +116,15 @@ lightTab.click();
 await Promise.resolve();
 assert(first.app.getState().presentation.panel === "material", "activating a tab through click opens that panel");
 
-first.insideMaterial.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "Enter" }) as unknown as KeyboardEvent);
+first.insideMaterial.dispatchEvent(
+  new MiniEvent("keydown", { bubbles: true, key: "Enter" }) as unknown as KeyboardEvent,
+);
 assert(first.app.getState().presentation.panel === "material", "Enter on a panel control does not close or reset");
 
 let leakedToDocument = 0;
-const leak = (): void => { leakedToDocument += 1; };
+const leak = (): void => {
+  leakedToDocument += 1;
+};
 document.body.addEventListener("pointerdown", leak);
 first.shell.panel.dispatchEvent(new MiniEvent("pointerdown", { bubbles: true }) as unknown as PointerEvent);
 assert(leakedToDocument === 0, "interactive panel surfaces stop pointer propagation before the scene");
@@ -108,7 +132,9 @@ document.body.removeEventListener("pointerdown", leak);
 
 const canvasHits = { count: 0 };
 const canvas = el("div");
-canvas.addEventListener("pointerdown", () => { canvasHits.count += 1; });
+canvas.addEventListener("pointerdown", () => {
+  canvasHits.count += 1;
+});
 document.body.append(canvas);
 canvas.dispatchEvent(new MiniEvent("pointerdown", { bubbles: true }) as unknown as PointerEvent);
 assert(canvasHits.count === 1, "clicks outside the panel still reach a sibling canvas surface");
@@ -116,14 +142,24 @@ assert(canvasHits.count === 1, "clicks outside the panel still reach a sibling c
 first.app.reportSimulation({ status: "busy", error: null });
 assert(first.shell.status.dataset.status === "busy" && !first.shell.status.hidden, "busy uses the shared status zone");
 first.app.reportSimulation({ status: "error", error: "Échec de simulation." });
-assert(first.shell.status.dataset.status === "error" && first.shell.status.textContent === "Échec de simulation.", "error uses the shared status zone");
+assert(
+  first.shell.status.dataset.status === "error" && first.shell.status.textContent === "Échec de simulation.",
+  "error uses the shared status zone",
+);
 first.app.reportSimulation({ status: "ready", error: null });
 
-const creation = el("section"); creation.dataset.testid = "add-panel";
+const creation = el("section");
+creation.dataset.testid = "add-panel";
 first.shell.dock.querySelector("div")!.append(creation);
-assert(first.shell.occlusionRects().some(rect => rect.id === "add"), "the creation popover reserves space so companions remain visible while typing");
+assert(
+  first.shell.occlusionRects().some((rect) => rect.id === "add"),
+  "the creation popover reserves space so companions remain visible while typing",
+);
 creation.hidden = true;
-assert(!first.shell.occlusionRects().some(rect => rect.id === "add"), "closing creation releases the viewport reservation");
+assert(
+  !first.shell.occlusionRects().some((rect) => rect.id === "add"),
+  "closing creation releases the viewport reservation",
+);
 const afterFirst = first.occlusions.length;
 const liveApp = first.app;
 first.shell.dispose();
@@ -205,15 +241,27 @@ assert(focusShell.panel.getAttribute("aria-label") === "Export", "the open panel
 insideExport.focus();
 await focusApp.dispatch({ type: "openPanel", panel: null });
 assert(focusShell.panel.hidden, "an external close hides the panel without the shell key handler");
-assert(document.activeElement === exportButton, "an external close restores the second toolbar button that opened the panel");
-assert(document.activeElement !== settingsButton, "an external close does not fall back to Réglages when Exporter opened the panel");
-assert(focusApp.getState().presentation.selection.join() === focusSelection.join(), "an external close keeps the selection");
+assert(
+  document.activeElement === exportButton,
+  "an external close restores the second toolbar button that opened the panel",
+);
+assert(
+  document.activeElement !== settingsButton,
+  "an external close does not fall back to Réglages when Exporter opened the panel",
+);
+assert(
+  focusApp.getState().presentation.selection.join() === focusSelection.join(),
+  "an external close keeps the selection",
+);
 exportButton.focus();
 await focusApp.dispatch({ type: "openPanel", panel: "export" });
 moveButton.focus();
 await focusApp.dispatch({ type: "openPanel", panel: null });
 assert(document.activeElement === moveButton, "closing does not steal focus from another toolbar button");
-assert(focusApp.getState().presentation.selection.join() === focusSelection.join(), "a toolbar-focused close keeps the selection");
+assert(
+  focusApp.getState().presentation.selection.join() === focusSelection.join(),
+  "a toolbar-focused close keeps the selection",
+);
 focusShell.dispose();
 focusRoot.remove();
 

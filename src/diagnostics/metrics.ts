@@ -1,8 +1,15 @@
 /** Durations are elapsed milliseconds. Missing measurements stay null, never zero. */
 export const DIAGNOSTIC_STAGES = [
-  "commands", "physics", "field", "meshing", "transfers", "transmission", "caustics", "composition",
+  "commands",
+  "physics",
+  "field",
+  "meshing",
+  "transfers",
+  "transmission",
+  "caustics",
+  "composition",
 ] as const;
-export type DiagnosticStage = typeof DIAGNOSTIC_STAGES[number];
+export type DiagnosticStage = (typeof DIAGNOSTIC_STAGES)[number];
 export type StageDurations = Partial<Record<DiagnosticStage, number | null>>;
 
 export interface FrameMeasurement {
@@ -19,7 +26,14 @@ export interface FrameMeasurement {
   bricks?: number;
   particles?: number;
   /** Interactive clock admission; frameMs always retains the real callback gap. */
-  simulation?: {requestedSeconds:number;acceptedSeconds:number;discardedSeconds:number;substeps:number;simulatedSeconds:number;remainderSeconds:number};
+  simulation?: {
+    requestedSeconds: number;
+    acceptedSeconds: number;
+    discardedSeconds: number;
+    substeps: number;
+    simulatedSeconds: number;
+    remainderSeconds: number;
+  };
   /** Retain this real callback gap before terminating a benchmark; no simulation/render work is implied. */
   haltError?: string;
 }
@@ -60,8 +74,9 @@ export interface DiagnosticReport {
 }
 
 export function distribution(values: readonly (number | null | undefined)[]): Distribution {
-  const finite = values.filter((value): value is number =>
-    typeof value === "number" && Number.isFinite(value) && value >= 0).sort((a, b) => a - b);
+  const finite = values
+    .filter((value): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0)
+    .sort((a, b) => a - b);
   const n = finite.length;
   return {
     samples: n,
@@ -114,9 +129,14 @@ export class DiagnosticsCollector {
     if (!Number.isFinite(timestampMs)) return false;
     const frame = this.frames.find((item) => item.timestampMs === timestampMs);
     if (!frame) return false; // The bounded history may already have discarded it.
-    frame.gpuMs = { ...frame.gpuMs, ...Object.fromEntries(Object.entries(gpuMs)
-      .filter(([stage]) => (DIAGNOSTIC_STAGES as readonly string[]).includes(stage))
-      .map(([stage, value]) => [stage, cleanTime(value)])) };
+    frame.gpuMs = {
+      ...frame.gpuMs,
+      ...Object.fromEntries(
+        Object.entries(gpuMs)
+          .filter(([stage]) => (DIAGNOSTIC_STAGES as readonly string[]).includes(stage))
+          .map(([stage, value]) => [stage, cleanTime(value)]),
+      ),
+    };
     if (gpuFrameMs !== undefined) frame.gpuFrameMs = cleanTime(gpuFrameMs);
     return true;
   }
@@ -142,16 +162,16 @@ export class DiagnosticsCollector {
       environment: this.environment,
       retainedFrames: frames.length,
       discardedFrames: this.discarded,
-      preparationFrames: frames.filter(frame=>frame.phase === "preparation").length,
-      pausedFrames: frames.filter(frame=>frame.phase === "paused").length,
+      preparationFrames: frames.filter((frame) => frame.phase === "preparation").length,
+      pausedFrames: frames.filter((frame) => frame.phase === "paused").length,
       frame: distribution(steady.map((frame) => frame.frameMs)),
       gpuFrame: distribution(steady.map((frame) => frame.gpuFrameMs)),
-      cpu: Object.fromEntries(DIAGNOSTIC_STAGES.map((stage) => [stage,
-        distribution(steady.map((frame) => frame.cpuMs?.[stage])),
-      ])) as Record<DiagnosticStage, Distribution>,
-      gpu: Object.fromEntries(DIAGNOSTIC_STAGES.map((stage) => [stage,
-        distribution(steady.map((frame) => frame.gpuMs?.[stage])),
-      ])) as Record<DiagnosticStage, Distribution>,
+      cpu: Object.fromEntries(
+        DIAGNOSTIC_STAGES.map((stage) => [stage, distribution(steady.map((frame) => frame.cpuMs?.[stage]))]),
+      ) as Record<DiagnosticStage, Distribution>,
+      gpu: Object.fromEntries(
+        DIAGNOSTIC_STAGES.map((stage) => [stage, distribution(steady.map((frame) => frame.gpuMs?.[stage]))]),
+      ) as Record<DiagnosticStage, Distribution>,
       peakAllocatedBufferBytes: peak("allocatedBufferBytes"),
       peakVertices: peak("vertices"),
       peakBricks: peak("bricks"),
@@ -170,7 +190,10 @@ export function diagnosticsEnabled(search = globalThis.location?.search ?? ""): 
   return new URLSearchParams(search).get("diagnostics") === "1";
 }
 
-export function browserEnvironment(settings: Record<string, unknown> = {}, adapter: DiagnosticEnvironment["adapter"] = null): DiagnosticEnvironment {
+export function browserEnvironment(
+  settings: Record<string, unknown> = {},
+  adapter: DiagnosticEnvironment["adapter"] = null,
+): DiagnosticEnvironment {
   return {
     userAgent: globalThis.navigator?.userAgent ?? "unavailable",
     viewport: {
@@ -186,6 +209,9 @@ export function browserEnvironment(settings: Record<string, unknown> = {}, adapt
 /** CPU wall time only. Never reuse the result as a hardware GPU measurement. */
 export function measureCPU<T>(durations: StageDurations, stage: DiagnosticStage, work: () => T): T {
   const started = performance.now();
-  try { return work(); }
-  finally { durations[stage] = (durations[stage] ?? 0) + performance.now() - started; }
+  try {
+    return work();
+  } finally {
+    durations[stage] = (durations[stage] ?? 0) + performance.now() - started;
+  }
 }

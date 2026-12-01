@@ -13,17 +13,39 @@ class TestElement extends EventTarget {
   attrs = new Map<string, string>();
   ownerDocument: TestDocument;
   captured = new Set<number>();
-  constructor(tag = "DIV") { super(); this.tagName = tag; this.ownerDocument = doc; }
-  setAttribute(name: string, value: string) { this.attrs.set(name, value); }
-  getAttribute(name: string) { return this.attrs.get(name) ?? null; }
-  hasAttribute(name: string) { return this.attrs.has(name); }
-  getRootNode() { return doc; }
-  getBoundingClientRect() { return { left: 0, top: 0, width: 1280, height: 720 }; }
-  setPointerCapture(id: number) { this.captured.add(id); }
-  releasePointerCapture(id: number) { this.captured.delete(id); }
-  hasPointerCapture(id: number) { return this.captured.has(id); }
+  constructor(tag = "DIV") {
+    super();
+    this.tagName = tag;
+    this.ownerDocument = doc;
+  }
+  setAttribute(name: string, value: string) {
+    this.attrs.set(name, value);
+  }
+  getAttribute(name: string) {
+    return this.attrs.get(name) ?? null;
+  }
+  hasAttribute(name: string) {
+    return this.attrs.has(name);
+  }
+  getRootNode() {
+    return doc;
+  }
+  getBoundingClientRect() {
+    return { left: 0, top: 0, width: 1280, height: 720 };
+  }
+  setPointerCapture(id: number) {
+    this.captured.add(id);
+  }
+  releasePointerCapture(id: number) {
+    this.captured.delete(id);
+  }
+  hasPointerCapture(id: number) {
+    return this.captured.has(id);
+  }
 }
-class TestDocument extends EventTarget { activeElement: TestElement | null = null; }
+class TestDocument extends EventTarget {
+  activeElement: TestElement | null = null;
+}
 const doc = new TestDocument();
 const win = new EventTarget();
 Object.assign(globalThis, { window: win, document: doc, Element: TestElement, HTMLElement: TestElement });
@@ -37,10 +59,24 @@ class DelayedRuntime extends MockJellyRuntime {
   hold: Promise<void> | null = null;
   private releaseHold: (() => void) | null = null;
   readonly cameraCommands: AppCommand[] = [];
-  constructor(document: SceneDocument) { super(document); }
-  gate(): void { this.hold = new Promise((resolve) => { this.releaseHold = resolve; }); }
-  release(): void { this.releaseHold?.(); this.hold = null; this.releaseHold = null; }
-  override async applyDocument(command: AppCommand, next: SceneDocument, previous: SceneDocument): Promise<CommandResult> {
+  constructor(document: SceneDocument) {
+    super(document);
+  }
+  gate(): void {
+    this.hold = new Promise((resolve) => {
+      this.releaseHold = resolve;
+    });
+  }
+  release(): void {
+    this.releaseHold?.();
+    this.hold = null;
+    this.releaseHold = null;
+  }
+  override async applyDocument(
+    command: AppCommand,
+    next: SceneDocument,
+    previous: SceneDocument,
+  ): Promise<CommandResult> {
     if (command.type === "setCamera") this.cameraCommands.push(command);
     for (let i = 0; i < this.delayTurns; i++) await Promise.resolve();
     if (this.hold) await this.hold;
@@ -52,26 +88,45 @@ type Trace = { kind: "admit" | "end" | "camera" | "refuse" | "move"; label?: str
 
 function pointer(type: string, id = 1, x = 640, y = 360, extras: Record<string, unknown> = {}) {
   const event = new Event(type, { cancelable: true });
-  Object.defineProperties(event, Object.fromEntries(Object.entries({
-    pointerId: id, isPrimary: true, pointerType: "mouse", button: 0, buttons: type === "pointerup" || type === "lostpointercapture" || type === "pointercancel" ? 0 : 1,
-    clientX: x, clientY: y, shiftKey: false, ctrlKey: false, metaKey: false, target: canvas, ...extras,
-  }).map(([key, value]) => [key, { value }])));
+  Object.defineProperties(
+    event,
+    Object.fromEntries(
+      Object.entries({
+        pointerId: id,
+        isPrimary: true,
+        pointerType: "mouse",
+        button: 0,
+        buttons: type === "pointerup" || type === "lostpointercapture" || type === "pointercancel" ? 0 : 1,
+        clientX: x,
+        clientY: y,
+        shiftKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        target: canvas,
+        ...extras,
+      }).map(([key, value]) => [key, { value }]),
+    ),
+  );
   return event;
 }
 
-const camera = new THREE.PerspectiveCamera(36, 1280 / 720, .01, 10);
-camera.position.set(0, .15, .4);
+const camera = new THREE.PerspectiveCamera(36, 1280 / 720, 0.01, 10);
+camera.position.set(0, 0.15, 0.4);
 const canvas = new TestElement("CANVAS");
 const world = new JellyWorld();
 const blob = world.spawnBlob("blueberry", true);
-blob.px = 0; blob.py = .034;
+blob.px = 0;
+blob.py = 0.034;
 const document0 = createDefaultDocument();
 const adapter = new DelayedRuntime(document0);
 const app = createJellyApp(adapter, document0);
 const objectId = app.getState().document.objects[0]!.id;
 let moveId = objectId;
 const input = new PlayInput(camera, canvas as unknown as HTMLCanvasElement);
-input.setFieldSource(() => world.samples(), () => []);
+input.setFieldSource(
+  () => world.samples(),
+  () => [],
+);
 input.update();
 camera.updateMatrixWorld();
 
@@ -87,7 +142,8 @@ function queueMove(command: AppCommand) {
   latestMove = command;
   moveFlush = moveFlush.then(async () => {
     if (!latestMove) return;
-    const next = latestMove; latestMove = null;
+    const next = latestMove;
+    latestMove = null;
     traces.push({ kind: "move" });
     await app.dispatch(next);
   });
@@ -96,43 +152,56 @@ function queueMove(command: AppCommand) {
 input.onGrabBegin = (id) => {
   const generation = input.admissionGeneration();
   return admitObjectTransaction({
-  whenIdle: () => app.whenIdle(),
-  stillHeld: () => input.ownsAdmission(generation, id),
-  begin: () => {
-    gesture = app.beginTransaction("Déplacer un objet");
-    traces.push({ kind: "admit", label: gesture });
-    return gesture;
-  },
-}).then((admitted) => {
-  if (!admitted) { traces.push({ kind: "refuse" }); return false; }
-  if (!input.ownsAdmission(generation, id)) {
-    const transaction = gesture; gesture = null;
-    if (transaction) void app.cancelTransaction(transaction);
-    traces.push({ kind: "refuse", label: "stale" });
-    return false;
-  }
-  progress = "";
-  const body = world.samples().find((item) => item.id === id);
-  if (!body) return false;
-  moveOrigin = [body.px, body.py, body.pz];
-  return true;
-}).catch((error: unknown) => {
-  progress = error instanceof Error ? error.message : String(error);
-  traces.push({ kind: "refuse", label: progress });
-  return false;
-});
+    whenIdle: () => app.whenIdle(),
+    stillHeld: () => input.ownsAdmission(generation, id),
+    begin: () => {
+      gesture = app.beginTransaction("Déplacer un objet");
+      traces.push({ kind: "admit", label: gesture });
+      return gesture;
+    },
+  })
+    .then((admitted) => {
+      if (!admitted) {
+        traces.push({ kind: "refuse" });
+        return false;
+      }
+      if (!input.ownsAdmission(generation, id)) {
+        const transaction = gesture;
+        gesture = null;
+        if (transaction) void app.cancelTransaction(transaction);
+        traces.push({ kind: "refuse", label: "stale" });
+        return false;
+      }
+      progress = "";
+      const body = world.samples().find((item) => item.id === id);
+      if (!body) return false;
+      moveOrigin = [body.px, body.py, body.pz];
+      return true;
+    })
+    .catch((error: unknown) => {
+      progress = error instanceof Error ? error.message : String(error);
+      traces.push({ kind: "refuse", label: progress });
+      return false;
+    });
 };
 
 input.onDragMove = (id, delta) => {
   if (!moveOrigin) return;
-    queueMove({ type: "moveObjects", positions: [{ id: moveId, position: [moveOrigin[0] + delta[0], moveOrigin[1] + delta[1], moveOrigin[2] + delta[2]] }] });
+  queueMove({
+    type: "moveObjects",
+    positions: [
+      { id: moveId, position: [moveOrigin[0] + delta[0], moveOrigin[1] + delta[1], moveOrigin[2] + delta[2]] },
+    ],
+  });
   void id;
 };
 
 input.onGrabEnd = (cancelled) => {
   traces.push({ kind: "end", label: cancelled ? "cancel" : "commit" });
-  const transaction = gesture; gesture = null;
-  const origin = moveOrigin; moveOrigin = null;
+  const transaction = gesture;
+  gesture = null;
+  const origin = moveOrigin;
+  moveOrigin = null;
   void moveFlush.then(() => {
     if (!transaction) return;
     return cancelled || !origin ? app.cancelTransaction(transaction) : app.commitTransaction(transaction);
@@ -145,7 +214,11 @@ async function dispatchCamera() {
     cameraDuringGrab += 1;
     return;
   }
-  await app.dispatch({ type: "setCamera", position: camera.position.toArray() as [number, number, number], target: input.controls.target.toArray() as [number, number, number] });
+  await app.dispatch({
+    type: "setCamera",
+    position: camera.position.toArray() as [number, number, number],
+    target: input.controls.target.toArray() as [number, number, number],
+  });
 }
 
 async function tick(times = 16) {
@@ -161,7 +234,10 @@ async function dragTo(x: number, y = 360, extras: Record<string, unknown> = {}) 
   canvas.dispatchEvent(pointer("pointerdown", 1, 640, 360, extras));
   win.dispatchEvent(pointer("pointermove", 1, 650, 360, extras));
   await tick();
-  assert(input.gesturePhase() === "active" && app.getState().presentation.transaction, "admission waited then opened one transaction");
+  assert(
+    input.gesturePhase() === "active" && app.getState().presentation.transaction,
+    "admission waited then opened one transaction",
+  );
   win.dispatchEvent(pointer("pointermove", 1, x, y, extras));
   win.dispatchEvent(pointer("pointerup", 1, x, y, extras));
   await settle();
@@ -172,7 +248,11 @@ async function dragTo(x: number, y = 360, extras: Record<string, unknown> = {}) 
 adapter.gate();
 const blocked = app.dispatch({ type: "setCamera", position: [0.19, 0.24, 0.34], target: [0, 0.04, 0] });
 let syncRefuse = "";
-try { app.beginTransaction("Déplacer un objet"); } catch (error) { syncRefuse = error instanceof Error ? error.message : String(error); }
+try {
+  app.beginTransaction("Déplacer un objet");
+} catch (error) {
+  syncRefuse = error instanceof Error ? error.message : String(error);
+}
 assert(syncRefuse === TRANSACTION_BUSY_MESSAGE, "pending camera still trips the synchronous guard");
 canvas.dispatchEvent(pointer("pointerdown"));
 win.dispatchEvent(pointer("pointermove", 1, 650, 360));
@@ -180,7 +260,10 @@ assert(input.gesturePhase() === "admitting", "pointer stays a candidate while th
 adapter.release();
 await blocked;
 await tick();
-assert(input.gesturePhase() === "active" && app.getState().presentation.transaction, "admission succeeds after the camera command");
+assert(
+  input.gesturePhase() === "active" && app.getState().presentation.transaction,
+  "admission succeeds after the camera command",
+);
 win.dispatchEvent(pointer("pointerup", 1, 650, 360));
 await settle();
 
@@ -193,7 +276,10 @@ win.dispatchEvent(pointer("pointermove", 1, 670, 360));
 win.dispatchEvent(pointer("pointerup", 1, 670, 360));
 canvas.dispatchEvent(pointer("pointerdown"));
 win.dispatchEvent(pointer("pointermove", 1, 650, 360));
-assert(input.gesturePhase() === "admitting" || input.gesturePhase() === "active", "next gesture keeps the pointer while the previous commit drains");
+assert(
+  input.gesturePhase() === "admitting" || input.gesturePhase() === "active",
+  "next gesture keeps the pointer while the previous commit drains",
+);
 await tick(40);
 assert(input.gesturePhase() === "active", "second gesture admits after the previous commit");
 win.dispatchEvent(pointer("pointerup", 1, 650, 360));
@@ -224,7 +310,10 @@ adapter.release();
 await heldFloor;
 await settle();
 assert(!app.getState().presentation.transaction, "release before admission leaves no open transaction");
-assert(traces.filter((item) => item.kind === "refuse").length >= 1, "the aborted wait is an explicit refuse, not a silent drop");
+assert(
+  traces.filter((item) => item.kind === "refuse").length >= 1,
+  "the aborted wait is an explicit refuse, not a silent drop",
+);
 
 // A command can sneak in after whenIdle resolves; admission retries instead of surfacing busy.
 let sneak = true;
@@ -298,7 +387,10 @@ win.dispatchEvent(pointer("pointermove", 1, 650, 360));
 await tick();
 win.dispatchEvent(new Event("blur"));
 await settle();
-assert(!input.ownsPointer() && !app.getState().presentation.transaction, "blur cancels the gesture and the transaction");
+assert(
+  !input.ownsPointer() && !app.getState().presentation.transaction,
+  "blur cancels the gesture and the transaction",
+);
 
 canvas.dispatchEvent(pointer("pointerdown"));
 win.dispatchEvent(pointer("pointermove", 1, 650, 360));
@@ -319,7 +411,10 @@ input.setMode("move");
 await app.dispatch({ type: "undo" });
 const afterOneUndo = app.getState().document.objects[0]!.position[0];
 await app.dispatch({ type: "redo" });
-assert(app.getState().document.objects[0]!.position[0] !== afterOneUndo || app.getState().history.canUndo, "one undo restores a whole gesture");
+assert(
+  app.getState().document.objects[0]!.position[0] !== afterOneUndo || app.getState().history.canUndo,
+  "one undo restores a whole gesture",
+);
 
 const beforeFifty = structuredClone(app.getState().document.objects[0]!.position);
 for (let i = 0; i < 50; i++) await dragTo(650 + i, 360, { pointerType: "touch" });
@@ -328,7 +423,10 @@ for (let i = 0; i < 50; i++) {
   const undone = await app.dispatch({ type: "undo" });
   assert(undone.ok, "each touch gesture undoes as one history entry");
 }
-assert(app.getState().document.objects[0]!.position.every((value, axis) => Math.abs(value - beforeFifty[axis]!) < 1e-9), "fifty undos restore the pose before the series");
+assert(
+  app.getState().document.objects[0]!.position.every((value, axis) => Math.abs(value - beforeFifty[axis]!) < 1e-9),
+  "fifty undos restore the pose before the series",
+);
 
 await app.dispatch({ type: "setPaused", paused: true });
 await dragTo(672);
@@ -355,7 +453,9 @@ assert(letterAdded.ok, "letter is added for the letter-gesture series");
 const letterId = app.getState().document.objects.find((object) => object.char === "O")!.id;
 blob.px = 0.32;
 const letterBody = world.spawn("O", "blueberry", true)!;
-letterBody.px = 0.02; letterBody.py = 0.04; letterBody.pz = 0;
+letterBody.px = 0.02;
+letterBody.py = 0.04;
+letterBody.pz = 0;
 moveId = letterId;
 for (let i = 0; i < 8; i++) await dragTo(652 + i, 360);
 assert(app.getState().presentation.transaction === null, "letter gestures leave the facade idle");
@@ -365,7 +465,9 @@ assert(mascotAdded.ok, "mascot is added for the mascot-gesture series");
 const mascotId = app.getState().document.objects.find((object) => object.mascot)!.id;
 const mascotBody = world.spawnBlob("blueberry", true);
 mascotBody.mascot = true;
-mascotBody.px = 0; mascotBody.py = 0.04; mascotBody.pz = 0;
+mascotBody.px = 0;
+mascotBody.py = 0.04;
+mascotBody.pz = 0;
 letterBody.px = -0.28;
 moveId = mascotId;
 for (let i = 0; i < 8; i++) await dragTo(654 + i, 358);
@@ -373,4 +475,6 @@ assert(app.getState().presentation.transaction === null, "mascot gestures leave 
 assert(app.getState().history.canUndo, "letter and mascot gestures remain undoable");
 
 input.dispose();
-console.log(`verify-gestures: ok (admission=${traces.filter((item) => item.kind === "admit").length} camera=${traces.filter((item) => item.kind === "camera").length} end=${traces.filter((item) => item.kind === "end").length})`);
+console.log(
+  `verify-gestures: ok (admission=${traces.filter((item) => item.kind === "admit").length} camera=${traces.filter((item) => item.kind === "camera").length} end=${traces.filter((item) => item.kind === "end").length})`,
+);

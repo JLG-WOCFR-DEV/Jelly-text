@@ -80,16 +80,15 @@ export function createJellyMaterial(mascot = false): THREE.MeshPhysicalNodeMater
   // a bloom pass. The lower grazing surface catches the warm floor's bounce;
   // the core keeps a little color when the transmitted room is dark/gray.
   // In a baked decor the floor's bounce takes its local colour and strength from the probes.
-  const candyGlow = pigment.xyz.mul(float(MASCOT_GEL.coreGlow).add(lowerRim.mul(MASCOT_GEL.rimGlow))).mul(probeField.tint(normalWorld, positionWorld));
+  const candyGlow = pigment.xyz
+    .mul(float(MASCOT_GEL.coreGlow).add(lowerRim.mul(MASCOT_GEL.rimGlow)))
+    .mul(probeField.tint(normalWorld, positionWorld));
   const candyAbsorption = pow(optics.xyz, float(MASCOT_GEL.absorption));
   // Grazing S-curves pick up a mirror highlight if roughness and spec stay uniform.
   material.roughnessNode = mix(float(0.16), float(0.34), grazing);
   material.clearcoatRoughnessNode = mix(float(0.2), float(0.42), grazing);
   material.specularIntensityNode = mix(float(0.78), float(0.28), grazing);
-  material.thicknessNode = mul(
-    optics.w,
-    min(float(1.6), float(1).div(max(facing, float(0.55)))),
-  );
+  material.thicknessNode = mul(optics.w, min(float(1.6), float(1).div(max(facing, float(0.55)))));
 
   if (!mascot) {
     // Negative alpha is reserved for mascot influence; legacy/laboratory colors
@@ -99,19 +98,27 @@ export function createJellyMaterial(mascot = false): THREE.MeshPhysicalNodeMater
     material.transmissionNode = mix(float(1), float(MASCOT_GEL.transmission), weight);
     material.attenuationColorNode = mix(optics.xyz, candyAbsorption, weight);
     material.emissiveNode = candyGlow.mul(weight);
-    material.roughnessNode = mix(mix(float(.16), float(.34), grazing), float(MASCOT_GEL.roughness), weight);
-    material.clearcoatNode = mix(float(.48), float(MASCOT_GEL.clearcoat), weight);
-    material.clearcoatRoughnessNode = mix(mix(float(.2), float(.42), grazing), float(MASCOT_GEL.clearcoatRoughness), weight);
-    material.specularIntensityNode = mix(mix(float(.78), float(.28), grazing), float(MASCOT_GEL.specular), weight);
-    material.thicknessNode = optics.w.mul(mix(min(float(1.6), float(1).div(max(facing, float(.55)))), mascotThickness, weight));
+    material.roughnessNode = mix(mix(float(0.16), float(0.34), grazing), float(MASCOT_GEL.roughness), weight);
+    material.clearcoatNode = mix(float(0.48), float(MASCOT_GEL.clearcoat), weight);
+    material.clearcoatRoughnessNode = mix(
+      mix(float(0.2), float(0.42), grazing),
+      float(MASCOT_GEL.clearcoatRoughness),
+      weight,
+    );
+    material.specularIntensityNode = mix(mix(float(0.78), float(0.28), grazing), float(MASCOT_GEL.specular), weight);
+    material.thicknessNode = optics.w.mul(
+      mix(min(float(1.6), float(1).div(max(facing, float(0.55)))), mascotThickness, weight),
+    );
     const sceneGain = uniform(1);
     let environment: ReturnType<typeof pmremTexture> | null = null;
-    environments.set(material, scene => {
+    environments.set(material, (scene) => {
       if (!scene.environment) return;
       if (!environment) {
         environment = pmremTexture(scene.environment);
         // Reflections take the local colour of the baked decor light (neutral outside a baked decor).
-        material.envNode = environment.mul(mix(sceneGain, float(MASCOT_GEL.env), weight)).mul(probeField.tint(normalWorld, positionWorld));
+        material.envNode = environment
+          .mul(mix(sceneGain, float(MASCOT_GEL.env), weight))
+          .mul(probeField.tint(normalWorld, positionWorld));
         material.needsUpdate = true;
       }
       environment.value = scene.environment;
@@ -137,7 +144,7 @@ export function createJellyMaterial(mascot = false): THREE.MeshPhysicalNodeMater
     material.thicknessNode = optics.w.mul(mascotThickness);
     // Same scene environment as before (intensity MASCOT_GEL.env), tinted by the baked decor probes.
     let environment: ReturnType<typeof pmremTexture> | null = null;
-    environments.set(material, scene => {
+    environments.set(material, (scene) => {
       if (!scene.environment) return;
       if (!environment) {
         environment = pmremTexture(scene.environment);
@@ -145,7 +152,10 @@ export function createJellyMaterial(mascot = false): THREE.MeshPhysicalNodeMater
         material.needsUpdate = true;
       }
       environment.value = scene.environment;
-      if (material.envMap !== scene.environment) { material.envMap = scene.environment; material.needsUpdate = true; }
+      if (material.envMap !== scene.environment) {
+        material.envMap = scene.environment;
+        material.needsUpdate = true;
+      }
       material.envMapRotation.copy(scene.environmentRotation);
     });
   }

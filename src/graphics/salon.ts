@@ -14,7 +14,7 @@ export class SalonDecor {
     this.group = group;
     group.name = "jelly-salon";
     group.visible = false;
-    group.traverse(node => {
+    group.traverse((node) => {
       if (!(node instanceof THREE.Mesh)) return;
       this.geometries.add(node.geometry);
       const materials = Array.isArray(node.material) ? node.material : [node.material];
@@ -23,7 +23,9 @@ export class SalonDecor {
         if (material.name === "Cream linen") material.side = THREE.DoubleSide;
       }
       node.receiveShadow = true;
-      node.castShadow = !materials.some(material => ["Warm plaster", "Ivory trim", "Window daylight"].includes(material.name));
+      node.castShadow = !materials.some((material) =>
+        ["Warm plaster", "Ivory trim", "Window daylight"].includes(material.name),
+      );
       // Furniture is excluded from the jelly-only caustic camera (layer 1).
       node.layers.set(0);
       node.updateMatrix();
@@ -33,7 +35,9 @@ export class SalonDecor {
     group.updateMatrixWorld(true);
   }
 
-  setActive(active: boolean): void { this.group.visible = active && !this.disposed; }
+  setActive(active: boolean): void {
+    this.group.visible = active && !this.disposed;
+  }
 
   dispose(): void {
     if (this.disposed) return;
@@ -41,7 +45,8 @@ export class SalonDecor {
     this.group.removeFromParent();
     for (const geometry of this.geometries) geometry.dispose();
     for (const material of this.materials) material.dispose();
-    this.geometries.clear(); this.materials.clear();
+    this.geometries.clear();
+    this.materials.clear();
     this.group.clear();
   }
 }
@@ -68,17 +73,40 @@ export class DeferredSalon {
   private decor: SalonDecor | null = null;
   private loading: Promise<void> | null = null;
   private disposed = false;
-  get meshCount(): number { return this.decor?.meshCount ?? 0; }
+  get meshCount(): number {
+    return this.decor?.meshCount ?? 0;
+  }
   private readonly url: string;
-  constructor(url: string) { this.url=url; this.group.visible = false; }
+  constructor(url: string) {
+    this.url = url;
+    this.group.visible = false;
+  }
   async ensure(): Promise<void> {
     if (this.disposed || this.decor) return;
-    this.loading ??= loadSalon(this.url).then(decor => {
-      if (this.disposed) { decor.dispose(); return; }
-      this.decor = decor; decor.setActive(true); this.group.add(decor.group);
-    }).catch(error => { this.loading = null; throw error; });
+    this.loading ??= loadSalon(this.url)
+      .then((decor) => {
+        if (this.disposed) {
+          decor.dispose();
+          return;
+        }
+        this.decor = decor;
+        decor.setActive(true);
+        this.group.add(decor.group);
+      })
+      .catch((error) => {
+        this.loading = null;
+        throw error;
+      });
     await this.loading;
   }
-  setActive(active: boolean): void { this.group.visible = active && !this.disposed; }
-  dispose(): void { if (this.disposed) return; this.disposed = true; this.decor?.dispose(); this.group.removeFromParent(); this.group.clear(); }
+  setActive(active: boolean): void {
+    this.group.visible = active && !this.disposed;
+  }
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.decor?.dispose();
+    this.group.removeFromParent();
+    this.group.clear();
+  }
 }

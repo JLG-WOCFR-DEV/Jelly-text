@@ -21,10 +21,15 @@ async function transform(bytes: Uint8Array<ArrayBuffer>, compress: boolean): Pro
       }
       chunks.push(value);
     }
-  } finally { reader.releaseLock(); }
+  } finally {
+    reader.releaseLock();
+  }
   const result = new Uint8Array(size);
   let offset = 0;
-  for (const chunk of chunks) { result.set(chunk, offset); offset += chunk.byteLength; }
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
   return result;
 }
 
@@ -37,18 +42,22 @@ function base64url(bytes: Uint8Array): string {
 
 function fromBase64url(data: string): Uint8Array<ArrayBuffer> {
   if (typeof Uint8Array.fromBase64 === "function") return Uint8Array.fromBase64(data, { alphabet: "base64url" });
-  const binary = atob(data.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - data.length % 4) % 4));
+  const binary = atob(data.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (data.length % 4)) % 4));
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
 }
 
 /** Scene data never leaves this process; the address is injectable for CPU tests. */
-export async function encodeShareLink(document: SceneDocument, address: Pick<Location, "origin" | "pathname"> = location): Promise<string> {
+export async function encodeShareLink(
+  document: SceneDocument,
+  address: Pick<Location, "origin" | "pathname"> = location,
+): Promise<string> {
   const bytes = new TextEncoder().encode(encodeScene(document));
   let packed: Uint8Array<ArrayBuffer>;
-  try { packed = await transform(bytes, true); }
-  catch (error) {
+  try {
+    packed = await transform(bytes, true);
+  } catch (error) {
     if (error instanceof Error && error.message === SHARE_LINK_TOO_LARGE) throw error;
     throw new Error("Ce navigateur ne peut pas créer de lien. Exporte la composition en fichier.");
   }
@@ -65,14 +74,23 @@ export async function decodeShareLink(hash: string): Promise<SceneDocument> {
     if (!/^[A-Za-z0-9_-]+$/.test(data) || data.length % 4 === 1) throw new Error(UNREADABLE);
     const plain = await transform(fromBase64url(data), false);
     return decodeScene(new TextDecoder("utf-8", { fatal: true }).decode(plain));
-  } catch { throw new Error(UNREADABLE); }
+  } catch {
+    throw new Error(UNREADABLE);
+  }
 }
 
 type IncomingShare = { scene: SceneDocument | null; message: string | null };
 let incoming: Promise<IncomingShare> | null = null;
 /** main starts validation before reading the local draft; Chrome only offers the result. */
 export function prepareIncomingShare(hash: string): void {
-  incoming = hash.startsWith("#scene=") ? decodeShareLink(hash).then(scene => ({ scene, message: null }), error => ({ scene: null, message: error instanceof Error ? error.message : UNREADABLE })) : null;
+  incoming = hash.startsWith("#scene=")
+    ? decodeShareLink(hash).then(
+        (scene) => ({ scene, message: null }),
+        (error) => ({ scene: null, message: error instanceof Error ? error.message : UNREADABLE }),
+      )
+    : null;
 }
 export const incomingShare = () => incoming;
-export function dismissIncomingShare(): void { incoming = null; }
+export function dismissIncomingShare(): void {
+  incoming = null;
+}

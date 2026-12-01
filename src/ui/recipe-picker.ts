@@ -60,7 +60,11 @@ export function mountRecipePicker(app: JellyApp, options: RecipePickerOptions): 
   grid.setAttribute("aria-label", "Recette");
 
   let lastCommand: Promise<unknown> = Promise.resolve();
-  const waitForIdle = (): Promise<void> => lastCommand.then(() => undefined, () => undefined);
+  const waitForIdle = (): Promise<void> =>
+    lastCommand.then(
+      () => undefined,
+      () => undefined,
+    );
   const track = (work: Promise<unknown>): Promise<unknown> => {
     lastCommand = work.catch(() => undefined);
     return work;
@@ -105,19 +109,21 @@ export function mountRecipePicker(app: JellyApp, options: RecipePickerOptions): 
 
     card.addEventListener("click", () => {
       if (card.disabled) return;
-      void waitForIdle().then(() => {
-        const engine = app.getState().document.engine;
-        if (!recipe.engines.includes(engine)) return;
-        if (engine === "volumetric") {
-          if (!drafting) namedBeforeDraft = lastNamed;
-          pending = recipe.id;
-          lastNamed = recipe.id;
-          drafting = true;
-          render(app.getState());
-          return;
-        }
-        return applyRecipe(recipe.id, false);
-      }).catch((error) => onError?.(error));
+      void waitForIdle()
+        .then(() => {
+          const engine = app.getState().document.engine;
+          if (!recipe.engines.includes(engine)) return;
+          if (engine === "volumetric") {
+            if (!drafting) namedBeforeDraft = lastNamed;
+            pending = recipe.id;
+            lastNamed = recipe.id;
+            drafting = true;
+            render(app.getState());
+            return;
+          }
+          return applyRecipe(recipe.id, false);
+        })
+        .catch((error) => onError?.(error));
     });
     grid.append(card);
     return { recipe, card };
@@ -128,21 +134,27 @@ export function mountRecipePicker(app: JellyApp, options: RecipePickerOptions): 
     const index = enabled.findIndex((row) => row.card === document.activeElement);
     if (index < 0 || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
-    const next = event.key === "Home"
-      ? 0
-      : event.key === "End"
-        ? enabled.length - 1
-        : (index + (event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1) + enabled.length) % enabled.length;
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? enabled.length - 1
+          : (index + (event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1) + enabled.length) %
+            enabled.length;
     enabled[next]!.card.focus();
     enabled[next]!.card.click();
   });
 
-  const restore = createButton("Rétablir la recette", async () => {
-    const recipeId = pending && isRecipeId(pending) ? pending : lastNamed;
-    if (!recipeId) return;
-    await waitForIdle();
-    await applyRecipe(recipeId, true);
-  }, onError);
+  const restore = createButton(
+    "Rétablir la recette",
+    async () => {
+      const recipeId = pending && isRecipeId(pending) ? pending : lastNamed;
+      if (!recipeId) return;
+      await waitForIdle();
+      await applyRecipe(recipeId, true);
+    },
+    onError,
+  );
   restore.dataset.testid = "restore-recipe";
 
   element.append(heading, grid, restore);
@@ -153,25 +165,28 @@ export function mountRecipePicker(app: JellyApp, options: RecipePickerOptions): 
     const selected = state.document.objects.filter((object) => state.presentation.selection.includes(object.id));
     const reading = recipeReading(state);
     if (!drafting && reading.kind === "named" && reading.id && isRecipeId(reading.id)) lastNamed = reading.id;
-    const shown = pending && isRecipeId(pending)
-      ? pending
-      : reading.kind === "named" && reading.id && isRecipeId(reading.id)
-        ? reading.id
-        : null;
+    const shown =
+      pending && isRecipeId(pending)
+        ? pending
+        : reading.kind === "named" && reading.id && isRecipeId(reading.id)
+          ? reading.id
+          : null;
     const busy = state.simulation.status === "busy" || extraBusy?.() === true;
     const commandOn = capabilities.commands.includes("applyRecipe");
     const volumetric = state.document.engine === "volumetric";
 
-    target.textContent = selected.length
-      ? "Matière des objets sélectionnés"
-      : "Matière des prochains objets";
-    status.textContent = reading.kind === "mixed"
-      ? "Plusieurs matières"
-      : reading.kind === "custom"
-        ? "Personnalisé"
-        : RECIPES.find((recipe) => recipe.id === reading.id)?.label ?? "";
+    target.textContent = selected.length ? "Matière des objets sélectionnés" : "Matière des prochains objets";
+    status.textContent =
+      reading.kind === "mixed"
+        ? "Plusieurs matières"
+        : reading.kind === "custom"
+          ? "Personnalisé"
+          : (RECIPES.find((recipe) => recipe.id === reading.id)?.label ?? "");
 
-    grid.setAttribute("aria-label", selected.length ? "Recette des objets sélectionnés" : "Recette des prochains objets");
+    grid.setAttribute(
+      "aria-label",
+      selected.length ? "Recette des objets sélectionnés" : "Recette des prochains objets",
+    );
     restore.textContent = volumetric ? "Repartir avec cette recette" : "Rétablir la recette";
 
     for (const { recipe, card } of cards) {

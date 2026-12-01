@@ -45,11 +45,12 @@ function exportPayload(data: unknown): { blob: Blob; filename: string } | null {
   if (!data || typeof data !== "object") return null;
   const value = data as { blob?: unknown; filename?: unknown; name?: unknown };
   if (!(value.blob instanceof Blob) || value.blob.type !== "image/png" || value.blob.size === 0) return null;
-  const filename = typeof value.filename === "string"
-    ? value.filename
-    : typeof value.name === "string"
-      ? value.name
-      : "jelly-text.png";
+  const filename =
+    typeof value.filename === "string"
+      ? value.filename
+      : typeof value.name === "string"
+        ? value.name
+        : "jelly-text.png";
   return { blob: value.blob, filename };
 }
 
@@ -86,12 +87,16 @@ export function mountImageExportDialog(app: JellyApp, options: ImageExportDialog
   image.dataset.testid = "export-image-preview";
   const caption = el("figcaption", "control-hint");
   caption.dataset.testid = "export-caption";
-  const downloadButton = createButton("Télécharger cette image", () => {
-    if (lastBlob) {
-      if (options.onShare) options.onShare(lastBlob, lastFilename, downloadButton);
-      else onDownload?.(lastBlob, lastFilename);
-    }
-  }, onError);
+  const downloadButton = createButton(
+    "Télécharger cette image",
+    () => {
+      if (lastBlob) {
+        if (options.onShare) options.onShare(lastBlob, lastFilename, downloadButton);
+        else onDownload?.(lastBlob, lastFilename);
+      }
+    },
+    onError,
+  );
   downloadButton.dataset.testid = "export-download";
   preview.append(image, caption, downloadButton);
 
@@ -107,7 +112,11 @@ export function mountImageExportDialog(app: JellyApp, options: ImageExportDialog
 
   const revokePreview = (): void => {
     if (!previewUrl) return;
-    try { URL.revokeObjectURL(previewUrl); } catch { /* ignore missing URL API */ }
+    try {
+      URL.revokeObjectURL(previewUrl);
+    } catch {
+      /* ignore missing URL API */
+    }
     previewUrl = null;
   };
 
@@ -123,7 +132,8 @@ export function mountImageExportDialog(app: JellyApp, options: ImageExportDialog
     if (disposed) return;
     const capabilities = app.getCapabilities();
     const busy = state.simulation.status === "busy" || !!extraBusy?.() || inflight;
-    const exporting = inflight || (state.simulation.status === "busy" && state.presentation.operation === "exportImage");
+    const exporting =
+      inflight || (state.simulation.status === "busy" && state.presentation.operation === "exportImage");
     const canExport = capabilities.commands.includes("exportImage") && !busy;
     const canCancel = capabilities.commands.includes("cancelOperation") && exporting;
     const shown: Phase = exporting ? "exporting" : phase;
@@ -145,80 +155,93 @@ export function mountImageExportDialog(app: JellyApp, options: ImageExportDialog
     updateControlAvailability(start, canExport);
     updateControlAvailability(cancel, canCancel);
     updateControlAvailability(downloadButton, shown === "preview" && !!lastBlob && !exporting);
-    start.title = canExport ? "Exporter le cadrage choisi." : capabilities.commands.includes("exportImage") ? "Attendre la fin de l’opération en cours." : "L’export d’image n’est pas disponible dans ce moteur.";
+    start.title = canExport
+      ? "Exporter le cadrage choisi."
+      : capabilities.commands.includes("exportImage")
+        ? "Attendre la fin de l’opération en cours."
+        : "L’export d’image n’est pas disponible dans ce moteur.";
     cancel.title = canCancel ? "Annuler l’export en cours." : "Aucun export à annuler.";
   };
 
-  const start = createButton("Exporter l’image", () => {
-    if (inflight || extraBusy?.()) return;
-    inflight = true;
-    phase = "exporting";
-    progress = "Préparation de l’image…";
-    preview.hidden = true;
-    previewStale = false;
-    paint();
-    void run({ type: "exportImage", size: chosenSize(), ratio: chosenRatio() }).then((result) => {
-      if (disposed) return;
-      inflight = false;
-      progress = "";
-      if (!result.ok) {
-        phase = "error";
-        status.textContent = result.message;
-        paint();
-        return;
-      }
-      if (isCancelled(result.data)) {
-        phase = "cancelled";
-        status.textContent = "Export annulé.";
-        paint();
-        return;
-      }
-      const payload = exportPayload(result.data);
-      if (!payload) {
-        phase = "error";
-        status.textContent = "Le service n’a pas retourné d’image PNG à afficher.";
-        paint();
-        return;
-      }
-      lastBlob = payload.blob;
-      lastFilename = payload.filename;
+  const start = createButton(
+    "Exporter l’image",
+    () => {
+      if (inflight || extraBusy?.()) return;
+      inflight = true;
+      phase = "exporting";
+      progress = "Préparation de l’image…";
+      preview.hidden = true;
       previewStale = false;
-      revokePreview();
-      const token = ++previewToken;
-      if (typeof URL.createObjectURL === "function") {
-        try { previewUrl = URL.createObjectURL(payload.blob); } catch { previewUrl = null; }
-      }
-      caption.textContent = previewUrl
-        ? `Image prête · dimensions en lecture · ${payload.filename}`
-        : `Image prête · ${payload.filename}`;
-      const onLoad = (): void => {
-        if (disposed || token !== previewToken) return;
-        if (image.naturalWidth > 0 && image.naturalHeight > 0) {
-          const prefix = previewStale ? "Image précédente · " : "";
-          caption.textContent = `${prefix}${image.naturalWidth} × ${image.naturalHeight} px · ${payload.filename}`;
-        }
-      };
-      const onFail = (): void => {
-        if (disposed || token !== previewToken) return;
-        caption.textContent = "L’image exportée ne peut pas être affichée. Le fichier reste téléchargeable.";
-      };
-      image.addEventListener("load", onLoad, { once: true });
-      image.addEventListener("error", onFail, { once: true });
-      if (previewUrl) image.src = previewUrl;
-      phase = "preview";
-      status.textContent = `Image prête · ${payload.filename}`;
       paint();
-
-    }).catch((error) => {
-      if (disposed) return;
-      inflight = false;
-      progress = "";
-      phase = "error";
-      status.textContent = error instanceof Error ? error.message : String(error);
-      paint();
-      onError?.(error);
-    });
-  }, onError);
+      void run({ type: "exportImage", size: chosenSize(), ratio: chosenRatio() })
+        .then((result) => {
+          if (disposed) return;
+          inflight = false;
+          progress = "";
+          if (!result.ok) {
+            phase = "error";
+            status.textContent = result.message;
+            paint();
+            return;
+          }
+          if (isCancelled(result.data)) {
+            phase = "cancelled";
+            status.textContent = "Export annulé.";
+            paint();
+            return;
+          }
+          const payload = exportPayload(result.data);
+          if (!payload) {
+            phase = "error";
+            status.textContent = "Le service n’a pas retourné d’image PNG à afficher.";
+            paint();
+            return;
+          }
+          lastBlob = payload.blob;
+          lastFilename = payload.filename;
+          previewStale = false;
+          revokePreview();
+          const token = ++previewToken;
+          if (typeof URL.createObjectURL === "function") {
+            try {
+              previewUrl = URL.createObjectURL(payload.blob);
+            } catch {
+              previewUrl = null;
+            }
+          }
+          caption.textContent = previewUrl
+            ? `Image prête · dimensions en lecture · ${payload.filename}`
+            : `Image prête · ${payload.filename}`;
+          const onLoad = (): void => {
+            if (disposed || token !== previewToken) return;
+            if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+              const prefix = previewStale ? "Image précédente · " : "";
+              caption.textContent = `${prefix}${image.naturalWidth} × ${image.naturalHeight} px · ${payload.filename}`;
+            }
+          };
+          const onFail = (): void => {
+            if (disposed || token !== previewToken) return;
+            caption.textContent = "L’image exportée ne peut pas être affichée. Le fichier reste téléchargeable.";
+          };
+          image.addEventListener("load", onLoad, { once: true });
+          image.addEventListener("error", onFail, { once: true });
+          if (previewUrl) image.src = previewUrl;
+          phase = "preview";
+          status.textContent = `Image prête · ${payload.filename}`;
+          paint();
+        })
+        .catch((error) => {
+          if (disposed) return;
+          inflight = false;
+          progress = "";
+          phase = "error";
+          status.textContent = error instanceof Error ? error.message : String(error);
+          paint();
+          onError?.(error);
+        });
+    },
+    onError,
+  );
   start.dataset.testid = "export-image";
 
   const cancel = createButton("Annuler l’export", () => run({ type: "cancelOperation" }), onError);

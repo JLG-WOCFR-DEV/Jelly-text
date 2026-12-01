@@ -16,27 +16,39 @@ export function createComposite(
   const scenePass = pass(scene, camera);
   // Exports can render multiple different camera/size states between browser RAFs.
   // FRAME caching would reuse an old wide image and stretch it into a square PNG.
-  scenePass.updateBeforeType=THREE.NodeUpdateType.RENDER;
+  scenePass.updateBeforeType = THREE.NodeUpdateType.RENDER;
   const color = scenePass.getTextureNode("output");
   const bloomPass = bloom(color, 0.065, 0.6, 1.0);
-  bloomPass.updateBeforeType=THREE.NodeUpdateType.RENDER;
+  bloomPass.updateBeforeType = THREE.NodeUpdateType.RENDER;
   pipeline.outputNode = color.add(bloomPass);
 
   /** Runs `draw` with frustum culling off, so objects out of view get their pipelines too. */
   const everything = <T>(draw: () => T): T => {
     const culled: THREE.Object3D[] = [];
-    scene.traverseVisible(object => { if (object.frustumCulled) { culled.push(object); object.frustumCulled = false; } });
-    try { return draw(); }
-    finally { for (const object of culled) object.frustumCulled = true; }
+    scene.traverseVisible((object) => {
+      if (object.frustumCulled) {
+        culled.push(object);
+        object.frustumCulled = false;
+      }
+    });
+    try {
+      return draw();
+    } finally {
+      for (const object of culled) object.frustumCulled = true;
+    }
   };
   const size = new THREE.Vector2();
   let wide = false;
 
   return {
     render: () => {
-      if (!wide) { pipeline.render(); return; }
+      if (!wide) {
+        pipeline.render();
+        return;
+      }
       // One frame drawn without culling: what the walk will bring into view compiles now, through the real render path.
-      wide = false; everything(() => pipeline.render());
+      wide = false;
+      everything(() => pipeline.render());
     },
     /**
      * Before the loop starts: compiles every visible object of the scene in the pass's own target (format, MSAA),
@@ -47,17 +59,26 @@ export function createComposite(
      * Nothing else may render meanwhile: use `warmNextFrame` once the loop runs.
      */
     warm: async () => {
-      const target = scenePass.renderTarget, previous = renderer.getRenderTarget();
+      const target = scenePass.renderTarget,
+        previous = renderer.getRenderTarget();
       target.samples = scenePass.options.samples === undefined ? renderer.samples : scenePass.options.samples;
-      renderer.getDrawingBufferSize(size); scenePass.setSize(size.width, size.height);
+      renderer.getDrawingBufferSize(size);
+      scenePass.setSize(size.width, size.height);
       renderer.setRenderTarget(target);
-      try { await everything(() => renderer.compileAsync(scene, camera)); }
-      finally { renderer.setRenderTarget(previous); }
+      try {
+        await everything(() => renderer.compileAsync(scene, camera));
+      } finally {
+        renderer.setRenderTarget(previous);
+      }
     },
     /** While the loop runs: the next frame is drawn without culling, once. */
-    warmNextFrame: () => { wide = true; },
+    warmNextFrame: () => {
+      wide = true;
+    },
     dispose: () => {
-      pipeline.dispose();scenePass.dispose();bloomPass.dispose();
+      pipeline.dispose();
+      scenePass.dispose();
+      bloomPass.dispose();
     },
   };
 }

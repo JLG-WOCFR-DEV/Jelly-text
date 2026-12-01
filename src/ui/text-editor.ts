@@ -56,7 +56,9 @@ export function mountTextEditor(app: JellyApp, options: TextEditorOptions): Text
   let dirty = false;
   let composing = false;
   let disposed = false;
-  const signalText = () => { if (!composing && !editor.disabled) options.onSceneTextInput?.(sceneTextSignal(editor)); };
+  const signalText = () => {
+    if (!composing && !editor.disabled) options.onSceneTextInput?.(sceneTextSignal(editor));
+  };
   const endAttention = () => options.onSceneTextInput?.(null);
 
   const syncAvailability = (): void => {
@@ -85,17 +87,19 @@ export function mountTextEditor(app: JellyApp, options: TextEditorOptions): Text
 
   const apply = createButton("Appliquer le texte", () => {
     if (composing) return;
-    void run({ type: "applyText", text: editor.value }).then((result) => {
-      if (disposed) return;
-      if (result.ok) {
-        endAttention();
-        dirty = false;
-        editor.value = app.getState().document.text;
+    void run({ type: "applyText", text: editor.value })
+      .then((result) => {
+        if (disposed) return;
+        if (result.ok) {
+          endAttention();
+          dirty = false;
+          editor.value = app.getState().document.text;
+          paintPreview();
+          return;
+        }
         paintPreview();
-        return;
-      }
-      paintPreview();
-    }).catch((error) => onError?.(error));
+      })
+      .catch((error) => onError?.(error));
   });
   apply.dataset.testid = "apply-text";
 

@@ -10,20 +10,34 @@ import { mountExplorePad } from "./explore-pad.ts";
 import type { RuntimeUi, RuntimeUiOptions } from "./runtime-ui.ts";
 
 export function mountGameChrome(root: HTMLElement, app: JellyApp, options: RuntimeUiOptions = {}): RuntimeUi {
-  let disposed = false, mode: InteractionMode = "move";
-  const shell = el("div", "game-shell"); shell.dataset.testid = "game-shell";
+  let disposed = false,
+    mode: InteractionMode = "move";
+  const shell = el("div", "game-shell");
+  shell.dataset.testid = "game-shell";
   const announcer = mountAnnouncer();
-  const status = el("p", "game-status"); status.dataset.testid = "game-status"; status.setAttribute("role", "status");
+  const status = el("p", "game-status");
+  status.dataset.testid = "game-status";
+  status.setAttribute("role", "status");
   // The game never leaves Incarner: the pad's way out does nothing, and the page hides it.
-  const pad = mountExplorePad({ onAction: options.onVillageAction, onControl: options.onExploreControl, onStick: options.onStick, onLeave: () => {} });
-  shell.append(announcer.element, status, pad.element); root.append(shell);
+  const pad = mountExplorePad({
+    onAction: options.onVillageAction,
+    onControl: options.onExploreControl,
+    onStick: options.onStick,
+    onLeave: () => {},
+  });
+  shell.append(announcer.element, status, pad.element);
+  root.append(shell);
 
   let progress = "";
   const render = (): void => {
     if (disposed) return;
-    const state = app.getState(), simulation = state.simulation;
-    pad.render(mode === "explore" && state.presentation.panel === null, !simulation.paused && simulation.status !== "busy" && simulation.status !== "error");
-    const text = simulation.status === "error" ? simulation.error ?? progress : progress;
+    const state = app.getState(),
+      simulation = state.simulation;
+    pad.render(
+      mode === "explore" && state.presentation.panel === null,
+      !simulation.paused && simulation.status !== "busy" && simulation.status !== "error",
+    );
+    const text = simulation.status === "error" ? (simulation.error ?? progress) : progress;
     if (status.textContent !== text) status.textContent = text;
   };
   const unsubscribe = app.subscribe(render);
@@ -41,7 +55,8 @@ export function mountGameChrome(root: HTMLElement, app: JellyApp, options: Runti
     const found = root.querySelector<HTMLElement>(".village-banner");
     if (found === banner) return;
     if (banner) bannerSize.unobserve(banner);
-    banner = found; if (banner) bannerSize.observe(banner, { box: "border-box" });
+    banner = found;
+    if (banner) bannerSize.observe(banner, { box: "border-box" });
     place();
   };
   const bannerMount = new MutationObserver(findBanner);
@@ -52,22 +67,42 @@ export function mountGameChrome(root: HTMLElement, app: JellyApp, options: Runti
   // Installed furniture lives in the draft shared with the Studio (plan 019, phase 0): the game keeps it written.
   const draft = watchDraft(app, { storage: browserDraftStorage() });
   const flush = (): void => draft.flush();
-  const onVisibility = (): void => { if (document.hidden) draft.flush(); };
-  window.addEventListener("pagehide", flush); document.addEventListener("visibilitychange", onVisibility);
+  const onVisibility = (): void => {
+    if (document.hidden) draft.flush();
+  };
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", onVisibility);
   render();
 
   return {
     dispose() {
       if (disposed) return;
-      disposed = true; unsubscribe();
-      window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("resize", place); bannerSize.disconnect(); bannerMount.disconnect();
-      draft.dispose(); pad.dispose(); announcer.dispose(); shell.remove();
+      disposed = true;
+      unsubscribe();
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("resize", place);
+      bannerSize.disconnect();
+      bannerMount.disconnect();
+      draft.dispose();
+      pad.dispose();
+      announcer.dispose();
+      shell.remove();
     },
-    announce(text) { if (!disposed) announcer.say(text); },
-    setVillageAction(label) { pad.setAction(label); },
-    setProgress(text) { progress = text; render(); },
-    setToolMode(next) { mode = next; render(); },
+    announce(text) {
+      if (!disposed) announcer.say(text);
+    },
+    setVillageAction(label) {
+      pad.setAction(label);
+    },
+    setProgress(text) {
+      progress = text;
+      render();
+    },
+    setToolMode(next) {
+      mode = next;
+      render();
+    },
     // The Studio's panels, colour menu, coach and challenges have no place in the game.
     setDiagnostics() {},
     closeHelp: () => false,

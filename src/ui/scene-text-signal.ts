@@ -20,8 +20,18 @@ export function sceneTextSignal(field: HTMLInputElement | HTMLTextAreaElement): 
   const paddingX = parseFloat(style?.paddingLeft ?? "") || 12;
   const paddingY = parseFloat(style?.paddingTop ?? "") || 10;
   const lineHeight = parseFloat(style?.lineHeight ?? "") || 22;
-  return { text, caret, point: {
-    x: Math.max(rect.left + 12, Math.min(rect.right - 12, rect.left + paddingX + width - (field.scrollLeft ?? 0))),
-    y: Math.max(rect.top + 12, Math.min(rect.bottom - 12, rect.top + paddingY + lineHeight / 2 + (before.length - 1) * lineHeight - (field.scrollTop ?? 0))),
-  } };
+  return {
+    text,
+    caret,
+    point: {
+      x: Math.max(rect.left + 12, Math.min(rect.right - 12, rect.left + paddingX + width - (field.scrollLeft ?? 0))),
+      y: Math.max(
+        rect.top + 12,
+        Math.min(
+          rect.bottom - 12,
+          rect.top + paddingY + lineHeight / 2 + (before.length - 1) * lineHeight - (field.scrollTop ?? 0),
+        ),
+      ),
+    },
+  };
 }

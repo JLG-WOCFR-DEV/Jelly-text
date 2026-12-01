@@ -2,12 +2,12 @@
 
 Plan 019, phase 0. Ces dossiers contiennent la logique du jeu sans DOM, sans three et sans interface. Ils tournent dans le navigateur, dans un Worker et dans Node, ce qui permet de les tester sur CPU.
 
-| Paquet | Rôle | Peut importer |
-| --- | --- | --- |
-| `content` | Données du jeu et leurs schémas | rien |
-| `sim` | Simulation du village : horloge, état, objets, habitants, économie, activités, saisons | `content` |
-| `world` | Lieux et déplacements : grille de l'île (`island.ts`), grille de marche, pose des meubles, emplacements des promenades | `content`, `sim` |
-| `save` | Sauvegarde et migrations | `content`, `sim` |
+| Paquet    | Rôle                                                                                                                   | Peut importer    |
+| --------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `content` | Données du jeu et leurs schémas                                                                                        | rien             |
+| `sim`     | Simulation du village : horloge, état, objets, habitants, économie, activités, saisons                                 | `content`        |
+| `world`   | Lieux et déplacements : grille de l'île (`island.ts`), grille de marche, pose des meubles, emplacements des promenades | `content`, `sim` |
+| `save`    | Sauvegarde et migrations                                                                                               | `content`, `sim` |
 
 On importe un paquet par son alias : `import {hash} from "#sim/clock.ts"` (champ `imports` de `package.json`, compris par Node, Vite et TypeScript). Dans un même paquet, on garde les chemins relatifs.
 

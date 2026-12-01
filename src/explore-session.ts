@@ -18,11 +18,15 @@ export type ExploreOrigin = { px: number; py: number; pz: number };
 /** How far an embodied mascot may roam before it counts as escaped: the larger town reaches further. */
 export function exploreRecoverRadius(floor: FloorKind): number {
   // The town stands on its island: the whole grid is playable.
-  return floor === "town" ? Math.hypot(ISLAND_WIDTH, ISLAND_DEPTH) * TILE / 2 + .15 : EXPLORE_RECOVER_RADIUS;
+  return floor === "town" ? (Math.hypot(ISLAND_WIDTH, ISLAND_DEPTH) * TILE) / 2 + 0.15 : EXPLORE_RECOVER_RADIUS;
 }
 
 /** Teleport a fallen or escaped mascot back to the explore start. Mutates and returns whether it recovered. */
-export function recoverExplorePose(body: ExplorePose, start: ExploreOrigin | null, radius = EXPLORE_RECOVER_RADIUS): boolean {
+export function recoverExplorePose(
+  body: ExplorePose,
+  start: ExploreOrigin | null,
+  radius = EXPLORE_RECOVER_RADIUS,
+): boolean {
   if (body.py >= EXPLORE_RECOVER_FLOOR && Math.hypot(body.px, body.pz) <= radius) return false;
   const safe = start ?? { px: 0, py: EXPLORE_SAFE_HEIGHT, pz: 0 };
   body.px = safe.px;
@@ -38,8 +42,15 @@ export function followLookHeight(py: number): number {
 
 export const EXPLORE_NEED_MASCOT = "Ajoute une mascotte pour l’incarner.";
 
-export function exploreMascotId(objects: readonly { id: string; mascot?: boolean }[], selection: readonly string[] = []): string | null {
-  return objects.find(object => object.mascot && selection.includes(object.id))?.id ?? objects.find((object) => object.mascot)?.id ?? null;
+export function exploreMascotId(
+  objects: readonly { id: string; mascot?: boolean }[],
+  selection: readonly string[] = [],
+): string | null {
+  return (
+    objects.find((object) => object.mascot && selection.includes(object.id))?.id ??
+    objects.find((object) => object.mascot)?.id ??
+    null
+  );
 }
 
 type RecordedWalk = { x: number; z: number; running?: boolean };

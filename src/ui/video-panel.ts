@@ -1,5 +1,11 @@
 import type { AppCommand, AppState, CommandResult } from "../app/index.ts";
-import { startVideoRecording, videoExtension, VIDEO_MAX_SECONDS, type VideoPorts, type VideoRecording } from "../services/video.ts";
+import {
+  startVideoRecording,
+  videoExtension,
+  VIDEO_MAX_SECONDS,
+  type VideoPorts,
+  type VideoRecording,
+} from "../services/video.ts";
 import { bindSceneIsolation, createButton, el } from "./controls.ts";
 
 /**
@@ -11,22 +17,32 @@ export function mountVideoPanel(options: {
   run: (command: AppCommand) => Promise<CommandResult>;
   onShare: (blob: Blob, filename: string, trigger: HTMLElement) => void;
   onReady?: () => void;
-  onRecordingChange?: (active:boolean) => void;
+  onRecordingChange?: (active: boolean) => void;
   onError?: (error: unknown) => void;
   ports?: VideoPorts;
 }) {
   const element = el("section", "video-panel");
   element.dataset.testid = "video-panel";
-  element.append(el("h3", undefined, "Vidéo"), el("p", "control-hint", `Filme la scène telle que tu la vois, jusqu’à ${VIDEO_MAX_SECONDS} s. L’interface n’apparaît pas dans la vidéo.`));
+  element.append(
+    el("h3", undefined, "Vidéo"),
+    el(
+      "p",
+      "control-hint",
+      `Filme la scène telle que tu la vois, jusqu’à ${VIDEO_MAX_SECONDS} s. L’interface n’apparaît pas dans la vidéo.`,
+    ),
+  );
   const start = createButton("Filmer la scène", () => begin(), options.onError);
   start.dataset.testid = "video-record";
   const status = el("p", "control-hint");
-  status.dataset.testid = "video-status"; status.setAttribute("role", "status");
+  status.dataset.testid = "video-status";
+  status.setAttribute("role", "status");
   element.append(start, status);
 
   const pill = el("div", "video-pill");
-  pill.dataset.testid = "video-pill"; pill.hidden = true;
-  const dot = el("span", "video-dot"); dot.setAttribute("aria-hidden", "true");
+  pill.dataset.testid = "video-pill";
+  pill.hidden = true;
+  const dot = el("span", "video-dot");
+  dot.setAttribute("aria-hidden", "true");
   const time = el("span", "video-time");
   time.setAttribute("role", "timer");
   const stop = createButton("Arrêter", () => finish(), options.onError);
@@ -50,18 +66,40 @@ export function mountVideoPanel(options: {
     options.onReady?.();
     status.textContent = `Vidéo prête · ${(blob.size / 1_000_000).toFixed(1).replace(".", ",")} Mo`;
   };
-  const clear = () => { if (ticker !== null) clearInterval(ticker); ticker = null; recording = null; options.onRecordingChange?.(false);paint(); };
+  const clear = () => {
+    if (ticker !== null) clearInterval(ticker);
+    ticker = null;
+    recording = null;
+    options.onRecordingChange?.(false);
+    paint();
+  };
 
   async function begin(): Promise<void> {
     if (recording || busy) return;
     const canvas = options.canvas();
-    if (!canvas) { status.textContent = "La scène n’est pas encore prête."; return; }
+    if (!canvas) {
+      status.textContent = "La scène n’est pas encore prête.";
+      return;
+    }
     try {
       let current: VideoRecording | null = null;
-      current = startVideoRecording(canvas, { videoBitsPerSecond: document.documentElement.dataset.glass === "lite" ? 3_000_000 : undefined, onAutoStop: blob => { save(blob, current!.type); clear(); } }, options.ports);
+      current = startVideoRecording(
+        canvas,
+        {
+          videoBitsPerSecond: document.documentElement.dataset.glass === "lite" ? 3_000_000 : undefined,
+          onAutoStop: (blob) => {
+            save(blob, current!.type);
+            clear();
+          },
+        },
+        options.ports,
+      );
       recording = current;
       options.onRecordingChange?.(true);
-    } catch (error) { status.textContent = error instanceof Error ? error.message : String(error); return; }
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : String(error);
+      return;
+    }
     status.textContent = "Enregistrement en cours…";
     ticker = setInterval(paint, 200);
     paint();
@@ -71,14 +109,28 @@ export function mountVideoPanel(options: {
     const current = recording;
     if (!current) return;
     clear();
-    try { save(await current.stop(), current.type); }
-    catch (error) { status.textContent = error instanceof Error ? error.message : String(error); }
+    try {
+      save(await current.stop(), current.type);
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : String(error);
+    }
   }
   paint();
   return {
-    element, pill,
+    element,
+    pill,
     isRecording: () => !!recording,
-    render(state: Readonly<AppState>): void { busy = state.simulation.status === "busy"; paint(); },
-    dispose(): void { disposed = true; recording?.cancel(); clear(); isolate(); pill.remove(); element.remove(); },
+    render(state: Readonly<AppState>): void {
+      busy = state.simulation.status === "busy";
+      paint();
+    },
+    dispose(): void {
+      disposed = true;
+      recording?.cancel();
+      clear();
+      isolate();
+      pill.remove();
+      element.remove();
+    },
   };
 }

@@ -29,7 +29,8 @@ export function mountSelectionActions(app: JellyApp, options: SelectionActionsOp
   align.dataset.testid = "align-selection";
   const alignX = createButton("Aligner en X", () => run({ type: "alignSelection", axis: "x" }), onError);
   const alignZ = createButton("Aligner en Z", () => run({ type: "alignSelection", axis: "z" }), onError);
-  alignX.dataset.testid = "align-selection-x"; alignZ.dataset.testid = "align-selection-z";
+  alignX.dataset.testid = "align-selection-x";
+  alignZ.dataset.testid = "align-selection-z";
   const undo = createButton("Annuler", () => run({ type: "undo" }), onError);
   undo.dataset.testid = "selection-undo";
   const redo = createButton("Rétablir", () => run({ type: "redo" }), onError);
@@ -57,7 +58,8 @@ export function mountSelectionActions(app: JellyApp, options: SelectionActionsOp
       duplicate.title = selected ? "Dupliquer les objets sélectionnés." : "Sélectionner au moins un objet à dupliquer.";
       remove.title = selected ? "Supprimer les objets sélectionnés." : "Supprimer la dernière lettre.";
       recenter.title = selected ? "Recentrer les objets sélectionnés." : "Recentrer toute la scène.";
-      align.title = selected >= 2 ? "Aligner les objets sélectionnés en hauteur." : "Sélectionner au moins deux objets à aligner.";
+      align.title =
+        selected >= 2 ? "Aligner les objets sélectionnés en hauteur." : "Sélectionner au moins deux objets à aligner.";
       undo.title = state.history.undoLabel ? `Annuler : ${state.history.undoLabel}` : "Rien à annuler";
       redo.title = state.history.redoLabel ? `Rétablir : ${state.history.redoLabel}` : "Rien à rétablir";
 
@@ -66,7 +68,10 @@ export function mountSelectionActions(app: JellyApp, options: SelectionActionsOp
       updateControlAvailability(recenter, !busy && command("recenter") && state.document.objects.length > 0);
       updateControlAvailability(align, !busy && command("alignSelection") && selected >= 2);
       for (const control of [alignX, alignZ]) {
-        control.title = selected >= 2 ? "Aligner les objets sélectionnés sur cet axe." : "Sélectionner au moins deux objets à aligner.";
+        control.title =
+          selected >= 2
+            ? "Aligner les objets sélectionnés sur cet axe."
+            : "Sélectionner au moins deux objets à aligner.";
         updateControlAvailability(control, !busy && command("alignSelection") && selected >= 2);
       }
       updateControlAvailability(undo, !busy && capabilities.history && state.history.canUndo);

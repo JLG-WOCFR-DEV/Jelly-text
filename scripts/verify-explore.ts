@@ -1,5 +1,22 @@
-import { ExploreInput, stickWalk, exploreKey, walkVector, applyWalk, faceYaw, lerpAngle, EXPLORE_SPEED, EXPLORE_JUMP } from "../src/explore.ts";
-import { EXPLORE_NEED_MASCOT, exploreMascotId, exploreRecoverRadius, followLookHeight, recoverExplorePose, walkRecordingDelta } from "../src/explore-session.ts";
+import {
+  ExploreInput,
+  stickWalk,
+  exploreKey,
+  walkVector,
+  applyWalk,
+  faceYaw,
+  lerpAngle,
+  EXPLORE_SPEED,
+  EXPLORE_JUMP,
+} from "../src/explore.ts";
+import {
+  EXPLORE_NEED_MASCOT,
+  exploreMascotId,
+  exploreRecoverRadius,
+  followLookHeight,
+  recoverExplorePose,
+  walkRecordingDelta,
+} from "../src/explore-session.ts";
 import { presentMascotGraphics } from "../src/mascot-present.ts";
 import { bounceTargetIds, movedPosition } from "../src/object-gestures.ts";
 import { LETTER, PHYS } from "../src/constants.ts";
@@ -28,7 +45,8 @@ assert(input.down(key("z")) && input.buttons().forward, "Z is held while explori
 assert(input.down(key("q")) && input.buttons().left, "Q is held with Z");
 const diagonal = walkVector(input.buttons(), 0, -1);
 close(Math.hypot(diagonal.x, diagonal.z), 1, 1e-6, "diagonals keep unit speed");
-input.up(key("z")); input.up(key("q"));
+input.up(key("z"));
+input.up(key("q"));
 assert(!input.buttons().forward && !input.buttons().left, "keyup releases locomotion");
 
 const forward = walkVector({ forward: true, back: false, left: false, right: false, jump: false }, 0, -1);
@@ -36,7 +54,7 @@ close(forward.z, -1, 1e-6, "forward follows the camera on XZ");
 const right = walkVector({ forward: false, back: false, left: false, right: true, jump: false }, 0, -1);
 close(right.x, 1, 1e-6, "right is perpendicular to camera forward");
 assert(EXPLORE_SPEED > 0.1 && EXPLORE_SPEED < 0.4, "walk speed stays in the scene scale");
-assert(EXPLORE_JUMP * EXPLORE_JUMP / (2 * PHYS.gravity) > LETTER.height, "the hop clears a standing letter");
+assert((EXPLORE_JUMP * EXPLORE_JUMP) / (2 * PHYS.gravity) > LETTER.height, "the hop clears a standing letter");
 
 assert(input.down(key(" ")) && input.consumeJump(), "a fresh Space queues one jump");
 assert(!input.consumeJump(), "jump is consumed once");
@@ -44,39 +62,53 @@ assert(input.down(key(" ", { repeat: true })) && !input.consumeJump(), "auto-rep
 input.down(key("z"));
 input.clear();
 assert(!input.buttons().forward && !input.consumeJump(), "clear drops held keys after blur or pause");
-input.control("forward", true); input.down(key("z")); input.up(key("z"));
+input.control("forward", true);
+input.down(key("z"));
+input.up(key("z"));
 assert(input.buttons().forward, "keyboard release cannot cancel a held touch direction");
-input.down(key("z")); input.control("forward", false);
+input.down(key("z"));
+input.control("forward", false);
 assert(input.buttons().forward, "touch release cannot cancel a held keyboard direction");
 input.up(key("z"));
-input.control("jump", true); input.control("jump", true);
+input.control("jump", true);
+input.control("jump", true);
 assert(input.consumeJump() && !input.consumeJump(), "holding a touch jump queues one impulse");
-input.control("jump", false); input.control("jump", true);
+input.control("jump", false);
+input.control("jump", true);
 assert(input.consumeJump(), "a fresh touch can jump again");
-input.control("left", true); input.clear();
+input.control("left", true);
+input.clear();
 assert(!input.buttons().left && !input.buttons().forward, "pause clears both keyboard and touch sources");
-input.enabled = false; input.control("right", true);
+input.enabled = false;
+input.control("right", true);
 assert(!input.buttons().right, "disabled exploration ignores touch admission");
 input.enabled = true;
 
-input.setStick(.05, -.05);
+input.setStick(0.05, -0.05);
 assert(!input.buttons().stick, "dead zone yields to keys");
-input.setStick(.6, -.8);
+input.setStick(0.6, -0.8);
 close(Math.hypot(input.buttons().stick!.x, input.buttons().stick!.y), 1, 1e-9, "stick retains unit diagonal");
 input.setStick(3, -4);
-close(input.buttons().stick!.x, .6, 1e-9, "stick clamps without changing direction");
-input.setStick(0, -.5);
-const analog=stickWalk(input.buttons().stick!, 0, -1);
-close(analog.z, -.5, 1e-9, "half stick follows forward with half magnitude");
-const turned=stickWalk({x:.3,y:-.4}, 1, 0);
-close(turned.x, .4, 1e-9, "stick rotates with camera forward");
-close(turned.z, .3, 1e-9, "stick right rotates with camera");
-close(Math.hypot(turned.x,turned.z), .5, 1e-9, "rotation preserves analog amplitude");
-input.down(key("z"));input.setStick(0,0);
-assert(input.buttons().forward&&!input.buttons().stick, "stick release preserves keyboard");
-input.setStick(0,-1);input.clear();assert(!input.buttons().stick,"pause clears analog input");
-input.enabled=false;input.setStick(0,-1);assert(!input.buttons().stick,"disabled stick ignored");
-input.enabled=true;input.setStick(NaN,Infinity);assert(!input.buttons().stick,"invalid analog input rejected");
+close(input.buttons().stick!.x, 0.6, 1e-9, "stick clamps without changing direction");
+input.setStick(0, -0.5);
+const analog = stickWalk(input.buttons().stick!, 0, -1);
+close(analog.z, -0.5, 1e-9, "half stick follows forward with half magnitude");
+const turned = stickWalk({ x: 0.3, y: -0.4 }, 1, 0);
+close(turned.x, 0.4, 1e-9, "stick rotates with camera forward");
+close(turned.z, 0.3, 1e-9, "stick right rotates with camera");
+close(Math.hypot(turned.x, turned.z), 0.5, 1e-9, "rotation preserves analog amplitude");
+input.down(key("z"));
+input.setStick(0, 0);
+assert(input.buttons().forward && !input.buttons().stick, "stick release preserves keyboard");
+input.setStick(0, -1);
+input.clear();
+assert(!input.buttons().stick, "pause clears analog input");
+input.enabled = false;
+input.setStick(0, -1);
+assert(!input.buttons().stick, "disabled stick ignored");
+input.enabled = true;
+input.setStick(NaN, Infinity);
+assert(!input.buttons().stick, "invalid analog input rejected");
 
 close(faceYaw(1, 0), Math.PI / 2, 1e-9, "faceYaw π/2 looks along +X");
 close(lerpAngle(Math.PI - 0.05, -Math.PI + 0.05, 0.5), Math.PI, 1e-9, "lerpAngle takes the short wrap");
@@ -103,8 +135,14 @@ close(lost.py, 0.18, 1e-12, "recovery never stays below the safe height");
 assert(lost.vx === 0 && lost.vy === 0 && lost.vz === 0, "recovery kills leftover velocity");
 const grounded = { px: 0, py: 0.04, pz: 0.1, vx: 0, vy: 0, vz: 0 };
 assert(!recoverExplorePose(grounded, null), "a pose inside the scene is left alone");
-assert(!recoverExplorePose({ px: -1.134, py: .153, pz: .18, vx: 0, vy: 0, vz: 0 }, null, exploreRecoverRadius("town")), "the larger mini-town is not an escape");
-assert(recoverExplorePose({ px: -1.134, py: .153, pz: .18, vx: 0, vy: 0, vz: 0 }, null, exploreRecoverRadius("salon")), "the same spot is outside the living room");
+assert(
+  !recoverExplorePose({ px: -1.134, py: 0.153, pz: 0.18, vx: 0, vy: 0, vz: 0 }, null, exploreRecoverRadius("town")),
+  "the larger mini-town is not an escape",
+);
+assert(
+  recoverExplorePose({ px: -1.134, py: 0.153, pz: 0.18, vx: 0, vy: 0, vz: 0 }, null, exploreRecoverRadius("salon")),
+  "the same spot is outside the living room",
+);
 close(followLookHeight(-0.04), 0.02, 1e-12, "the follow look never looks under the floor");
 assert(walkRecordingDelta("", { x: 0, z: 0 }).emit === null, "idle start does not record a stop");
 const first = walkRecordingDelta("", { x: 0, z: -1 });
@@ -115,17 +153,50 @@ const moved = movedPosition([0.1, 0.04, -0.02], [0.03, -0.2, 0.01], 0.03);
 close(moved[0], 0.13, 1e-12, "drag keeps X");
 close(moved[1], 0.03, 1e-12, "drag cannot go through the floor");
 close(moved[2], -0.01, 1e-12, "drag keeps Z");
-assert(bounceTargetIds(["a"], [{ id: "a" }, { id: "b", prop: "block" }], (id) => id === "a" ? 7 : null)[0] === 7, "bounce uses the selection");
-assert(bounceTargetIds([], [{ id: "block", prop: "block" }, { id: "drop" }], (id) => id === "drop" ? 3 : 9)[0] === 3, "bounce without selection uses the last jelly object");
-assert(bounceTargetIds(["block"], [{ id: "block", prop: "block" }], () => 4).length === 1, "an explicit obstacle selection still resolves if it has a physical id");
+assert(
+  bounceTargetIds(["a"], [{ id: "a" }, { id: "b", prop: "block" }], (id) => (id === "a" ? 7 : null))[0] === 7,
+  "bounce uses the selection",
+);
+assert(
+  bounceTargetIds([], [{ id: "block", prop: "block" }, { id: "drop" }], (id) => (id === "drop" ? 3 : 9))[0] === 3,
+  "bounce without selection uses the last jelly object",
+);
+assert(
+  bounceTargetIds(["block"], [{ id: "block", prop: "block" }], () => 4).length === 1,
+  "an explicit obstacle selection still resolves if it has a physical id",
+);
 assert(exploreMascotId([{ id: "drop" }, { id: "hero", mascot: true }]) === "hero", "explore owns the first mascot");
-assert(exploreMascotId([{ id: "first", mascot: true }, { id: "chosen", mascot: true }], ["chosen"]) === "chosen", "explore follows the selected mascot");
-assert(exploreMascotId([{ id: "drop" }, { id: "hero", mascot: true }], ["drop", "missing"]) === "hero", "non-mascot and stale selection fall back safely");
+assert(
+  exploreMascotId(
+    [
+      { id: "first", mascot: true },
+      { id: "chosen", mascot: true },
+    ],
+    ["chosen"],
+  ) === "chosen",
+  "explore follows the selected mascot",
+);
+assert(
+  exploreMascotId([{ id: "drop" }, { id: "hero", mascot: true }], ["drop", "missing"]) === "hero",
+  "non-mascot and stale selection fall back safely",
+);
 assert(exploreMascotId([{ id: "drop" }]) === null, "explore without a mascot stays empty");
 assert(EXPLORE_NEED_MASCOT.includes("mascotte"), "missing mascot keeps a recoverable prompt");
-let faces = 0, bubbles = 0;
+let faces = 0,
+  bubbles = 0;
 presentMascotGraphics(
-  { faces: { update() { faces += 1; } }, bubbles: { update() { bubbles += 1; } } },
+  {
+    faces: {
+      update() {
+        faces += 1;
+      },
+    },
+    bubbles: {
+      update() {
+        bubbles += 1;
+      },
+    },
+  },
   { engine: "hybrid", objects: [] } as never,
   [],
   () => null,

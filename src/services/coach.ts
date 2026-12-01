@@ -3,7 +3,15 @@ import type { FloorKind } from "../app/types.ts";
 import type { SolidBody } from "../physics/solids.ts";
 
 /** Teach by playing: one short hint, once, when the gesture becomes useful. */
-export type CueId = "play-keys" | "play-touch" | "furniture" | "swim-out" | "long-press" | "space-bounce" | "town-roof" | "town-night";
+export type CueId =
+  | "play-keys"
+  | "play-touch"
+  | "furniture"
+  | "swim-out"
+  | "long-press"
+  | "space-bounce"
+  | "town-roof"
+  | "town-night";
 export const COACH_KEY = "jelly-coach-v1";
 export const CUE_TEXT: Readonly<Record<CueId, string>> = Object.freeze({
   "play-keys": "Flèches ou ZQSD : elle marche.",
@@ -21,30 +29,49 @@ export function cueAllowedInTransaction(id: CueId, exploring: boolean): boolean 
 }
 const CUE_IDS = Object.keys(CUE_TEXT) as CueId[];
 /** Priority when several hints are due together. */
-const ORDER: readonly CueId[] = ["town-night", "town-roof", "furniture", "swim-out", "play-keys", "play-touch", "long-press", "space-bounce"];
+const ORDER: readonly CueId[] = [
+  "town-night",
+  "town-roof",
+  "furniture",
+  "swim-out",
+  "play-keys",
+  "play-touch",
+  "long-press",
+  "space-bounce",
+];
 export const TOWN_DAY_MS = 40000;
 export const IDLE_BEFORE_PLAY_MS = 6000;
 export const NEAR_FURNITURE_MS = 1000;
 export const SWIMMING_MS = 2000;
 export const BETWEEN_CUES_MS = 20000;
-const NEAR_SEAT = .08;
+const NEAR_SEAT = 0.08;
 
 export type CoachSignal =
   | { type: "scene"; hasMascot: boolean }
   | { type: "decor"; floor: FloorKind; hour?: number }
   | { type: "key" }
   | { type: "gesture"; kind: "grab" | "place" }
-  | { type: "explore"; x: number; z: number; feet: number; swimming: boolean; floor: FloorKind; solids: readonly SolidBody[] }
+  | {
+      type: "explore";
+      x: number;
+      z: number;
+      feet: number;
+      swimming: boolean;
+      floor: FloorKind;
+      solids: readonly SolidBody[];
+    }
   | { type: "select"; mascot: boolean };
 
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem">;
 
 /** Standing on the floor within a few centimetres in front of a sofa seat. */
 export function nearSeat(x: number, z: number, feet: number, solids: readonly SolidBody[]): boolean {
-  return solids.some(solid => {
+  return solids.some((solid) => {
     if (!solid.id.startsWith("salon:sofa-seat")) return false;
     const front = solid.pz + solid.hz;
-    return feet < solid.py + solid.hy - .01 && Math.abs(x - solid.px) <= solid.hx && z >= front && z - front <= NEAR_SEAT;
+    return (
+      feet < solid.py + solid.hy - 0.01 && Math.abs(x - solid.px) <= solid.hx && z >= front && z - front <= NEAR_SEAT
+    );
   });
 }
 
@@ -66,37 +93,64 @@ export class Coach {
   private readonly coarse: boolean;
 
   constructor(storage: Storage | null, now: () => number, coarse: boolean) {
-    this.storage = storage; this.now = now; this.coarse = coarse;
+    this.storage = storage;
+    this.now = now;
+    this.coarse = coarse;
     try {
       const raw = storage?.getItem(COACH_KEY);
       const list = raw && raw.length < 1000 ? JSON.parse(raw) : [];
       if (Array.isArray(list)) for (const id of list) if (CUE_IDS.includes(id)) this.seen.add(id);
-    } catch { /* Private window or corrupt data: hints show once per visit. */ }
+    } catch {
+      /* Private window or corrupt data: hints show once per visit. */
+    }
   }
 
-  isSeen(id: CueId): boolean { return this.seen.has(id); }
+  isSeen(id: CueId): boolean {
+    return this.seen.has(id);
+  }
 
   markSeen(id: CueId): void {
-    this.seen.add(id); this.lastShown = this.now();
-    try { this.storage?.setItem(COACH_KEY, JSON.stringify([...this.seen])); } catch { /* Session memory still works. */ }
+    this.seen.add(id);
+    this.lastShown = this.now();
+    try {
+      this.storage?.setItem(COACH_KEY, JSON.stringify([...this.seen]));
+    } catch {
+      /* Session memory still works. */
+    }
   }
 
   observe(signal: CoachSignal): void {
     const now = this.now();
     if (signal.type === "decor") {
       const h = signal.hour ?? 15;
-      this.townDaySince = signal.floor === "town" && h >= 7 && h < 18 ? this.townDaySince ?? now : null;
+      this.townDaySince = signal.floor === "town" && h >= 7 && h < 18 ? (this.townDaySince ?? now) : null;
       return;
     }
-    if (signal.type === "scene") { this.sceneAt = signal.hasMascot ? now : null; this.acted = false; this.inTown = false; return; }
-    if (signal.type === "key") { this.acted = true; return; }
-    if (signal.type === "gesture") { this.acted = true; if (signal.kind === "grab") this.grabs++; else this.places++; return; }
-    if (signal.type === "select") { if (signal.mascot && !this.coarse) this.bounceAsked = true; return; }
+    if (signal.type === "scene") {
+      this.sceneAt = signal.hasMascot ? now : null;
+      this.acted = false;
+      this.inTown = false;
+      return;
+    }
+    if (signal.type === "key") {
+      this.acted = true;
+      return;
+    }
+    if (signal.type === "gesture") {
+      this.acted = true;
+      if (signal.kind === "grab") this.grabs++;
+      else this.places++;
+      return;
+    }
+    if (signal.type === "select") {
+      if (signal.mascot && !this.coarse) this.bounceAsked = true;
+      return;
+    }
     this.acted = true;
     this.inTown = signal.floor === "town";
     const near = hasSalon(signal.floor) && !signal.swimming && nearSeat(signal.x, signal.z, signal.feet, signal.solids);
-    this.nearSince = near ? this.nearSince ?? now : null;
-    this.swimSince = signal.swimming ? this.swimSince ?? now : null;
+    this.nearSince = near ? (this.nearSince ?? now) : null;
+    this.swimSince = signal.swimming ? (this.swimSince ?? now) : null;
   }
 
   /** `quiet` may gate each cue: the UI admits only decor hints during Incarner, and none behind a panel or replay. */
@@ -114,6 +168,6 @@ export class Coach {
       "long-press": this.grabs >= 3 && this.places === 0,
       "space-bounce": this.bounceAsked,
     };
-    return ORDER.find(id => ready[id] && !this.seen.has(id) && (typeof quiet !== "function" || quiet(id))) ?? null;
+    return ORDER.find((id) => ready[id] && !this.seen.has(id) && (typeof quiet !== "function" || quiet(id))) ?? null;
   }
 }

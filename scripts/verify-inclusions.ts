@@ -12,7 +12,9 @@ import { JellyWorld } from "../src/physics/world.ts";
 import { bodySdf, type BodySample } from "../src/sdf/field.ts";
 
 const assert = {
-  ok(value: unknown, message: string) { if (!value) throw new Error(message); },
+  ok(value: unknown, message: string) {
+    if (!value) throw new Error(message);
+  },
   equal(actual: unknown, expected: unknown, message?: string) {
     if (actual !== expected) throw new Error(message ?? `Expected ${expected}, got ${actual}`);
   },
@@ -81,7 +83,10 @@ field.update(document, [...samples.values()], (id) => samples.get(id)?.id ?? nul
 assert.equal(field.liveCount(), 6, "two cassis letters carry three berries each");
 const berry = field.group.children.find((child) => child.name === "jelly-inclusion-berries") as THREE.InstancedMesh;
 assert.equal(berry.count, 6);
-assert.ok(field.group.children.filter((child) => (child as THREE.InstancedMesh).visible).length === 1, "only the berry mesh is live");
+assert.ok(
+  field.group.children.filter((child) => (child as THREE.InstancedMesh).visible).length === 1,
+  "only the berry mesh is live",
+);
 
 await app.dispatch({ type: "setColor", flavor: "blueberry" });
 field.update(app.getState().document, [...samples.values()], (id) => samples.get(id)?.id ?? null);
@@ -92,7 +97,7 @@ const block = app.getState().document.objects.find((object) => object.prop === "
 await app.dispatch({ type: "select", ids: [block.id] });
 await app.dispatch({ type: "setColor", flavor: "yuzu" });
 const blockBody = world.spawn("blob", "yuzu", true)!;
-field.update(app.getState().document, [blockBody.toSample()], (id) => id === block.id ? blockBody.id : null);
+field.update(app.getState().document, [blockBody.toSample()], (id) => (id === block.id ? blockBody.id : null));
 assert.equal(field.liveCount(), 0, "a solid block does not carry an inclusion");
 field.dispose();
 

@@ -16,7 +16,10 @@ export type RecordedIntent =
   | { type: "jump"; objectId: string }
   | { type: "bounce"; objectId: string }
   | RecordedCommandIntent;
-export interface TimedIntent { atMs: number; intent: RecordedIntent }
+export interface TimedIntent {
+  atMs: number;
+  intent: RecordedIntent;
+}
 export interface RecordedClip<Scene = unknown> {
   format: "jelly-clip";
   version: 1;
@@ -37,40 +40,60 @@ function isJson(value: unknown, depth = 0): value is JsonValue {
   if (value === null || typeof value === "string" || typeof value === "boolean") return true;
   if (typeof value === "number") return Number.isFinite(value);
   if (Array.isArray(value)) return value.every((item) => isJson(item, depth + 1));
-  return typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype
-    && Object.values(value).every((item) => isJson(item, depth + 1));
+  return (
+    typeof value === "object" &&
+    Object.getPrototypeOf(value) === Object.prototype &&
+    Object.values(value).every((item) => isJson(item, depth + 1))
+  );
 }
 
 function isVector(value: unknown): value is Vector3Tuple {
-  return Array.isArray(value) && value.length === 3 && value.every((item) => typeof item === "number" && Number.isFinite(item));
+  return (
+    Array.isArray(value) &&
+    value.length === 3 &&
+    value.every((item) => typeof item === "number" && Number.isFinite(item))
+  );
 }
 
 function validIntent(value: unknown): value is RecordedIntent {
   if (!value || typeof value !== "object") return false;
   const intent = value as Record<string, unknown>;
   if (intent.type === "command") {
-    return isJson(intent.command) && !!intent.command && typeof intent.command === "object" && !Array.isArray(intent.command)
-      && typeof intent.command.type === "string" && intent.command.type.length > 0
-      && (intent.selection === undefined || Array.isArray(intent.selection) && intent.selection.length <= 128
-        && intent.selection.every((id) => typeof id === "string" && id.length > 0 && id.length <= 256)
-        && new Set(intent.selection).size === intent.selection.length);
+    return (
+      isJson(intent.command) &&
+      !!intent.command &&
+      typeof intent.command === "object" &&
+      !Array.isArray(intent.command) &&
+      typeof intent.command.type === "string" &&
+      intent.command.type.length > 0 &&
+      (intent.selection === undefined ||
+        (Array.isArray(intent.selection) &&
+          intent.selection.length <= 128 &&
+          intent.selection.every((id) => typeof id === "string" && id.length > 0 && id.length <= 256) &&
+          new Set(intent.selection).size === intent.selection.length))
+    );
   }
   if (typeof intent.objectId !== "string" || !intent.objectId || intent.objectId.length > 256) return false;
   if (intent.type === "grab-start") return isVector(intent.localPoint) && isVector(intent.target);
   if (intent.type === "grab-move") return isVector(intent.target);
   if (intent.type === "walk") {
-    return typeof intent.x === "number" && Number.isFinite(intent.x)
-      && typeof intent.z === "number" && Number.isFinite(intent.z)
-      && Math.hypot(intent.x, intent.z) <= 1.01
-      && (intent.running === undefined || typeof intent.running === "boolean")
-      && (intent.active === undefined || typeof intent.active === "boolean");
+    return (
+      typeof intent.x === "number" &&
+      Number.isFinite(intent.x) &&
+      typeof intent.z === "number" &&
+      Number.isFinite(intent.z) &&
+      Math.hypot(intent.x, intent.z) <= 1.01 &&
+      (intent.running === undefined || typeof intent.running === "boolean") &&
+      (intent.active === undefined || typeof intent.active === "boolean")
+    );
   }
   if (intent.type === "jump" || intent.type === "bounce") return true;
   return intent.type === "grab-end";
 }
 
 function assertTimestamp(atMs: number): void {
-  if (!Number.isFinite(atMs) || atMs < 0 || atMs > MAX_DURATION_MS) throw new Error("Recording time must be between 0 and 120 seconds");
+  if (!Number.isFinite(atMs) || atMs < 0 || atMs > MAX_DURATION_MS)
+    throw new Error("Recording time must be between 0 and 120 seconds");
 }
 
 /** Times are elapsed clip milliseconds, anchors are object-local, targets are world-space. */
@@ -85,7 +108,8 @@ export class GestureRecorder<Scene> {
   private finished = false;
 
   constructor(scene: Scene, sampleHz = 60) {
-    if (!Number.isFinite(sampleHz) || sampleHz < 1 || sampleHz > 120) throw new Error("Invalid gesture sample frequency");
+    if (!Number.isFinite(sampleHz) || sampleHz < 1 || sampleHz > 120)
+      throw new Error("Invalid gesture sample frequency");
     if (!isJson(scene)) throw new Error("Recording scene must be portable JSON data");
     this.scene = structuredClone(scene);
     this.sampleHz = sampleHz;
@@ -103,15 +127,25 @@ export class GestureRecorder<Scene> {
     this.lastInputMs = atMs;
     const event = { atMs, intent: structuredClone(intent) };
     if (intent.type === "walk") {
-      if (this.lastWalk && intent.objectId === this.lastWalk.objectId && intent.x === this.lastWalk.x && intent.z === this.lastWalk.z
-        && !!intent.running === !!this.lastWalk.running && (intent.active !== false) === (this.lastWalk.active !== false)) return;
+      if (
+        this.lastWalk &&
+        intent.objectId === this.lastWalk.objectId &&
+        intent.x === this.lastWalk.x &&
+        intent.z === this.lastWalk.z &&
+        !!intent.running === !!this.lastWalk.running &&
+        (intent.active !== false) === (this.lastWalk.active !== false)
+      )
+        return;
       this.flushMove();
       this.append(event);
       this.lastWalk = { ...intent };
       return;
     }
     if (intent.type === "grab-move") {
-      if (this.pendingMove && Math.floor(this.pendingMove.atMs * this.sampleHz / 1000) !== Math.floor(atMs * this.sampleHz / 1000)) {
+      if (
+        this.pendingMove &&
+        Math.floor((this.pendingMove.atMs * this.sampleHz) / 1000) !== Math.floor((atMs * this.sampleHz) / 1000)
+      ) {
         this.flushMove();
       }
       this.pendingMove = event;
@@ -131,8 +165,15 @@ export class GestureRecorder<Scene> {
     if (this.activeObject) this.append({ atMs: durationMs, intent: { type: "grab-end", objectId: this.activeObject } });
     this.activeObject = null;
     this.finished = true;
-    return { format: "jelly-clip", version: 1, scene: structuredClone(this.scene), durationMs,
-      sampleHz: this.sampleHz, events: structuredClone(this.events), loop: false };
+    return {
+      format: "jelly-clip",
+      version: 1,
+      scene: structuredClone(this.scene),
+      durationMs,
+      sampleHz: this.sampleHz,
+      events: structuredClone(this.events),
+      loop: false,
+    };
   }
 
   private append(event: TimedIntent): void {
@@ -140,7 +181,10 @@ export class GestureRecorder<Scene> {
     this.events.push(event);
   }
   private flushMove(): void {
-    if (this.pendingMove) { this.append(this.pendingMove); this.pendingMove = null; }
+    if (this.pendingMove) {
+      this.append(this.pendingMove);
+      this.pendingMove = null;
+    }
   }
 }
 
@@ -148,14 +192,28 @@ export class GestureRecorder<Scene> {
 export function parseClip<Scene = unknown>(json: string, parseScene?: (scene: unknown) => Scene): RecordedClip<Scene> {
   if (json.length > MAX_CLIP_BYTES) throw new Error("Recording file is too large");
   const clip = JSON.parse(json) as RecordedClip<unknown>;
-  if (!clip || clip.format !== "jelly-clip" || clip.version !== 1 || clip.loop !== false) throw new Error("Unsupported recording format/version");
+  if (!clip || clip.format !== "jelly-clip" || clip.version !== 1 || clip.loop !== false)
+    throw new Error("Unsupported recording format/version");
   assertTimestamp(clip.durationMs);
-  if (!Number.isFinite(clip.sampleHz) || clip.sampleHz < 1 || clip.sampleHz > 120
-    || !Array.isArray(clip.events) || clip.events.length > MAX_EVENTS || !isJson(clip.scene)) throw new Error("Invalid recording data");
+  if (
+    !Number.isFinite(clip.sampleHz) ||
+    clip.sampleHz < 1 ||
+    clip.sampleHz > 120 ||
+    !Array.isArray(clip.events) ||
+    clip.events.length > MAX_EVENTS ||
+    !isJson(clip.scene)
+  )
+    throw new Error("Invalid recording data");
   let previous = 0;
   let active: string | null = null;
   for (const event of clip.events) {
-    if (!event || !Number.isFinite(event.atMs) || event.atMs < previous || event.atMs > clip.durationMs || !validIntent(event.intent)) {
+    if (
+      !event ||
+      !Number.isFinite(event.atMs) ||
+      event.atMs < previous ||
+      event.atMs > clip.durationMs ||
+      !validIntent(event.intent)
+    ) {
       throw new Error("Invalid recording event");
     }
     const intent = event.intent;
@@ -169,7 +227,7 @@ export function parseClip<Scene = unknown>(json: string, parseScene?: (scene: un
     previous = event.atMs;
   }
   if (active) throw new Error("Unclosed recorded grab");
-  return { ...clip, scene: parseScene ? parseScene(clip.scene) : clip.scene as Scene };
+  return { ...clip, scene: parseScene ? parseScene(clip.scene) : (clip.scene as Scene) };
 }
 
 export function serializeClip<Scene>(clip: RecordedClip<Scene>): string {
@@ -201,8 +259,12 @@ export class ReplayClock {
     this.stepMs = 1000 / stepHz;
   }
 
-  get elapsedMs(): number { return this.elapsed; }
-  get complete(): boolean { return this.elapsed >= this.clip.durationMs && this.cursor >= this.clip.events.length; }
+  get elapsedMs(): number {
+    return this.elapsed;
+  }
+  get complete(): boolean {
+    return this.elapsed >= this.clip.durationMs && this.cursor >= this.clip.events.length;
+  }
 
   async advanceTo(targetMs: number, signal = new AbortController().signal): Promise<void> {
     if (!Number.isFinite(targetMs) || targetMs < this.elapsed - 1e-7) {
@@ -222,7 +284,10 @@ export class ReplayClock {
           } else if (event.intent.type === "grab-end") this.active = null;
           checkAbort(signal);
         }
-        if (this.elapsed >= targetMs - 1e-7) { this.elapsed = targetMs; break; }
+        if (this.elapsed >= targetMs - 1e-7) {
+          this.elapsed = targetMs;
+          break;
+        }
         const nextEvent = this.clip.events[this.cursor]?.atMs ?? Infinity;
         const nextTick = (Math.floor((this.elapsed + 1e-7) / this.stepMs) + 1) * this.stepMs;
         const next = Math.min(targetMs, nextEvent, nextTick);
@@ -231,7 +296,9 @@ export class ReplayClock {
         await this.adapter.step((next - this.elapsed) / 1000);
         this.elapsed = next;
       }
-    } finally { this.advancing = false; }
+    } finally {
+      this.advancing = false;
+    }
   }
 
   private async interpolateGrab(atMs: number): Promise<void> {
@@ -242,8 +309,11 @@ export class ReplayClock {
       if (intent.type === "grab-end" || intent.type === "grab-start") return;
       if (intent.type !== "grab-move" || intent.objectId !== this.active.objectId) continue;
       const alpha = Math.min(1, Math.max(0, (atMs - this.active.atMs) / (event.atMs - this.active.atMs || 1)));
-      await this.adapter.apply({ type: "grab-move", objectId: this.active.objectId,
-        target: this.active.target.map((value, axis) => value + (intent.target[axis] - value) * alpha) as Vector3Tuple });
+      await this.adapter.apply({
+        type: "grab-move",
+        objectId: this.active.objectId,
+        target: this.active.target.map((value, axis) => value + (intent.target[axis] - value) * alpha) as Vector3Tuple,
+      });
       return;
     }
   }

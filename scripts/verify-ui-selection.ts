@@ -70,7 +70,10 @@ assert(app.getState().document.objects.length === beforeDuplicate + 2, "redo res
 await app.dispatch({ type: "undo" });
 await app.dispatch({ type: "select", ids: ids() });
 const first = letters()[0]!;
-await app.dispatch({ type: "moveObjects", positions: [{ id: first.id, position: [first.position[0], 0.31, first.position[2]] }] });
+await app.dispatch({
+  type: "moveObjects",
+  positions: [{ id: first.id, position: [first.position[0], 0.31, first.position[2]] }],
+});
 await app.dispatch({ type: "select", ids: ids() });
 ui.render(app.getState());
 const ys = () => letters().map((object) => object.position[1]);
@@ -90,7 +93,10 @@ const beforeDelete = letters().length;
 remove.click();
 await flush();
 assert(letters().length === 0, "delete removes the two selected letters");
-assert(app.getState().document.objects.some((object) => object.char === "blob"), "delete keeps the drop");
+assert(
+  app.getState().document.objects.some((object) => object.char === "blob"),
+  "delete keeps the drop",
+);
 undo.click();
 await flush();
 assert(letters().length === beforeDelete, "undo restores the deleted letters");

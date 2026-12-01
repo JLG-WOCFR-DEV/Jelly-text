@@ -7,18 +7,29 @@ export function readDevMode(storage: Storage | null | undefined, search: string)
   const flag = new URLSearchParams(search).get("dev");
   if (flag === "1") return true;
   if (flag === "0") return false;
-  try { return storage?.getItem(DEV_MODE_KEY) === "1"; } catch { return false; }
+  try {
+    return storage?.getItem(DEV_MODE_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 /** False when the storage refuses the write (private window, blocked site data). */
 export function writeDevMode(storage: Storage | null | undefined, on: boolean): boolean {
   try {
     if (!storage) return false;
-    if (on) storage.setItem(DEV_MODE_KEY, "1"); else storage.removeItem(DEV_MODE_KEY);
+    if (on) storage.setItem(DEV_MODE_KEY, "1");
+    else storage.removeItem(DEV_MODE_KEY);
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 export function browserDevStorage(): Storage | null {
-  try { return typeof localStorage === "undefined" ? null : localStorage; } catch { return null; }
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
 }

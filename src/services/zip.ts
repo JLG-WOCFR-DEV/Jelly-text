@@ -39,9 +39,14 @@ export class PngZipSink implements FrameSequenceSink {
     checkAbort(signal);
     this.assertOpen();
     if (this.writing) throw new Error("Une image est déjà en cours d’écriture.");
-    if (!Number.isInteger(frame.index) || frame.index !== this.frames || frame.index >= 65534
-      || frame.filename !== `frame-${String(frame.index).padStart(6, "0")}.png`
-      || !Number.isFinite(frame.atMs) || frame.atMs < 0) {
+    if (
+      !Number.isInteger(frame.index) ||
+      frame.index !== this.frames ||
+      frame.index >= 65534 ||
+      frame.filename !== `frame-${String(frame.index).padStart(6, "0")}.png` ||
+      !Number.isFinite(frame.atMs) ||
+      frame.atMs < 0
+    ) {
       throw new Error("Nom ou ordre d’image invalide pour la séquence PNG.");
     }
     if (frame.png.type !== "image/png" || frame.png.size === 0) throw new Error("L’image doit être un PNG non vide.");
@@ -54,11 +59,14 @@ export class PngZipSink implements FrameSequenceSink {
     } catch (error) {
       if (signal.aborted) await this.abort();
       throw error;
-    } finally { this.writing = false; }
+    } finally {
+      this.writing = false;
+    }
   }
 
   private assertOpen(): void {
-    if (this.state !== "open") throw new Error(this.state === "aborted" ? "L’archive a été annulée." : "L’archive est déjà terminée.");
+    if (this.state !== "open")
+      throw new Error(this.state === "aborted" ? "L’archive a été annulée." : "L’archive est déjà terminée.");
   }
 
   private async add(name: string, blob: Blob, signal?: AbortSignal): Promise<void> {
@@ -70,7 +78,9 @@ export class PngZipSink implements FrameSequenceSink {
     const centralLength = 46 + nameBytes.length;
     const finalBytes = this.offset + localLength + blob.size + this.directoryBytes + centralLength + 22;
     if (finalBytes > this.byteLimit || finalBytes > 0xffffffff) {
-      throw new Error(`La séquence dépasse le budget de ${this.byteLimit.toLocaleString("fr-FR")} octets, métadonnées ZIP incluses. Raccourcis l’enregistrement.`);
+      throw new Error(
+        `La séquence dépasse le budget de ${this.byteLimit.toLocaleString("fr-FR")} octets, métadonnées ZIP incluses. Raccourcis l’enregistrement.`,
+      );
     }
     const bytes = new Uint8Array(await blob.arrayBuffer());
     if (signal) checkAbort(signal);
@@ -78,7 +88,8 @@ export class PngZipSink implements FrameSequenceSink {
     if (generation !== this.generation) throw new Error("L’écriture a été annulée.");
     if (bytes.byteLength !== blob.size) throw new Error("La taille de l’image lue est incohérente.");
     const crc = crc32(bytes);
-    const local = new Uint8Array(localLength), lv = new DataView(local.buffer);
+    const local = new Uint8Array(localLength),
+      lv = new DataView(local.buffer);
     lv.setUint32(0, 0x04034b50, true);
     lv.setUint16(4, 20, true);
     lv.setUint16(6, 0x0800, true); // UTF-8 names; stored method remains zero.
@@ -89,7 +100,8 @@ export class PngZipSink implements FrameSequenceSink {
     lv.setUint16(26, nameBytes.length, true);
     local.set(nameBytes, 30);
 
-    const central = new Uint8Array(centralLength), cv = new DataView(central.buffer);
+    const central = new Uint8Array(centralLength),
+      cv = new DataView(central.buffer);
     cv.setUint32(0, 0x02014b50, true);
     cv.setUint16(4, 20, true);
     cv.setUint16(6, 20, true);
@@ -111,18 +123,29 @@ export class PngZipSink implements FrameSequenceSink {
   async complete(manifest: FrameSequenceManifest): Promise<void> {
     this.assertOpen();
     if (this.writing) throw new Error("Une image est encore en cours d’écriture.");
-    if (manifest.format !== "jelly-png-sequence" || manifest.version !== 1 || manifest.loop !== false
-      || manifest.filenamePattern !== "frame-000000.png" || manifest.frameCount !== this.frames || this.frames === 0
-      || ![manifest.width, manifest.height].every(value => Number.isInteger(value) && value > 0 && value <= 8192)
-      || !Number.isInteger(manifest.fps) || manifest.fps < 1 || manifest.fps > 120
-      || !Number.isFinite(manifest.durationMs) || manifest.durationMs < 0 || manifest.durationMs > 120000) {
+    if (
+      manifest.format !== "jelly-png-sequence" ||
+      manifest.version !== 1 ||
+      manifest.loop !== false ||
+      manifest.filenamePattern !== "frame-000000.png" ||
+      manifest.frameCount !== this.frames ||
+      this.frames === 0 ||
+      ![manifest.width, manifest.height].every((value) => Number.isInteger(value) && value > 0 && value <= 8192) ||
+      !Number.isInteger(manifest.fps) ||
+      manifest.fps < 1 ||
+      manifest.fps > 120 ||
+      !Number.isFinite(manifest.durationMs) ||
+      manifest.durationMs < 0 ||
+      manifest.durationMs > 120000
+    ) {
       throw new Error("Le manifeste ne correspond pas aux images écrites.");
     }
     this.writing = true;
     try {
       await this.add("manifest.json", new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" }));
       this.assertOpen();
-      const end = new Uint8Array(22), view = new DataView(end.buffer);
+      const end = new Uint8Array(22),
+        view = new DataView(end.buffer);
       view.setUint32(0, 0x06054b50, true);
       view.setUint16(8, this.files, true);
       view.setUint16(10, this.files, true);
@@ -135,7 +158,9 @@ export class PngZipSink implements FrameSequenceSink {
     } catch (error) {
       await this.abort();
       throw error;
-    } finally { this.writing = false; }
+    } finally {
+      this.writing = false;
+    }
   }
 
   async abort(): Promise<void> {

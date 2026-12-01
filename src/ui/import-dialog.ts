@@ -59,10 +59,14 @@ export function mountImportDialog(app: JellyApp, options: ImportDialogOptions): 
     return app.getState().revision !== before || result.ok;
   };
 
-  const pick = createButton("Importer un fichier", () => {
-    if (lock.busy() || extraBusy?.()) return;
-    file.click();
-  }, onError);
+  const pick = createButton(
+    "Importer un fichier",
+    () => {
+      if (lock.busy() || extraBusy?.()) return;
+      file.click();
+    },
+    onError,
+  );
   pick.dataset.testid = "import-json";
 
   file.addEventListener("change", () => {

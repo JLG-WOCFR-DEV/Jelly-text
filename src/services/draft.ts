@@ -6,8 +6,11 @@ export type DraftStorage = Pick<Storage, "getItem" | "setItem">;
 export type DraftStatus = "saved" | "pending" | "unavailable";
 
 export function browserDraftStorage(): DraftStorage | null {
-  try { return typeof localStorage === "undefined" ? null : localStorage; }
-  catch { return null; }
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
 }
 
 /** Only validated compositions are restored. Live physics and UI drafts are not serialized. */
@@ -16,14 +19,19 @@ export function readDraft(storage = browserDraftStorage()): SceneDocument | unde
     const value = storage?.getItem(DRAFT_KEY);
     if (!value || value.length > 500_000) return undefined;
     return decodeScene(value);
-  } catch { return undefined; }
+  } catch {
+    return undefined;
+  }
 }
 
-export function watchDraft(app: JellyApp, options: {
-  storage?: DraftStorage | null;
-  onStatus?: (status: DraftStatus) => void;
-  delay?: number;
-} = {}): { flush(force?: boolean): void; dispose(): void } {
+export function watchDraft(
+  app: JellyApp,
+  options: {
+    storage?: DraftStorage | null;
+    onStatus?: (status: DraftStatus) => void;
+    delay?: number;
+  } = {},
+): { flush(force?: boolean): void; dispose(): void } {
   const storage = options.storage === undefined ? browserDraftStorage() : options.storage;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
@@ -40,7 +48,10 @@ export function watchDraft(app: JellyApp, options: {
     timer = undefined;
     if (force) pending = true;
     if (disposed || !pending) return;
-    if (!stable()) { deferred = true; return; }
+    if (!stable()) {
+      deferred = true;
+      return;
+    }
     deferred = false;
     try {
       if (!storage) throw new Error("Stockage indisponible");
@@ -49,9 +60,11 @@ export function watchDraft(app: JellyApp, options: {
       lastJson = json;
       pending = false;
       options.onStatus?.("saved");
-    } catch { options.onStatus?.("unavailable"); }
+    } catch {
+      options.onStatus?.("unavailable");
+    }
   };
-  const stop = app.subscribe(state => {
+  const stop = app.subscribe((state) => {
     if (disposed || !stable()) return;
     if (state.revision === observedRevision) {
       if (pending && deferred) {
@@ -74,5 +87,13 @@ export function watchDraft(app: JellyApp, options: {
     if (timer !== undefined) clearTimeout(timer);
     timer = setTimeout(() => flush(), options.delay ?? 650);
   });
-  return { flush, dispose() { flush(); disposed = true; stop(); if (timer !== undefined) clearTimeout(timer); } };
+  return {
+    flush,
+    dispose() {
+      flush();
+      disposed = true;
+      stop();
+      if (timer !== undefined) clearTimeout(timer);
+    },
+  };
 }

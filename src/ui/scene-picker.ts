@@ -29,11 +29,23 @@ export type ScenePickerHandle = {
 /** Editorial labels only. The fixture documents stay the source of the scene. */
 const SCENE_COPY: Record<string, { title: string; line: string }> = {
   mascot: { title: "Mascotte", line: "Un visage à déplacer, malaxer et faire rebondir." },
-  town: { title: "Mini-ville", line: "Une ville en sucre : grimpe sur les toits, traverse les ponts, patauge dans la fontaine." },
-  river: { title: "Rivière rose", line: "Un diorama en sucre. Marche dans l’eau rose qui coule, traverse le pont en réglisse." },
-  plunge: { title: "Plongeon au salon", line: "Le bassin au milieu du salon. Incarne le fantôme sur le canapé et saute dans l’eau." },
+  town: {
+    title: "Mini-ville",
+    line: "Une ville en sucre : grimpe sur les toits, traverse les ponts, patauge dans la fontaine.",
+  },
+  river: {
+    title: "Rivière rose",
+    line: "Un diorama en sucre. Marche dans l’eau rose qui coule, traverse le pont en réglisse.",
+  },
+  plunge: {
+    title: "Plongeon au salon",
+    line: "Le bassin au milieu du salon. Incarne le fantôme sur le canapé et saute dans l’eau.",
+  },
   shapes: { title: "Petite famille", line: "Mochi, Nuage, Lapin, Étoile et Petit fantôme. Cinq formes à rencontrer." },
-  pool: { title: "Au fil de l’eau", line: "Trois compagnons flottent dans le bassin. Déplace-les pour créer des ondulations." },
+  pool: {
+    title: "Au fil de l’eau",
+    line: "Trois compagnons flottent dans le bassin. Déplace-les pour créer des ondulations.",
+  },
   waves: { title: "Grosses vagues", line: "La machine fait de la houle. Touche le caisson pour changer les vagues." },
   bath: { title: "Bain de lettres", line: "JELLY flotte autour d’elle : les lettres qui l’effleurent sont avalées." },
   duo: { title: "Duo", line: "Une gelée souple et un petit bonbon. Colle-les longtemps : une chimère à deux visages." },
@@ -45,19 +57,37 @@ const SCENE_COPY: Record<string, { title: string; line: string }> = {
   walk: { title: "Promenade", line: "Une mascotte devant JELLY. ZQSD marche, Maj court, Espace saute." },
   fusion: { title: "Fusion", line: "Approche le personnage sur le côté d’une lettre." },
   garden: { title: "Petit jardin", line: "Monte la rampe, puis va vers les lettres." },
-  squeeze: { title: "Passage étroit", line: "Fais passer la mascotte entre les poteaux : la gelée se resserre puis reprend sa forme." },
+  squeeze: {
+    title: "Passage étroit",
+    line: "Fais passer la mascotte entre les poteaux : la gelée se resserre puis reprend sa forme.",
+  },
   mascots: { title: "Huit mascottes", line: "Huit visages, pour la charge et les bulles." },
   ten: { title: "Dix lettres", line: "Une longue rangée, pour la charge." },
   lab: { title: "Laboratoire", line: "Trois lettres GEL, dans la limite du laboratoire." },
 };
 
-const DISCOVERY_IDS = ["mascot", "town", "river", "plunge", "duo", "jelly", "blob", "pool", "waves", "bath", "shapes", "squeeze", "fusion", "garden"] as const;
+const DISCOVERY_IDS = [
+  "mascot",
+  "town",
+  "river",
+  "plunge",
+  "duo",
+  "jelly",
+  "blob",
+  "pool",
+  "waves",
+  "bath",
+  "shapes",
+  "squeeze",
+  "fusion",
+  "garden",
+] as const;
 const TEST_IDS = ["mascots", "ten", "lab"] as const;
 
 function byIds(ids: readonly string[]) {
-  return ids.map((id) => UI_SCENES.find((fixture) => fixture.id === id)).filter(
-    (fixture): fixture is (typeof UI_SCENES)[number] => fixture !== undefined,
-  );
+  return ids
+    .map((id) => UI_SCENES.find((fixture) => fixture.id === id))
+    .filter((fixture): fixture is (typeof UI_SCENES)[number] => fixture !== undefined);
 }
 
 function fingerprint(document: SceneDocument): string {
@@ -90,7 +120,10 @@ export function mountScenePicker(app: JellyApp, options: ScenePickerOptions): Sc
 
   const warning = el("p", "control-hint");
   warning.dataset.testid = "scene-replace-warning";
-  warning.textContent = options.developer === false ? "Charger remplace la composition courante. Annuler retrouve la précédente." : "Charger remplace la composition courante. Avec l’historique hybride, Annuler retrouve la précédente.";
+  warning.textContent =
+    options.developer === false
+      ? "Charger remplace la composition courante. Annuler retrouve la précédente."
+      : "Charger remplace la composition courante. Avec l’historique hybride, Annuler retrouve la précédente.";
 
   const history = el("p", "control-hint");
   history.dataset.testid = "scene-history-hint";
@@ -134,60 +167,78 @@ export function mountScenePicker(app: JellyApp, options: ScenePickerOptions): Sc
     { fixtures: UI_SCENES.filter((fixture) => !placed.has(fixture.id)), list: otherList },
     { fixtures: byIds(TEST_IDS), list: testsList },
   ];
-  const cards = groups.flatMap(({ fixtures, list }) => fixtures.map((fixture) => {
-    const card = el("button", "scene-card");
-    card.type = "button";
-    card.dataset.testid = `scene-${fixture.id}`;
-    card.dataset.scene = fixture.id;
+  const cards = groups.flatMap(({ fixtures, list }) =>
+    fixtures.map((fixture) => {
+      const card = el("button", "scene-card");
+      card.type = "button";
+      card.dataset.testid = `scene-${fixture.id}`;
+      card.dataset.scene = fixture.id;
 
-    const preview = el("span", "scene-preview");
-    preview.dataset.preview = "neutral";
-    preview.setAttribute("aria-hidden", "true");
-    const shown = fixture.document.objects.slice(0, 4);
-    for (const object of shown) {
-      const chip = el("span", object.mascot ? "scene-preview-mascot" : object.char === "blob" ? "scene-preview-blob" : "scene-preview-letter", previewLabel(object.char));
-      if (object.mascot) { chip.textContent = ""; chip.append(mascotPortrait(object.mascotShape, object.flavor)); }
-      else chip.style.background = swatch(object.flavor);
-      preview.append(chip);
-    }
-    if (fixture.document.objects.length > shown.length) {
-      preview.append(el("span", "scene-preview-more", `+${fixture.document.objects.length - shown.length}`));
-    }
+      const preview = el("span", "scene-preview");
+      preview.dataset.preview = "neutral";
+      preview.setAttribute("aria-hidden", "true");
+      const shown = fixture.document.objects.slice(0, 4);
+      for (const object of shown) {
+        const chip = el(
+          "span",
+          object.mascot
+            ? "scene-preview-mascot"
+            : object.char === "blob"
+              ? "scene-preview-blob"
+              : "scene-preview-letter",
+          previewLabel(object.char),
+        );
+        if (object.mascot) {
+          chip.textContent = "";
+          chip.append(mascotPortrait(object.mascotShape, object.flavor));
+        } else chip.style.background = swatch(object.flavor);
+        preview.append(chip);
+      }
+      if (fixture.document.objects.length > shown.length) {
+        preview.append(el("span", "scene-preview-more", `+${fixture.document.objects.length - shown.length}`));
+      }
 
-    const copy = el("span", "scene-copy");
-    const editorial = SCENE_COPY[fixture.id];
-    const name = el("span", "scene-name", editorial?.title ?? fixture.title);
-    const line = editorial?.line ?? fixture.description;
-    const intention = el("span", "scene-intention", line);
-    intention.dataset.testid = `scene-intention-${fixture.id}`;
-    const engine = el("span", "scene-engine");
-    engine.dataset.testid = `scene-engine-${fixture.id}`;
-    copy.append(name, intention, engine);
+      const copy = el("span", "scene-copy");
+      const editorial = SCENE_COPY[fixture.id];
+      const name = el("span", "scene-name", editorial?.title ?? fixture.title);
+      const line = editorial?.line ?? fixture.description;
+      const intention = el("span", "scene-intention", line);
+      intention.dataset.testid = `scene-intention-${fixture.id}`;
+      const engine = el("span", "scene-engine");
+      engine.dataset.testid = `scene-engine-${fixture.id}`;
+      copy.append(name, intention, engine);
 
-    card.append(preview, copy);
-    card.setAttribute("aria-label", `${name.textContent}. ${line}`);
+      card.append(preview, copy);
+      card.setAttribute("aria-label", `${name.textContent}. ${line}`);
 
-    card.addEventListener("click", () => {
-      if (card.disabled) return;
-      void lastCommand.then(() => undefined, () => undefined).then(() => {
-        const scene = sceneForUI(fixture.id);
-        if (!scene) {
-          onError?.(new Error("Cette fixture n’est pas une scène v1 utilisable."));
-          return;
-        }
-        const state = app.getState();
-        const capabilities = app.getCapabilities();
-        if (state.document.engine === "volumetric" && scene.objects.length > capabilities.maxObjects) return;
-        return track(run({ type: "loadScene", scene })).then((result) => {
-          render(app.getState());
-          return result;
-        });
-      }).catch((error) => onError?.(error));
-    });
+      card.addEventListener("click", () => {
+        if (card.disabled) return;
+        void lastCommand
+          .then(
+            () => undefined,
+            () => undefined,
+          )
+          .then(() => {
+            const scene = sceneForUI(fixture.id);
+            if (!scene) {
+              onError?.(new Error("Cette fixture n’est pas une scène v1 utilisable."));
+              return;
+            }
+            const state = app.getState();
+            const capabilities = app.getCapabilities();
+            if (state.document.engine === "volumetric" && scene.objects.length > capabilities.maxObjects) return;
+            return track(run({ type: "loadScene", scene })).then((result) => {
+              render(app.getState());
+              return result;
+            });
+          })
+          .catch((error) => onError?.(error));
+      });
 
-    list.append(card);
-    return { fixture, card, engine };
-  }));
+      list.append(card);
+      return { fixture, card, engine };
+    }),
+  );
 
   const discovery = el("div", "scene-group");
   discovery.append(el("h3", undefined, "Pour commencer"), discoveryList);
@@ -211,11 +262,14 @@ export function mountScenePicker(app: JellyApp, options: ScenePickerOptions): Sc
       const overLab = lab && fixture.document.objects.length > capabilities.maxObjects;
       const enabled = loadOn && !overLab;
       // Players see the size of the scene; engine compatibility is a developer detail.
-      engine.textContent = options.developer === false ? `${fixture.document.objects.length} objet${fixture.document.objects.length > 1 ? "s" : ""}` : overLab
-        ? `Non proposée au laboratoire · ${fixture.document.objects.length} objets, limite ${capabilities.maxObjects}`
-        : fixture.laboratoryCompatible
-          ? `${fixture.document.objects.length} objet${fixture.document.objects.length > 1 ? "s" : ""} · hybride et laboratoire`
-          : `${fixture.document.objects.length} objets · hybride seulement`;
+      engine.textContent =
+        options.developer === false
+          ? `${fixture.document.objects.length} objet${fixture.document.objects.length > 1 ? "s" : ""}`
+          : overLab
+            ? `Non proposée au laboratoire · ${fixture.document.objects.length} objets, limite ${capabilities.maxObjects}`
+            : fixture.laboratoryCompatible
+              ? `${fixture.document.objects.length} objet${fixture.document.objects.length > 1 ? "s" : ""} · hybride et laboratoire`
+              : `${fixture.document.objects.length} objets · hybride seulement`;
       card.title = overLab
         ? `Non proposée au laboratoire : ${fixture.document.objects.length} objets, limite ${capabilities.maxObjects}.`
         : `${fixture.title}. ${fixture.description} Charger remplace la composition courante.`;
@@ -231,7 +285,9 @@ export function mountScenePicker(app: JellyApp, options: ScenePickerOptions): Sc
       else card.removeAttribute("aria-current");
       if (selected) matched = fixture.title;
     }
-    current.textContent = matched ? `Composition actuelle : ${matched}` : "Composition personnelle — aucune démonstration chargée.";
+    current.textContent = matched
+      ? `Composition actuelle : ${matched}`
+      : "Composition personnelle — aucune démonstration chargée.";
   }
 
   return {

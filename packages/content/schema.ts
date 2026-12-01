@@ -15,7 +15,9 @@ export const Item = Schema.Struct({
   /** Tools only: the uses one tool gives before it breaks (phase 3, lot 9). */
   durability: Schema.optionalKey(Schema.Number),
   /** Installable furniture: collision envelope and footprint multiplier. */
-  decor: Schema.optionalKey(Schema.Struct({collision: Schema.Literals(["block", "ramp", "post"]), size: Schema.Number})),
+  decor: Schema.optionalKey(
+    Schema.Struct({ collision: Schema.Literals(["block", "ramp", "post"]), size: Schema.Number }),
+  ),
 });
 export type Item = typeof Item.Type;
 export const Items = Schema.Array(Item);
@@ -41,7 +43,18 @@ export type Villager = typeof Villager.Type;
 export const Villagers = Schema.Array(Villager);
 
 /** Where a creature is found; `verify-content` checks each kind keeps to its own places. */
-export const CRITTER_PLACES = ["river", "mouth", "sea", "meadow", "tree", "water", "beach", "plateau", "town", "ground"] as const;
+export const CRITTER_PLACES = [
+  "river",
+  "mouth",
+  "sea",
+  "meadow",
+  "tree",
+  "water",
+  "beach",
+  "plateau",
+  "town",
+  "ground",
+] as const;
 export const Critter = Schema.Struct({
   id: Schema.String,
   kind: Schema.Literals(["fish", "bug", "fossil", "shell"]),
@@ -64,21 +77,35 @@ export const Critter = Schema.Struct({
 export type Critter = typeof Critter.Type;
 export const Critters = Schema.Array(Critter);
 
-export const Dialogue = Schema.Struct({endings: Schema.Array(Schema.String)});
+export const Dialogue = Schema.Struct({ endings: Schema.Array(Schema.String) });
 export type Dialogue = typeof Dialogue.Type;
 
 /** The confectioner's garden (plan 019, phase 3, lot 8): three plants, their colours and what two colours give together. */
 export const Flowers = Schema.Struct({
-  species: Schema.Array(Schema.Struct({id: Schema.String, name: Schema.String, description: Schema.String})),
+  species: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String, description: Schema.String })),
   /** `name` agrees with the plants' names, all feminine; `buy` marks the colours the shop sells. */
-  colours: Schema.Array(Schema.Struct({id: Schema.String, name: Schema.String, tint: Schema.String, sell: Schema.Number, buy: Schema.optionalKey(Schema.Number)})),
+  colours: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      name: Schema.String,
+      tint: Schema.String,
+      sell: Schema.Number,
+      buy: Schema.optionalKey(Schema.Number),
+    }),
+  ),
   /** Two blooming neighbours of these colours give `child` `chance` times in a hundred, else one of their own colours. */
-  crosses: Schema.Array(Schema.Struct({parents: Schema.Tuple([Schema.String, Schema.String]), child: Schema.String, chance: Schema.Number})),
+  crosses: Schema.Array(
+    Schema.Struct({
+      parents: Schema.Tuple([Schema.String, Schema.String]),
+      child: Schema.String,
+      chance: Schema.Number,
+    }),
+  ),
 });
 export type Flowers = typeof Flowers.Type;
 
 /** The Bonbonthèque-museum (plan 019, phase 3, lot 6): who keeps it, what they say, and one room per family. */
-const Families = <S extends Schema.Top>(value: S) => Schema.Struct({fish: value, bug: value, fossil: value});
+const Families = <S extends Schema.Top>(value: S) => Schema.Struct({ fish: value, bug: value, fossil: value });
 export const Museum = Schema.Struct({
   curator: Schema.String,
   /** The town building whose door opens on the museum. */
@@ -90,6 +117,12 @@ export const Museum = Schema.Struct({
   nothing: Schema.String,
   thanks: Families(Schema.String),
   complete: Families(Schema.String),
-  rooms: Schema.Array(Schema.Struct({kind: Schema.Literals(["fish", "bug", "fossil"]), name: Schema.String, description: Schema.String})),
+  rooms: Schema.Array(
+    Schema.Struct({
+      kind: Schema.Literals(["fish", "bug", "fossil"]),
+      name: Schema.String,
+      description: Schema.String,
+    }),
+  ),
 });
 export type Museum = typeof Museum.Type;

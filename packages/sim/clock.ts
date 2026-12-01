@@ -10,6 +10,11 @@ export function hash(seed: string): number {
   return value >>> 0;
 }
 export const localHour = (date: Date): number => date.getHours() + date.getMinutes() / 60;
-export function villageHour(documentHour: number | undefined, realTime: boolean, live: boolean, date: Date): number | undefined {
+export function villageHour(
+  documentHour: number | undefined,
+  realTime: boolean,
+  live: boolean,
+  date: Date,
+): number | undefined {
   return realTime && live ? localHour(date) : documentHour;
 }

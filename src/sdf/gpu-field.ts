@@ -7,68 +7,152 @@ import { mascotShapeCode, MASCOT_VARIANTS_WGSL } from "./mascot-shapes.ts";
 import { BRICK_CELLS, MAX_BRICKS, bodyBounds, type Brick } from "./bricks.ts";
 import { MAX_SURFACE_DENTS } from "../physics/dents.ts";
 
-export const GPU_MAX_BODIES=32, GPU_MAX_LINKS=64, GPU_MAX_STROKES=2048;
-export const BODY_FLOATS=64+MAX_SURFACE_DENTS*8, LINK_FLOATS=24;
-export const LINK_OFFSET=GPU_MAX_BODIES*BODY_FLOATS;
-export const STROKE_OFFSET=LINK_OFFSET+GPU_MAX_LINKS*LINK_FLOATS;
-export const BRICK_OFFSET=STROKE_OFFSET+GPU_MAX_STROKES*8;
-export const DIRTY_OFFSET=BRICK_OFFSET+MAX_BRICKS*4;
-export const MASK_OFFSET=DIRTY_OFFSET+MAX_BRICKS;
-export const SCENE_FLOATS=MASK_OFFSET+MAX_BRICKS;
+export const GPU_MAX_BODIES = 32,
+  GPU_MAX_LINKS = 64,
+  GPU_MAX_STROKES = 2048;
+export const BODY_FLOATS = 64 + MAX_SURFACE_DENTS * 8,
+  LINK_FLOATS = 24;
+export const LINK_OFFSET = GPU_MAX_BODIES * BODY_FLOATS;
+export const STROKE_OFFSET = LINK_OFFSET + GPU_MAX_LINKS * LINK_FLOATS;
+export const BRICK_OFFSET = STROKE_OFFSET + GPU_MAX_STROKES * 8;
+export const DIRTY_OFFSET = BRICK_OFFSET + MAX_BRICKS * 4;
+export const MASK_OFFSET = DIRTY_OFFSET + MAX_BRICKS;
+export const SCENE_FLOATS = MASK_OFFSET + MAX_BRICKS;
 /** A brick only evaluates the bodies that can reach it. Beyond the sample halo (2 cells), the widest blend
  * and the inward optical chord of `writeVertex` (6 cm), a body adds exactly nothing: the polynomial
  * smooth-min returns the nearer distance unchanged and keeps its colour weight at 1. */
-export const BRICK_REACH=MESH.cell*2+SMOOTH.kMax+.06;
+export const BRICK_REACH = MESH.cell * 2 + SMOOTH.kMax + 0.06;
 
 /** Reused staging memory; positions/attributes never travel back from the GPU. */
-export function packGpuScene(out:Float32Array,bodies:readonly BodySample[],links:readonly Tether[],active:readonly Brick[],dirty:readonly Brick[],cell:number=MESH.cell):void {
-  if(bodies.length>GPU_MAX_BODIES||links.length>GPU_MAX_LINKS) throw new Error("Trop d’objets ou de ponts pour le budget de surface.");
-  if(bodies.some(b=>(b.dents?.length??0)>MAX_SURFACE_DENTS))throw new Error("Budget d’empreintes de contact dépassé.");
-  let stroke=0;
-  bodies.forEach((b,i)=>{
-    const o=i*BODY_FLOATS,g=getGlyph(b.char),c=b.cage,h=LETTER.height*(b.geometry?.size??1)*Math.max(.04,b.scale*(1-b.slurp*.88));
-    out.fill(0,o,o+BODY_FLOATS);
-    const optics=FLAVOR_OPTICS[b.flavor];
-    out.set([b.px,b.py,b.pz,h, Math.max(.42,b.squash),b.radius,b.shapeBlend??SMOOTH.kMin+(SMOOTH.kMax-SMOOTH.kMin)*b.fusion,g.kind==="blob"?(b.mascot?2+mascotShapeCode(b.mascotShape):1):0,
-      ...(b.mascot?mascotGelColor(optics.color):optics.color),stroke, ...optics.absorption,0,
-      b.grabLocalX,b.grabLocalY,b.grabLocalZ,b.grabbing?1:0,
-      b.grabDispX,b.grabDispY,b.grabDispZ,LETTER.thick/2/LETTER.height*(b.geometry?.thickness??1),
-      c?.halfX??1,c?.halfY??1,c?.halfZ??1,c?1:0,
-      LETTER.round/LETTER.height*(b.geometry?.roundness??1), b.slurp, b.mascot?(b.yaw??0):0,b.mascot?mascotOpticalDiameter(b):0],o);
-    if(c) for(let n=0;n<8;n++) out.set(c.displacements.slice(n*3,n*3+3),o+32+n*4);
+export function packGpuScene(
+  out: Float32Array,
+  bodies: readonly BodySample[],
+  links: readonly Tether[],
+  active: readonly Brick[],
+  dirty: readonly Brick[],
+  cell: number = MESH.cell,
+): void {
+  if (bodies.length > GPU_MAX_BODIES || links.length > GPU_MAX_LINKS)
+    throw new Error("Trop d’objets ou de ponts pour le budget de surface.");
+  if (bodies.some((b) => (b.dents?.length ?? 0) > MAX_SURFACE_DENTS))
+    throw new Error("Budget d’empreintes de contact dépassé.");
+  let stroke = 0;
+  bodies.forEach((b, i) => {
+    const o = i * BODY_FLOATS,
+      g = getGlyph(b.char),
+      c = b.cage,
+      h = LETTER.height * (b.geometry?.size ?? 1) * Math.max(0.04, b.scale * (1 - b.slurp * 0.88));
+    out.fill(0, o, o + BODY_FLOATS);
+    const optics = FLAVOR_OPTICS[b.flavor];
+    out.set(
+      [
+        b.px,
+        b.py,
+        b.pz,
+        h,
+        Math.max(0.42, b.squash),
+        b.radius,
+        b.shapeBlend ?? SMOOTH.kMin + (SMOOTH.kMax - SMOOTH.kMin) * b.fusion,
+        g.kind === "blob" ? (b.mascot ? 2 + mascotShapeCode(b.mascotShape) : 1) : 0,
+        ...(b.mascot ? mascotGelColor(optics.color) : optics.color),
+        stroke,
+        ...optics.absorption,
+        0,
+        b.grabLocalX,
+        b.grabLocalY,
+        b.grabLocalZ,
+        b.grabbing ? 1 : 0,
+        b.grabDispX,
+        b.grabDispY,
+        b.grabDispZ,
+        (LETTER.thick / 2 / LETTER.height) * (b.geometry?.thickness ?? 1),
+        c?.halfX ?? 1,
+        c?.halfY ?? 1,
+        c?.halfZ ?? 1,
+        c ? 1 : 0,
+        (LETTER.round / LETTER.height) * (b.geometry?.roundness ?? 1),
+        b.slurp,
+        b.mascot ? (b.yaw ?? 0) : 0,
+        b.mascot ? mascotOpticalDiameter(b) : 0,
+      ],
+      o,
+    );
+    if (c) for (let n = 0; n < 8; n++) out.set(c.displacements.slice(n * 3, n * 3 + 3), o + 32 + n * 4);
     // Keep live imprints first, including when one side has already recovered.
-    b.dents?.filter(dent=>dent.depth>0).forEach((dent,n)=>out.set([...dent.point,dent.radius,...dent.normal,dent.depth],o+64+n*8));
-    if(g.kind==="letter") {
-      for(const s of g.capsules) {if(stroke>=GPU_MAX_STROKES)throw new Error("Budget de primitives dépassé.");out.set([s.ax-g.width/2,s.ay-.5,s.bx-g.width/2,s.by-.5,s.r,0,0,0],STROKE_OFFSET+stroke++*8);}
-      for(const s of g.dots) {if(stroke>=GPU_MAX_STROKES)throw new Error("Budget de primitives dépassé.");out.set([s.x-g.width/2,s.y-.5,s.x-g.width/2,s.y-.5,s.r,0,0,0],STROKE_OFFSET+stroke++*8);}
+    b.dents
+      ?.filter((dent) => dent.depth > 0)
+      .forEach((dent, n) => out.set([...dent.point, dent.radius, ...dent.normal, dent.depth], o + 64 + n * 8));
+    if (g.kind === "letter") {
+      for (const s of g.capsules) {
+        if (stroke >= GPU_MAX_STROKES) throw new Error("Budget de primitives dépassé.");
+        out.set(
+          [s.ax - g.width / 2, s.ay - 0.5, s.bx - g.width / 2, s.by - 0.5, s.r, 0, 0, 0],
+          STROKE_OFFSET + stroke++ * 8,
+        );
+      }
+      for (const s of g.dots) {
+        if (stroke >= GPU_MAX_STROKES) throw new Error("Budget de primitives dépassé.");
+        out.set(
+          [s.x - g.width / 2, s.y - 0.5, s.x - g.width / 2, s.y - 0.5, s.r, 0, 0, 0],
+          STROKE_OFFSET + stroke++ * 8,
+        );
+      }
     }
-    out[o+15]=stroke-out[o+11]!;
+    out[o + 15] = stroke - out[o + 11]!;
   });
-  const byId=new Map(bodies.map(b=>[b.id,b]));
-  links.forEach((t,i)=>{
-    const a=FLAVOR_OPTICS[t.flavorA],b=FLAVOR_OPTICS[t.flavorB],ba=byId.get(t.a),bb=byId.get(t.b);
-    const ma=ba?.mascot?1:0,mb=bb?.mascot?1:0;
-    out.set([t.ax,t.ay,t.az,t.radius,t.bx,t.by,t.bz,t.blend??t.radius*1.8+SMOOTH.kMin,
-      ...(ma?mascotGelColor(a.color):a.color),ma,...a.absorption,ma?mascotOpticalDiameter(ba!):0,
-      ...(mb?mascotGelColor(b.color):b.color),mb,...b.absorption,mb?mascotOpticalDiameter(bb!):0],LINK_OFFSET+i*LINK_FLOATS);
+  const byId = new Map(bodies.map((b) => [b.id, b]));
+  links.forEach((t, i) => {
+    const a = FLAVOR_OPTICS[t.flavorA],
+      b = FLAVOR_OPTICS[t.flavorB],
+      ba = byId.get(t.a),
+      bb = byId.get(t.b);
+    const ma = ba?.mascot ? 1 : 0,
+      mb = bb?.mascot ? 1 : 0;
+    out.set(
+      [
+        t.ax,
+        t.ay,
+        t.az,
+        t.radius,
+        t.bx,
+        t.by,
+        t.bz,
+        t.blend ?? t.radius * 1.8 + SMOOTH.kMin,
+        ...(ma ? mascotGelColor(a.color) : a.color),
+        ma,
+        ...a.absorption,
+        ma ? mascotOpticalDiameter(ba!) : 0,
+        ...(mb ? mascotGelColor(b.color) : b.color),
+        mb,
+        ...b.absorption,
+        mb ? mascotOpticalDiameter(bb!) : 0,
+      ],
+      LINK_OFFSET + i * LINK_FLOATS,
+    );
   });
-  out.fill(0,BRICK_OFFSET,DIRTY_OFFSET);
-  active.forEach(b=>out.set([...b.origin,1],BRICK_OFFSET+b.slot*4));
-  dirty.forEach((b,i)=>{out[DIRTY_OFFSET+i]=b.slot;});
+  out.fill(0, BRICK_OFFSET, DIRTY_OFFSET);
+  active.forEach((b) => out.set([...b.origin, 1], BRICK_OFFSET + b.slot * 4));
+  dirty.forEach((b, i) => {
+    out[DIRTY_OFFSET + i] = b.slot;
+  });
   // One bit per body (GPU_MAX_BODIES = 32): which bodies each active brick evaluates.
-  const masks=new Uint32Array(out.buffer,out.byteOffset+MASK_OFFSET*4,MAX_BRICKS);masks.fill(0);
-  const boxes=bodies.map(bodyBounds),size=cell*BRICK_CELLS;
-  for(const brick of active){
-    let mask=0;
-    boxes.forEach((box,i)=>{
-      const near=[0,1,2].every(k=>box.max[k]!+BRICK_REACH>=brick.origin[k]! && box.min[k]!-BRICK_REACH<=brick.origin[k]!+size);
-      if(near)mask|=1<<i;
+  const masks = new Uint32Array(out.buffer, out.byteOffset + MASK_OFFSET * 4, MAX_BRICKS);
+  masks.fill(0);
+  const boxes = bodies.map(bodyBounds),
+    size = cell * BRICK_CELLS;
+  for (const brick of active) {
+    let mask = 0;
+    boxes.forEach((box, i) => {
+      const near = [0, 1, 2].every(
+        (k) => box.max[k]! + BRICK_REACH >= brick.origin[k]! && box.min[k]! - BRICK_REACH <= brick.origin[k]! + size,
+      );
+      if (near) mask |= 1 << i;
     });
-    masks[brick.slot]=mask>>>0;
+    masks[brick.slot] = mask >>> 0;
   }
 }
 
-export const FIELD_WGSL=/* wgsl */`
+export const FIELD_WGSL = /* wgsl */ `
 struct Dent { point:vec4f, normal:vec4f };
 struct Body { position:vec4f, shape:vec4f, color:vec4f, atten:vec4f, grabPoint:vec4f, grab:vec4f, cage:vec4f, extra:vec4f, offsets:array<vec4f,8>, dents:array<Dent,${MAX_SURFACE_DENTS}> };
 struct Link { a:vec4f, b:vec4f, colorA:vec4f, attenA:vec4f, colorB:vec4f, attenB:vec4f };
@@ -140,7 +224,7 @@ fn bodyDistance(p:vec3f,index:u32)->f32 {
     let d=select(-min(rad.x,min(rad.y,rad.z)),k0*(k0-1.0)/k1,k1>=0.000000000001);
     return d*b.position.w;
   }
-  if(b.shape.w>0.5){return (length(q)-${BLOB_RADIUS/LETTER.height})*b.position.w;}
+  if(b.shape.w>0.5){return (length(q)-${BLOB_RADIUS / LETTER.height})*b.position.w;}
   var d=1000.0;
   let start=u32(b.color.w);let count=u32(b.atten.w);
   for(var j=0u;j<count;j++) {

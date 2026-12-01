@@ -28,27 +28,45 @@ function fatal(error: Error): void {
   const recover = window.document.createElement("button");
   recover.type = "button";
   recover.textContent = "Relancer le village";
-  recover.addEventListener("click", () => { recover.disabled = true; void launch(); }, { once: true });
+  recover.addEventListener(
+    "click",
+    () => {
+      recover.disabled = true;
+      void launch();
+    },
+    { once: true },
+  );
   status.append(window.document.createElement("br"), recover);
 }
 
 /** The draft is the village only when it still is one; another composition from the editor is left alone. */
 function villageDocument(): SceneDocument {
   const draft = readDraft();
-  return draft?.floor === "town" && draft.objects.some(object => object.villager) ? withAllResidents(draft) : createVillageDocument();
+  return draft?.floor === "town" && draft.objects.some((object) => object.villager)
+    ? withAllResidents(draft)
+    : createVillageDocument();
 }
 
 async function launch(): Promise<void> {
   const current = ++generation;
-  stop?.(); stop = undefined;
+  stop?.();
+  stop = undefined;
   showStatus("Le village se réveille…");
   try {
-    const dispose = await startGame(viewport!, chrome!, message => {
-      if (!cancelled && current === generation) showStatus(message);
-    }, error => {
-      if (!cancelled && current === generation) fatal(error);
-    }, villageDocument(), { profile: "game", mountUi: mountGameChrome });
-    if (cancelled || current !== generation) dispose(); else stop = dispose;
+    const dispose = await startGame(
+      viewport!,
+      chrome!,
+      (message) => {
+        if (!cancelled && current === generation) showStatus(message);
+      },
+      (error) => {
+        if (!cancelled && current === generation) fatal(error);
+      },
+      villageDocument(),
+      { profile: "game", mountUi: mountGameChrome },
+    );
+    if (cancelled || current !== generation) dispose();
+    else stop = dispose;
   } catch (error) {
     if (!cancelled && current === generation) fatal(error instanceof Error ? error : new Error(String(error)));
   }
@@ -58,15 +76,25 @@ async function launch(): Promise<void> {
 function mountMeasureReadout(): () => void {
   if (new URLSearchParams(location.search).get("diagnostics") !== "1") return () => {};
   const readout = document.createElement("output");
-  readout.className = "game-measure"; readout.dataset.testid = "game-measure";
+  readout.className = "game-measure";
+  readout.dataset.testid = "game-measure";
   document.body.append(readout);
   const timer = setInterval(() => {
     const canvas = document.querySelector<HTMLCanvasElement>("canvas[data-engine]")?.dataset;
     if (!canvas?.p95) return;
     readout.textContent = `médiane ${canvas.median} ms · p95 ${canvas.p95} ms · ${canvas.villageOutside ?? 0} dehors · ${canvas.quality ?? ""}`;
   }, 1000);
-  return () => { clearInterval(timer); readout.remove(); };
+  return () => {
+    clearInterval(timer);
+    readout.remove();
+  };
 }
 const unmountReadout = mountMeasureReadout();
 void launch();
-if (import.meta.hot) import.meta.hot.dispose(() => { cancelled = true; ++generation; stop?.(); unmountReadout(); });
+if (import.meta.hot)
+  import.meta.hot.dispose(() => {
+    cancelled = true;
+    ++generation;
+    stop?.();
+    unmountReadout();
+  });

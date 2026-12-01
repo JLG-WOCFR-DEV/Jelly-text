@@ -1,7 +1,14 @@
 import { installMiniDom, MiniEvent } from "./verify-ui-shell-dom.ts";
 installMiniDom();
 
-import { createMockApp, createJellyApp, createDefaultDocument, MockJellyRuntime, LIGHT_PRESETS, TRANSACTION_BUSY_MESSAGE } from "../src/app/index.ts";
+import {
+  createMockApp,
+  createJellyApp,
+  createDefaultDocument,
+  MockJellyRuntime,
+  LIGHT_PRESETS,
+  TRANSACTION_BUSY_MESSAGE,
+} from "../src/app/index.ts";
 import { mountLightPanel } from "../src/ui/light-panel.ts";
 
 let assertions = 0;
@@ -41,30 +48,60 @@ const azimuth = panel.element.querySelector('[data-testid="slider-azimuth"]') as
 const elevation = panel.element.querySelector('[data-testid="slider-elevation"]') as HTMLInputElement;
 const intensity = panel.element.querySelector('[data-testid="slider-intensity"]') as HTMLInputElement;
 const floor = panel.element.querySelector('[data-testid="floor"]') as HTMLSelectElement;
-assert([...floor.querySelectorAll("option")].some(option => (option as HTMLOptionElement).value === "salon" && option.textContent?.includes("Salon")), "the room is a named selectable decor");
-assert([...floor.querySelectorAll("option")].some(option => (option as HTMLOptionElement).value === "pool" && option.textContent === "Bassin d’eau"), "the basin is a named selectable decor");
+assert(
+  [...floor.querySelectorAll("option")].some(
+    (option) => (option as HTMLOptionElement).value === "salon" && option.textContent?.includes("Salon"),
+  ),
+  "the room is a named selectable decor",
+);
+assert(
+  [...floor.querySelectorAll("option")].some(
+    (option) => (option as HTMLOptionElement).value === "pool" && option.textContent === "Bassin d’eau",
+  ),
+  "the basin is a named selectable decor",
+);
 const beforeLetters = letters(app);
 const beforeCamera = camera(app);
 
 assert(status.textContent === "Studio bleu", "the default preset is named");
 assert(soft.getAttribute("aria-checked") === "true", "Studio bleu starts selected");
-assert(side.getAttribute("aria-checked") === "false" && back.getAttribute("aria-checked") === "false", "other presets start idle");
-assert(soft.textContent === "Studio bleu" && side.textContent === "Lumière latérale" && back.textContent === "Contre-jour", "preset names match the contract");
-assert(azimuth.min === "-180" && azimuth.max === "180" && elevation.min === "5" && elevation.max === "89" && intensity.min === "0" && intensity.max === "5", "slider bounds match the contract");
+assert(
+  side.getAttribute("aria-checked") === "false" && back.getAttribute("aria-checked") === "false",
+  "other presets start idle",
+);
+assert(
+  soft.textContent === "Studio bleu" && side.textContent === "Lumière latérale" && back.textContent === "Contre-jour",
+  "preset names match the contract",
+);
+assert(
+  azimuth.min === "-180" &&
+    azimuth.max === "180" &&
+    elevation.min === "5" &&
+    elevation.max === "89" &&
+    intensity.min === "0" &&
+    intensity.max === "5",
+  "slider bounds match the contract",
+);
 assert(!spoken(panel.element).includes("Lampe dans la scène"), "v1 does not advertise a scene lamp");
 assert(restore.disabled, "restore stays quiet on a named preset");
 
 side.click();
 await flush();
 panel.render(app.getState());
-assert(JSON.stringify(app.getState().document.light) === JSON.stringify(LIGHT_PRESETS.side), "side applies the registry preset");
+assert(
+  JSON.stringify(app.getState().document.light) === JSON.stringify(LIGHT_PRESETS.side),
+  "side applies the registry preset",
+);
 assert(status.textContent === "Lumière latérale", "the status follows the named preset");
 assert(letters(app) === beforeLetters && camera(app) === beforeCamera, "a preset leaves letters and camera untouched");
 
 back.click();
 await flush();
 panel.render(app.getState());
-assert(JSON.stringify(app.getState().document.light) === JSON.stringify(LIGHT_PRESETS.back), "back applies the registry preset");
+assert(
+  JSON.stringify(app.getState().document.light) === JSON.stringify(LIGHT_PRESETS.back),
+  "back applies the registry preset",
+);
 
 intensity.dispatchEvent(new MiniEvent("pointerdown", { bubbles: true }) as unknown as PointerEvent);
 await flush();
@@ -79,14 +116,23 @@ panel.render(app.getState());
 assert(Math.abs(app.getState().document.light.intensity - 1.6) < 0.001, "ten previews commit once");
 assert(app.getState().document.light.preset === "custom", "a slider move becomes custom");
 assert(status.textContent === "Personnalisé", "custom lighting is named");
-assert([soft, side, back].every((control) => control.getAttribute("aria-checked") !== "true"), "custom checks no preset");
+assert(
+  [soft, side, back].every((control) => control.getAttribute("aria-checked") !== "true"),
+  "custom checks no preset",
+);
 assert(!restore.disabled, "restore is available once lighting is custom");
-assert(letters(app) === beforeLetters && camera(app) === beforeCamera, "dragging light leaves letters and camera untouched");
+assert(
+  letters(app) === beforeLetters && camera(app) === beforeCamera,
+  "dragging light leaves letters and camera untouched",
+);
 
 restore.click();
 await flush();
 panel.render(app.getState());
-assert(JSON.stringify(app.getState().document.light) === JSON.stringify(LIGHT_PRESETS.back), "restore reapplies only the last named lighting");
+assert(
+  JSON.stringify(app.getState().document.light) === JSON.stringify(LIGHT_PRESETS.back),
+  "restore reapplies only the last named lighting",
+);
 assert(letters(app) === beforeLetters, "restoring light keeps the letters");
 
 intensity.dispatchEvent(new MiniEvent("pointerdown", { bubbles: true }) as unknown as PointerEvent);
@@ -108,7 +154,10 @@ floor.dispatchEvent(new MiniEvent("change", { bubbles: true }) as unknown as Eve
 await flush();
 panel.render(app.getState());
 assert(app.getState().document.floor === "ceramic", "the floor follows setFloor");
-assert(JSON.stringify(app.getState().document.light) === JSON.stringify(LIGHT_PRESETS.back), "changing the floor leaves the light");
+assert(
+  JSON.stringify(app.getState().document.light) === JSON.stringify(LIGHT_PRESETS.back),
+  "changing the floor leaves the light",
+);
 assert(letters(app) === beforeLetters, "the floor leaves letters identical");
 await app.dispatch({ type: "undo" });
 panel.render(app.getState());
@@ -116,7 +165,10 @@ assert(app.getState().document.floor === "salon", "undo restores the salon after
 
 await app.dispatch({ type: "setLight", value: { azimuth: 12, elevation: 33, intensity: 2.25 } });
 panel.render(app.getState());
-assert(azimuth.value === "12" && elevation.value === "33" && Math.abs(Number(intensity.value) - 2.25) < 0.001, "the panel follows a scene lighting change");
+assert(
+  azimuth.value === "12" && elevation.value === "33" && Math.abs(Number(intensity.value) - 2.25) < 0.001,
+  "the panel follows a scene lighting change",
+);
 assert(status.textContent === "Personnalisé", "an external edit is custom");
 
 const beforeCancel = app.getState().document.light.azimuth;
@@ -128,7 +180,10 @@ await flush();
 azimuth.dispatchEvent(new MiniEvent("pointercancel", { bubbles: true }) as unknown as PointerEvent);
 await flush();
 panel.render(app.getState());
-assert(Math.abs(app.getState().document.light.azimuth - beforeCancel) < 0.001, "pointercancel restores the lighting checkpoint");
+assert(
+  Math.abs(app.getState().document.light.azimuth - beforeCancel) < 0.001,
+  "pointercancel restores the lighting checkpoint",
+);
 
 elevation.focus();
 elevation.dispatchEvent(new MiniEvent("keydown", { bubbles: true, key: "ArrowRight" }) as unknown as KeyboardEvent);
@@ -143,7 +198,10 @@ assert(Math.abs(app.getState().document.light.elevation - 40) < 0.001, "keyboard
 soft.click();
 await flush();
 panel.render(app.getState());
-assert(JSON.stringify(app.getState().document.light) === JSON.stringify(LIGHT_PRESETS.soft), "Studio bleu restores the registry values");
+assert(
+  JSON.stringify(app.getState().document.light) === JSON.stringify(LIGHT_PRESETS.soft),
+  "Studio bleu restores the registry values",
+);
 
 adapter.rejectNextApply("refus de lumière");
 intensity.dispatchEvent(new MiniEvent("pointerdown", { bubbles: true }) as unknown as PointerEvent);
@@ -158,7 +216,10 @@ await flush();
 
 app.reportSimulation({ status: "busy" });
 panel.render(app.getState());
-assert(soft.disabled && side.disabled && restore.disabled && azimuth.disabled && floor.disabled, "busy disables lighting controls");
+assert(
+  soft.disabled && side.disabled && restore.disabled && azimuth.disabled && floor.disabled,
+  "busy disables lighting controls",
+);
 app.reportSimulation({ status: "ready" });
 panel.render(app.getState());
 
@@ -202,8 +263,14 @@ gatedAdapter.gate();
 const cameraHold = gatedApp.dispatch({ type: "setCamera", position: [0.2, 0.2, 0.3], target: [0, 0.04, 0] });
 gatedIntensity.dispatchEvent(new MiniEvent("pointerdown", { bubbles: true }) as unknown as PointerEvent);
 await flush();
-assert(sliderError !== TRANSACTION_BUSY_MESSAGE, "a pending camera does not surface the transaction busy message on a light slider");
-assert(gatedApp.getState().presentation.transaction === null, "light slider waits instead of opening while the camera is held");
+assert(
+  sliderError !== TRANSACTION_BUSY_MESSAGE,
+  "a pending camera does not surface the transaction busy message on a light slider",
+);
+assert(
+  gatedApp.getState().presentation.transaction === null,
+  "light slider waits instead of opening while the camera is held",
+);
 gatedAdapter.release();
 await cameraHold;
 await flush(40);

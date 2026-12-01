@@ -1,11 +1,6 @@
 import type { FlavorName } from "../flavors.ts";
 import type { MascotShape } from "../sdf/mascot-shapes.ts";
-import {
-  FACE_BOARD,
-  expressionBoard,
-  type FacePose,
-  type FaceSituation,
-} from "../graphics/expression.ts";
+import { FACE_BOARD, expressionBoard, type FacePose, type FaceSituation } from "../graphics/expression.ts";
 import { el } from "./controls.ts";
 import { portraitMarkup, paintMascotPortrait } from "./mascot-portrait.ts";
 
@@ -40,10 +35,16 @@ export function mountExpressionBoard(): ExpressionBoardHandle {
   element.setAttribute("role", "group");
   element.setAttribute("aria-label", "Planche d’expressions");
   element.append(el("h3", undefined, "Visage"));
-  element.append(el("p", "control-hint", "Le visage réagit à tes gestes : effort quand tu tires, surprise au décollage, joie après le rebond."));
+  element.append(
+    el(
+      "p",
+      "control-hint",
+      "Le visage réagit à tes gestes : effort quand tu tires, surprise au décollage, joie après le rebond.",
+    ),
+  );
   const grid = el("div", "expression-board-grid");
   const poses = expressionBoard(1.2);
-  const portraits: {svg: SVGSVGElement; situation: FaceSituation}[] = [];
+  const portraits: { svg: SVGSVGElement; situation: FaceSituation }[] = [];
   for (const situation of FACE_BOARD) {
     const cell = el("figure", "expression-board-cell");
     cell.dataset.situation = situation;
@@ -51,7 +52,7 @@ export function mountExpressionBoard(): ExpressionBoardHandle {
     svg.setAttribute("viewBox", "0 0 64 72");
     svg.setAttribute("aria-hidden", "true");
     svg.innerHTML = faceMark(poses[situation]);
-    portraits.push({svg, situation});
+    portraits.push({ svg, situation });
     const caption = el("figcaption", undefined, FACE_LABELS[situation]);
     cell.append(svg, caption);
     grid.append(cell);
@@ -63,8 +64,10 @@ export function mountExpressionBoard(): ExpressionBoardHandle {
     setCharacter(shape, flavor) {
       if (character === `${shape}:${flavor}`) return;
       character = `${shape}:${flavor}`;
-      for (const {svg, situation} of portraits) paintMascotPortrait(svg, shape, flavor, poses[situation]);
+      for (const { svg, situation } of portraits) paintMascotPortrait(svg, shape, flavor, poses[situation]);
     },
-    dispose() { element.remove(); },
+    dispose() {
+      element.remove();
+    },
   };
 }

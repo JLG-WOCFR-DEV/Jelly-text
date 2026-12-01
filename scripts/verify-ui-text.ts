@@ -28,8 +28,16 @@ assert(field && apply && discard && hint, "studio text editor mounts its field a
 assert(field.getAttribute("aria-describedby") === hint.id, "the hint describes the field");
 assert(hint.textContent?.includes("boules"), "idle copy says blobs stay");
 
-const blobIds = () => app.getState().document.objects.filter((object) => object.char === "blob").map((object) => object.id);
-const letterChars = () => app.getState().document.objects.filter((object) => object.char !== "blob").map((object) => object.char);
+const blobIds = () =>
+  app
+    .getState()
+    .document.objects.filter((object) => object.char === "blob")
+    .map((object) => object.id);
+const letterChars = () =>
+  app
+    .getState()
+    .document.objects.filter((object) => object.char !== "blob")
+    .map((object) => object.char);
 const initialBlobs = blobIds();
 assert(initialBlobs.length === 1, "the mock scene starts with one drop");
 
@@ -55,7 +63,10 @@ field.dispatchEvent(new MiniEvent("input", { bubbles: true }) as unknown as Even
 apply.click();
 await flush();
 assert(app.getState().document.text === "J E L L Y", "spaces in a paste are kept");
-assert(app.getState().document.objects.some((object) => object.char === "blob"), "a paste still keeps the drop");
+assert(
+  app.getState().document.objects.some((object) => object.char === "blob"),
+  "a paste still keeps the drop",
+);
 
 field.value = "";
 field.dispatchEvent(new MiniEvent("input", { bubbles: true }) as unknown as Event);
@@ -63,7 +74,10 @@ assert(hint.textContent?.includes("texte vide"), "empty draft is previewed as em
 apply.click();
 await flush();
 assert(app.getState().document.text === "", "empty apply clears letters");
-assert(app.getState().document.objects.every((object) => object.char === "blob"), "empty apply leaves only drops");
+assert(
+  app.getState().document.objects.every((object) => object.char === "blob"),
+  "empty apply leaves only drops",
+);
 
 await app.dispatch({ type: "applyText", text: "JELLY" });
 editorUi.acceptDocument();

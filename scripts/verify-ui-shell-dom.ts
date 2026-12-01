@@ -14,7 +14,17 @@ export class MiniEvent {
   metaKey: boolean;
   ctrlKey: boolean;
   isComposing: boolean;
-  constructor(type: string, init: { bubbles?: boolean; key?: string; button?: number; metaKey?: boolean; ctrlKey?: boolean; isComposing?: boolean } = {}) {
+  constructor(
+    type: string,
+    init: {
+      bubbles?: boolean;
+      key?: string;
+      button?: number;
+      metaKey?: boolean;
+      ctrlKey?: boolean;
+      isComposing?: boolean;
+    } = {},
+  ) {
     this.type = type;
     this.bubbles = init.bubbles ?? false;
     this.key = init.key;
@@ -23,22 +33,38 @@ export class MiniEvent {
     this.ctrlKey = init.ctrlKey ?? false;
     this.isComposing = init.isComposing ?? false;
   }
-  stopPropagation(): void { this.propagationStopped = true; }
-  preventDefault(): void { this.defaultPrevented = true; }
+  stopPropagation(): void {
+    this.propagationStopped = true;
+  }
+  preventDefault(): void {
+    this.defaultPrevented = true;
+  }
 }
 
 class MiniStyle {
   pointerEvents = "";
   private readonly props = new Map<string, string>();
-  setProperty(name: string, value: string): void { this.props.set(name, value); }
-  removeProperty(name: string): string { const previous = this.props.get(name) ?? ""; this.props.delete(name); return previous; }
-  getPropertyValue(name: string): string { return this.props.get(name) ?? ""; }
+  setProperty(name: string, value: string): void {
+    this.props.set(name, value);
+  }
+  removeProperty(name: string): string {
+    const previous = this.props.get(name) ?? "";
+    this.props.delete(name);
+    return previous;
+  }
+  getPropertyValue(name: string): string {
+    return this.props.get(name) ?? "";
+  }
 }
 
 class MiniClassList {
   private readonly node: MiniNode;
-  constructor(node: MiniNode) { this.node = node; }
-  contains(token: string): boolean { return this.node.className.split(/\s+/).includes(token); }
+  constructor(node: MiniNode) {
+    this.node = node;
+  }
+  contains(token: string): boolean {
+    return this.node.className.split(/\s+/).includes(token);
+  }
   add(token: string): void {
     if (this.contains(token)) return;
     this.node.className = [this.node.className, token].filter(Boolean).join(" ");
@@ -47,7 +73,11 @@ class MiniClassList {
     const has = this.contains(token);
     const next = force ?? !has;
     if (next && !has) this.add(token);
-    if (!next && has) this.node.className = this.node.className.split(/\s+/).filter((item) => item && item !== token).join(" ");
+    if (!next && has)
+      this.node.className = this.node.className
+        .split(/\s+/)
+        .filter((item) => item && item !== token)
+        .join(" ");
     return next;
   }
 }
@@ -101,20 +131,28 @@ export class MiniNode {
     });
   }
 
-  get hidden(): boolean { return this._hidden; }
+  get hidden(): boolean {
+    return this._hidden;
+  }
   set hidden(value: boolean) {
     this._hidden = !!value;
     if (this._hidden) this.attributes.set("hidden", "");
     else this.attributes.delete("hidden");
   }
-  get inert(): boolean { return this._inert; }
+  get inert(): boolean {
+    return this._inert;
+  }
   set inert(value: boolean) {
     this._inert = !!value;
     if (this._inert) this.attributes.set("inert", "");
     else this.attributes.delete("inert");
   }
-  get parentElement(): MiniNode | null { return this.parentNode; }
-  get children(): MiniNode[] { return this.childNodes; }
+  get parentElement(): MiniNode | null {
+    return this.parentNode;
+  }
+  get children(): MiniNode[] {
+    return this.childNodes;
+  }
   get isConnected(): boolean {
     let node: MiniNode | null = this;
     while (node) {
@@ -141,7 +179,9 @@ export class MiniNode {
     if (!this.attributes.has(name)) return null;
     return this.attributes.get(name) ?? "";
   }
-  hasAttribute(name: string): boolean { return this.getAttribute(name) !== null || (name === "hidden" && this._hidden) || (name === "inert" && this._inert); }
+  hasAttribute(name: string): boolean {
+    return this.getAttribute(name) !== null || (name === "hidden" && this._hidden) || (name === "inert" && this._inert);
+  }
   removeAttribute(name: string): void {
     this.attributes.delete(name);
     if (name === "hidden") this._hidden = false;
@@ -159,7 +199,10 @@ export class MiniNode {
       this.childNodes.push(node);
     }
   }
-  appendChild(node: MiniNode): MiniNode { this.append(node); return node; }
+  appendChild(node: MiniNode): MiniNode {
+    this.append(node);
+    return node;
+  }
   insertBefore(node: MiniNode, reference: MiniNode | null): MiniNode {
     if (reference && reference.parentNode !== this) {
       this.append(node);
@@ -189,8 +232,12 @@ export class MiniNode {
     for (const child of [...this.childNodes]) this.removeChild(child);
     this.append(...nodes);
   }
-  remove(): void { this.parentNode?.removeChild(this); }
-  getRootNode(): MiniDocument { return this.ownerDocument; }
+  remove(): void {
+    this.parentNode?.removeChild(this);
+  }
+  getRootNode(): MiniDocument {
+    return this.ownerDocument;
+  }
   contains(node: MiniNode | null): boolean {
     if (!node) return false;
     let current: MiniNode | null = node;
@@ -208,11 +255,18 @@ export class MiniNode {
     }
     return null;
   }
-  matches(selector: string): boolean { return matchesSelector(this, selector); }
-  querySelector(selector: string): MiniNode | null { return this.querySelectorAll(selector)[0] ?? null; }
+  matches(selector: string): boolean {
+    return matchesSelector(this, selector);
+  }
+  querySelector(selector: string): MiniNode | null {
+    return this.querySelectorAll(selector)[0] ?? null;
+  }
   querySelectorAll(selector: string): MiniNode[] {
     const found: MiniNode[] = [];
-    const parts = selector.split(",").map((item) => item.trim()).filter(Boolean);
+    const parts = selector
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
     const visit = (node: MiniNode): void => {
       for (const child of node.childNodes) {
         if (parts.some((part) => child.matches(part))) found.push(child);
@@ -251,10 +305,25 @@ export class MiniNode {
     }
     return !event.defaultPrevented;
   }
-  focus(_options?: { preventScroll?: boolean }): void { this.ownerDocument.activeElement = this; }
-  blur(): void { if (this.ownerDocument.activeElement === this) this.ownerDocument.activeElement = this.ownerDocument.body; }
-  click(): void { this.dispatchEvent(new MiniEvent("click", { bubbles: true })); }
-  getBoundingClientRect(): { x: number; y: number; left: number; top: number; width: number; height: number; right: number; bottom: number } {
+  focus(_options?: { preventScroll?: boolean }): void {
+    this.ownerDocument.activeElement = this;
+  }
+  blur(): void {
+    if (this.ownerDocument.activeElement === this) this.ownerDocument.activeElement = this.ownerDocument.body;
+  }
+  click(): void {
+    this.dispatchEvent(new MiniEvent("click", { bubbles: true }));
+  }
+  getBoundingClientRect(): {
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    right: number;
+    bottom: number;
+  } {
     let node: MiniNode | null = this;
     while (node) {
       if (node.hidden) return emptyRect();
@@ -280,7 +349,9 @@ function captureFlag(options?: boolean | { capture?: boolean }): boolean {
   return options === true || (!!options && typeof options === "object" && !!options.capture);
 }
 
-function emptyRect() { return rect(0, 0, 0, 0); }
+function emptyRect() {
+  return rect(0, 0, 0, 0);
+}
 function rect(left: number, top: number, width: number, height: number) {
   return { x: left, y: top, left, top, width, height, right: left + width, bottom: top + height };
 }
@@ -311,7 +382,8 @@ function matchesSelector(node: MiniNode, selector: string): boolean {
     if (!match) return false;
     const name = match[1]!;
     if (match[2] === undefined) {
-      if (!node.hasAttribute(name) && !(name === "hidden" && node.hidden) && !(name === "inert" && node.inert)) return false;
+      if (!node.hasAttribute(name) && !(name === "hidden" && node.hidden) && !(name === "inert" && node.inert))
+        return false;
     } else if (node.getAttribute(name) !== match[2]) return false;
   }
   if (!tag && !className && !id && !attribute) return false;
@@ -331,10 +403,18 @@ class MiniDocument {
     this.documentElement.append(this.body);
     this.activeElement = this.body;
   }
-  createElement(tag: string): MiniNode { return new MiniNode(tag, this); }
-  createElementNS(_ns: string, tag: string): MiniNode { return this.createElement(tag); }
-  querySelector(selector: string): MiniNode | null { return this.documentElement.querySelector(selector); }
-  querySelectorAll(selector: string): MiniNode[] { return this.documentElement.querySelectorAll(selector); }
+  createElement(tag: string): MiniNode {
+    return new MiniNode(tag, this);
+  }
+  createElementNS(_ns: string, tag: string): MiniNode {
+    return this.createElement(tag);
+  }
+  querySelector(selector: string): MiniNode | null {
+    return this.documentElement.querySelector(selector);
+  }
+  querySelectorAll(selector: string): MiniNode[] {
+    return this.documentElement.querySelectorAll(selector);
+  }
   dispatchEvent(event: MiniEvent): boolean {
     event.target ??= this as unknown as MiniNode;
     this.defaultView?.fire(event, true);
@@ -374,7 +454,9 @@ class MiniViewport {
     set.add(listener);
     this.listeners.set(type, set);
   }
-  removeEventListener(type: string, listener: Listener): void { this.listeners.get(type)?.delete(listener); }
+  removeEventListener(type: string, listener: Listener): void {
+    this.listeners.get(type)?.delete(listener);
+  }
   dispatchEvent(event: MiniEvent): boolean {
     event.target ??= this as unknown as MiniNode;
     for (const listener of [...(this.listeners.get(event.type) ?? [])]) listener(event);
@@ -416,7 +498,12 @@ export class MiniWindow {
       if (item.capture === capture) item.fn(event);
     }
   }
-  matchMedia(query: string): { matches: boolean; media: string; addEventListener(): void; removeEventListener(): void } {
+  matchMedia(query: string): {
+    matches: boolean;
+    media: string;
+    addEventListener(): void;
+    removeEventListener(): void;
+  } {
     return {
       matches: query.includes("prefers-reduced-motion: reduce") ? false : false,
       media: query,

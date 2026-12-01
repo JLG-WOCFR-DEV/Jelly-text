@@ -159,13 +159,13 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
   for (const definition of panels) {
     const tab = definition.icon
       ? createIconButton(definition.label, definition.icon, async () => {
-        const result = await app.dispatch({ type: "openPanel", panel: definition.id });
-        if (commandFailed(result)) setLocalMessage(result.message, "error");
-      })
+          const result = await app.dispatch({ type: "openPanel", panel: definition.id });
+          if (commandFailed(result)) setLocalMessage(result.message, "error");
+        })
       : createButton(definition.label, async () => {
-        const result = await app.dispatch({ type: "openPanel", panel: definition.id });
-        if (commandFailed(result)) setLocalMessage(result.message, "error");
-      });
+          const result = await app.dispatch({ type: "openPanel", panel: definition.id });
+          if (commandFailed(result)) setLocalMessage(result.message, "error");
+        });
     tab.dataset.testid = `panel-tab-${definition.id}`;
     tab.setAttribute("aria-controls", `jelly-panel-${definition.id}`);
     nav.append(tab);
@@ -253,9 +253,8 @@ export function mountShell(root: HTMLElement, options: MountShellOptions): Shell
     // Window-level Escape can close the panel before this shell's key handler runs.
     // Restore only while focus is still inside, so a toolbar click keeps its target.
     const activeBefore = document.activeElement;
-    const focusInsidePanel = !open && previousPanel !== null
-      && activeBefore instanceof HTMLElement
-      && panel.contains(activeBefore);
+    const focusInsidePanel =
+      !open && previousPanel !== null && activeBefore instanceof HTMLElement && panel.contains(activeBefore);
     hideFromTabOrder(panel, !open);
     trigger?.setAttribute("aria-expanded", String(!!open));
     for (const [id, content] of contents) {

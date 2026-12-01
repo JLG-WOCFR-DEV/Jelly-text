@@ -64,7 +64,13 @@ export function mountMaterialPanel(app: JellyApp, options: MaterialPanelOptions)
 
   let lastCommand: Promise<unknown> = Promise.resolve();
   const waitForIdle = (): Promise<void> =>
-    Promise.all([lastCommand.then(() => undefined, () => undefined), app.whenIdle()]).then(() => undefined);
+    Promise.all([
+      lastCommand.then(
+        () => undefined,
+        () => undefined,
+      ),
+      app.whenIdle(),
+    ]).then(() => undefined);
   const track = (work: Promise<unknown>): Promise<unknown> => {
     lastCommand = work.catch(() => undefined);
     return work;
@@ -132,9 +138,10 @@ export function mountMaterialPanel(app: JellyApp, options: MaterialPanelOptions)
       onCancel() {
         return endGesture(true);
       },
-      onApplyRestart: definition.application === "restart"
-        ? (value) => track(run({ type: "setParameter", id: definition.id, value, restart: true }))
-        : undefined,
+      onApplyRestart:
+        definition.application === "restart"
+          ? (value) => track(run({ type: "setParameter", id: definition.id, value, restart: true }))
+          : undefined,
     });
     sliders.push(row);
     (PRIMARY.has(definition.id) ? element : advanced).append(row.slider.element);
@@ -159,7 +166,8 @@ export function mountMaterialPanel(app: JellyApp, options: MaterialPanelOptions)
       updateControlAvailability(fusion, fusionOn);
       for (const { definition, slider } of sliders) {
         const { value, mixed } = parameterValue(state, definition);
-        const available = capabilities.parameterIds.includes(definition.id) && definition.engines.includes(state.document.engine);
+        const available =
+          capabilities.parameterIds.includes(definition.id) && definition.engines.includes(state.document.engine);
         const enabled = available && (slider.isEditing() || !busy);
         slider.render({
           value,

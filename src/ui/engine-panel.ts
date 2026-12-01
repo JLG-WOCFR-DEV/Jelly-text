@@ -39,9 +39,18 @@ const QUALITY_OPTIONS: ReadonlyArray<{ value: QualityMode; label: string }> = [
 ];
 
 const PROFILE_OPTIONS: ReadonlyArray<{ value: SceneDocument["labProfile"]; label: string }> = [
-  { value: "light", label: `Léger · ${LAB_PROFILES.light.maxParticles.toLocaleString("fr-FR")} particules · interactif` },
-  { value: "standard", label: `Standard · ${LAB_PROFILES.standard.maxParticles.toLocaleString("fr-FR")} particules · relance, non recetté à 30 fps` },
-  { value: "extended", label: `Étendu · ${LAB_PROFILES.extended.maxParticles.toLocaleString("fr-FR")} particules · relance, coût élevé` },
+  {
+    value: "light",
+    label: `Léger · ${LAB_PROFILES.light.maxParticles.toLocaleString("fr-FR")} particules · interactif`,
+  },
+  {
+    value: "standard",
+    label: `Standard · ${LAB_PROFILES.standard.maxParticles.toLocaleString("fr-FR")} particules · relance, non recetté à 30 fps`,
+  },
+  {
+    value: "extended",
+    label: `Étendu · ${LAB_PROFILES.extended.maxParticles.toLocaleString("fr-FR")} particules · relance, coût élevé`,
+  },
 ];
 
 function objectCount(state: Readonly<AppState>): number {
@@ -54,7 +63,11 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
   element.dataset.testid = "engine-panel";
   element.append(el("h3", undefined, "Qualité du rendu"));
 
-  const qualityHint = el("p", "control-hint", "Auto, Éco, Équilibré ou Élevé ne changent que l’image. Auto suit l’écran : ce n’est pas le niveau le plus fin. Éco réduit les bulles internes. La matière ne bouge pas.");
+  const qualityHint = el(
+    "p",
+    "control-hint",
+    "Auto, Éco, Équilibré ou Élevé ne changent que l’image. Auto suit l’écran : ce n’est pas le niveau le plus fin. Éco réduit les bulles internes. La matière ne bouge pas.",
+  );
   const qualityNote = el("p", "control-hint");
   qualityNote.dataset.testid = "quality-status";
   qualityNote.hidden = true;
@@ -81,10 +94,14 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
 
   const engineButtons = (["hybrid", "volumetric"] as const).map((mode, index) => {
     const label = mode === "hybrid" ? "Hybride" : "Laboratoire";
-    const control = createButton(label, () => {
-      engineDraft = mode === app.getState().document.engine ? null : mode;
-      render(app.getState());
-    }, onError);
+    const control = createButton(
+      label,
+      () => {
+        engineDraft = mode === app.getState().document.engine ? null : mode;
+        render(app.getState());
+      },
+      onError,
+    );
     control.dataset.testid = `engine-${mode}`;
     control.setAttribute("role", "radio");
     control.setAttribute("aria-checked", "false");
@@ -95,33 +112,38 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
 
   const restartWarning = el("p", "control-hint", "Repartir remplace la scène en cours par la composition initiale.");
   restartWarning.dataset.testid = "engine-restart-warning";
-  const restartEngine = createButton("Repartir avec ce moteur", async () => {
-    const engine = engineDraft ?? app.getState().document.engine;
-    const result = await run({ type: "setEngine", engine, restart: true });
-    const returnFocus = document.activeElement === restartEngine;
-    if (result.ok) {
-      engineDraft = null;
-      engineNote.hidden = true;
-      engineNote.textContent = "";
-    } else {
-      engineDraft = null;
-      engineNote.hidden = false;
-      engineNote.textContent = result.message;
-      openAdvanced();
-    }
-    render(app.getState());
-    if (returnFocus) {
-      const active = engineButtons.find((button) => button.mode === app.getState().document.engine)?.control;
-      active?.focus({ focusVisible: true } as FocusOptions);
-    }
-  }, onError);
+  const restartEngine = createButton(
+    "Repartir avec ce moteur",
+    async () => {
+      const engine = engineDraft ?? app.getState().document.engine;
+      const result = await run({ type: "setEngine", engine, restart: true });
+      const returnFocus = document.activeElement === restartEngine;
+      if (result.ok) {
+        engineDraft = null;
+        engineNote.hidden = true;
+        engineNote.textContent = "";
+      } else {
+        engineDraft = null;
+        engineNote.hidden = false;
+        engineNote.textContent = result.message;
+        openAdvanced();
+      }
+      render(app.getState());
+      if (returnFocus) {
+        const active = engineButtons.find((button) => button.mode === app.getState().document.engine)?.control;
+        active?.focus({ focusVisible: true } as FocusOptions);
+      }
+    },
+    onError,
+  );
   restartEngine.dataset.testid = "apply-engine";
 
   const quality = select(QUALITY_OPTIONS);
   quality.dataset.testid = "quality";
   for (const option of quality.querySelectorAll("option")) {
     const profile = option.value === "auto" ? null : QUALITY_PROFILES[option.value as Exclude<QualityMode, "auto">];
-    if (profile) option.title = `Budget de départ ${profile.maxPixels.toLocaleString("fr-FR")} px · pas une résolution observée.`;
+    if (profile)
+      option.title = `Budget de départ ${profile.maxPixels.toLocaleString("fr-FR")} px · pas une résolution observée.`;
   }
   quality.addEventListener("change", () => {
     void run({ type: "setQuality", quality: quality.value as QualityMode }).then((result) => {
@@ -143,28 +165,40 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
     profileDraft = next === app.getState().document.labProfile ? null : next;
     render(app.getState());
   });
-  const profileWarning = el("p", "control-hint", "Léger est le profil recetté. Standard et Étendu coûtent plus, se relancent, et ne sont pas qualifiés à 30 fps. Relancer repart aussi de la composition initiale.");
+  const profileWarning = el(
+    "p",
+    "control-hint",
+    "Léger est le profil recetté. Standard et Étendu coûtent plus, se relancent, et ne sont pas qualifiés à 30 fps. Relancer repart aussi de la composition initiale.",
+  );
   profileWarning.dataset.testid = "lab-profile-warning";
-  const applyProfile = createButton("Relancer avec ce profil", async () => {
-    const next = profileDraft ?? app.getState().document.labProfile;
-    const result = await run({ type: "setLabProfile", profile: next, restart: true });
-    if (result.ok) {
-      profileDraft = null;
-      engineNote.hidden = true;
-      engineNote.textContent = "";
-    } else {
-      engineNote.hidden = false;
-      engineNote.textContent = result.message;
-      openAdvanced();
-    }
-    render(app.getState());
-  }, onError);
+  const applyProfile = createButton(
+    "Relancer avec ce profil",
+    async () => {
+      const next = profileDraft ?? app.getState().document.labProfile;
+      const result = await run({ type: "setLabProfile", profile: next, restart: true });
+      if (result.ok) {
+        profileDraft = null;
+        engineNote.hidden = true;
+        engineNote.textContent = "";
+      } else {
+        engineNote.hidden = false;
+        engineNote.textContent = result.message;
+        openAdvanced();
+      }
+      render(app.getState());
+    },
+    onError,
+  );
   applyProfile.dataset.testid = "apply-lab-profile";
 
-  const pause = createButton("Pause", () => {
-    const paused = app.getState().simulation.paused;
-    return run({ type: "setPaused", paused: !paused });
-  }, onError);
+  const pause = createButton(
+    "Pause",
+    () => {
+      const paused = app.getState().simulation.paused;
+      return run({ type: "setPaused", paused: !paused });
+    },
+    onError,
+  );
   pause.dataset.testid = "engine-pause";
 
   const advanced = el("details", "engine-advanced");
@@ -220,11 +254,27 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
   });
   advanced.addEventListener("toggle", () => syncAdvanced());
 
-  const backToStandard = createButton("Revenir au moteur standard", () => run({ type: "setEngine", engine: "hybrid", restart: true }), onError);
+  const backToStandard = createButton(
+    "Revenir au moteur standard",
+    () => run({ type: "setEngine", engine: "hybrid", restart: true }),
+    onError,
+  );
   backToStandard.dataset.testid = "engine-back-to-standard";
-  const backHint = el("p", "control-hint", "Cette composition utilise un moteur expérimental : la mascotte et le bassin n’y sont pas disponibles.");
-  const backGroup = el("div", "engine-back"); backGroup.append(backHint, backToStandard); backGroup.hidden = true;
-  element.append(qualityHint, labeled("Qualité", quality), qualityNote, pending, ...(options.developer === false ? [backGroup] : [advanced]));
+  const backHint = el(
+    "p",
+    "control-hint",
+    "Cette composition utilise un moteur expérimental : la mascotte et le bassin n’y sont pas disponibles.",
+  );
+  const backGroup = el("div", "engine-back");
+  backGroup.append(backHint, backToStandard);
+  backGroup.hidden = true;
+  element.append(
+    qualityHint,
+    labeled("Qualité", quality),
+    qualityNote,
+    pending,
+    ...(options.developer === false ? [backGroup] : [advanced]),
+  );
 
   function showResolution(): void {
     resolution.textContent = observedResolution
@@ -235,13 +285,15 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
 
   function render(state: Readonly<AppState>): void {
     backGroup.hidden = state.document.engine !== "volumetric";
-    backToStandard.disabled = state.simulation.status === "busy" || options.extraBusy?.() === true || !!state.presentation.transaction;
+    backToStandard.disabled =
+      state.simulation.status === "busy" || options.extraBusy?.() === true || !!state.presentation.transaction;
     const capabilities: Readonly<EngineCapabilities> = app.getCapabilities();
     const busy = state.simulation.status === "busy" || extraBusy?.() === true;
     const engineOn = capabilities.commands.includes("setEngine") && !busy;
     const qualityOn = capabilities.commands.includes("setQuality") && !busy;
     const profileOn = capabilities.commands.includes("setLabProfile") && !busy;
-    const pauseOn = capabilities.commands.includes("setPaused") && (!busy || state.presentation.operation === "playRecording");
+    const pauseOn =
+      capabilities.commands.includes("setPaused") && (!busy || state.presentation.operation === "playRecording");
     const shownEngine = engineDraft ?? state.document.engine;
     const overLab = objectCount(state) > LAB_OBJECT_LIMIT;
     count.textContent = overLab
@@ -273,7 +325,9 @@ export function mountEnginePanel(app: JellyApp, options: EnginePanelOptions): En
     const chosen = [
       engineDraft ? (engineDraft === "hybrid" ? "Hybride" : "Laboratoire") : "",
       profileDraft ? "un profil de laboratoire" : "",
-    ].filter(Boolean).join(" et ");
+    ]
+      .filter(Boolean)
+      .join(" et ");
     pending.textContent = waiting
       ? `${chosen} est choisi, pas encore appliqué. Ouvrez Réglages avancés : l’application repart de la composition initiale.`
       : "";

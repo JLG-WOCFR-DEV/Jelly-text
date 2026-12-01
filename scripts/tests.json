@@ -118,12 +118,8 @@
     "scripts/verify-town-art-asset.mjs",
     "scripts/verify-gamepad.ts"
   ],
-  "floor": [
-    "scripts/verify-floor-textures.mjs"
-  ],
-  "shapes": [
-    "scripts/verify-mascot-shapes.ts"
-  ],
+  "floor": ["scripts/verify-floor-textures.mjs"],
+  "shapes": ["scripts/verify-mascot-shapes.ts"],
   "basin": [
     "scripts/verify-water-materials.ts",
     "scripts/verify-basin.ts",

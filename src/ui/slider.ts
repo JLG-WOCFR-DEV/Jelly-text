@@ -84,11 +84,13 @@ export function createParameterSlider(options: ParameterSliderOptions): Paramete
         mixed = false;
         editing = true;
       });
-    void starting.catch((error) => {
-      onError?.(error);
-    }).finally(() => {
-      starting = null;
-    });
+    void starting
+      .catch((error) => {
+        onError?.(error);
+      })
+      .finally(() => {
+        starting = null;
+      });
     return starting;
   };
 
@@ -118,22 +120,30 @@ export function createParameterSlider(options: ParameterSliderOptions): Paramete
     const value = Number(control.value);
     show(value, false);
     if (restart) return;
-    void begin().then(() => {
-      if (editing) return onPreview(value);
-    }).catch((error) => {
-      onError?.(error);
-    });
+    void begin()
+      .then(() => {
+        if (editing) return onPreview(value);
+      })
+      .catch((error) => {
+        onError?.(error);
+      });
   };
   const onChange = (): void => {
     // Native keyboard ranges emit input and change in the same event turn.
     // Let admission and the input preview enqueue before committing the gesture.
-    if (!restart) void Promise.resolve(starting).then(() => finish(false)).catch(onError);
+    if (!restart)
+      void Promise.resolve(starting)
+        .then(() => finish(false))
+        .catch(onError);
   };
   const onPointerCancel = (): void => {
     abortEditing();
   };
   const onBlur = (): void => {
-    if (!restart) void Promise.resolve(starting).then(() => finish(false)).catch(onError);
+    if (!restart)
+      void Promise.resolve(starting)
+        .then(() => finish(false))
+        .catch(onError);
   };
   function abortEditing(): void {
     generation++;

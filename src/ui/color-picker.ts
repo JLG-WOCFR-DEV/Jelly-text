@@ -68,11 +68,12 @@ export function mountColorPicker(app: JellyApp, options: ColorPickerOptions): Co
       return;
     }
     event.preventDefault();
-    const next = event.key === "Home"
-      ? 0
-      : event.key === "End"
-        ? colorButtons.length - 1
-        : (index + (event.key === "ArrowRight" ? 1 : -1) + colorButtons.length) % colorButtons.length;
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? colorButtons.length - 1
+          : (index + (event.key === "ArrowRight" ? 1 : -1) + colorButtons.length) % colorButtons.length;
     colorButtons.forEach((control, buttonIndex) => {
       control.tabIndex = buttonIndex === next ? 0 : -1;
     });
@@ -100,7 +101,7 @@ export function mountColorPicker(app: JellyApp, options: ColorPickerOptions): Co
         const active = option.id === flavor;
         control.setAttribute("aria-checked", String(active));
         control.classList.toggle("is-active", active);
-        control.tabIndex = active || flavor === null && index === 0 ? 0 : -1;
+        control.tabIndex = active || (flavor === null && index === 0) ? 0 : -1;
         updateControlAvailability(control, enabled);
       });
     },

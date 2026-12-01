@@ -28,29 +28,51 @@ function fatal(error: Error, document?: SceneDocument): void {
   const recover = window.document.createElement("button");
   recover.type = "button";
   recover.textContent = "Relancer depuis la composition";
-  recover.addEventListener("click", () => {recover.disabled=true;void launch(document);}, {once:true});
+  recover.addEventListener(
+    "click",
+    () => {
+      recover.disabled = true;
+      void launch(document);
+    },
+    { once: true },
+  );
   status.append(window.document.createElement("br"), recover);
 }
 
 async function launch(document?: SceneDocument): Promise<void> {
   const current = ++generation;
-  stop?.();stop=undefined;
+  stop?.();
+  stop = undefined;
   showStatus("Préparation de la gelée…");
   try {
-    const dispose = await startGame(viewport!, chrome!, message => {
-      if (!cancelled && current === generation) showStatus(message);
-    }, (error, scene) => {
-      if (!cancelled && current === generation) fatal(error, scene);
-    }, document, { profile: "studio", mountUi: mountChrome });
-    if (cancelled || current !== generation) dispose(); else stop=dispose;
+    const dispose = await startGame(
+      viewport!,
+      chrome!,
+      (message) => {
+        if (!cancelled && current === generation) showStatus(message);
+      },
+      (error, scene) => {
+        if (!cancelled && current === generation) fatal(error, scene);
+      },
+      document,
+      { profile: "studio", mountUi: mountChrome },
+    );
+    if (cancelled || current !== generation) dispose();
+    else stop = dispose;
   } catch (error) {
-    if (!cancelled && current === generation) fatal(error instanceof Error ? error : new Error(String(error)), document);
+    if (!cancelled && current === generation)
+      fatal(error instanceof Error ? error : new Error(String(error)), document);
   }
 }
 prepareIncomingShare(location.hash);
 // The demo opens in the mini-town; `?decor=salon` (or any decor) opens a fresh visit elsewhere.
 const asked = new URLSearchParams(location.search).get("decor");
-const decor = WELCOME_FLOORS.find(floor => floor === asked);
+const decor = WELCOME_FLOORS.find((floor) => floor === asked);
 const draft = readDraft();
 void launch(draft ? withAllResidents(draft) : decor ? createWelcomeDocument(decor) : undefined);
-if (import.meta.hot) import.meta.hot.dispose(() => {cancelled=true;++generation;stop?.();});
+if (import.meta.hot)
+  import.meta.hot.dispose(() => {
+    cancelled = true;
+    ++generation;
+    stop?.();
+  });

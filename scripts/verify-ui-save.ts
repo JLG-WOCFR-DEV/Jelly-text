@@ -50,13 +50,19 @@ let exported = 0;
 const saveUi = mountSaveDialog(app, {
   library,
   lock,
-  onSaved: () => { savedCount += 1; },
-  onExportJson: () => { exported += 1; },
+  onSaved: () => {
+    savedCount += 1;
+  },
+  onExportJson: () => {
+    exported += 1;
+  },
 });
 const importUi = mountImportDialog(app, {
   run: (command) => app.dispatch(command),
   lock,
-  onLoaded: () => { loadedCount += 1; },
+  onLoaded: () => {
+    loadedCount += 1;
+  },
 });
 document.body.append(saveUi.element, importUi.element);
 saveUi.render(app.getState());
@@ -90,7 +96,10 @@ await flush();
 const listed = await library.list();
 assert(listed.items.length === 2, "the same name can be saved twice");
 assert(listed.items[0]!.id !== listed.items[1]!.id, "duplicate names keep distinct ids");
-assert(listed.items.every((item) => item.name === "Été à Lorient"), "both copies keep the typed name");
+assert(
+  listed.items.every((item) => item.name === "Été à Lorient"),
+  "both copies keep the typed name",
+);
 
 name.value = "   ";
 name.dispatchEvent(new MiniEvent("input", { bubbles: true }) as unknown as Event);
@@ -101,33 +110,45 @@ assert(saveStatus.textContent?.includes("1 et 120"), "empty name is an invalid-n
 assert(fallback.hidden, "empty name does not offer JSON export");
 
 const beforeImport = JSON.stringify(app.getState().document.objects.map((object) => object.id));
-assert(await importUi.importText("not-json") === false, "invalid JSON is refused");
-assert(JSON.stringify(app.getState().document.objects.map((object) => object.id)) === beforeImport, "invalid JSON leaves the live scene");
+assert((await importUi.importText("not-json")) === false, "invalid JSON is refused");
+assert(
+  JSON.stringify(app.getState().document.objects.map((object) => object.id)) === beforeImport,
+  "invalid JSON leaves the live scene",
+);
 assert(importStatus.textContent?.includes("JSON"), "invalid JSON is named");
 assert(loadedCount === 0, "a refused import does not run onLoaded");
 
 const versioned = JSON.parse(encodeScene(app.getState().document)) as { version: number };
 versioned.version = 2;
-assert(await importUi.importText(JSON.stringify(versioned)) === false, "unknown version is refused");
+assert((await importUi.importText(JSON.stringify(versioned))) === false, "unknown version is refused");
 assert(importStatus.textContent?.includes("version 1"), "unknown version is named");
-assert(JSON.stringify(app.getState().document.objects.map((object) => object.id)) === beforeImport, "unknown version leaves the live scene");
+assert(
+  JSON.stringify(app.getState().document.objects.map((object) => object.id)) === beforeImport,
+  "unknown version leaves the live scene",
+);
 
 const nanScene = JSON.parse(encodeScene(app.getState().document)) as { objects: { position: number[] }[] };
 nanScene.objects[0]!.position[0] = Number.NaN;
-assert(await importUi.importText(JSON.stringify(nanScene)) === false, "NaN coordinates are refused");
+assert((await importUi.importText(JSON.stringify(nanScene))) === false, "NaN coordinates are refused");
 assert(importStatus.textContent?.includes("Position"), "NaN coordinates are named");
 assert(app.getState().document.text === liveText, "NaN coordinates leave the live scene");
 
 const incoming = JSON.parse(encodeScene(app.getState().document)) as { name: string; text: string };
 incoming.name = "Importée";
 incoming.text = "AB";
-assert(await importUi.importText(JSON.stringify(incoming)) === true, "a valid file loads");
+assert((await importUi.importText(JSON.stringify(incoming))) === true, "a valid file loads");
 assert(app.getState().document.name === "Importée", "valid import replaces through loadScene");
 assert(loadedCount === 1, "successful import notifies the chrome");
 
 const quotaLibrary = new SceneLibrary(new QuotaBackend());
 const quotaLock = createStudioStorageLock();
-const quotaUi = mountSaveDialog(app, { library: quotaLibrary, lock: quotaLock, onExportJson: () => { exported += 1; } });
+const quotaUi = mountSaveDialog(app, {
+  library: quotaLibrary,
+  lock: quotaLock,
+  onExportJson: () => {
+    exported += 1;
+  },
+});
 document.body.append(quotaUi.element);
 quotaUi.render(app.getState());
 const quotaName = quotaUi.element.querySelector('[data-testid="save-name"]') as HTMLInputElement;
@@ -155,7 +176,10 @@ const missingExport = missingUi.element.querySelector('[data-testid="save-export
 missingName.value = "Hors ligne";
 missingSave.click();
 await flush();
-assert(missingStatus.textContent?.includes("disponible") || missingStatus.textContent?.includes("IndexedDB"), "unavailable storage is explicit");
+assert(
+  missingStatus.textContent?.includes("disponible") || missingStatus.textContent?.includes("IndexedDB"),
+  "unavailable storage is explicit",
+);
 assert(!missingExport.hidden, "unavailable storage offers JSON export");
 
 const slow = new SlowBackend();
@@ -189,6 +213,9 @@ app.reportSimulation({ status: "ready" });
 
 saveUi.dispose();
 importUi.dispose();
-assert(saveUi.element.childNodes.length === 0 && importUi.element.childNodes.length === 0, "dispose clears both dialogs");
+assert(
+  saveUi.element.childNodes.length === 0 && importUi.element.childNodes.length === 0,
+  "dispose clears both dialogs",
+);
 
 console.log(`verify-ui-save: ${assertions} assertions passed`);

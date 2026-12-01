@@ -11,7 +11,7 @@ export async function createRenderer(
   resize: () => void;
   setPixelBudget: (pixels: number) => void;
   setBasinView: (active: boolean) => void;
-  suspendResize: (suspended:boolean) => void;
+  suspendResize: (suspended: boolean) => void;
   dispose: () => void;
 }> {
   if (!window.isSecureContext) {
@@ -30,7 +30,13 @@ export async function createRenderer(
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.onDeviceLost = (info) => { onFatal(new Error(`Le périphérique WebGPU a été perdu : ${info.message || info.reason}. Relance la scène pour le restaurer.`)); };
+  renderer.onDeviceLost = (info) => {
+    onFatal(
+      new Error(
+        `Le périphérique WebGPU a été perdu : ${info.message || info.reason}. Relance la scène pour le restaurer.`,
+      ),
+    );
+  };
   await renderer.init();
 
   const backend = renderer.backend as unknown as { isWebGPUBackend?: boolean };
@@ -55,17 +61,17 @@ export async function createRenderer(
 
   let pixelBudget = 2_000_000;
   let basinView = false;
-  let resizeSuspended=false;
+  let resizeSuspended = false;
   const resize = (): void => {
-    if(resizeSuspended)return;
+    if (resizeSuspended) return;
     const width = Math.max(1, host.clientWidth);
     const height = Math.max(1, host.clientHeight);
-    const dpr = renderPixelRatio(width,height,window.devicePixelRatio || 1,pixelBudget);
+    const dpr = renderPixelRatio(width, height, window.devicePixelRatio || 1, pixelBudget);
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     const tall = height / width > 1.2;
-    camera.fov = basinView && width / height < .8 ? 58 : tall ? CAMERA.fov + 6 : CAMERA.fov;
+    camera.fov = basinView && width / height < 0.8 ? 58 : tall ? CAMERA.fov + 6 : CAMERA.fov;
     camera.updateProjectionMatrix();
   };
 
@@ -79,12 +85,22 @@ export async function createRenderer(
     renderer,
     camera,
     resize,
-    suspendResize: (suspended) => {resizeSuspended=suspended;if(!suspended)resize();},
-    setPixelBudget: (pixels) => {pixelBudget = pixels;resize();},
-    setBasinView: (active) => {basinView = active;resize();},
+    suspendResize: (suspended) => {
+      resizeSuspended = suspended;
+      if (!suspended) resize();
+    },
+    setPixelBudget: (pixels) => {
+      pixelBudget = pixels;
+      resize();
+    },
+    setBasinView: (active) => {
+      basinView = active;
+      resize();
+    },
     dispose: () => {
       observer.disconnect();
-      renderer.dispose();renderer.domElement.remove();
+      renderer.dispose();
+      renderer.domElement.remove();
     },
   };
 }

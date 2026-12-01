@@ -1,4 +1,4 @@
-const COMMON = /* wgsl */`
+const COMMON = /* wgsl */ `
 struct Particle {
   x:vec4f, v:vec4f, f0:vec4f, f1:vec4f, f2:vec4f,
   c0:vec4f, c1:vec4f, c2:vec4f, rest:vec4f, color:vec4f, atten:vec4f
@@ -26,7 +26,9 @@ fn finiteMatrix(m:mat3x3f)->bool{return finite3(m[0])&&finite3(m[1])&&finite3(m[
 `;
 
 /** Compressible Neo-Hookean gel and a viscous pressure law, with APIC affine transfers. */
-export const MPM_WGSL = COMMON + /* wgsl */`
+export const MPM_WGSL =
+  COMMON +
+  /* wgsl */ `
 struct GridIndex { head:atomic<i32>,activeFlag:atomic<u32>,bin:u32,node:u32 };
 struct Transfer { a0:vec4f,a1:vec4f,a2:vec4f,momentumMass:vec4f };
 @group(0) @binding(0) var<storage,read_write> particles:array<Particle>;
@@ -181,7 +183,9 @@ fn failState(bit:i32,id:u32,j:f32,speed:f32,c:mat3x3f){
 }
 `;
 
-export const DENSITY_WGSL = COMMON + /* wgsl */`
+export const DENSITY_WGSL =
+  COMMON +
+  /* wgsl */ `
 struct DensityAccum { density:atomic<i32>,r:atomic<i32>,g:atomic<i32>,b:atomic<i32>,ar:atomic<i32>,ag:atomic<i32>,ab:atomic<i32> };
 struct FieldSample { colorDensity:vec4f, attenuation:vec4f };
 @group(0) @binding(0) var<storage,read> particles:array<Particle>;
@@ -211,7 +215,10 @@ struct FieldSample { colorDensity:vec4f, attenuation:vec4f };
 }
 `;
 
-export function makeSurfaceWGSL(capacity: number): string { return COMMON + /* wgsl */`
+export function makeSurfaceWGSL(capacity: number): string {
+  return (
+    COMMON +
+    /* wgsl */ `
 const CAPACITY:u32=${capacity}u;
 const ISO:f32=0.40;
 struct FieldSample { colorDensity:vec4f, attenuation:vec4f };
@@ -264,4 +271,6 @@ fn chord(p:vec3f,n:vec3f)->f32{
   }
 }
 @compute @workgroup_size(1) fn finalizeDraw(){atomicMin(&draw.count,CAPACITY);}
-`; }
+`
+  );
+}

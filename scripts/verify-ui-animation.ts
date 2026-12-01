@@ -22,11 +22,17 @@ async function flush(times = 24): Promise<void> {
 }
 
 const ANIMATION_COMMANDS = [
-  "startRecording", "stopRecording", "playRecording", "stopPlayback", "rewindRecording", "exportAnimation", "cancelOperation",
+  "startRecording",
+  "stopRecording",
+  "playRecording",
+  "stopPlayback",
+  "rewindRecording",
+  "exportAnimation",
+  "cancelOperation",
 ] as const;
 
 function zipPayload(durationMs = 1000, fps = 30): { blob: Blob; filename: string; manifest: Record<string, unknown> } {
-  const frameCount = Math.ceil(durationMs * fps / 1000) + 1;
+  const frameCount = Math.ceil((durationMs * fps) / 1000) + 1;
   return {
     blob: new Blob(["zip-bytes"], { type: "application/zip" }),
     filename: "jelly-animation.zip",
@@ -61,7 +67,8 @@ class RecordingRuntime extends MockJellyRuntime {
   }
   override perform(command: Parameters<MockJellyRuntime["perform"]>[0]): CommandResult | Promise<CommandResult> {
     if (command.type === "startRecording") {
-      if (this.recording || this.playing) return { ok: false, code: "busy", message: "Arrête la lecture ou l’enregistrement en cours." };
+      if (this.recording || this.playing)
+        return { ok: false, code: "busy", message: "Arrête la lecture ou l’enregistrement en cours." };
       this.recording = true;
       return { ok: true };
     }
@@ -75,7 +82,9 @@ class RecordingRuntime extends MockJellyRuntime {
       if (!this.clip) return { ok: false, code: "invalid-value", message: "Enregistre une séquence avant de la lire." };
       if (this.hangPlay) {
         this.playing = true;
-        return new Promise((resolve) => { this.pendingPlay = resolve; });
+        return new Promise((resolve) => {
+          this.pendingPlay = resolve;
+        });
       }
       return { ok: true, data: { completed: true } };
     }
@@ -88,15 +97,23 @@ class RecordingRuntime extends MockJellyRuntime {
     if (command.type === "rewindRecording") {
       if (!this.clip) return { ok: false, code: "invalid-value", message: "Aucun enregistrement disponible." };
       if (this.sceneChanged) {
-        return { ok: false, code: "invalid-value", message: "La composition a changé depuis l’enregistrement. Utilise Lire pour revoir le clip sans remplacer cette composition." };
+        return {
+          ok: false,
+          code: "invalid-value",
+          message:
+            "La composition a changé depuis l’enregistrement. Utilise Lire pour revoir le clip sans remplacer cette composition.",
+        };
       }
       return { ok: true };
     }
     if (command.type === "exportAnimation") {
       this.lastExport = { size: command.size, fps: command.fps };
-      if (!this.clip) return { ok: false, code: "invalid-value", message: "Enregistre une séquence avant de l’exporter." };
+      if (!this.clip)
+        return { ok: false, code: "invalid-value", message: "Enregistre une séquence avant de l’exporter." };
       if (this.hangExport) {
-        return new Promise((resolve) => { this.pendingExport = resolve; });
+        return new Promise((resolve) => {
+          this.pendingExport = resolve;
+        });
       }
       if (this.invalidExport) return { ok: true, data: { blob: new Blob(["nope"], { type: "text/plain" }) } };
       return { ok: true, data: zipPayload() };
@@ -114,10 +131,22 @@ const unavailable = createMockApp();
 const blocked = mountAnimationPanel(unavailable.app, { run: (command) => unavailable.app.dispatch(command) });
 document.body.append(blocked.element);
 blocked.render(unavailable.app.getState());
-assert((blocked.element.querySelector('[data-testid="animation-record"]') as HTMLButtonElement).disabled, "record stays off without the runtime command");
-assert((blocked.element.querySelector('[data-testid="animation-play"]') as HTMLButtonElement).disabled, "play stays off without a clip or command");
-assert((blocked.element.querySelector('[data-testid="animation-export"]') as HTMLButtonElement).disabled, "export stays off when absent from capabilities");
-assert(!blocked.element.textContent?.toLowerCase().includes("boucle"), "idle copy does not call free simulation a loop");
+assert(
+  (blocked.element.querySelector('[data-testid="animation-record"]') as HTMLButtonElement).disabled,
+  "record stays off without the runtime command",
+);
+assert(
+  (blocked.element.querySelector('[data-testid="animation-play"]') as HTMLButtonElement).disabled,
+  "play stays off without a clip or command",
+);
+assert(
+  (blocked.element.querySelector('[data-testid="animation-export"]') as HTMLButtonElement).disabled,
+  "export stays off when absent from capabilities",
+);
+assert(
+  !blocked.element.textContent?.toLowerCase().includes("boucle"),
+  "idle copy does not call free simulation a loop",
+);
 blocked.dispose();
 
 const runtime = new RecordingRuntime();
@@ -126,8 +155,12 @@ const clips: CommandResult[] = [];
 const downloads: { name: string; type: string }[] = [];
 const ui = mountAnimationPanel(app, {
   run: (command) => app.dispatch(command),
-  onClip: (result) => { clips.push(result); },
-  onDownload: (blob, name) => { downloads.push({ name, type: blob.type }); },
+  onClip: (result) => {
+    clips.push(result);
+  },
+  onDownload: (blob, name) => {
+    downloads.push({ name, type: blob.type });
+  },
 });
 const unsubscribe = app.subscribe((state) => ui.render(state));
 document.body.append(ui.element);
@@ -145,7 +178,10 @@ const cancel = () => ui.element.querySelector('[data-testid="animation-cancel"]'
 const exportResult = () => ui.element.querySelector('[data-testid="animation-export-result"]') as HTMLElement;
 
 assert(mode().textContent === "Simulation libre", "idle mode is free simulation");
-assert(status().textContent?.includes("30 i/s") || status().textContent?.includes("30"), "idle names the encoded 30 fps ZIP format");
+assert(
+  status().textContent?.includes("30 i/s") || status().textContent?.includes("30"),
+  "idle names the encoded 30 fps ZIP format",
+);
 assert(cancel().hidden && cancel().inert, "cancel stays out of reach until an export is running");
 assert(!record().disabled, "record is enabled when advertised");
 assert(stopRecord().disabled, "stop record stays off until recording starts");
@@ -179,7 +215,10 @@ ui.noteProgress("Lecture · 0,4 / 1,2 s");
 assert(status().textContent === "Lecture · 0,4 / 1,2 s", "playback duration is the service timeline");
 stopPlay().click();
 await flush();
-assert(status().textContent?.includes("arrêtée") || mode().textContent === "Simulation libre", "stopPlayback returns to the interactive scene");
+assert(
+  status().textContent?.includes("arrêtée") || mode().textContent === "Simulation libre",
+  "stopPlayback returns to the interactive scene",
+);
 runtime.hangPlay = false;
 
 rewind().click();
@@ -188,21 +227,36 @@ assert(mode().textContent === "Simulation libre", "rewind is available after pla
 runtime.sceneChanged = true;
 rewind().click();
 await flush();
-assert(status().textContent?.includes("composition a changé"), "a modified scene keeps the service invalidation message");
+assert(
+  status().textContent?.includes("composition a changé"),
+  "a modified scene keeps the service invalidation message",
+);
 runtime.sceneChanged = false;
 
 exportButton().click();
 await flush();
 assert(runtime.lastExport?.fps === 30 && runtime.lastExport?.size === 1080, "export uses the encoded 30 fps ZIP");
-assert(downloads.some((item) => item.name === "jelly-animation.zip" && item.type === "application/zip"), "a valid ZIP is offered for download");
+assert(
+  downloads.some((item) => item.name === "jelly-animation.zip" && item.type === "application/zip"),
+  "a valid ZIP is offered for download",
+);
 assert(exportResult().textContent?.includes("31 images"), "completed export uses the manifest frame count");
-assert(exportResult().textContent?.includes("1\u202f000 ms") || exportResult().textContent?.includes("1000"), "completed export uses the manifest duration");
-assert(!exportResult().textContent?.toLowerCase().includes("boucle"), "a successful export does not call the sequence a loop");
+assert(
+  exportResult().textContent?.includes("1\u202f000 ms") || exportResult().textContent?.includes("1000"),
+  "completed export uses the manifest duration",
+);
+assert(
+  !exportResult().textContent?.toLowerCase().includes("boucle"),
+  "a successful export does not call the sequence a loop",
+);
 
 runtime.invalidExport = true;
 exportButton().click();
 await flush();
-assert(exportResult().textContent?.includes("n’est pas confirmée") || exportResult().textContent?.includes("ZIP"), "an invalid payload is not treated as a finished export");
+assert(
+  exportResult().textContent?.includes("n’est pas confirmée") || exportResult().textContent?.includes("ZIP"),
+  "an invalid payload is not treated as a finished export",
+);
 runtime.invalidExport = false;
 
 runtime.hangExport = true;

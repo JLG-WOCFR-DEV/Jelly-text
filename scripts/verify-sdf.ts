@@ -1,7 +1,14 @@
 import { smin, sminBlend, sdCapsule2, sdCapsule3, sdSphere } from "../src/sdf/ops.ts";
 import { getGlyph } from "../src/sdf/glyphs.ts";
 import { bodySdf, glyphSdfUnit, raycastField, type BodySample } from "../src/sdf/field.ts";
-import { sdMascotDrop, mascotDropBounds, mascotDropRadius, MASCOT_DROP, yawWorldXZ, unyawWorldXZ } from "../src/sdf/mascot-profile.ts";
+import {
+  sdMascotDrop,
+  mascotDropBounds,
+  mascotDropRadius,
+  MASCOT_DROP,
+  yawWorldXZ,
+  unyawWorldXZ,
+} from "../src/sdf/mascot-profile.ts";
 import { FIELD_WGSL } from "../src/sdf/gpu-field.ts";
 import { DEFAULT_FLAVOR } from "../src/flavors.ts";
 import { BLOB_RADIUS, LETTER } from "../src/constants.ts";
@@ -69,7 +76,7 @@ assert(sdMascotDrop(0, mascotDropBounds()[0] - 0.05, 0) > 0, "below the flattene
 assert(sdMascotDrop(0, mascotDropBounds()[0] + 0.02, 0) < 0, "the flattened base still has volume");
 assert(sdMascotDrop(0, mascotDropBounds()[1] - 0.02, 0) < 0, "the soft tip is solid");
 for (let i = 1; i < 40; i++) {
-  const y = mascotDropBounds()[0] + (mascotDropBounds()[1] - mascotDropBounds()[0]) * i / 40;
+  const y = mascotDropBounds()[0] + ((mascotDropBounds()[1] - mascotDropBounds()[0]) * i) / 40;
   assert(sdMascotDrop(0, y, 0) < 0, "the drop stays one volume along its axis");
 }
 const belly = sdMascotDrop(0.55 * r, 0, 0);
@@ -81,7 +88,10 @@ const wide = 0.5 * r;
 assert(sdMascotDrop(wide, baseY, 0) < 0, "the flattened base stays wide");
 assert(sdMascotDrop(wide, tipY, 0) > 0, "the same radius misses the tip");
 assert(sdMascotDrop(-wide, baseY, 0) < 0, "the drop is one volume, not two lobes");
-assert(FIELD_WGSL.includes(String(MASCOT_DROP.taperMin)) && FIELD_WGSL.includes(String(MASCOT_DROP.rx)), "GPU drop interpolates the shared profile");
+assert(
+  FIELD_WGSL.includes(String(MASCOT_DROP.taperMin)) && FIELD_WGSL.includes(String(MASCOT_DROP.rx)),
+  "GPU drop interpolates the shared profile",
+);
 const [yx, yz] = yawWorldXZ(0, 0.02, Math.PI / 2);
 assert(Math.abs(yx - 0.02) < 1e-9 && Math.abs(yz) < 1e-9, "yaw +π/2 turns local +Z toward +X");
 const [ix, iz] = unyawWorldXZ(yx, yz, Math.PI / 2);
@@ -93,7 +103,9 @@ const mascotBody: BodySample = {
   radius: Math.max(mascotDropRadius(), Math.max(-mascotDropBounds()[0], mascotDropBounds()[1])) * LETTER.height * 1.15,
 };
 const mascotLen = Math.hypot(ox, oy - mascotBody.py, oz);
-const mascotPick = raycastField(ox, oy, oz, -ox / mascotLen, -(oy - mascotBody.py) / mascotLen, -oz / mascotLen, [mascotBody]);
+const mascotPick = raycastField(ox, oy, oz, -ox / mascotLen, -(oy - mascotBody.py) / mascotLen, -oz / mascotLen, [
+  mascotBody,
+]);
 assert(mascotPick !== null && mascotPick.nearest === 1, "camera ray hits the mascot drop");
 assert(bodySdf(mascotBody.px, mascotBody.py, mascotBody.pz, mascotBody) < 0, "mascot body SDF matches the drop");
 

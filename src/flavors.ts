@@ -5,15 +5,7 @@ export type JellyFlavor = {
   readonly absorption: readonly [number, number, number];
 };
 
-export type FlavorName =
-  | "lime"
-  | "strawberry"
-  | "blueberry"
-  | "lemon"
-  | "yuzu"
-  | "cassis"
-  | "cola"
-  | "tofu";
+export type FlavorName = "lime" | "strawberry" | "blueberry" | "lemon" | "yuzu" | "cassis" | "cola" | "tofu";
 
 export const JELLY_FLAVORS: Record<FlavorName, JellyFlavor> = {
   lime: {

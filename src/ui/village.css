@@ -1,42 +1,278 @@
-.village-banner { position: fixed; left: 16px; top: 96px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; max-width: calc(100vw - 32px); color: #2a2218; font: 12px/1.4 ui-sans-serif, system-ui, sans-serif; pointer-events: auto; z-index: 5; background: #faf7f0e8; padding: 6px 10px; border-radius: 9px; }
-.village-banner[hidden] { display: none; }
-.village-banner .chrome-button {min-height:44px;font-size:12px;padding:0 10px;}
-.village-unsaved {color:#8a3b12;font-weight:650;}
-.village-unsaved[hidden] {display:none;}
-.village-panel {position:fixed;right:16px;top:160px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;z-index:40;pointer-events:auto;background:#faf7f0f5;color:#2a2218;border:1px solid #fff9;border-radius:14px;padding:20px;box-shadow:0 3px 8px #30201418,0 20px 60px #30201426;font:13px/1.4 ui-sans-serif,system-ui,sans-serif;}
-.village-panel[hidden],.village-target[hidden]{display:none;}
-.village-panel h2 {font-size:17px;margin:0 0 14px;}
-.village-dialogue {font-size:16px;line-height:1.55;margin:18px 0;white-space:pre-line;}
-.village-panel > .chrome-button {display:block;width:100%;margin-top:8px;text-align:left;}
-.village-panel .chrome-button {min-height:44px;min-width:44px;white-space:normal;}
-.village-panel.village-anchored {right:auto;left:var(--village-x);top:var(--village-y);}
-.village-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;}
-.village-item {display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid #67574622;min-width:0;}
-.village-preview {width:72px;height:72px;object-fit:contain;}
-.village-panel > button:has(.village-preview) {display:flex;align-items:center;gap:12px;}
-.herbarium-drawing{display:block;width:96px;height:96px;flex-shrink:0;}
-.village-item .herbarium-drawing{width:72px;height:72px;}
-.herbarium-page{line-height:1.55;}
-.herbarium-page>.chrome-button{display:block;width:100%;text-align:left;margin:8px 0;}
-.notebook-nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px;border-bottom:1px solid #67574622;padding-bottom:12px;}
-.notebook-nav [aria-pressed=true]{background:#edf1e5;color:#33452c;box-shadow:inset 0 -2px #33452c;}
-.village-panel:has(.notebook-nav)>[data-testid=village-close]{position:sticky;top:0;z-index:2;background:#faf7f0;box-shadow:0 1px #67574622;}
-.village-panel>.chrome-button:has(.frost-drawing){display:flex;gap:12px;align-items:center;}
-.village-panel>.chrome-button .frost-drawing{width:64px;height:64px;}
-.herbarium-season{color:#675746;margin-bottom:6px;}
-.herbarium-progress{font-variant-numeric:tabular-nums;color:#33452c;font-weight:650;}
-.herbarium-specimens{list-style:none;padding:0;margin:16px 0;}
-.herbarium-specimens li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:4px 12px;border-top:1px solid #67574622;padding:14px 0;}
-.herbarium-specimens .herbarium-drawing{grid-row:1/4;width:80px;height:80px;}
-.herbarium-specimens h3{font-size:14px;margin:0;}
-.herbarium-specimens p,.herbarium-specimens small{margin:0;}
-.herbarium-specimens small{color:#675746;}
-.herbarium-comparison{display:flex;gap:14px;align-items:center;margin:12px 0;padding:12px 0;border-top:1px solid #67574622;}
-.herbarium-memory{color:#33452c;border-top:1px solid #67574622;padding-top:12px;}
-.herbarium-hint{white-space:pre-line;}
-.herbarium-hint[hidden]{display:none;}
-.village-reflex {display:flex;align-items:center;gap:6px;min-height:44px;}
-.village-target {position:fixed;transform:translate(-50%,-100%);pointer-events:none;z-index:4;background:#faf7f0ed;border-radius:7px;padding:6px 10px;font:12px/1.4 system-ui;color:#2a2218;}
-@media(max-width:800px){.village-panel {top:auto;bottom:12px;right:12px;width:calc(100vw - 24px);box-sizing:border-box;max-height:calc(100dvh - 160px);} .village-banner {gap:2px 10px;} }
-@media(max-width:800px) { .village-banner { top: 94px; left: 12px; max-width: calc(100vw - 24px); } }
-@media(max-width:800px) { .village-banner {top:88px;padding:2px 8px;gap:0 8px;font-size:11px;} .village-banner [data-testid=village-collection],.village-banner [data-testid=village-mail]{display:none;} .village-banner > span:first-child{max-width:160px;} .village-panel{max-height:calc(100dvh - 148px);padding:16px;} .village-grid{gap:8px;} .village-item .chrome-button{white-space:normal;} }
+.village-banner {
+  position: fixed;
+  left: 16px;
+  top: 96px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  max-width: calc(100vw - 32px);
+  color: #2a2218;
+  font:
+    12px/1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  pointer-events: auto;
+  z-index: 5;
+  background: #faf7f0e8;
+  padding: 6px 10px;
+  border-radius: 9px;
+}
+.village-banner[hidden] {
+  display: none;
+}
+.village-banner .chrome-button {
+  min-height: 44px;
+  font-size: 12px;
+  padding: 0 10px;
+}
+.village-unsaved {
+  color: #8a3b12;
+  font-weight: 650;
+}
+.village-unsaved[hidden] {
+  display: none;
+}
+.village-panel {
+  position: fixed;
+  right: 16px;
+  top: 160px;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 180px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  z-index: 40;
+  pointer-events: auto;
+  background: #faf7f0f5;
+  color: #2a2218;
+  border: 1px solid #fff9;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow:
+    0 3px 8px #30201418,
+    0 20px 60px #30201426;
+  font:
+    13px/1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+.village-panel[hidden],
+.village-target[hidden] {
+  display: none;
+}
+.village-panel h2 {
+  font-size: 17px;
+  margin: 0 0 14px;
+}
+.village-dialogue {
+  font-size: 16px;
+  line-height: 1.55;
+  margin: 18px 0;
+  white-space: pre-line;
+}
+.village-panel > .chrome-button {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  text-align: left;
+}
+.village-panel .chrome-button {
+  min-height: 44px;
+  min-width: 44px;
+  white-space: normal;
+}
+.village-panel.village-anchored {
+  right: auto;
+  left: var(--village-x);
+  top: var(--village-y);
+}
+.village-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.village-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  border-top: 1px solid #67574622;
+  min-width: 0;
+}
+.village-preview {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+.village-panel > button:has(.village-preview) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.herbarium-drawing {
+  display: block;
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+}
+.village-item .herbarium-drawing {
+  width: 72px;
+  height: 72px;
+}
+.herbarium-page {
+  line-height: 1.55;
+}
+.herbarium-page > .chrome-button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 8px 0;
+}
+.notebook-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 20px;
+  border-bottom: 1px solid #67574622;
+  padding-bottom: 12px;
+}
+.notebook-nav [aria-pressed="true"] {
+  background: #edf1e5;
+  color: #33452c;
+  box-shadow: inset 0 -2px #33452c;
+}
+.village-panel:has(.notebook-nav) > [data-testid="village-close"] {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #faf7f0;
+  box-shadow: 0 1px #67574622;
+}
+.village-panel > .chrome-button:has(.frost-drawing) {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.village-panel > .chrome-button .frost-drawing {
+  width: 64px;
+  height: 64px;
+}
+.herbarium-season {
+  color: #675746;
+  margin-bottom: 6px;
+}
+.herbarium-progress {
+  font-variant-numeric: tabular-nums;
+  color: #33452c;
+  font-weight: 650;
+}
+.herbarium-specimens {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+}
+.herbarium-specimens li {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 4px 12px;
+  border-top: 1px solid #67574622;
+  padding: 14px 0;
+}
+.herbarium-specimens .herbarium-drawing {
+  grid-row: 1/4;
+  width: 80px;
+  height: 80px;
+}
+.herbarium-specimens h3 {
+  font-size: 14px;
+  margin: 0;
+}
+.herbarium-specimens p,
+.herbarium-specimens small {
+  margin: 0;
+}
+.herbarium-specimens small {
+  color: #675746;
+}
+.herbarium-comparison {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 12px 0;
+  padding: 12px 0;
+  border-top: 1px solid #67574622;
+}
+.herbarium-memory {
+  color: #33452c;
+  border-top: 1px solid #67574622;
+  padding-top: 12px;
+}
+.herbarium-hint {
+  white-space: pre-line;
+}
+.herbarium-hint[hidden] {
+  display: none;
+}
+.village-reflex {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.village-target {
+  position: fixed;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  z-index: 4;
+  background: #faf7f0ed;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font: 12px/1.4 system-ui;
+  color: #2a2218;
+}
+@media (max-width: 800px) {
+  .village-panel {
+    top: auto;
+    bottom: 12px;
+    right: 12px;
+    width: calc(100vw - 24px);
+    box-sizing: border-box;
+    max-height: calc(100dvh - 160px);
+  }
+  .village-banner {
+    gap: 2px 10px;
+  }
+}
+@media (max-width: 800px) {
+  .village-banner {
+    top: 94px;
+    left: 12px;
+    max-width: calc(100vw - 24px);
+  }
+}
+@media (max-width: 800px) {
+  .village-banner {
+    top: 88px;
+    padding: 2px 8px;
+    gap: 0 8px;
+    font-size: 11px;
+  }
+  .village-banner [data-testid="village-collection"],
+  .village-banner [data-testid="village-mail"] {
+    display: none;
+  }
+  .village-banner > span:first-child {
+    max-width: 160px;
+  }
+  .village-panel {
+    max-height: calc(100dvh - 148px);
+    padding: 16px;
+  }
+  .village-grid {
+    gap: 8px;
+  }
+  .village-item .chrome-button {
+    white-space: normal;
+  }
+}

@@ -8,7 +8,7 @@ import { PHYS } from "../constants.ts";
 export const LOGIC_SUBSTEPS = 4;
 export const LOGIC_STEP = PHYS.step * LOGIC_SUBSTEPS;
 /** The most simulation one frame may bring. A longer frame loses the rest: the world never jumps ahead further. */
-export const MAX_CATCH_UP = .25;
+export const MAX_CATCH_UP = 0.25;
 
 export type ClockStep = {
   requestedSeconds: number;
@@ -28,7 +28,8 @@ export type ClockState = { accumulator: number; phase: number };
  * same count depending on how the frames were cut, and the residents' driver picks its destination from
  * `Math.floor(time / 30)` (relecture de Codex, A6).
  */
-export const onGrid = (seconds: number, substeps = 0): number => (Math.round(seconds / PHYS.step) + substeps) * PHYS.step;
+export const onGrid = (seconds: number, substeps = 0): number =>
+  (Math.round(seconds / PHYS.step) + substeps) * PHYS.step;
 
 export class InteractiveClock {
   /** Real time accepted and not yet simulated: always less than one substep after a frame. */
@@ -36,9 +37,17 @@ export class InteractiveClock {
   /** Substeps run since the logic last ran, 0 to `LOGIC_SUBSTEPS` - 1. */
   private phase = 0;
 
-  reset(): void { this.accumulator = 0; this.phase = 0; }
-  capture(): ClockState { return { accumulator: this.accumulator, phase: this.phase }; }
-  restore(state: Partial<ClockState>): void { this.accumulator = state.accumulator ?? 0; this.phase = state.phase ?? 0; }
+  reset(): void {
+    this.accumulator = 0;
+    this.phase = 0;
+  }
+  capture(): ClockState {
+    return { accumulator: this.accumulator, phase: this.phase };
+  }
+  restore(state: Partial<ClockState>): void {
+    this.accumulator = state.accumulator ?? 0;
+    this.phase = state.phase ?? 0;
+  }
 
   /**
    * Exact progress, for replays, captures and benchmarks: every requested second is simulated, and the logic
@@ -47,7 +56,11 @@ export class InteractiveClock {
   exact(seconds: number, substep: () => void): number {
     this.accumulator += seconds;
     let substeps = 0;
-    while (this.accumulator >= PHYS.step - 1e-10) { substep(); this.ran(); substeps++; }
+    while (this.accumulator >= PHYS.step - 1e-10) {
+      substep();
+      this.ran();
+      substeps++;
+    }
     return substeps;
   }
 
@@ -57,21 +70,40 @@ export class InteractiveClock {
    * answering true drops the whole substeps still owed, so a machine too slow for real time slows the world down
    * instead of falling further behind.
    */
-  frame(seconds: number, substep: () => void, logic?: (seconds: number, ran: number) => void, overloaded?: () => boolean): ClockStep {
+  frame(
+    seconds: number,
+    substep: () => void,
+    logic?: (seconds: number, ran: number) => void,
+    overloaded?: () => boolean,
+  ): ClockStep {
     if (!Number.isFinite(seconds) || seconds < 0) throw new Error("Durée interactive invalide.");
     const accepted = Math.min(seconds, MAX_CATCH_UP);
-    let discarded = seconds - accepted, substeps = 0;
+    let discarded = seconds - accepted,
+      substeps = 0;
     this.accumulator += accepted;
     while (this.accumulator >= PHYS.step - 1e-10) {
       if (this.phase === 0) logic?.(LOGIC_STEP, substeps);
-      substep(); this.ran(); substeps++;
+      substep();
+      this.ran();
+      substeps++;
       if (substeps >= PHYS.maxSubsteps && this.accumulator >= PHYS.step - 1e-10 && overloaded?.()) {
         const owed = Math.floor((this.accumulator + 1e-10) / PHYS.step);
-        this.accumulator -= owed * PHYS.step; discarded += owed * PHYS.step;
+        this.accumulator -= owed * PHYS.step;
+        discarded += owed * PHYS.step;
         break;
       }
     }
-    return { requestedSeconds: seconds, acceptedSeconds: accepted, discardedSeconds: discarded, substeps, simulatedSeconds: substeps * PHYS.step, remainderSeconds: Math.max(0, this.accumulator) };
+    return {
+      requestedSeconds: seconds,
+      acceptedSeconds: accepted,
+      discardedSeconds: discarded,
+      substeps,
+      simulatedSeconds: substeps * PHYS.step,
+      remainderSeconds: Math.max(0, this.accumulator),
+    };
   }
-  private ran(): void { this.accumulator -= PHYS.step; this.phase = (this.phase + 1) % LOGIC_SUBSTEPS; }
+  private ran(): void {
+    this.accumulator -= PHYS.step;
+    this.phase = (this.phase + 1) % LOGIC_SUBSTEPS;
+  }
 }

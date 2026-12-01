@@ -29,7 +29,9 @@ export function createStudioStorageLock(): StudioStorageLock {
     },
     subscribe(listener) {
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+      };
     },
   };
 }
@@ -69,9 +71,13 @@ export function mountSaveDialog(app: JellyApp, options: SaveDialogOptions): Save
   status.dataset.testid = "save-status";
   status.setAttribute("role", "status");
 
-  const exportFallback = createButton("Exporter la composition", () => {
-    void Promise.resolve(onExportJson?.()).catch((error) => onError?.(error));
-  }, onError);
+  const exportFallback = createButton(
+    "Exporter la composition",
+    () => {
+      void Promise.resolve(onExportJson?.()).catch((error) => onError?.(error));
+    },
+    onError,
+  );
   exportFallback.dataset.testid = "save-export-fallback";
   exportFallback.hidden = true;
 
@@ -89,23 +95,27 @@ export function mountSaveDialog(app: JellyApp, options: SaveDialogOptions): Save
     }
   };
 
-  const save = createButton("Enregistrer une copie", () => {
-    if (lock.busy() || extraBusy?.()) return;
-    exportFallback.hidden = true;
-    void lock.run(async () => {
-      try {
-        await library.save({ name: name.value, document: app.getState().document });
-        if (disposed) return;
-        status.textContent = "Composition enregistrée dans ce navigateur.";
-        exportFallback.hidden = true;
-        await onSaved?.();
-      } catch (error) {
-        if (disposed) return;
-        paintError(error);
-        if (!(error instanceof LibraryError)) onError?.(error);
-      }
-    });
-  }, onError);
+  const save = createButton(
+    "Enregistrer une copie",
+    () => {
+      if (lock.busy() || extraBusy?.()) return;
+      exportFallback.hidden = true;
+      void lock.run(async () => {
+        try {
+          await library.save({ name: name.value, document: app.getState().document });
+          if (disposed) return;
+          status.textContent = "Composition enregistrée dans ce navigateur.";
+          exportFallback.hidden = true;
+          await onSaved?.();
+        } catch (error) {
+          if (disposed) return;
+          paintError(error);
+          if (!(error instanceof LibraryError)) onError?.(error);
+        }
+      });
+    },
+    onError,
+  );
   save.dataset.testid = "save-copy";
 
   name.addEventListener("input", () => {

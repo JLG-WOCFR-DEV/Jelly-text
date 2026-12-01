@@ -1,11 +1,7 @@
 import { MiniEvent, installMiniDom } from "./verify-ui-shell-dom.ts";
 installMiniDom();
 
-import {
-  createMockApp,
-  MemoryLibraryBackend,
-  SceneLibrary,
-} from "../src/app/index.ts";
+import { createMockApp, MemoryLibraryBackend, SceneLibrary } from "../src/app/index.ts";
 import { createStudioStorageLock } from "../src/ui/save-dialog.ts";
 import { mountLibraryPanel } from "../src/ui/library-panel.ts";
 
@@ -37,7 +33,10 @@ URL.revokeObjectURL = ((url: string) => {
 const { app } = createMockApp();
 const backend = new MemoryLibraryBackend();
 let stored = 0;
-const library = new SceneLibrary(backend, { now: () => 1_700_000_000_000 + stored, createId: () => `ui-lib-${++stored}` });
+const library = new SceneLibrary(backend, {
+  now: () => 1_700_000_000_000 + stored,
+  createId: () => `ui-lib-${++stored}`,
+});
 const lock = createStudioStorageLock();
 let loadedCount = 0;
 let saveRequests = 0;
@@ -46,8 +45,12 @@ const ui = mountLibraryPanel(app, {
   library,
   lock,
   run: (command) => app.dispatch(command),
-  onLoaded: () => { loadedCount += 1; },
-  onSaveRequest: () => { saveRequests += 1; },
+  onLoaded: () => {
+    loadedCount += 1;
+  },
+  onSaveRequest: () => {
+    saveRequests += 1;
+  },
 });
 document.body.append(ui.element);
 ui.render(app.getState());
@@ -79,8 +82,14 @@ await ui.refresh();
 await flush();
 
 assert(rows().length === 2, "duplicate names stay visible as two rows");
-assert([...opens()].every((node) => node.textContent === "Été à Lorient"), "both copies keep the typed name");
-assert([...rows()].map((row) => (row as HTMLElement).dataset.id).filter(Boolean).length === 2, "duplicate names keep distinct ids");
+assert(
+  [...opens()].every((node) => node.textContent === "Été à Lorient"),
+  "both copies keep the typed name",
+);
+assert(
+  [...rows()].map((row) => (row as HTMLElement).dataset.id).filter(Boolean).length === 2,
+  "duplicate names keep distinct ids",
+);
 assert((rows()[0] as HTMLElement).dataset.id !== (rows()[1] as HTMLElement).dataset.id, "row ids differ");
 assert(ui.element.querySelector('[data-testid="library-thumb"]'), "a stored thumbnail is shown");
 assert(ui.element.querySelector('[data-testid="library-thumb-placeholder"]'), "a missing thumbnail uses a placeholder");
@@ -97,7 +106,10 @@ assert(rows().length === 2, "filter is case-insensitive");
 filter.value = "zzzz";
 filter.dispatchEvent(new MiniEvent("input", { bubbles: true }) as unknown as Event);
 assert(rows().length === 0, "unmatched filter hides rows");
-assert(!(ui.element.querySelector('[data-testid="library-nomatch"]') as HTMLElement).hidden, "unmatched filter is explained");
+assert(
+  !(ui.element.querySelector('[data-testid="library-nomatch"]') as HTMLElement).hidden,
+  "unmatched filter is explained",
+);
 assert(empty().hidden, "unmatched filter is not the empty-library save state");
 filter.value = "";
 filter.dispatchEvent(new MiniEvent("input", { bubbles: true }) as unknown as Event);
@@ -120,7 +132,10 @@ rename.value = "Autre scène";
 rename.dispatchEvent(new MiniEvent("input", { bubbles: true }) as unknown as Event);
 (ui.element.querySelector('[data-testid="library-rename-submit"]') as HTMLButtonElement).click();
 await flush();
-assert([...opens()].some((node) => node.textContent === "Autre scène"), "rename updates the visible name");
+assert(
+  [...opens()].some((node) => node.textContent === "Autre scène"),
+  "rename updates the visible name",
+);
 assert(app.getState().document.name === liveName, "renaming a library copy does not rename the live scene");
 assert(objectIds().join(",") === liveObjects, "renaming does not change canvas objects");
 
@@ -129,7 +144,10 @@ await flush();
 assert(rows().length === 3, "duplicate adds a third library row");
 assert(objectIds().join(",") === liveObjects, "duplicating a library copy does not change canvas objects");
 
-const listedBeforeRemove = (await library.list()).items.map((item) => item.id).sort().join(",");
+const listedBeforeRemove = (await library.list()).items
+  .map((item) => item.id)
+  .sort()
+  .join(",");
 const removedId = (rows()[0] as HTMLElement).dataset.id;
 (ui.element.querySelector('[data-testid="library-remove"]') as HTMLButtonElement).click();
 await flush();
@@ -144,9 +162,18 @@ assert(document.activeElement === undo, "delete moves focus to the recovery acti
 undo.click();
 await flush();
 assert(rows().length === 3, "undo restore puts the copy back");
-assert(document.activeElement === ui.element.querySelector(`[data-id="${removedId}"] [data-testid="library-open"]`), "undo returns focus to the restored copy");
-assert(!(ui.element.querySelector('[data-testid="library-undo"]')), "successful undo clears the recovery action");
-assert((await library.list()).items.map((item) => item.id).sort().join(",") === listedBeforeRemove, "undo restore keeps the original id");
+assert(
+  document.activeElement === ui.element.querySelector(`[data-id="${removedId}"] [data-testid="library-open"]`),
+  "undo returns focus to the restored copy",
+);
+assert(!ui.element.querySelector('[data-testid="library-undo"]'), "successful undo clears the recovery action");
+assert(
+  (await library.list()).items
+    .map((item) => item.id)
+    .sort()
+    .join(",") === listedBeforeRemove,
+  "undo restore keeps the original id",
+);
 assert(objectIds().join(",") === liveObjects, "undo restore does not mutate canvas objects");
 
 (ui.element.querySelector('[data-testid="library-remove"]') as HTMLButtonElement).click();
@@ -156,9 +183,15 @@ const staleId = staleUndo.dataset.recoveryId!;
 await library.undoRemove(staleId);
 staleUndo.click();
 await flush();
-assert(status().textContent?.includes("annulée") || status().textContent?.includes("existe"), "failed recovery keeps a precise message");
-assert(!(ui.element.querySelector('[data-testid="library-undo"]')), "failed recovery drops the dead undo control");
-assert((await library.list()).items.length === 3, "failed UI undo after a service restore leaves the copy in the library");
+assert(
+  status().textContent?.includes("annulée") || status().textContent?.includes("existe"),
+  "failed recovery keeps a precise message",
+);
+assert(!ui.element.querySelector('[data-testid="library-undo"]'), "failed recovery drops the dead undo control");
+assert(
+  (await library.list()).items.length === 3,
+  "failed UI undo after a service restore leaves the copy in the library",
+);
 
 backend.entries.set("corrupt", {
   id: "corrupt",
@@ -178,7 +211,10 @@ assert(!warning?.textContent?.includes("Été"), "the warning does not swallow h
 
 const crowded = new MemoryLibraryBackend();
 let crowdedSeq = 0;
-const crowdedLibrary = new SceneLibrary(crowded, { now: () => 2_000_000_000_000 + crowdedSeq, createId: () => `crowd-${++crowdedSeq}` });
+const crowdedLibrary = new SceneLibrary(crowded, {
+  now: () => 2_000_000_000_000 + crowdedSeq,
+  createId: () => `crowd-${++crowdedSeq}`,
+});
 for (let index = 1; index <= 20; index++) {
   await crowdedLibrary.save({ name: `Scène ${String(index).padStart(2, "0")}`, document: app.getState().document });
 }
@@ -191,11 +227,17 @@ document.body.append(crowdedUi.element);
 await flush();
 const crowdedRows = crowdedUi.element.querySelectorAll('[data-testid="library-row"]');
 assert(crowdedRows.length === 20, "twenty items remain listed");
-assert((crowdedUi.element.querySelector('[data-testid="library-open"]') as HTMLElement).textContent === "Scène 20", "the service sort keeps the newest first");
+assert(
+  (crowdedUi.element.querySelector('[data-testid="library-open"]') as HTMLElement).textContent === "Scène 20",
+  "the service sort keeps the newest first",
+);
 const crowdedFilter = crowdedUi.element.querySelector('[data-testid="library-filter"]') as HTMLInputElement;
 crowdedFilter.value = "scène 0";
 crowdedFilter.dispatchEvent(new MiniEvent("input", { bubbles: true }) as unknown as Event);
-assert(crowdedUi.element.querySelectorAll('[data-testid="library-row"]').length === 9, "local filter does not re-sort away from the service order");
+assert(
+  crowdedUi.element.querySelectorAll('[data-testid="library-row"]').length === 9,
+  "local filter does not re-sort away from the service order",
+);
 
 const held = createStudioStorageLock();
 let releaseHeld!: () => void;
@@ -206,7 +248,12 @@ const heldUi = mountLibraryPanel(app, {
 });
 document.body.append(heldUi.element);
 await flush();
-void held.run(() => new Promise<void>((resolve) => { releaseHeld = resolve; }));
+void held.run(
+  () =>
+    new Promise<void>((resolve) => {
+      releaseHeld = resolve;
+    }),
+);
 heldUi.render(app.getState());
 const heldRemove = heldUi.element.querySelector('[data-testid="library-remove"]') as HTMLButtonElement;
 const heldOpen = heldUi.element.querySelector('[data-testid="library-open"]') as HTMLButtonElement;
@@ -218,7 +265,10 @@ assert(!heldRemove.disabled, "library actions return after the lock clears");
 
 app.reportSimulation({ status: "busy" });
 ui.render(app.getState());
-assert((ui.element.querySelector('[data-testid="library-remove"]') as HTMLButtonElement).disabled, "busy simulation locks library edits");
+assert(
+  (ui.element.querySelector('[data-testid="library-remove"]') as HTMLButtonElement).disabled,
+  "busy simulation locks library edits",
+);
 app.reportSimulation({ status: "ready" });
 ui.render(app.getState());
 
@@ -240,10 +290,18 @@ const reloadedUi = mountLibraryPanel(app, {
 });
 document.body.append(reloadedUi.element);
 await flush();
-assert(reloadedUi.element.querySelectorAll('[data-testid="library-row"]').length === remaining.length - 1, "scenes persist on a new library instance");
-assert(!(reloadedUi.element.querySelector('[data-testid="library-undo"]')), "deletion recovery tokens do not persist on a new session");
+assert(
+  reloadedUi.element.querySelectorAll('[data-testid="library-row"]').length === remaining.length - 1,
+  "scenes persist on a new library instance",
+);
+assert(
+  !reloadedUi.element.querySelector('[data-testid="library-undo"]'),
+  "deletion recovery tokens do not persist on a new session",
+);
 await reloaded.undoRemove(sessionRecovery).then(
-  () => { throw new Error("reloaded service must not keep the previous session token"); },
+  () => {
+    throw new Error("reloaded service must not keep the previous session token");
+  },
   (error) => {
     assert(error instanceof Error, "missing recovery is an error");
   },
@@ -253,6 +311,9 @@ crowdedUi.dispose();
 heldUi.dispose();
 reloadedUi.dispose();
 assert(createdUrls.size === 0 || revokedUrls.length > 0, "dispose revokes thumbnail object URLs");
-assert([...createdUrls].every((url) => revokedUrls.includes(url)), "every created thumbnail URL is revoked");
+assert(
+  [...createdUrls].every((url) => revokedUrls.includes(url)),
+  "every created thumbnail URL is revoked",
+);
 
 console.log(`verify-ui-library: ${assertions} assertions passed`);

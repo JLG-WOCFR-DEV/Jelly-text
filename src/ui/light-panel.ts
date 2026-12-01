@@ -47,9 +47,38 @@ const FLOORS: ReadonlyArray<{ value: FloorKind; label: string }> = [
 ];
 
 const LIGHT_SLIDERS: ReadonlyArray<SliderSpec & { id: "azimuth" | "elevation" | "intensity" }> = [
-  { id: "azimuth", label: "Azimut", min: -180, max: 180, step: 1, unit: "°", digits: 0, application: "immediate", description: "Tourne la lumière autour de la scène." },
-  { id: "elevation", label: "Hauteur", min: 5, max: 89, step: 1, unit: "°", digits: 0, application: "immediate", description: "Lève ou baisse la lumière." },
-  { id: "intensity", label: "Intensité", min: 0, max: 5, step: 0.05, digits: 2, application: "immediate", description: "Règle la force de l’éclairage." },
+  {
+    id: "azimuth",
+    label: "Azimut",
+    min: -180,
+    max: 180,
+    step: 1,
+    unit: "°",
+    digits: 0,
+    application: "immediate",
+    description: "Tourne la lumière autour de la scène.",
+  },
+  {
+    id: "elevation",
+    label: "Hauteur",
+    min: 5,
+    max: 89,
+    step: 1,
+    unit: "°",
+    digits: 0,
+    application: "immediate",
+    description: "Lève ou baisse la lumière.",
+  },
+  {
+    id: "intensity",
+    label: "Intensité",
+    min: 0,
+    max: 5,
+    step: 0.05,
+    digits: 2,
+    application: "immediate",
+    description: "Règle la force de l’éclairage.",
+  },
 ];
 
 function isNamedPreset(value: string): value is Exclude<LightPreset, "custom"> {
@@ -73,9 +102,18 @@ export function mountLightPanel(app: JellyApp, options: LightPanelOptions): Ligh
 
   let lastCommand: Promise<unknown> = Promise.resolve();
   const waitForIdle = (): Promise<void> =>
-    Promise.all([lastCommand.then(() => undefined, () => undefined), app.whenIdle()]).then(() => undefined);
+    Promise.all([
+      lastCommand.then(
+        () => undefined,
+        () => undefined,
+      ),
+      app.whenIdle(),
+    ]).then(() => undefined);
   const track = <T>(work: Promise<T>): Promise<T> => {
-    lastCommand = work.then(() => undefined, () => undefined);
+    lastCommand = work.then(
+      () => undefined,
+      () => undefined,
+    );
     return work;
   };
 
@@ -228,13 +266,15 @@ export function mountLightPanel(app: JellyApp, options: LightPanelOptions): Ligh
         const active = preset.value === named;
         control.setAttribute("aria-checked", String(active));
         control.classList.toggle("is-selected", active);
-        control.tabIndex = active || named === null && index === 0 ? 0 : -1;
+        control.tabIndex = active || (named === null && index === 0) ? 0 : -1;
         updateControlAvailability(control, lightOn);
       });
       updateControlAvailability(restore, lightOn && light.preset === "custom");
       if (document.activeElement !== floor) floor.value = state.document.floor;
       updateControlAvailability(floor, floorOn);
-      for (const option of floor.querySelectorAll("option")) if (hasBasin((option as HTMLOptionElement).value as FloorKind)) (option as HTMLOptionElement).disabled = state.document.engine !== "hybrid";
+      for (const option of floor.querySelectorAll("option"))
+        if (hasBasin((option as HTMLOptionElement).value as FloorKind))
+          (option as HTMLOptionElement).disabled = state.document.engine !== "hybrid";
       for (const row of sliders) {
         row.slider.render({
           value: light[row.key],

@@ -79,7 +79,12 @@ export function inclusionPieces(char: string, kind: InclusionKind): readonly Inc
 }
 
 /** Unit glyph point into the same world frame as the gel. */
-export function inclusionPoint(body: BodySample, unitX: number, unitY: number, unitZ: number): [number, number, number] {
+export function inclusionPoint(
+  body: BodySample,
+  unitX: number,
+  unitY: number,
+  unitZ: number,
+): [number, number, number] {
   return mascotBodyPoint(body, unitX * LETTER.height, unitY * LETTER.height, unitZ * LETTER.height);
 }
 
@@ -130,10 +135,22 @@ export class InclusionField {
           const y = inclusionPoint(body, ux, uy + hy / LETTER.height, uz);
           const z = inclusionPoint(body, ux, uy, uz + hz / LETTER.height);
           this.scratch.set(
-            x[0] - point[0], y[0] - point[0], z[0] - point[0], point[0],
-            x[1] - point[1], y[1] - point[1], z[1] - point[1], point[1],
-            x[2] - point[2], y[2] - point[2], z[2] - point[2], point[2],
-            0, 0, 0, 1,
+            x[0] - point[0],
+            y[0] - point[0],
+            z[0] - point[0],
+            point[0],
+            x[1] - point[1],
+            y[1] - point[1],
+            z[1] - point[1],
+            point[1],
+            x[2] - point[2],
+            y[2] - point[2],
+            z[2] - point[2],
+            point[2],
+            0,
+            0,
+            0,
+            1,
           );
           mesh.setMatrixAt(written[kind], this.scratch);
           written[kind] += 1;

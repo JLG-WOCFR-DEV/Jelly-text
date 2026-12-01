@@ -6,125 +6,254 @@ import { BRICK_CELLS, BRICK_SAMPLES, MAX_BRICKS, VERTICES_PER_BRICK, BrickPlanne
 import { FIELD_WGSL, GPU_MAX_BODIES, GPU_MAX_LINKS, SCENE_FLOATS, packGpuScene } from "./gpu-field.ts";
 import type { BodySample, Tether } from "./field.ts";
 
-const FIELD_PER_BRICK=BRICK_SAMPLES**3;
-export type SurfaceMetrics={bricks:number;dirtyBricks:number;vertices:number|null;overflow:boolean;refinementLimited:boolean;allocatedBufferBytes:number;revision:number};
+const FIELD_PER_BRICK = BRICK_SAMPLES ** 3;
+export type SurfaceMetrics = {
+  bricks: number;
+  dirtyBricks: number;
+  vertices: number | null;
+  overflow: boolean;
+  refinementLimited: boolean;
+  allocatedBufferBytes: number;
+  revision: number;
+};
 /** Native compute on Three's own storage attributes. No vertex readback or CPU meshing fallback. */
 export class GpuMesher {
-  readonly geometry=new THREE.BufferGeometry();
-  readonly metrics:SurfaceMetrics={bricks:0,dirtyBricks:0,vertices:null,overflow:false,refinementLimited:false,allocatedBufferBytes:0,revision:0};
-  private readonly positions=new THREE.StorageBufferAttribute(MAX_BRICKS*VERTICES_PER_BRICK,4);
-  private readonly normals=new THREE.StorageBufferAttribute(MAX_BRICKS*VERTICES_PER_BRICK,4);
-  private readonly colors=new THREE.StorageBufferAttribute(MAX_BRICKS*VERTICES_PER_BRICK,4);
-  private readonly attens=new THREE.StorageBufferAttribute(MAX_BRICKS*VERTICES_PER_BRICK,4);
-  private readonly draws=new THREE.IndirectStorageBufferAttribute(new Uint32Array(MAX_BRICKS*8),8);
-  private planner=new BrickPlanner();
-  private readonly staging=new Float32Array(SCENE_FLOATS);
-  private device:GPUDevice|null=null;
-  private adapter:ThreeGpuAdapter|null=null;
-  private resources:GPUBuffer[]=[];
-  private sceneBuffer:GPUBuffer|null=null;
-  private paramsBuffer:GPUBuffer|null=null;
-  private indirectBuffer:GPUBuffer|null=null;
-  private readback:GPUBuffer|null=null;
-  private bindGroup:GPUBindGroup|null=null;
-  private pipelines:GPUComputePipeline[]=[];
-  private reading=false;
-  private refined=false;
-  private disposed=false;
-  private lastDiagnostics=0;
-  private timer:GpuStageTimer|null=null;
-  async flushTimings():Promise<void>{await this.timer?.read();}
-  onGpuTiming:((sample:GpuTimingSample)=>void)|null=null;
-  beginTiming(timestamp:number):void{this.timer?.beginFrame(timestamp);}
-  constructor(){
-    this.geometry.setAttribute("position",this.positions);
-    this.geometry.setAttribute("normal",this.normals);
-    this.geometry.setAttribute("jellyColor",this.colors);
-    this.geometry.setAttribute("jellyAtten",this.attens);
-    this.geometry.setIndirect(this.draws,[]);
-    this.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(),100);
+  readonly geometry = new THREE.BufferGeometry();
+  readonly metrics: SurfaceMetrics = {
+    bricks: 0,
+    dirtyBricks: 0,
+    vertices: null,
+    overflow: false,
+    refinementLimited: false,
+    allocatedBufferBytes: 0,
+    revision: 0,
+  };
+  private readonly positions = new THREE.StorageBufferAttribute(MAX_BRICKS * VERTICES_PER_BRICK, 4);
+  private readonly normals = new THREE.StorageBufferAttribute(MAX_BRICKS * VERTICES_PER_BRICK, 4);
+  private readonly colors = new THREE.StorageBufferAttribute(MAX_BRICKS * VERTICES_PER_BRICK, 4);
+  private readonly attens = new THREE.StorageBufferAttribute(MAX_BRICKS * VERTICES_PER_BRICK, 4);
+  private readonly draws = new THREE.IndirectStorageBufferAttribute(new Uint32Array(MAX_BRICKS * 8), 8);
+  private planner = new BrickPlanner();
+  private readonly staging = new Float32Array(SCENE_FLOATS);
+  private device: GPUDevice | null = null;
+  private adapter: ThreeGpuAdapter | null = null;
+  private resources: GPUBuffer[] = [];
+  private sceneBuffer: GPUBuffer | null = null;
+  private paramsBuffer: GPUBuffer | null = null;
+  private indirectBuffer: GPUBuffer | null = null;
+  private readback: GPUBuffer | null = null;
+  private bindGroup: GPUBindGroup | null = null;
+  private pipelines: GPUComputePipeline[] = [];
+  private reading = false;
+  private refined = false;
+  private disposed = false;
+  private lastDiagnostics = 0;
+  private timer: GpuStageTimer | null = null;
+  async flushTimings(): Promise<void> {
+    await this.timer?.read();
   }
-  async init(renderer:THREE.WebGPURenderer):Promise<void>{
-    if(this.device||this.disposed)throw new Error("Le maillage a déjà été initialisé ou détruit.");
-    const adapter=new ThreeGpuAdapter(renderer),device=adapter.device;this.adapter=adapter;this.device=device;
-    const make=(size:number,usage:number,label:string):GPUBuffer=>{
-      if(size>device.limits.maxBufferSize||((usage&GPUBufferUsage.STORAGE)!==0&&size>device.limits.maxStorageBufferBindingSize))throw new Error(`Budget GPU insuffisant : ${label}.`);
-      const b=device.createBuffer({size,usage,label});this.resources.push(b);this.metrics.allocatedBufferBytes+=size;return b;
+  onGpuTiming: ((sample: GpuTimingSample) => void) | null = null;
+  beginTiming(timestamp: number): void {
+    this.timer?.beginFrame(timestamp);
+  }
+  constructor() {
+    this.geometry.setAttribute("position", this.positions);
+    this.geometry.setAttribute("normal", this.normals);
+    this.geometry.setAttribute("jellyColor", this.colors);
+    this.geometry.setAttribute("jellyAtten", this.attens);
+    this.geometry.setIndirect(this.draws, []);
+    this.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 100);
+  }
+  async init(renderer: THREE.WebGPURenderer): Promise<void> {
+    if (this.device || this.disposed) throw new Error("Le maillage a déjà été initialisé ou détruit.");
+    const adapter = new ThreeGpuAdapter(renderer),
+      device = adapter.device;
+    this.adapter = adapter;
+    this.device = device;
+    const make = (size: number, usage: number, label: string): GPUBuffer => {
+      if (
+        size > device.limits.maxBufferSize ||
+        ((usage & GPUBufferUsage.STORAGE) !== 0 && size > device.limits.maxStorageBufferBindingSize)
+      )
+        throw new Error(`Budget GPU insuffisant : ${label}.`);
+      const b = device.createBuffer({ size, usage, label });
+      this.resources.push(b);
+      this.metrics.allocatedBufferBytes += size;
+      return b;
     };
     try {
-      if(device.limits.maxStorageBuffersPerShaderStage<8)throw new Error("Huit buffers de stockage par passe sont requis.");
-      this.timer=new GpuStageTimer(device,sample=>this.onGpuTiming?.(sample));
-      this.sceneBuffer=make(this.staging.byteLength,GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST,"jelly scene");
-      const field=make(MAX_BRICKS*FIELD_PER_BRICK*4,GPUBufferUsage.STORAGE,"jelly brick field");
-      const triangles=make(triTable.byteLength,GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST,"marching cubes table");
-      device.queue.writeBuffer(triangles,0,triTable);
-      const attrs=[this.positions,this.normals,this.colors,this.attens].map(a=>adapter.storage(a));
-      this.indirectBuffer=adapter.indirect(this.draws);
-      this.metrics.allocatedBufferBytes+=MAX_BRICKS*VERTICES_PER_BRICK*64+MAX_BRICKS*32;
-      this.paramsBuffer=make(48,GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST,"jelly field parameters");
-      this.readback=make(MAX_BRICKS*32,GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ,"jelly counters diagnostic");
-      const buffers=[this.sceneBuffer,field,triangles,...attrs,this.indirectBuffer,this.paramsBuffer];
-      const layout=device.createBindGroupLayout({entries:buffers.map((_,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type:binding===8?"uniform":binding===0||binding===2?"read-only-storage":"storage"}}))});
-      this.bindGroup=device.createBindGroup({layout,entries:buffers.map((buffer,binding)=>({binding,resource:{buffer}}))});
-      const module=device.createShaderModule({code:FIELD_WGSL+MESH_WGSL,label:"jelly resident surface"});
-      const info=await module.getCompilationInfo();
-      const errors=info.messages.filter(m=>m.type==="error");
-      if(errors.length)throw new Error(errors.map(m=>`WGSL ${m.lineNum}: ${m.message}`).join("\n"));
-      const pipelineLayout=device.createPipelineLayout({bindGroupLayouts:[layout]});
-      this.pipelines=await Promise.all(["reset","sampleField","countTriangles","allocate","polygonize","finalize"].map(entryPoint=>device.createComputePipelineAsync({layout:pipelineLayout,compute:{module,entryPoint}})));
-    }catch(error){this.dispose();throw error;}
+      if (device.limits.maxStorageBuffersPerShaderStage < 8)
+        throw new Error("Huit buffers de stockage par passe sont requis.");
+      this.timer = new GpuStageTimer(device, (sample) => this.onGpuTiming?.(sample));
+      this.sceneBuffer = make(this.staging.byteLength, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, "jelly scene");
+      const field = make(MAX_BRICKS * FIELD_PER_BRICK * 4, GPUBufferUsage.STORAGE, "jelly brick field");
+      const triangles = make(
+        triTable.byteLength,
+        GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        "marching cubes table",
+      );
+      device.queue.writeBuffer(triangles, 0, triTable);
+      const attrs = [this.positions, this.normals, this.colors, this.attens].map((a) => adapter.storage(a));
+      this.indirectBuffer = adapter.indirect(this.draws);
+      this.metrics.allocatedBufferBytes += MAX_BRICKS * VERTICES_PER_BRICK * 64 + MAX_BRICKS * 32;
+      this.paramsBuffer = make(48, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, "jelly field parameters");
+      this.readback = make(
+        MAX_BRICKS * 32,
+        GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+        "jelly counters diagnostic",
+      );
+      const buffers = [this.sceneBuffer, field, triangles, ...attrs, this.indirectBuffer, this.paramsBuffer];
+      const layout = device.createBindGroupLayout({
+        entries: buffers.map((_, binding) => ({
+          binding,
+          visibility: GPUShaderStage.COMPUTE,
+          buffer: {
+            type: binding === 8 ? "uniform" : binding === 0 || binding === 2 ? "read-only-storage" : "storage",
+          },
+        })),
+      });
+      this.bindGroup = device.createBindGroup({
+        layout,
+        entries: buffers.map((buffer, binding) => ({ binding, resource: { buffer } })),
+      });
+      const module = device.createShaderModule({ code: FIELD_WGSL + MESH_WGSL, label: "jelly resident surface" });
+      const info = await module.getCompilationInfo();
+      const errors = info.messages.filter((m) => m.type === "error");
+      if (errors.length) throw new Error(errors.map((m) => `WGSL ${m.lineNum}: ${m.message}`).join("\n"));
+      const pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout] });
+      this.pipelines = await Promise.all(
+        ["reset", "sampleField", "countTriangles", "allocate", "polygonize", "finalize"].map((entryPoint) =>
+          device.createComputePipelineAsync({ layout: pipelineLayout, compute: { module, entryPoint } }),
+        ),
+      );
+    } catch (error) {
+      this.dispose();
+      throw error;
+    }
   }
-  update(bodies:readonly BodySample[],links:readonly Tether[]):boolean {
-    const device=this.device;if(!device||this.disposed||!this.sceneBuffer||!this.paramsBuffer||!this.indirectBuffer)return false;
-    if(bodies.length>GPU_MAX_BODIES||links.length>GPU_MAX_LINKS)throw new Error("Budget de corps ou ponts dépassé.");
-    const refine=bodies.some(b=>b.mascot&&b.slurp<.98);
-    const modeChanged=refine!==this.refined;
-    const planner=modeChanged?new BrickPlanner():this.planner;
-    const plan=planner.update(bodies,links);
-    this.planner=planner;this.refined=refine;
-    this.metrics.bricks=plan.active.length;this.metrics.dirtyBricks=plan.dirty.length;
-    if(!modeChanged&&plan.dirty.length===0&&plan.removed.length===0)return false;
+  update(bodies: readonly BodySample[], links: readonly Tether[]): boolean {
+    const device = this.device;
+    if (!device || this.disposed || !this.sceneBuffer || !this.paramsBuffer || !this.indirectBuffer) return false;
+    if (bodies.length > GPU_MAX_BODIES || links.length > GPU_MAX_LINKS)
+      throw new Error("Budget de corps ou ponts dépassé.");
+    const refine = bodies.some((b) => b.mascot && b.slurp < 0.98);
+    const modeChanged = refine !== this.refined;
+    const planner = modeChanged ? new BrickPlanner() : this.planner;
+    const plan = planner.update(bodies, links);
+    this.planner = planner;
+    this.refined = refine;
+    this.metrics.bricks = plan.active.length;
+    this.metrics.dirtyBricks = plan.dirty.length;
+    if (!modeChanged && plan.dirty.length === 0 && plan.removed.length === 0) return false;
     this.metrics.revision++;
-    packGpuScene(this.staging,bodies,links,plan.active,plan.dirty,planner.cell);
-    device.queue.writeBuffer(this.sceneBuffer,0,this.staging);
-    const param=new ArrayBuffer(48),u=new Uint32Array(param),f=new Float32Array(param);
-    u.set([bodies.length,links.length,plan.dirty.length,this.metrics.revision]);f[4]=this.planner.cell;u[5]=refine?1:0;
-    device.queue.writeBuffer(this.paramsBuffer,0,param);
-    const encoder=device.createCommandEncoder();
-    if(modeChanged)encoder.clearBuffer(this.indirectBuffer);
-    for(const slot of plan.removed)encoder.clearBuffer(this.indirectBuffer,slot*32,32);
-    if(plan.dirty.length || (refine && plan.removed.length)){
+    packGpuScene(this.staging, bodies, links, plan.active, plan.dirty, planner.cell);
+    device.queue.writeBuffer(this.sceneBuffer, 0, this.staging);
+    const param = new ArrayBuffer(48),
+      u = new Uint32Array(param),
+      f = new Float32Array(param);
+    u.set([bodies.length, links.length, plan.dirty.length, this.metrics.revision]);
+    f[4] = this.planner.cell;
+    u[5] = refine ? 1 : 0;
+    device.queue.writeBuffer(this.paramsBuffer, 0, param);
+    const encoder = device.createCommandEncoder();
+    if (modeChanged) encoder.clearBuffer(this.indirectBuffer);
+    for (const slot of plan.removed) encoder.clearBuffer(this.indirectBuffer, slot * 32, 32);
+    if (plan.dirty.length || (refine && plan.removed.length)) {
       // Field samples remain incremental. A refined union repacks its triangles
       // into the existing vertex pool, so all active draw ranges are rebuilt.
-      const rows=refine?MAX_BRICKS:plan.dirty.length;
-      const passes: [number,number,number][]=[[0,1,rows],[1,Math.ceil(FIELD_PER_BRICK/64),plan.dirty.length]];
-      if(refine)passes.push([2,BRICK_CELLS**3/64,MAX_BRICKS],[3,1,1]);
-      passes.push([4,BRICK_CELLS**3/64,rows],[5,1,rows]);
-      for(const [i,x,y] of passes){if(!y)continue;const pass=this.timer?.beginPass(encoder,i===1?"field":"meshing")??encoder.beginComputePass();pass.setPipeline(this.pipelines[i]!);pass.setBindGroup(0,this.bindGroup);pass.dispatchWorkgroups(x,y);pass.end();}
+      const rows = refine ? MAX_BRICKS : plan.dirty.length;
+      const passes: [number, number, number][] = [
+        [0, 1, rows],
+        [1, Math.ceil(FIELD_PER_BRICK / 64), plan.dirty.length],
+      ];
+      if (refine) passes.push([2, BRICK_CELLS ** 3 / 64, MAX_BRICKS], [3, 1, 1]);
+      passes.push([4, BRICK_CELLS ** 3 / 64, rows], [5, 1, rows]);
+      for (const [i, x, y] of passes) {
+        if (!y) continue;
+        const pass = this.timer?.beginPass(encoder, i === 1 ? "field" : "meshing") ?? encoder.beginComputePass();
+        pass.setPipeline(this.pipelines[i]!);
+        pass.setBindGroup(0, this.bindGroup);
+        pass.dispatchWorkgroups(x, y);
+        pass.end();
+      }
     }
-    const timed=this.timer?.resolve(encoder);
+    const timed = this.timer?.resolve(encoder);
     device.queue.submit([encoder.finish()]);
-    if(timed)void this.timer?.read();
-    this.geometry.setIndirect(this.draws,plan.active.map(b=>b.slot*32));
+    if (timed) void this.timer?.read();
+    this.geometry.setIndirect(
+      this.draws,
+      plan.active.map((b) => b.slot * 32),
+    );
     return true;
   }
   /** 12 KiB at most, asynchronous and at 1 Hz; never needed to draw a frame. */
-  sampleDiagnostics(nowMs:number):void {
-    const device=this.device,readback=this.readback,source=this.indirectBuffer;
-    if(!device||!readback||!source||this.reading||this.disposed||nowMs-this.lastDiagnostics<1000)return;
-    this.lastDiagnostics=nowMs;this.reading=true;const revision=this.metrics.revision;
-    const encoder=device.createCommandEncoder();encoder.copyBufferToBuffer(source,0,readback,0,MAX_BRICKS*32);device.queue.submit([encoder.finish()]);
-    void readback.mapAsync(GPUMapMode.READ).then(()=>{
-      const counters=new Uint32Array(readback.getMappedRange());let vertices=0,overflow=false,limited=false;
-      for(let i=0;i<MAX_BRICKS;i++){vertices+=counters[i*8]!;overflow||=counters[i*8+4]!==0;limited||=counters[i*8]!>0&&counters[i*8+7]===1;}
-      if(!this.disposed&&revision===this.metrics.revision){this.metrics.vertices=vertices;this.metrics.overflow=overflow;this.metrics.refinementLimited=this.refined&&limited;}
-    }).catch(()=>{/* Device loss is reported by the renderer, not converted to a success. */}).finally(()=>{try{readback.unmap();}finally{this.reading=false;}});
+  sampleDiagnostics(nowMs: number): void {
+    const device = this.device,
+      readback = this.readback,
+      source = this.indirectBuffer;
+    if (!device || !readback || !source || this.reading || this.disposed || nowMs - this.lastDiagnostics < 1000) return;
+    this.lastDiagnostics = nowMs;
+    this.reading = true;
+    const revision = this.metrics.revision;
+    const encoder = device.createCommandEncoder();
+    encoder.copyBufferToBuffer(source, 0, readback, 0, MAX_BRICKS * 32);
+    device.queue.submit([encoder.finish()]);
+    void readback
+      .mapAsync(GPUMapMode.READ)
+      .then(() => {
+        const counters = new Uint32Array(readback.getMappedRange());
+        let vertices = 0,
+          overflow = false,
+          limited = false;
+        for (let i = 0; i < MAX_BRICKS; i++) {
+          vertices += counters[i * 8]!;
+          overflow ||= counters[i * 8 + 4] !== 0;
+          limited ||= counters[i * 8]! > 0 && counters[i * 8 + 7] === 1;
+        }
+        if (!this.disposed && revision === this.metrics.revision) {
+          this.metrics.vertices = vertices;
+          this.metrics.overflow = overflow;
+          this.metrics.refinementLimited = this.refined && limited;
+        }
+      })
+      .catch(() => {
+        /* Device loss is reported by the renderer, not converted to a success. */
+      })
+      .finally(() => {
+        try {
+          readback.unmap();
+        } finally {
+          this.reading = false;
+        }
+      });
   }
-  invalidate():void {this.planner.clear();if(this.device&&this.indirectBuffer){const e=this.device.createCommandEncoder();e.clearBuffer(this.indirectBuffer);this.device.queue.submit([e.finish()]);}this.geometry.setIndirect(this.draws,[]);this.metrics.revision++;}
-  dispose():void {if(this.disposed)return;this.disposed=true;this.timer?.dispose();this.timer=null;this.onGpuTiming=null;this.resources.forEach(b=>b.destroy());this.resources=[];this.geometry.dispose();this.adapter?.dispose();this.adapter=null;this.device=null;this.metrics.allocatedBufferBytes=0;}
+  invalidate(): void {
+    this.planner.clear();
+    if (this.device && this.indirectBuffer) {
+      const e = this.device.createCommandEncoder();
+      e.clearBuffer(this.indirectBuffer);
+      this.device.queue.submit([e.finish()]);
+    }
+    this.geometry.setIndirect(this.draws, []);
+    this.metrics.revision++;
+  }
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.timer?.dispose();
+    this.timer = null;
+    this.onGpuTiming = null;
+    this.resources.forEach((b) => b.destroy());
+    this.resources = [];
+    this.geometry.dispose();
+    this.adapter?.dispose();
+    this.adapter = null;
+    this.device = null;
+    this.metrics.allocatedBufferBytes = 0;
+  }
 }
 
-export const MESH_WGSL=/* wgsl */`
+export const MESH_WGSL = /* wgsl */ `
 const SIDE:u32=${BRICK_SAMPLES}u;
 const FIELD_SIZE:u32=${FIELD_PER_BRICK}u;
 const CAPACITY:u32=${VERTICES_PER_BRICK}u;

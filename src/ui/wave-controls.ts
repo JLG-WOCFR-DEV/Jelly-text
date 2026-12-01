@@ -19,23 +19,33 @@ export function mountWaveControls(app: JellyApp, options: LightPanelOptions) {
   group.setAttribute("aria-describedby", hint.id);
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
   let current = app.getState();
-  const buttons = WAVE_MODES.map(mode => {
-    const button = createButton(WAVE_LABELS[mode], () => options.run({ type: "setWaveMachine", mode }), options.onError);
+  const buttons = WAVE_MODES.map((mode) => {
+    const button = createButton(
+      WAVE_LABELS[mode],
+      () => options.run({ type: "setWaveMachine", mode }),
+      options.onError,
+    );
     button.dataset.testid = `wave-mode-${mode}`;
     button.setAttribute("role", "radio");
     group.append(button);
     return button;
   });
-  group.addEventListener("keydown", event => {
+  group.addEventListener("keydown", (event) => {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
-    const enabled = buttons.filter(button => !button.disabled);
+    const enabled = buttons.filter((button) => !button.disabled);
     if (!enabled.length) return;
     const focused = enabled.indexOf(document.activeElement as HTMLButtonElement);
-    const index = focused >= 0 ? focused : enabled.findIndex(button => button.tabIndex === 0);
+    const index = focused >= 0 ? focused : enabled.findIndex((button) => button.tabIndex === 0);
     const delta = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
-    const next = event.key === "Home" ? enabled[0]! : event.key === "End" ? enabled[enabled.length - 1]!
-      : enabled[(index + delta + enabled.length) % enabled.length]!;
-    event.preventDefault(); next.focus(); next.click();
+    const next =
+      event.key === "Home"
+        ? enabled[0]!
+        : event.key === "End"
+          ? enabled[enabled.length - 1]!
+          : enabled[(index + delta + enabled.length) % enabled.length]!;
+    event.preventDefault();
+    next.focus();
+    next.click();
   });
   element.append(title, group, hint);
   function render(state: Readonly<AppState>): void {
@@ -44,11 +54,17 @@ export function mountWaveControls(app: JellyApp, options: LightPanelOptions) {
     element.hidden = !hasBasin(state.document.floor) && !laboratory;
     element.inert = element.hidden;
     const mode = effectiveWaveMode(state.document.waveMachine?.mode ?? "off", media.matches);
-    const available = !laboratory && hasBasin(state.document.floor) && state.simulation.status !== "busy"
-      && !options.extraBusy?.() && app.getCapabilities().commands.includes("setWaveMachine");
-    const description = laboratory ? "La machine à vagues nécessite le bassin en mode Hybride."
-      : media.matches ? "Mouvement réduit : machine limitée à Douce."
-      : "Tu peux aussi toucher le caisson au bord du bassin.";
+    const available =
+      !laboratory &&
+      hasBasin(state.document.floor) &&
+      state.simulation.status !== "busy" &&
+      !options.extraBusy?.() &&
+      app.getCapabilities().commands.includes("setWaveMachine");
+    const description = laboratory
+      ? "La machine à vagues nécessite le bassin en mode Hybride."
+      : media.matches
+        ? "Mouvement réduit : machine limitée à Douce."
+        : "Tu peux aussi toucher le caisson au bord du bassin.";
     // Avoid repeatedly announcing identical live-region text on simulation updates.
     if (hint.textContent !== description) hint.textContent = description;
     buttons.forEach((button, index) => {
@@ -61,5 +77,11 @@ export function mountWaveControls(app: JellyApp, options: LightPanelOptions) {
   }
   const onPreference = (): void => render(current);
   media.addEventListener("change", onPreference);
-  return { element, render, dispose() { media.removeEventListener("change", onPreference); } };
+  return {
+    element,
+    render,
+    dispose() {
+      media.removeEventListener("change", onPreference);
+    },
+  };
 }

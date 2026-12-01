@@ -25,13 +25,32 @@ export interface LaboratoryGPUCheck {
 }
 
 /** Real GPU smoke test; the interactive engine must be suspended before invoking it. */
-export async function verifyLaboratoryGPU(renderer: WebGPURenderer, options: { profile?: LabProfile; material?: LabMaterial; seconds?: number } = {}): Promise<LaboratoryGPUCheck> {
-  const profile = options.profile ?? "light", material = options.material ?? "gel";
+export async function verifyLaboratoryGPU(
+  renderer: WebGPURenderer,
+  options: { profile?: LabProfile; material?: LabMaterial; seconds?: number } = {},
+): Promise<LaboratoryGPUCheck> {
+  const profile = options.profile ?? "light",
+    material = options.material ?? "gel";
   const seconds = options.seconds ?? 0.5;
   if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 5) throw new Error("Invalid GPU verification duration");
-  const report: LaboratoryGPUCheck = { version: 1, passed: false, profile, material, particleCount: 0,
-    initialVertices: null, finalVertices: null, simulationTime: 0, stepSeconds: LAB_STEP_CANDIDATES[1], nominalCfl: null, initialCentroid: [], finalCentroid: [],
-    flags: 0, resourcesReleased: false, errors: [], failure: null };
+  const report: LaboratoryGPUCheck = {
+    version: 1,
+    passed: false,
+    profile,
+    material,
+    particleCount: 0,
+    initialVertices: null,
+    finalVertices: null,
+    simulationTime: 0,
+    stepSeconds: LAB_STEP_CANDIDATES[1],
+    nominalCfl: null,
+    initialCentroid: [],
+    finalCentroid: [],
+    flags: 0,
+    resourcesReleased: false,
+    errors: [],
+    failure: null,
+  };
   const lab = new MpmLaboratory();
   try {
     const document = createDefaultDocument();
@@ -60,13 +79,17 @@ export async function verifyLaboratoryGPU(renderer: WebGPURenderer, options: { p
     report.simulationTime = lab.metrics.simulationTime;
     report.finalCentroid = [...lab.proxies[0].position];
     report.flags = lab.metrics.flags;
-    if (!report.initialVertices || !report.finalVertices) report.errors.push("Particle density did not produce a visible surface");
-    if (!(report.finalCentroid[1] < report.initialCentroid[1] - 0.001)) report.errors.push("Gravity did not lower the GPU particle centroid");
-    if (Math.abs(report.simulationTime - seconds) > lab.metrics.stepSeconds + 1e-7) report.errors.push("GPU completed step count differs from requested simulated duration");
+    if (!report.initialVertices || !report.finalVertices)
+      report.errors.push("Particle density did not produce a visible surface");
+    if (!(report.finalCentroid[1] < report.initialCentroid[1] - 0.001))
+      report.errors.push("Gravity did not lower the GPU particle centroid");
+    if (Math.abs(report.simulationTime - seconds) > lab.metrics.stepSeconds + 1e-7)
+      report.errors.push("GPU completed step count differs from requested simulated duration");
     if (report.finalCentroid.some((value) => !Number.isFinite(value))) report.errors.push("Non-finite GPU centroid");
     report.passed = report.errors.length === 0 && report.flags === 0;
-  } catch (error) { report.errors.push(error instanceof Error ? error.message : String(error)); }
-  finally {
+  } catch (error) {
+    report.errors.push(error instanceof Error ? error.message : String(error));
+  } finally {
     report.flags = lab.metrics.flags;
     lab.dispose();
     report.resourcesReleased = lab.metrics.allocatedBufferBytes === 0;

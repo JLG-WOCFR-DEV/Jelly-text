@@ -1,4 +1,12 @@
-import { LibraryError, type AppCommand, type AppState, type CommandResult, type JellyApp, type SceneLibrary, type SceneSummary } from "../app/index.ts";
+import {
+  LibraryError,
+  type AppCommand,
+  type AppState,
+  type CommandResult,
+  type JellyApp,
+  type SceneLibrary,
+  type SceneSummary,
+} from "../app/index.ts";
 import { createButton, el, labeled } from "./controls.ts";
 import { updateControlAvailability } from "./control-state.ts";
 import type { StudioStorageLock } from "./save-dialog.ts";
@@ -90,7 +98,11 @@ export function mountLibraryPanel(app: JellyApp, options: LibraryPanelOptions): 
 
   const revokeThumbnails = (): void => {
     for (const url of thumbnailUrls) {
-      try { URL.revokeObjectURL(url); } catch { /* ignore missing URL API */ }
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        /* ignore missing URL API */
+      }
     }
     thumbnailUrls.clear();
   };
@@ -106,9 +118,8 @@ export function mountLibraryPanel(app: JellyApp, options: LibraryPanelOptions): 
     }
   };
 
-  const isBusy = (state = app.getState()): boolean => (
-    state.simulation.status === "busy" || !!extraBusy?.() || lock.busy() || listingBusy
-  );
+  const isBusy = (state = app.getState()): boolean =>
+    state.simulation.status === "busy" || !!extraBusy?.() || lock.busy() || listingBusy;
 
   const paintAvailability = (state = app.getState()): void => {
     if (disposed) return;
@@ -134,9 +145,13 @@ export function mountLibraryPanel(app: JellyApp, options: LibraryPanelOptions): 
     for (const recovery of recoveries) {
       const row = el("div", "library-recover-row");
       row.append(el("p", "control-hint", `« ${recovery.name} » a été retirée de la bibliothèque.`));
-      const undo = createButton("Annuler la suppression", () => {
-        void undoRemove(undo.dataset.recoveryId ?? recovery.recoveryId);
-      }, onError);
+      const undo = createButton(
+        "Annuler la suppression",
+        () => {
+          void undoRemove(undo.dataset.recoveryId ?? recovery.recoveryId);
+        },
+        onError,
+      );
       undo.dataset.testid = "library-undo";
       undo.dataset.recoveryId = recovery.recoveryId;
       undo.setAttribute("aria-label", `Annuler la suppression de ${recovery.name}`);
@@ -173,7 +188,13 @@ export function mountLibraryPanel(app: JellyApp, options: LibraryPanelOptions): 
       }
 
       const body = el("div", "library-row-body");
-      const open = createButton(item.name, () => { void openItem(item.id); }, onError);
+      const open = createButton(
+        item.name,
+        () => {
+          void openItem(item.id);
+        },
+        onError,
+      );
       open.classList.add("library-open");
       open.dataset.testid = "library-open";
       const meta = el("small", "control-hint", `${formatModified(item.modifiedAt)} · ${item.engine}`);
@@ -185,11 +206,29 @@ export function mountLibraryPanel(app: JellyApp, options: LibraryPanelOptions): 
       rename.setAttribute("autocomplete", "off");
       rename.setAttribute("aria-label", `Nouveau nom de ${item.name}`);
       const actions = el("div", "library-row-actions");
-      const renameButton = createButton("Renommer", () => { void renameItem(item.id, rename.value); }, onError);
+      const renameButton = createButton(
+        "Renommer",
+        () => {
+          void renameItem(item.id, rename.value);
+        },
+        onError,
+      );
       renameButton.dataset.testid = "library-rename-submit";
-      const duplicateButton = createButton("Dupliquer", () => { void duplicateItem(item.id); }, onError);
+      const duplicateButton = createButton(
+        "Dupliquer",
+        () => {
+          void duplicateItem(item.id);
+        },
+        onError,
+      );
       duplicateButton.dataset.testid = "library-duplicate";
-      const removeButton = createButton("Supprimer", () => { void removeItem(item.id, item.name); }, onError);
+      const removeButton = createButton(
+        "Supprimer",
+        () => {
+          void removeItem(item.id, item.name);
+        },
+        onError,
+      );
       removeButton.dataset.testid = "library-remove";
       actions.append(renameButton, duplicateButton, removeButton);
       body.append(open, meta, rename, actions);
@@ -209,7 +248,8 @@ export function mountLibraryPanel(app: JellyApp, options: LibraryPanelOptions): 
       status.textContent = "Aucune composition enregistrée.";
     } else {
       const count = `${items.length} composition${items.length > 1 ? "s" : ""}`;
-      const shown = query && visible.length !== items.length ? ` · ${visible.length} affichée${visible.length > 1 ? "s" : ""}` : "";
+      const shown =
+        query && visible.length !== items.length ? ` · ${visible.length} affichée${visible.length > 1 ? "s" : ""}` : "";
       const broken = listingWarnings.length ? ` · ${listingWarnings.length} fichier(s) invalide(s)` : "";
       status.textContent = `${count}${shown}${broken}`;
     }
@@ -237,22 +277,25 @@ export function mountLibraryPanel(app: JellyApp, options: LibraryPanelOptions): 
 
   const runLocked = (work: () => Promise<void>): void => {
     if (disposed || lock.busy() || extraBusy?.()) return;
-    void lock.run(async () => {
-      try {
-        await work();
-      } catch (error) {
+    void lock
+      .run(async () => {
+        try {
+          await work();
+        } catch (error) {
+          if (disposed) return;
+          status.textContent =
+            error instanceof LibraryError ? error.message : error instanceof Error ? error.message : String(error);
+          if (!(error instanceof LibraryError)) onError?.(error);
+        }
+      })
+      .then(() => {
         if (disposed) return;
-        status.textContent = error instanceof LibraryError ? error.message : (error instanceof Error ? error.message : String(error));
-        if (!(error instanceof LibraryError)) onError?.(error);
-      }
-    }).then(() => {
-      if (disposed) return;
-      paintAvailability();
-      if (focusAfterLock === undefined) return;
-      const target = focusAfterLock;
-      focusAfterLock = undefined;
-      focusControl(target);
-    });
+        paintAvailability();
+        if (focusAfterLock === undefined) return;
+        const target = focusAfterLock;
+        focusAfterLock = undefined;
+        focusControl(target);
+      });
   };
 
   const loadListing = async (): Promise<void> => {
@@ -269,7 +312,8 @@ export function mountLibraryPanel(app: JellyApp, options: LibraryPanelOptions): 
       if (disposed) return;
       items = [];
       listingWarnings = [];
-      listError = error instanceof LibraryError ? error.message : (error instanceof Error ? error.message : String(error));
+      listError =
+        error instanceof LibraryError ? error.message : error instanceof Error ? error.message : String(error);
       paint();
     } finally {
       listingBusy = false;
@@ -329,8 +373,10 @@ export function mountLibraryPanel(app: JellyApp, options: LibraryPanelOptions): 
       recoveries.unshift({ recoveryId: removed.recoveryId, name });
       if (recoveries.length > 5) recoveries.pop();
       await loadListing();
-      focusAfterLock = [...recover.querySelectorAll<HTMLButtonElement>('[data-testid="library-undo"]')]
-        .find((button) => button.dataset.recoveryId === removed.recoveryId) ?? null;
+      focusAfterLock =
+        [...recover.querySelectorAll<HTMLButtonElement>('[data-testid="library-undo"]')].find(
+          (button) => button.dataset.recoveryId === removed.recoveryId,
+        ) ?? null;
     });
   };
 
@@ -347,13 +393,16 @@ export function mountLibraryPanel(app: JellyApp, options: LibraryPanelOptions): 
       if (index >= 0) recoveries.splice(index, 1);
       await loadListing();
       if (error) {
-        status.textContent = error instanceof LibraryError ? error.message : (error instanceof Error ? error.message : String(error));
+        status.textContent =
+          error instanceof LibraryError ? error.message : error instanceof Error ? error.message : String(error);
         if (!(error instanceof LibraryError)) onError?.(error);
         focusAfterLock = null;
         return;
       }
-      focusAfterLock = [...list.querySelectorAll<HTMLButtonElement>('[data-testid="library-open"]')]
-        .find((button) => button.closest<HTMLElement>("[data-id]")?.dataset.id === restored?.id) ?? null;
+      focusAfterLock =
+        [...list.querySelectorAll<HTMLButtonElement>('[data-testid="library-open"]')].find(
+          (button) => button.closest<HTMLElement>("[data-id]")?.dataset.id === restored?.id,
+        ) ?? null;
     });
   };
 
