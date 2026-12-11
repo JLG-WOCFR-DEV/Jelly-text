@@ -29,16 +29,16 @@
     "test:water-materials": "node scripts/run-tests.mjs all --filter water-materials"
   },
   "dependencies": {
-    "effect": "^4.1.7",
-    "three": "file:vendor/three-0.188.0-dev.a70ee1a.tgz"
+    "effect": "^4.2.1",
+    "three": "file:vendor/three-0.188.0-dev.bbb0634.tgz"
   },
   "devDependencies": {
     "@types/three": "0.187.0",
     "@webgpu/types": "0.1.74",
-    "oxfmt": "0.81.0",
-    "oxlint": "1.96.0",
-    "playwright-core": "1.63.0-alpha-2026-08-05",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "playwright-core": "1.66.0",
     "typescript": "7.0.2",
-    "vite": "^8.4.0"
+    "vite": "^8.4.2"
   }
 }

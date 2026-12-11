@@ -11,7 +11,7 @@ type RenderTracking = {
 const trackedManagers = new WeakMap<RenderManager, RenderTracking>();
 
 /** The only bridge to Three backend internals. Keep version checks and ownership here.
- * Qualified on r186 and on r188 (dev build a70ee1a, then the release): same Attributes.delete(), RenderObjects.createRenderObject() and RenderObject.onDispose. */
+ * Qualified on r186 and on r188 (dev builds a70ee1a and bbb0634, then the release): same Attributes.delete(), RenderObjects.createRenderObject() and RenderObject.onDispose. */
 const QUALIFIED = /^188(dev)?$/;
 export class ThreeGpuAdapter {
   readonly device: GPUDevice;
