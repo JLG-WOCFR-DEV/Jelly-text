@@ -2,17 +2,25 @@ import * as THREE from "three/webgpu";
 import type { SceneDocument } from "../app/types.ts";
 import type { CausticField } from "./caustics.ts";
 import { daylight } from "./daylight.ts";
+export interface SceneLightingOptions {
+  eco?: boolean;
+}
+
 export class SceneLighting {
   readonly light = new THREE.DirectionalLight(0xeef2f8, 1);
   readonly rim = new THREE.DirectionalLight(0xd7e4ff, 0.26);
   readonly target = new THREE.Object3D();
-  constructor(
-    private readonly scene: THREE.Scene,
-    private readonly caustics: CausticField,
-  ) {
+  private readonly scene: THREE.Scene;
+  private readonly caustics: CausticField;
+  private eco: boolean;
+  constructor(scene: THREE.Scene, caustics: CausticField, options: SceneLightingOptions = {}) {
+    this.scene = scene;
+    this.caustics = caustics;
+    this.eco = Boolean(options.eco);
     this.light.target = this.target;
-    this.light.castShadow = true;
-    this.light.shadow.mapSize.set(1024, 1024);
+    this.light.castShadow = !this.eco;
+    const shadowSize = this.eco ? 512 : 1024;
+    this.light.shadow.mapSize.set(shadowSize, shadowSize);
     this.light.shadow.intensity = 0.14;
     this.light.shadow.bias = -0.0001;
     this.light.shadow.normalBias = 0.0002;
@@ -27,6 +35,18 @@ export class SceneLighting {
   /** Ground point the shadow map is centred on; the island is too wide for one map, so the map follows the view. */
   private readonly focus = new THREE.Vector3();
   private settings: SceneDocument["light"] | null = null;
+  setEco(eco: boolean): void {
+    if (eco === this.eco) return;
+    this.eco = eco;
+    this.light.castShadow = !eco;
+    const shadowSize = eco ? 512 : 1024;
+    if (this.light.shadow.mapSize.x !== shadowSize || this.light.shadow.mapSize.y !== shadowSize) {
+      this.light.shadow.mapSize.set(shadowSize, shadowSize);
+      this.light.shadow.map?.dispose();
+      this.light.shadow.map = null;
+    }
+    if (!eco) this.invalidateShadow();
+  }
   /** Re-centres the sun's shadow on (x, z), in 30 cm steps so a walk redraws the map only now and then. */
   follow(x: number, z: number): void {
     const fx = Math.round(x / 0.3) * 0.3,
@@ -36,7 +56,7 @@ export class SceneLighting {
     if (this.settings) this.apply(this.settings);
   }
   invalidateShadow(): void {
-    this.light.shadow.needsUpdate = true;
+    if (!this.eco) this.light.shadow.needsUpdate = true;
   }
   /** Decor size relative to the table (1): the key light backs off and its shadow covers the whole decor. */
   setExtent(extent: number, settings: SceneDocument["light"]): void {

@@ -2,14 +2,22 @@ import * as THREE from "three/webgpu";
 import { CAMERA } from "../constants.ts";
 import { renderPixelRatio } from "../services/quality.ts";
 
+export interface RendererOptions {
+  antialias?: boolean;
+  shadows?: boolean;
+  onResize?: () => void;
+}
+
 export async function createRenderer(
   host: HTMLElement,
   onFatal: (error: Error) => void,
+  options: RendererOptions = {},
 ): Promise<{
   renderer: THREE.WebGPURenderer;
   camera: THREE.PerspectiveCamera;
   resize: () => void;
   setPixelBudget: (pixels: number) => void;
+  setShadows: (enabled: boolean) => void;
   setBasinView: (active: boolean) => void;
   suspendResize: (suspended: boolean) => void;
   dispose: () => void;
@@ -22,11 +30,11 @@ export async function createRenderer(
   }
 
   const renderer = new THREE.WebGPURenderer({
-    antialias: true,
+    antialias: options.antialias ?? true,
     powerPreference: "high-performance",
     alpha: false,
   });
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = options.shadows ?? true;
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -73,6 +81,7 @@ export async function createRenderer(
     const tall = height / width > 1.2;
     camera.fov = basinView && width / height < 0.8 ? 58 : tall ? CAMERA.fov + 6 : CAMERA.fov;
     camera.updateProjectionMatrix();
+    options.onResize?.();
   };
 
   resize();
@@ -92,6 +101,9 @@ export async function createRenderer(
     setPixelBudget: (pixels) => {
       pixelBudget = pixels;
       resize();
+    },
+    setShadows: (enabled) => {
+      renderer.shadowMap.enabled = enabled;
     },
     setBasinView: (active) => {
       basinView = active;

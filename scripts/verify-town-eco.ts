@@ -1,4 +1,6 @@
 import { TownLand } from "../src/graphics/town-land.ts";
+import { SceneLighting } from "../src/graphics/lighting.ts";
+import type { CausticField } from "../src/graphics/caustics.ts";
 import { daylight } from "../src/graphics/daylight.ts";
 import * as THREE from "three/webgpu";
 let assertions = 0;
@@ -88,4 +90,30 @@ assert(town.nightAtmosphere().swarms === 0, "leaving the village hides all swarm
 town.dispose();
 town.dispose();
 assert(!town.group.children.length, "resources are removed exactly once");
+const lightScene = new THREE.Scene();
+const fakeCaustics = { setLight() {} } as unknown as CausticField;
+const lighting = new SceneLighting(lightScene, fakeCaustics);
+assert(
+  lighting.light.castShadow && lighting.light.shadow.mapSize.x === 1024,
+  "normal lighting enables 1024 shadow map",
+);
+lighting.light.shadow.needsUpdate = false;
+lighting.setEco(true);
+lighting.invalidateShadow();
+assert(
+  !lighting.light.castShadow && lighting.light.shadow.mapSize.x === 512 && !lighting.light.shadow.needsUpdate,
+  "eco lighting disables shadow casting and skips shadow invalidation",
+);
+lighting.setEco(false);
+assert(
+  lighting.light.castShadow && lighting.light.shadow.mapSize.x === 1024 && lighting.light.shadow.needsUpdate,
+  "leaving eco restores shadow casting and invalidates the shadow map",
+);
+lighting.dispose();
+const ecoLighting = new SceneLighting(lightScene, fakeCaustics, { eco: true });
+assert(
+  !ecoLighting.light.castShadow && ecoLighting.light.shadow.mapSize.x === 512,
+  "initial eco lighting starts with shadows disabled",
+);
+ecoLighting.dispose();
 console.log(`verify-town-eco: ${assertions} assertions passed`);

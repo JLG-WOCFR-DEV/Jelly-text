@@ -56,7 +56,13 @@ import {
   type SceneDocument,
 } from "./app/index.ts";
 import { glassMode } from "./services/glass-mode.ts";
-import { AdaptiveQualityController, resolvedQuality } from "./services/quality.ts";
+import {
+  AdaptiveQualityController,
+  detectHardwareQualityHints,
+  resolvedQuality,
+  type HardwareAdapterHints,
+  type RenderQuality,
+} from "./services/quality.ts";
 import {
   DiagnosticsCollector,
   diagnosticsEnabled,
@@ -165,7 +171,12 @@ export async function startGame(
     paused = false,
     simTime = 0,
     manual = false,
-    hidden = document.hidden;
+    hidden = document.hidden,
+    renderDirty = true,
+    loopStarted = false;
+  const markRenderDirty = (): void => {
+    renderDirty = true;
+  };
   let villageQualityWarmUntil = 0;
   let simulationError: string | null = null;
   let fatalHandler = (error: Error) => onFatal(error);
@@ -179,23 +190,43 @@ export async function startGame(
     if (hasSalon(floor)) await salon.ensure();
   };
   onStage("Initialisation WebGPU…");
-  const rendererHandle = await createRenderer(viewport, (error) => fatalHandler(error)).catch((error) => {
+  const quality = new AdaptiveQualityController(initialDocument.quality, detectHardwareQualityHints());
+  const initialEco = resolvedQuality(initialDocument.quality, quality.getSettings()) === "eco";
+  const rendererHandle = await createRenderer(viewport, (error) => fatalHandler(error), {
+    antialias: !initialEco,
+    shadows: !initialEco,
+    onResize: markRenderDirty,
+  }).catch((error) => {
     salon.dispose();
     floorTextures.dispose();
     throw error;
   });
   const { renderer, camera } = rendererHandle;
+  const adapterInfo = (
+    renderer.backend as unknown as {
+      device?: { adapterInfo?: HardwareAdapterHints };
+    }
+  ).device?.adapterInfo;
+  quality.applyHardwareHints(detectHardwareQualityHints(adapterInfo));
+  const bootEco = resolvedQuality(initialDocument.quality, quality.getSettings()) === "eco";
   const scene = new THREE.Scene(),
     env = createEnvironment(renderer, scene),
     caustics = new CausticField(),
     table = createTable(caustics, floorTextures),
-    lighting = new SceneLighting(scene, caustics);
+    lighting = new SceneLighting(scene, caustics, { eco: bootEco });
   const contactShadows = new SalonContactShadows();
   const basin = new Basin(caustics);
-  const candy = new CandyLand(candyUrl, () => lighting.invalidateShadow(), {
-    day: candyLightmapUrl,
-    night: candyNightLightmapUrl,
-  });
+  const candy = new CandyLand(
+    candyUrl,
+    () => {
+      lighting.invalidateShadow();
+      markRenderDirty();
+    },
+    {
+      day: candyLightmapUrl,
+      night: candyNightLightmapUrl,
+    },
+  );
   const town = new TownLand(
     townUrl,
     {
@@ -207,13 +238,14 @@ export async function startGame(
     () => {
       lighting.invalidateShadow();
       villageQualityWarmUntil = performance.now() + 3000;
+      markRenderDirty();
     },
   );
   const keyLight = new THREE.Vector3();
   const villageGraphics = createVillageGraphics(scene);
   scene.add(table.mesh, salon.group, contactShadows.mesh, basin.group, candy.group, town.group);
   const material = createJellyMaterial(),
-    composite = createComposite(renderer, scene, camera);
+    composite = createComposite(renderer, scene, camera, { bloom: !bootEco });
   const mascotFaces = new MascotFaces();
   scene.add(mascotFaces.group);
   const mascotBubbles = new MascotBubbles();
@@ -504,7 +536,29 @@ export async function startGame(
     gamepad = new GamepadInput();
   input.explore = exploreKeys;
   renderer.domElement.tabIndex = -1;
-  const quality = new AdaptiveQualityController(initialDocument.quality);
+  const applyQualityProfile = (
+    mode: SceneDocument["quality"],
+    settings: RenderQuality,
+    options: { allowResize?: boolean } = {},
+  ): void => {
+    const resolved = resolvedQuality(mode, settings);
+    const eco = resolved === "eco";
+    if (options.allowResize) rendererHandle.suspendResize(false);
+    rendererHandle.setPixelBudget(settings.pixelBudget);
+    if (options.allowResize) rendererHandle.suspendResize(true);
+    caustics.setSize(settings.causticSize);
+    composite.setBloom(!eco);
+    rendererHandle.setShadows(!eco);
+    lighting.setEco(eco);
+    town.setEco(eco);
+    const glass = glassMode(resolved);
+    if (document.documentElement.dataset.glass !== glass) {
+      if (glass) document.documentElement.dataset.glass = glass;
+      else delete document.documentElement.dataset.glass;
+    }
+    markRenderDirty();
+  };
+  applyQualityProfile(initialDocument.quality, quality.getSettings());
   const reportEnvironment = () => canvasEnvironment(renderer, liveDocument);
   let collector = new DiagnosticsCollector(reportEnvironment());
   const diagnosticUrl = diagnosticsEnabled();
@@ -562,8 +616,7 @@ export async function startGame(
     }
     if (!previous || previous.quality !== doc.quality) {
       const q = quality.setMode(doc.quality);
-      rendererHandle.setPixelBudget(q.pixelBudget);
-      caustics.setSize(q.causticSize);
+      applyQualityProfile(doc.quality, q);
     }
     if (host.hybrid) {
       props.update(doc);
@@ -575,6 +628,7 @@ export async function startGame(
         host.hybrid.world.previewSolidContacts();
     }
     caustics.invalidate();
+    markRenderDirty();
   };
   const prepare = async (doc: Readonly<SceneDocument>): Promise<void> => {
     await ensureDecor(doc.floor);
@@ -684,12 +738,7 @@ export async function startGame(
     const changed = measureCPU(cpu, "meshing", () => host.refresh());
     const isolated = host.hybrid?.surface.isolatedMascots;
     const samples = breathingSamples(host.samples(), simTime, reduced, (id) => !!isolated?.has(id), breath);
-    const glass = glassMode(resolvedQuality(liveDocument.quality, quality.getSettings()));
-    if (document.documentElement.dataset.glass !== glass) {
-      if (glass) document.documentElement.dataset.glass = glass;
-      else delete document.documentElement.dataset.glass;
-    }
-    town.setEco(resolvedQuality(liveDocument.quality, quality.getSettings()) === "eco");
+    const resolved = resolvedQuality(liveDocument.quality, quality.getSettings());
     const nightEffects = town.nightEffects();
     renderer.domElement.dataset.nightPointLights = String(nightEffects.pointLights);
     renderer.domElement.dataset.nightLampPools = String(nightEffects.lampPools);
@@ -700,14 +749,7 @@ export async function startGame(
     renderer.domElement.dataset.candyNightGlobes = String(candyMaps.globes);
     town.update(simTime, reduced, keyLight.copy(lighting.light.position).sub(lighting.light.target.position));
     if (
-      basin.update(
-        samples,
-        simTime,
-        reduced,
-        resolvedQuality(liveDocument.quality, quality.getSettings()),
-        host.hybrid?.world.water,
-        host.hybrid?.world.waveMachine.state,
-      )
+      basin.update(samples, simTime, reduced, resolved, host.hybrid?.world.water, host.hybrid?.world.waveMachine.state)
     )
       lighting.invalidateShadow();
     if (caressing !== null && !paused && performance.now() - lastPurr > 900) {
@@ -733,11 +775,7 @@ export async function startGame(
       quality.getSettings(),
       (id) => moods.rise(id),
     );
-    freeBubbles.update(
-      host.hybrid?.world.freeBubbles.states ?? [],
-      reduced,
-      resolvedQuality(liveDocument.quality, quality.getSettings()) === "eco",
-    );
+    freeBubbles.update(host.hybrid?.world.freeBubbles.states ?? [], reduced, resolved === "eco");
     inclusions.update(liveDocument, samples, (id) => host.physicalId(id));
     eatenLetters.update(liveDocument, samples, (id) => host.physicalId(id));
     if (host.hybrid) props.update(liveDocument);
@@ -902,6 +940,7 @@ export async function startGame(
       liveDocument.floor,
       props.solids(liveDocument),
     );
+    markRenderDirty();
     if (recording) record({ type: "command", command: { type: "setCamera", ...framedCamera }, selection: [] });
     return { camera: framedCamera };
   };
@@ -1076,6 +1115,7 @@ export async function startGame(
         if (command.type === "setPaused") {
           if (!command.paused && host.metrics()?.error) return fail(host.metrics()!.error!);
           paused = command.paused;
+          markRenderDirty();
           if (paused) exploreKeys.clear();
           if (!paused) {
             simulationError = null;
@@ -1310,6 +1350,7 @@ export async function startGame(
   // replay owns its own document until the interactive checkpoint is restored.
   const unsubscribeDocument = app.subscribe((state) => {
     if (manual) return;
+    if (state.document !== liveDocument) markRenderDirty();
     liveDocument = state.document;
     village.saveFurniture(state.document);
   });
@@ -1318,15 +1359,20 @@ export async function startGame(
     simulationError = null;
     ignoreDt = true;
     last = performance.now();
+    markRenderDirty();
     app.reportSimulation({ paused: false, status: "running", error: null });
   };
   const mountUi = options.mountUi ?? (await import("./ui/chrome.ts")).mountChrome;
   ui = mountUi(chromeRoot, app, {
-    onVillageAction: village.action,
+    onVillageAction: () => {
+      markRenderDirty();
+      village.action();
+    },
     onVideoReady: companion.videoReady,
     onVideoRecordingChange: (active) => {
       videoCapturing = active;
       realLightStamp = "";
+      markRenderDirty();
       if (active)
         for (const o of liveDocument.objects.filter((o) => o.villager)) {
           const b = host.hybrid?.world.bodies.find((b) => b.id === host.physicalId(o.id));
@@ -1406,12 +1452,7 @@ export async function startGame(
               nextFrame: nextAnimationFrame,
               environment: reportEnvironment,
               quality,
-              applyQuality: (settings) => {
-                rendererHandle.suspendResize(false);
-                rendererHandle.setPixelBudget(settings.pixelBudget);
-                rendererHandle.suspendResize(true);
-                caustics.setSize(settings.causticSize);
-              },
+              applyQuality: (settings) => applyQualityProfile(liveDocument.quality, settings, { allowResize: true }),
               reduced: () => reducedQuery.matches,
             },
             mode,
@@ -1537,15 +1578,20 @@ export async function startGame(
     )
       dispatch({ type: "setCamera", position: camera.position.toArray(), target: input.controls.target.toArray() });
   };
+  input.controls.addEventListener("change", markRenderDirty);
   input.controls.addEventListener("end", onCameraEnd);
   const onVisibility = () => {
     hidden = document.hidden;
     last = performance.now();
     quality.resetMeasurements();
     if (hidden) {
+      if (loopStarted) renderer.setAnimationLoop(null);
       cues.save();
       exploreKeys.clear();
       input.escape();
+    } else if (loopStarted && running && !disposed) {
+      markRenderDirty();
+      renderer.setAnimationLoop(frame);
     }
   };
   document.addEventListener("visibilitychange", onVisibility);
@@ -1554,6 +1600,7 @@ export async function startGame(
   window.addEventListener("pagehide", saveVillage);
   const onReduced = () => {
     if (input.mode !== "explore") input.controls.enableDamping = !reducedQuery.matches;
+    markRenderDirty();
   };
   reducedQuery.addEventListener("change", onReduced);
   function documentHidden() {
@@ -1572,6 +1619,7 @@ export async function startGame(
     document.removeEventListener("visibilitychange", onVisibility);
     reducedQuery.removeEventListener("change", onReduced);
     unsubscribeDocument();
+    input.controls.removeEventListener("change", markRenderDirty);
     input.controls.removeEventListener("end", onCameraEnd);
     input.dispose();
     voice.dispose();
@@ -1632,9 +1680,8 @@ export async function startGame(
       if (loopOrigin !== 0 && !bootHitch && warmKey !== warmedFor) {
         warmedFor = warmKey;
         composite.warmNextFrame();
+        markRenderDirty();
       }
-      if (collectDiagnostics) beginGpuFrame(now);
-      syncVillagePresence();
       gamepad.poll({
         stick: (x, y) => exploreKeys.setStick(x, y),
         control: (action, pressed) => exploreKeys.control(action, pressed),
@@ -1642,6 +1689,34 @@ export async function startGame(
         key: (key) =>
           document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })),
       });
+      if (paused && !playing) {
+        input.update();
+        const idlePaused =
+          !videoCapturing &&
+          !renderDirty &&
+          !input.grab &&
+          !input.ownsPointer() &&
+          !renderer.domElement.dataset.sightAt;
+        if (idlePaused) {
+          liveTouch = null;
+          clearStroke();
+          if (now - lastPublish > 500) {
+            lastPublish = now;
+            const metrics = host.metrics();
+            app.reportSimulation({
+              time: simTime,
+              paused,
+              status: simulationError ? "error" : "paused",
+              error: simulationError,
+            });
+            if (collectDiagnostics) canvasDiagnostics.report(collector.snapshot(), metrics);
+            if (simulationError) ui?.setProgress(simulationError);
+          }
+          return;
+        }
+      }
+      if (collectDiagnostics) beginGpuFrame(now);
+      syncVillagePresence();
       if (playing && replay.hasTransport() && clip) {
         liveTouch = null;
         clearStroke();
@@ -1705,7 +1780,8 @@ export async function startGame(
       }
       cues.advance(dt);
       measuredTimestamp = now;
-      input.update();
+      if (!paused || playing) input.update();
+      renderDirty = false;
       render(cpu);
       const queuedMetrics = host.metrics();
       const measurement: FrameMeasurement = {
@@ -1721,22 +1797,18 @@ export async function startGame(
       };
       // Record before awaiting GPU completion so delayed timestamp queries can attach to this frame.
       if (collectDiagnostics) collector.recordFrame(measurement);
-      // Bound queued volumetric work. A slow GPU must not accumulate unbounded simulated frames.
-      if (host.laboratory)
-        await (renderer.backend as unknown as { device: GPUDevice }).device.queue.onSubmittedWorkDone();
       host.sampleDiagnostics(now);
       const metrics = host.metrics();
       if (metrics?.error) {
         paused = true;
         simulationError = metrics.error;
+        markRenderDirty();
       }
       const settings = quality.observe(frameMs, now, {
+        hidden: hidden || paused,
         preparation: village.inVillage() && (bootHitch || !town.isLoaded() || now < villageQualityWarmUntil),
       });
-      if (settings) {
-        rendererHandle.setPixelBudget(settings.pixelBudget);
-        caustics.setSize(settings.causticSize);
-      }
+      if (settings) applyQualityProfile(liveDocument.quality, settings);
       canvasDiagnostics.paint();
       canvasDiagnostics.frame(frameMs, bootHitch, app.getState().presentation.transaction);
       if (now - lastPublish > 500) {
@@ -1755,6 +1827,7 @@ export async function startGame(
     } catch (error) {
       paused = true;
       simulationError = error instanceof Error ? error.message : String(error);
+      markRenderDirty();
       ui?.setProgress(simulationError);
       app.reportSimulation({ paused: true, status: "error", error: simulationError });
     } finally {
@@ -1767,6 +1840,7 @@ export async function startGame(
   worldBend.dress(scene, camera);
   try {
     await composite.warm();
+    renderDirty = false;
     render();
     await (renderer.backend as unknown as { device: GPUDevice }).device.queue.onSubmittedWorkDone();
   } catch (error) {
@@ -1777,12 +1851,14 @@ export async function startGame(
   last = 0;
   loopOrigin = 0;
   onStage("");
-  renderer.setAnimationLoop(frame);
+  loopStarted = true;
+  if (!hidden) renderer.setAnimationLoop(frame);
   // In the town the composition's own camera is the view (close on the square); elsewhere frame the jelly.
   requestAnimationFrame(() => {
     if (!disposed) {
       host.refresh();
       if (!hasTown(liveDocument.floor)) frameAll();
+      markRenderDirty();
       companion.cue({ type: "scene", hasMascot: liveDocument.objects.some((object) => object.mascot) });
       ensureExplore();
     }

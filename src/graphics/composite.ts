@@ -2,12 +2,19 @@ import * as THREE from "three/webgpu";
 import { pass } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 
+export interface CompositeOptions {
+  bloom?: boolean;
+}
+
 export function createComposite(
   renderer: THREE.WebGPURenderer,
   scene: THREE.Scene,
   camera: THREE.Camera,
+  options: CompositeOptions = {},
 ): {
   render: () => void;
+  setBloom: (enabled: boolean) => void;
+  isBloomEnabled: () => boolean;
   warm: () => Promise<void>;
   warmNextFrame: () => void;
   dispose: () => void;
@@ -18,9 +25,28 @@ export function createComposite(
   // FRAME caching would reuse an old wide image and stretch it into a square PNG.
   scenePass.updateBeforeType = THREE.NodeUpdateType.RENDER;
   const color = scenePass.getTextureNode("output");
-  const bloomPass = bloom(color, 0.065, 0.6, 1.0);
-  bloomPass.updateBeforeType = THREE.NodeUpdateType.RENDER;
-  pipeline.outputNode = color.add(bloomPass);
+  let bloomPass: ReturnType<typeof bloom> | null = null;
+  let bloomEnabled = options.bloom ?? true;
+
+  const configureOutput = (enabled: boolean): void => {
+    bloomEnabled = enabled;
+    if (enabled) {
+      if (!bloomPass) {
+        bloomPass = bloom(color, 0.065, 0.6, 1.0);
+        bloomPass.updateBeforeType = THREE.NodeUpdateType.RENDER;
+      }
+      pipeline.outputNode = color.add(bloomPass);
+    } else {
+      // Bypass bloom completely so BloomNode.updateBefore never runs in eco mode.
+      pipeline.outputNode = color;
+      if (bloomPass) {
+        bloomPass.dispose();
+        bloomPass = null;
+      }
+    }
+    pipeline.needsUpdate = true;
+  };
+  configureOutput(bloomEnabled);
 
   /** Runs `draw` with frustum culling off, so objects out of view get their pipelines too. */
   const everything = <T>(draw: () => T): T => {
@@ -50,6 +76,11 @@ export function createComposite(
       wide = false;
       everything(() => pipeline.render());
     },
+    setBloom: (enabled: boolean) => {
+      if (enabled === bloomEnabled) return;
+      configureOutput(enabled);
+    },
+    isBloomEnabled: () => bloomEnabled,
     /**
      * Before the loop starts: compiles every visible object of the scene in the pass's own target (format, MSAA),
      * off-screen ones included, so walking to the far end of the island never compiles a pipeline mid-frame.
@@ -78,7 +109,8 @@ export function createComposite(
     dispose: () => {
       pipeline.dispose();
       scenePass.dispose();
-      bloomPass.dispose();
+      bloomPass?.dispose();
+      bloomPass = null;
     },
   };
 }

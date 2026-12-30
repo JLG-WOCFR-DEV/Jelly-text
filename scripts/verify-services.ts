@@ -1,7 +1,13 @@
 import { DiagnosticsCollector, distribution, diagnosticsEnabled } from "../src/diagnostics/metrics.ts";
 import { getSceneFixture, SCENE_FIXTURES } from "../src/diagnostics/fixtures.ts";
 import { createDiagnosticClip } from "../src/diagnostics/scenarios.ts";
-import { AdaptiveQualityController, renderPixelRatio, resolvedQuality } from "../src/services/quality.ts";
+import {
+  AdaptiveQualityController,
+  isConstrainedHardware,
+  QUALITY_PROFILES,
+  renderPixelRatio,
+  resolvedQuality,
+} from "../src/services/quality.ts";
 import { runComparison } from "../src/services/comparison.ts";
 import type { BenchmarkEngine, BenchmarkGpuSampleListener } from "../src/services/comparison.ts";
 import { GestureRecorder, ReplayClock, parseClip, serializeClip } from "../src/services/recording.ts";
@@ -361,6 +367,72 @@ assert(
   resolvedQuality("high", { pixelBudget: 1_000_000, causticSize: 256 }) === "high",
   "a manual profile is not overridden",
 );
+assert(
+  isConstrainedHardware({ adapter: { isFallbackAdapter: true } }) &&
+    isConstrainedHardware({ adapter: { description: "Google SwiftShader" } }) &&
+    isConstrainedHardware({ adapter: { vendor: "intel", description: "Intel(R) UHD Graphics 620" } }) &&
+    isConstrainedHardware({ deviceMemoryGb: 4, hardwareConcurrency: 8, screenWidth: 1920, screenHeight: 1080 }) &&
+    isConstrainedHardware({ deviceMemoryGb: 8, hardwareConcurrency: 4, screenWidth: 1920, screenHeight: 1080 }) &&
+    isConstrainedHardware({ coarsePointer: true, screenWidth: 1280, screenHeight: 800 }) &&
+    isConstrainedHardware({ screenWidth: 390, screenHeight: 844 }),
+  "constrained hardware profiles start directly in eco",
+);
+assert(
+  !isConstrainedHardware({
+    adapter: { vendor: "apple", architecture: "metal-3", description: "Apple M4" },
+    deviceMemoryGb: 16,
+    hardwareConcurrency: 10,
+    coarsePointer: false,
+    screenWidth: 1920,
+    screenHeight: 1080,
+  }) &&
+    !isConstrainedHardware({
+      adapter: { vendor: "nvidia", description: "NVIDIA GeForce RTX 4080" },
+      deviceMemoryGb: 16,
+      hardwareConcurrency: 16,
+      coarsePointer: false,
+      screenWidth: 1280,
+      screenHeight: 720,
+    }),
+  "capable desktop GPUs remain in balanced auto start",
+);
+const lowEnd = new AdaptiveQualityController("auto", { coarsePointer: true, deviceMemoryGb: 4 });
+equal(lowEnd.getSettings(), QUALITY_PROFILES.eco, "constrained auto controller starts directly in eco");
+const lateAdapter = new AdaptiveQualityController("auto", {
+  hardwareConcurrency: 8,
+  screenWidth: 1920,
+  screenHeight: 1080,
+});
+equal(
+  lateAdapter.getSettings(),
+  QUALITY_PROFILES.balanced,
+  "capable browser hints start balanced before adapter probe",
+);
+equal(
+  lateAdapter.applyHardwareHints({ adapter: { description: "llvmpipe (LLVM 17)" } }),
+  QUALITY_PROFILES.eco,
+  "software adapter hint switches auto directly to eco",
+);
+lateAdapter.setMode("high");
+assert(
+  lateAdapter.applyHardwareHints({ adapter: { isFallbackAdapter: true } }) === null &&
+    lateAdapter.getSettings().pixelBudget === QUALITY_PROFILES.high.pixelBudget,
+  "hardware hints never override a manual quality mode",
+);
+const severeDrop = new AdaptiveQualityController("auto");
+let severeNow = 0;
+function feedSevere(frameMs: number, durationMs: number): void {
+  const end = severeNow + durationMs;
+  for (; severeNow < end; severeNow += frameMs) severeDrop.observe(frameMs, severeNow);
+}
+feedSevere(60, 3500);
+equal(
+  severeDrop.getSettings(),
+  { pixelBudget: 2_000_000, causticSize: 256 },
+  "very low FPS (< 20 fps) steps down on the first slow window",
+);
+feedSevere(60, 3500);
+equal(severeDrop.getSettings(), QUALITY_PROFILES.eco, "sustained very low FPS reaches full eco within two windows");
 
 let alive = 0;
 const order: string[] = [];
