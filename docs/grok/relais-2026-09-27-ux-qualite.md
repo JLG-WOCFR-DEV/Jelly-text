@@ -4,7 +4,7 @@ Le propriétaire demande de continuer. Les rapports U1–U5 annoncent leur livra
 
 ## Démarrage et limites
 
-Lire AGENTS.md, `.ui-craft/brief.md`, `.ui-craft/tokens.md`, les retours `docs/grok/retour-ux-suite-2026-09-27.md`, `retour-ux-avance-2026-09-27.md` et leurs rapports de vérification. Lire et appliquer `/Users/legoussejerome/.agents/skills/fixing-accessibility/SKILL.md` pour cette passe. Vérifier branche et diff initial ; conserver les modifications suivies/non suivies, aucun reset/stash/clean/restore/commit/push/déploiement. Branche attendue `codex/grok-g10-a11y` dans `/Volumes/Dev/Code/Jelly-text`.
+Lire AGENTS.md, `.ui-craft/brief.md`, `.ui-craft/tokens.md`, les retours `docs/grok/retour-ux-suite-2026-09-27.md`, `retour-ux-avance-2026-09-27.md` et leurs rapports de vérification. Lire et appliquer `~/.agents/skills/fixing-accessibility/SKILL.md` pour cette passe. Vérifier branche et diff initial ; conserver les modifications suivies/non suivies, aucun reset/stash/clean/restore/commit/push/déploiement. Branche attendue `codex/grok-g10-a11y` dans `/Volumes/Dev/Code/Jelly-text`.
 
 Commencer par `portly status`, réutiliser Jelly Text/dev5273. Tests, captures et autres commandes bornées passent par `portly temp` puis `portly wait`. Pas de serveur ou navigateur persistant lancé hors Portly, ne toucher aucun autre projet. Aucun sous-agent, dépendance, installation, changement de modèle ou de permission. Réutiliser les moyens de recette disponibles ; le MCP Playwright8932 était indisponible mais ton Chrome dédié fonctionnait.
 

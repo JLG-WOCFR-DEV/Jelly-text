@@ -44,7 +44,7 @@ Exécution séquentielle. Si F1 se révèle un chantier moteur plus large, livre
 
 ## F0 — retrouver le geste qui échoue
 
-Lire le skill `/Users/legoussejerome/.agents/skills/diagnosing-bugs/SKILL.md`. Construire un cas minimal dans un profil de navigateur de test : une mascotte et une lettre pleine, moteur hybride, taille1, recette Gelée, fusion Au contact, simulation en lecture. Tester ensuite O/B pour les ouvertures. Reproduire via les vrais contrôles, pas uniquement en injectant deux centres qui se chevauchent.
+Lire le skill `~/.agents/skills/diagnosing-bugs/SKILL.md`. Construire un cas minimal dans un profil de navigateur de test : une mascotte et une lettre pleine, moteur hybride, taille1, recette Gelée, fusion Au contact, simulation en lecture. Tester ensuite O/B pour les ouvertures. Reproduire via les vrais contrôles, pas uniquement en injectant deux centres qui se chevauchent.
 
 Sources prioritaires :
 

@@ -34,7 +34,7 @@ La lampe, la table d'appoint et la fenêtre sont prouvées par la géométrie de
 ## Preuves consultées
 
 - **Autorité visuelle :** `DESIGN.md`, `.impeccable/design.json`, instructions du projet ; `PRODUCT.md` recherché mais absent.
-- **Méthode du handoff :** `/Users/legoussejerome/.agents/skills/impeccable/SKILL.md` et `/Users/legoussejerome/.agents/skills/impeccable/reference/document.md`.
+- **Méthode du handoff :** `~/.agents/skills/impeccable/SKILL.md` et `~/.agents/skills/impeccable/reference/document.md`.
 - **Contexte actuel et historique du chrome :** `README.md`, `.ui-craft/brief.md`, `.ui-craft/tokens.md`, `src/style.css` et diff déjà présent de `DESIGN.md`.
 - **Construction et intégration 3D :** `scripts/build-salon.py`, existence et taille de `assets/salon/salon.blend`, lecture directe de `src/assets/salon.glb`, `src/graphics/salon.ts`, `src/graphics/table.ts`, `src/graphics/environment.ts`, `src/graphics/contact-shadows.ts`.
 - **Configuration et cadrage :** `src/app/types.ts`, `src/app/scene.ts`, `src/runtime.ts`, `src/ui/light-panel.ts`.

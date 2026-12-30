@@ -22,6 +22,6 @@ cd "$repo"
 }
 [[ -s "$handoff" ]]
 
-next_job="$(portly temp '/Users/legoussejerome/.grok/bin/grok --cwd /Volumes/Dev/Code/Jelly-text --no-subagents --resume 01a0db29-5be2-7003-8d91-e979ea6df585 --prompt-file /Volumes/Dev/Code/Jelly-text/docs/grok/relais-2026-09-27-ux-avance.md' --name jelly-grok-ux-avance --path "$repo" --timeout 90m)"
+next_job="$(portly temp '~/.grok/bin/grok --cwd /Volumes/Dev/Code/Jelly-text --no-subagents --resume 01a0db29-5be2-7003-8d91-e979ea6df585 --prompt-file /Volumes/Dev/Code/Jelly-text/docs/grok/relais-2026-09-27-ux-avance.md' --name jelly-grok-ux-avance --path "$repo" --timeout 90m)"
 print -- "Suite démarrée : $next_job" | tee -a "$state"
 portly wait "$next_job"

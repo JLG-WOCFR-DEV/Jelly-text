@@ -5,13 +5,13 @@ Thu Oct 22 20:45:39 CEST 2026
 ● Jelly Text/dev                                                                                                                 :5273
 ● Water2D/dev                                                                                                                    :4186
 ● Open World Editor/dev                                                                                                          :3011
-● Temporary//Users/legoussejerome/.local/bin/codex exec -C /Volumes/Dev/Code/Water2D-wt/p16-render                               no port
-● Temporary//Users/legoussejerome/.local/bin/codex exec -C /Volumes/Dev/Code/Water2D-wt/p16-challenges                           no port
+● Temporary/~/.local/bin/codex exec -C /Volumes/Dev/Code/Water2D-wt/p16-render                               no port
+● Temporary/~/.local/bin/codex exec -C /Volumes/Dev/Code/Water2D-wt/p16-challenges                           no port
 ● Temporary/npx vite --port 4198                                                                                                 no port
 ● Temporary/npx vite --port 4197                                                                                                 no port
 ✕ Temporary/C14 check                                                                                                            no port  failed — Exited with code 1
 ● Temporary/jelly-codex-017                                                                                                      :5286
-● Temporary//Users/legoussejerome/.local/bin/codex exec -C /Volumes/Dev/Code/Jelly-text-codex-017                                no port
+● Temporary/~/.local/bin/codex exec -C /Volumes/Dev/Code/Jelly-text-codex-017                                no port
 ✕ Temporary/C2b server E2E                                                                                                       no port  failed — Exited with code 1
 ✕ Temporary/mkdir -p output/p16a/fields-state &&                                                                                 no port  failed — Exited with code 1
 ✕ Temporary/C14 measured acceptance retry                                                                                        no port  failed — Exited with code 1

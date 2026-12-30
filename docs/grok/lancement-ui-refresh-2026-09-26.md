@@ -4,7 +4,7 @@ Le propriétaire a demandé de déléguer une partie du travail à Grok pour éc
 
 - Passation complète : [relais UX/UI](relais-2026-09-26-ui-refresh.md).
 - Lancement réel via Portly : job `tmp_e76cbda8`, nom `jelly-ui-grok-finish`, délai60minutes.
-- CLI : `/Users/legoussejerome/.grok/bin/grok --cwd /Volumes/Dev/Code/Jelly-text --no-subagents --prompt-file /Volumes/Dev/Code/Jelly-text/docs/grok/relais-2026-09-26-ui-refresh.md`.
+- CLI : `~/.grok/bin/grok --cwd /Volumes/Dev/Code/Jelly-text --no-subagents --prompt-file /Volumes/Dev/Code/Jelly-text/docs/grok/relais-2026-09-26-ui-refresh.md`.
 - Session confirmée par `grok sessions list --limit 2` : `01a0db29-5be2-7003-8d91-e979ea6df585`, titre observé « Jelly Text UX refresh: Escape focus restore ».
 - Aucun contournement de permission, changement de modèle, commit, push ou checkout demandé. Codex cesse ses modifications concurrentes.
 - Périmètre : correction du retour de focus Escape, contrôle des styles et du responsive, tests finaux et rapport. Le rafraîchissement principal est déjà implémenté.

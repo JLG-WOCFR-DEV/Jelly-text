@@ -8,7 +8,7 @@
         "subject": "ergonomie",
         "code": 1,
         "seconds": 245.985,
-        "error": "spawnSync /Users/legoussejerome/.nvm/versions/node/v26.5.1/bin/node ETIMEDOUT"
+        "error": "spawnSync ~/.nvm/versions/node/v26.5.1/bin/node ETIMEDOUT"
       },
       {
         "subject": "ergonomie",
